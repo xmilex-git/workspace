@@ -45,6 +45,7 @@ A new rule gets a MEAS/PAR ID in the rule file and a `P<n>` here in the same com
 - Case (2026-09-28, #345/#372): `cp -a` install copies loaded the build prefix's current libraries (DT_RPATH), so "commit 1 has no measurable gain" compared a build with itself; `perf stat -p` on cub_server drifted short cells 0.65 → 0.18 ms; sampling at `-c 100003` lost samples non-reproducibly (client functions identical in both commits moved by −112k instructions); storage functions nobody changed ran 4–10 % more samples from a `%64` phase change.
 - Case (2026-10-20, CBRD-27583 upd-31): a sampled profile put +104K instructions/exec in `intl_identifier_casecmp_w_size`; gdb showed the same 2389 calls with byte-identical arguments; callgrind R=1/R=11 matched `perf stat` (+166,908 vs +166K) and named each new function exactly.
 - Case (2026-10-26, #468): `tracepoint:syscalls:*` died with "BTF is required"; kprobes on `__x64_sys_fsync` with `pid == $1` gave per-process fsync counts.
+- Case (2026-11-29, PR 8808): four callgrind `csql -S` runs started at once on one database; one profile totalled 7,167 Ir for a query of 218M (the second SA process cannot mount a database in use). Rerun one after another.
 - Source: memory:bench-measurement-pitfalls
 
 ### P7 — inlining proof
