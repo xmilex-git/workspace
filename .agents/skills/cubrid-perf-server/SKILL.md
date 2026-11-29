@@ -34,7 +34,7 @@ built here runs there as is (the RPATH points at the local prefix, `exec` sets `
 
 All commands are `S=.agents/skills/cubrid-perf-server/scripts/perfsrv.sh`, run from the tooling repo.
 
-1. **Reserve first.** `$S status` shows both schedules and any foreign processes; `$S reserve <minutes> [node]`
+1. **Reserve first.** `$S status` shows both schedules and any foreign processes; `$S reserve <minutes> [node-ip]`
    takes the first free node (248 before 249) and prints `RUN=<run-id> NODE=<ip>`. Reading `schedule.txt` and
    the process list is the only thing done on a node without a reservation; `push`, `conf` and `exec` refuse
    unless this run's line is in `schedule.txt` and its end has not passed.
@@ -47,6 +47,7 @@ All commands are `S=.agents/skills/cubrid-perf-server/scripts/perfsrv.sh`, run f
 3. **Run.** `$S exec <run> <sha12> '<command>'` runs the command on the node with `CUBRID` = that install,
    `CUBRID_DATABASES` = the run's own `databases/` (which also lists the shared SF10 DB), `OUT` = the run's
    `out/` as cwd, and streams its output into the local `exec.log`.
+   A file the run needs beside its installs (a dump, a query kit, a script) goes into the run dir by `tar -cf - <dir> | ssh cubrid@<node-ip> 'tar -C /home/cubrid/perf-runs/<run> -xf -'` or `ssh … 'cat > file' < file`, and its sha256 is compared on both sides: the nodes have no `rsync`, and `reserve` takes the node's IP, not its name (P14).
    Server start/stop go inside the command with their output redirected to a file — `cubrid server start` holding the ssh pipe hangs the call (P3).
    Detached work on a node is a simple command with its own redirection, never a backgrounded `&&` chain (P1).
 4. **Release.** `$S release <run>` pulls `out/`, stops the watchdog, sets the line's end to now, stops every

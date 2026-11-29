@@ -85,3 +85,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Measuring
 - Case (2026-11-28, JOB on perf-node0, PR 8808): the head of the PR as the CI built it (GCC 8.3.1, `c25afac126a1`) and as `just build release` built it here (GCC 8.5.0, `82b2da344887`) ran 13 queries three rounds side by side, 13G, `ioread: 0`: the local build was 0.9% to 5.8% faster (19d 5.22 s against 4.92 s, 13a 2.89 against 2.80), 4.25% in the sum. Against the CI build of the commit before the regression 19d was +7.8% as a CI build and +1.6% as a local build; against that commit built here (`29b6a7892769`) it was -1.1%. Three of the 14 queries that looked more than 5% slower were not slower at all between builds of one compiler.
 - Source: this session
+
+### P14 — the nodes have no rsync and no node names
+- Rule: A file the run needs beside its installs (a dump, a query kit, a script) goes into the run dir by `tar -cf - <dir> | ssh cubrid@<node-ip> 'tar -C /home/cubrid/perf-runs/<run> -xf -'` or `ssh … 'cat > file' < file`, and its sha256 is compared on both sides: the nodes have no `rsync`, and `reserve` takes the node's IP, not its name (P14).
+- Applies at: Steps 3 (Run)
+- Case (2026-11-29, JOB on perf-node0, PR 8808): `rsync` of the 2.6G JOB dump to the run dir ended with "connection unexpectedly closed (0 bytes received so far)", code 12, because the node has no `rsync` binary; `ssh … "cat > file" < file` copied it and the sha256 matched (`32708af4ca055768`). In the same run `perfsrv.sh reserve 480 perf-node0` ended with "Could not resolve hostname perf-node0"; `reserve 480 192.168.1.248` reserved the node.
+- Source: this session
