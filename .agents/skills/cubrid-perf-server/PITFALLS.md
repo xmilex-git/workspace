@@ -81,7 +81,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: user question 2026-11-28 ("warm으로 잰거맞아??")
 
 ### P13 — a CI build and a local build are two compilers
-- Rule: A and B are built by one compiler: a CI archive build (GCC 8.3.1) and a local `just build release` (GCC 8.5.0) of the same source differ by up to 6% a query, so a build made on this host is compared only with builds made on this host, and the `GCC: ` line of both libraries (`strings lib/libcubrid.so.11.5`) goes into the report (P13).
+- Rule: A and B are built by one compiler: a CI archive build (GCC 8.3.1) and a local `just build release` (GCC 8.5.0 until 2026-11-29, CI's GCC 8.3.1 on the host glibc since, cubrid-build P15) of the same source differ by up to 6% a query, so a build made on this host is compared only with builds made on this host by the same compiler, and the `GCC: ` lines of both libraries (`strings -a lib/libcubrid.so.11.5 | grep '^GCC: '`) go into the report (P13).
 - Applies at: Measuring
 - Case (2026-11-28, JOB on perf-node0, PR 8808): the head of the PR as the CI built it (GCC 8.3.1, `c25afac126a1`) and as `just build release` built it here (GCC 8.5.0, `82b2da344887`) ran 13 queries three rounds side by side, 13G, `ioread: 0`: the local build was 0.9% to 5.8% faster (19d 5.22 s against 4.92 s, 13a 2.89 against 2.80), 4.25% in the sum. Against the CI build of the commit before the regression 19d was +7.8% as a CI build and +1.6% as a local build; against that commit built here (`29b6a7892769`) it was -1.1%. Three of the 14 queries that looked more than 5% slower were not slower at all between builds of one compiler.
 - Source: this session

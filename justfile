@@ -10,6 +10,7 @@
 # The prebuilt locale files (this repo's .claude/locale/) are copied into EVERY build — the
 # all-locales lib is needed for CTP execution and rebuilding it via make_locale is slow.
 # No machine-local scripts (~/bin/*.sh) or CMakeUserPresets.json required.
+# Compiler: upstream PR CI's devtoolset-8 GCC 8.3.1, pinned in tools/ci-gcc/devtoolset8.nix and set by tools/ci-gcc/env.sh.
 # The cubrid-cci and cubrid-jdbc submodules auto-init on first build (needs network for the initial clone).
 #
 # WORKSPACE (the CUBRID source dir) is REQUIRED — this justfile lives in the standalone
@@ -70,7 +71,9 @@ configure mode="debug" version=ver: _submodules
     ws="{{workspace}}"
     [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
     [ -f "$ws/CMakePresets.json" ] || { echo "ERROR: '$ws' is not a CUBRID source checkout (no CMakePresets.json)." >&2; exit 1; }
-    ( cd "$ws" && cmake --preset $mode -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX:-$HOME/$mode/CUBRID-{{version}}}" )
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
+    ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
+    ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX:-$HOME/$mode/CUBRID-{{version}}}" )
 
 # Build + install to ~/<mode>/CUBRID-<version>, copy locale files, then repoint ~/CUBRID -> there
 # (mirrors build_cubrid.sh + set_cubrid_ver.sh install-path + locale behavior).
@@ -89,8 +92,10 @@ build mode="debug" version=ver: _submodules
             echo "ERROR: ~/CUBRID is a real directory (live databases/tmp/var of other sessions), not a symlink — it cannot be repointed. Pass INSTALL_PREFIX=<dedicated dir> (cubrid-build skill P2)." >&2; exit 1
         fi
     fi
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
+    ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
     mkdir -p "$dest"
-    ( cd "$ws" && cmake --preset $mode -DCMAKE_INSTALL_PREFIX="$dest" \
+    ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
                 && cmake --build "build_preset_$mode" -j {{jobs}} --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
@@ -121,13 +126,15 @@ incr mode="release": _submodules
     [ -f "$ws/build_preset_$mode/CMakeCache.txt" ] || { echo "ERROR: '$ws/build_preset_$mode' is not configured — run 'just configure $mode' (or 'just build') first." >&2; exit 1; }
     dest=$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' "$ws/build_preset_$mode/CMakeCache.txt")
     echo "incremental install dest: $dest"
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
+    ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
     # A tree configured while cubrid-jdbc/src was missing has no JDBC targets
     # (CMakeLists: if(WITH_JDBC AND EXISTS cubrid-jdbc/src)), and rebuilding it never
     # adds them: it keeps installing without jdbc/. _submodules has restored the source,
     # so configure the tree again, with its own prefix, to bring the driver back.
     if ! grep -q '/cubrid-jdbc/' "$ws/build_preset_$mode/CMakeFiles/TargetDirectories.txt" 2>/dev/null; then
-        echo "build_preset_$mode has no JDBC targets (configured without cubrid-jdbc/src) — reconfiguring"
-        ( cd "$ws" && cmake --preset $mode -DCMAKE_INSTALL_PREFIX="$dest" )
+        echo "build_preset_$mode has no JDBC targets (configured without cubrid-jdbc/src, or dropped above) — configuring"
+        ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" )
     fi
     ( cd "$ws" && cmake --build "build_preset_$mode" -j {{jobs}} --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing)." >&2; exit 1; }
@@ -168,9 +175,10 @@ rebuild mode="debug" version=ver: _submodules
             echo "ERROR: ~/CUBRID is a real directory (live databases/tmp/var of other sessions), not a symlink — it cannot be repointed. Pass INSTALL_PREFIX=<dedicated dir> (cubrid-build skill P2)." >&2; exit 1
         fi
     fi
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
     ( cd "$ws" && rm -rf "build_preset_$mode" )
     mkdir -p "$dest"
-    ( cd "$ws" && cmake --preset $mode -DCMAKE_INSTALL_PREFIX="$dest" \
+    ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
                 && cmake --build "build_preset_$mode" -j {{jobs}} --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }

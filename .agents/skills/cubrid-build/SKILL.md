@@ -38,7 +38,7 @@ Source-touching recipes — `build`, `configure`, `rebuild`, `incr`, `deploy` �
 ## Preconditions (checkable)
 
 - `[ -L ~/CUBRID ] && echo symlink || echo directory` — on this host it prints `directory`: `~/CUBRID` is a real directory holding live `databases/`, `tmp/`, `var/` that other sessions' servers use, so a repoint is impossible and the recipes refuse it (P2).
-- `cmake --version` ≥ 3.21, `ninja`, `gcc` 8+ (the host's `gcc (GCC) 8.5.0` is the CI release compiler, so local single-TU compiles reproduce CI code generation).
+- `cmake --version` ≥ 3.21, `ninja`, `ccache`, `nix-build` (the compiler comes from nix, P15).
 - `ls <WORKSPACE>/cubrid-jdbc/src` exists, or the first build initializes the submodule (needs network once); an install without `jdbc/cubrid_jdbc.jar` is refused by the build and by CTP.
 - `nm -D <install>/lib/libcascci.so | grep -c cci_xa_prepare` prints 0 for a plain `just build` — it has no `SUPPORT_XA` (P5).
 
@@ -81,6 +81,8 @@ A `cp -a` copy of an install runs the original prefix's libraries on the host, b
 - To find every reader of a field, rename it in the header (`<field>_CENSUS_<tag>`), syntax-compile every TU of the tree (`xargs -P`, ~1200 TUs in about a minute), parse the `has no member named` errors with their struct name and `in expansion of macro` notes into a sites table, then undo the rename and check the tree hash — a grep census misses sites. (P9) For an unused-member census wrap declarations as `private: … public:` instead (the access error keeps the expression's type, so nested accesses still report); `-fsyntax-only` reports no unused static functions in C++ — compile with `-O0 -c -o /dev/null` and diff the `-Wunused` warnings against develop's same TUs.
 
 ## Builds
+
+- `just configure|build|incr|rebuild` compile with upstream PR CI's compiler — devtoolset-8 `gcc (GCC) 8.3.1 20190311 (Red Hat 8.3.1-3)` and binutils `2.30-55.el6.2` from the `cubridci/cubridci:develop` image — pinned in `tools/ci-gcc/devtoolset8.nix` (GC root `.git_ignored_dir/ci-gcc`) and set by `tools/ci-gcc/env.sh`: CMake gets its store path with the `ccache` launcher, and the ccache wrappers on PATH hand bare `gcc`/`cc` (the 3rdparty builds) to it; a tree configured with another compiler is removed and configured fresh once (one full build), and `strings -a lib/libcubrid.so.11.5 | grep '^GCC: '` shows 8.3.1 plus the host glibc's 8.5.0 from its crt files. (P15)
 
 The lead runs every build that produces an install (`just build|rebuild|incr`, optdebug and release) itself, output redirected to a log under `.git_ignored_dir/scratch/`: `just incr` in the foreground, a fresh `just build|rebuild` with `run_in_background` (the harness re-invokes the lead on exit; independent work continues meanwhile).
 
