@@ -157,9 +157,10 @@ strip_suite() {
 }
 tc_repo_of_suite() {
   case "$1" in
-    sql|medium) printf 'cubrid-testcases' ;;
-    shell)      printf 'cubrid-testcases-private-ex' ;;
-    ha_shell)   printf 'cubrid-testcases-private' ;;
+    # the same checkouts as the justfile's `ctp` recipe
+    sql|medium) printf 'dev/cubrid-tc-worktree/develop' ;;
+    shell)      printf 'dev/cubrid-tc-ex-worktree/develop' ;;
+    ha_shell)   printf 'dev/cubrid-testcases-private' ;;
   esac
 }
 
