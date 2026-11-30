@@ -18,15 +18,15 @@ cleanup() { broker stop; "$CTL" stop "$DB" > "$OUT/final.stop" 2>&1; cp "$BAK/cu
 trap cleanup EXIT
 cat > "$OUT/cubrid_broker.conf" <<EOC
 [broker]
-MASTER_SHM_ID           =36790
+MASTER_SHM_ID           =36890
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%B4]
 SERVICE                 =ON
-BROKER_PORT             =36701
+BROKER_PORT             =36801
 MIN_NUM_APPL_SERVER     =5
 MAX_NUM_APPL_SERVER     =5
-APPL_SERVER_SHM_ID      =36791
+APPL_SERVER_SHM_ID      =36891
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =OFF
@@ -37,7 +37,7 @@ EOC
 [ -n "${EXTRA_CONF:-}" ] && printf '%s\n' "$EXTRA_CONF" >> "$INST/conf/cubrid.conf"
 cp "$OUT/cubrid_broker.conf" "$INST/conf/cubrid_broker.conf"
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B4Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; exit 2; }
-jdbc() { java -cp "$OUT/java:$JAR" B4Jdbc 36701 "$DB" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/ +$//'; }
+jdbc() { java -cp "$OUT/java:$JAR" B4Jdbc 36801 "$DB" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/ +$//'; }
 cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 spid=$(pgrep -u "$USER" -x cub_server -n)

@@ -5,14 +5,14 @@ NAME="${1:?name}"; SC="${2:?scenario}"
 WS=/home/cubrid/dev/workspace; S=$WS/.git_ignored_dir/scratch/fold-v2
 INST=$HOME/optdebug/CUBRID-cas-fold-v2-tla1b; DBDIR=$S/smoke/db; DB=foldv2s0
 CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
-T=$S/b1b/trace; PORT=36701
+T=$S/b1b/trace; PORT=36801
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
 JAR="$INST/jdbc/cubrid_jdbc.jar"
 (cd $WS && CONF=$WS/.git_ignored_dir/conf/foldv2s0.conf CUBRID=$INST just conf > $T/$NAME.conf.out 2>&1) || { echo "ABORT: conf"; exit 2; }
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
-MASTER_SHM_ID           =36790
+MASTER_SHM_ID           =36890
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%B1B]
@@ -20,7 +20,7 @@ SERVICE                 =ON
 BROKER_PORT             =$PORT
 MIN_NUM_APPL_SERVER     =1
 MAX_NUM_APPL_SERVER     =1
-APPL_SERVER_SHM_ID      =36791
+APPL_SERVER_SHM_ID      =36891
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =OFF

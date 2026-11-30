@@ -28,15 +28,15 @@ SESSION_TIMEOUT         =300
 KEEP_CONNECTION         =$4
 EOC
 }
-{ printf '[broker]\nMASTER_SHM_ID           =36790\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
-  one B4T 36701 $MAX ON 36791
-  case $SC in sessions|expire) one B4TA 36702 1 AUTO 36792;; esac; } > "$INST/conf/cubrid_broker.conf"
+{ printf '[broker]\nMASTER_SHM_ID           =36890\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
+  one B4T 36801 $MAX ON 36891
+  case $SC in sessions|expire) one B4TA 36802 1 AUTO 36892;; esac; } > "$INST/conf/cubrid_broker.conf"
 mkdir -p $T/java; javac -d $T/java $H/B4Jdbc.java $H/B4Cancel.java || exit 2
 jdbc() { p=$1; d=$2; shift 2; java ${JOPT:-} -cp "$T/java:$JAR" B4Jdbc "$p" "$d" dba "" "$@" 2>&1 | sed -u -E 's/\[CAS INFO[^]]*\]//; s/,\[SESSION-[0-9]+\]//; s/ +$//'; }
 mark() { echo "TLATRACE $(python3 -c 'import time; print(time.monotonic_ns())') 0 $*" >> $T/$NAME.raw; }
 broker() { cubrid broker "$1" < /dev/null > "$T/$NAME.broker-$1.out" 2>&1; }
 bpid() { pgrep -u "$USER" -f "cub_server $B" | head -1; }
-dom() { jdbc 36701 $A "SELECT o.a, s, q FROM b4o" "CREATE TABLE b4x$1 (o b4c, s SET OF b4c)" "INSERT INTO b4x$1 (o) SELECT b4c FROM b4c" "SELECT o.a FROM b4x$1" "DROP TABLE b4x$1" "COMMIT"; }
+dom() { jdbc 36801 $A "SELECT o.a, s, q FROM b4o" "CREATE TABLE b4x$1 (o b4c, s SET OF b4c)" "INSERT INTO b4x$1 (o) SELECT b4c FROM b4c" "SELECT o.a FROM b4x$1" "DROP TABLE b4x$1" "COMMIT"; }
 : > $T/$NAME.raw
 export CUBRID_TLATRACE_OUT=$T/$NAME.raw
 [ "$SC" = noscan ] && export CUBRID_TLA_B4_NO_SCAN=1
@@ -48,48 +48,48 @@ broker start; sleep 1
 {
 case $SC in
 multi|nosid)
-  java -cp "$T/java:$JAR" B4Cancel 36701 $A $B & cp=$!
-  sleep 4; JOPT=-Dct=60 jdbc 36701 $A "SELECT 1"
+  java -cp "$T/java:$JAR" B4Cancel 36801 $A $B & cp=$!
+  sleep 4; JOPT=-Dct=60 jdbc 36801 $A "SELECT 1"
   wait $cp
-  jdbc 36701 $A "ROWS SHOW SESSION STATUS" "SELECT SLEEP(8)" > $T/$NAME.victim.out & vp=$!
+  jdbc 36801 $A "ROWS SHOW SESSION STATUS" "SELECT SLEEP(8)" > $T/$NAME.victim.out & vp=$!
   sleep 3
   tok=$(awk '$2 == "ROW" {print $3; exit}' $T/$NAME.victim.out); sid=$(awk '$2 == "ROW" {print $8; exit}' $T/$NAME.victim.out)
-  python3 $H/forge_cancel.py 36701 "$tok" sid $((sid + 1000)); python3 $H/forge_cancel.py 36701 "$tok" nosid
+  python3 $H/forge_cancel.py 36801 "$tok" sid $((sid + 1000)); python3 $H/forge_cancel.py 36801 "$tok" nosid
   wait $vp; cat $T/$NAME.victim.out
   ;;
 restart|noscan)
-  jdbc 36701 $B "SELECT 1" "SLEEP 15" "SELECT 2" & hp=$!
+  jdbc 36801 $B "SELECT 1" "SLEEP 15" "SELECT 2" & hp=$!
   sleep 3; broker stop; broker start; sleep 1
-  JOPT=-Dct=60 jdbc 36701 $A "SELECT 1"
+  JOPT=-Dct=60 jdbc 36801 $A "SELECT 1"
   wait $hp
   ;;
 faults)
-  JOPT=-Dct=90 jdbc 36701 $B "SELECT 1" "COMMIT" "SLEEP 40" "SELECT 2" & hp=$!
+  JOPT=-Dct=90 jdbc 36801 $B "SELECT 1" "COMMIT" "SLEEP 40" "SELECT 2" & hp=$!
   sleep 2; sp=$(bpid); kill -STOP $sp; mark XHang db=$B
-  JOPT=-Dct=12 jdbc 36701 $B "SELECT 1"
-  jdbc 36701 $A "SELECT 1"
+  JOPT=-Dct=12 jdbc 36801 $B "SELECT 1"
+  jdbc 36801 $A "SELECT 1"
   mark XUnhang db=$B; kill -CONT $sp; sleep 2
-  jdbc 36701 $B "SELECT 1"
+  jdbc 36801 $B "SELECT 1"
   kill -9 $sp; mark XCrash db=$B; sleep 2
-  jdbc 36701 $B "SELECT 1"
+  jdbc 36801 $B "SELECT 1"
   "$CTL" start $B > $T/$NAME.restart-b.out 2>&1
-  jdbc 36701 $B "SELECT 1"
+  jdbc 36801 $B "SELECT 1"
   wait $hp
   ;;
 sessions)
   dom 1; dom 2
   dom 3 & p3=$!; dom 4; wait $p3
-  JOPT=-Dct=90 jdbc 36702 $A "SELECT o.a FROM b4o" "COMMIT" "SLEEP 6" "SELECT o.a FROM b4o" "COMMIT" & ap=$!
-  sleep 2; JOPT=-Dct=90 jdbc 36702 $A "SELECT o.a FROM b4o" "COMMIT"
+  JOPT=-Dct=90 jdbc 36802 $A "SELECT o.a FROM b4o" "COMMIT" "SLEEP 6" "SELECT o.a FROM b4o" "COMMIT" & ap=$!
+  sleep 2; JOPT=-Dct=90 jdbc 36802 $A "SELECT o.a FROM b4o" "COMMIT"
   wait $ap
-  JOPT=-Dct=90 jdbc 36702 $A "SELECT o.a FROM b4o" "COMMIT" "SLEEP 80" & kp=$!
-  sleep 2; JOPT=-Dct=90 jdbc 36702 $A "SELECT 1" "COMMIT"
+  JOPT=-Dct=90 jdbc 36802 $A "SELECT o.a FROM b4o" "COMMIT" "SLEEP 80" & kp=$!
+  sleep 2; JOPT=-Dct=90 jdbc 36802 $A "SELECT 1" "COMMIT"
   wait $kp
   ;;
 expire)
   # a kept session nobody resumes: its client stays silent past session_state_timeout (60 s) and a daemon tick
-  JOPT=-Dct=90 jdbc 36702 $A "SELECT o.a FROM b4o" "COMMIT" "SLEEP 150" & kp=$!
-  sleep 2; JOPT=-Dct=90 jdbc 36702 $A "SELECT o.a FROM b4o" "COMMIT"
+  JOPT=-Dct=90 jdbc 36802 $A "SELECT o.a FROM b4o" "COMMIT" "SLEEP 150" & kp=$!
+  sleep 2; JOPT=-Dct=90 jdbc 36802 $A "SELECT o.a FROM b4o" "COMMIT"
   wait $kp
   ;;
 olddomain)

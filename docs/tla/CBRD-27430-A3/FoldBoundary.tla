@@ -30,7 +30,7 @@
      Nested     a call of a statement runs one nested statement (a method or
                 stored procedure running SQL from the in-process client half)
      Mutant     "none" | "snap_every_enter" | "snap_never" | "no_abort_at_exit"
-                | "kill_no_clear" | "rr_noop" | "hint_victim_locks" *)
+                | "kill_no_clear" | "rr_noop" | "hint_victim_locks" | "no_defer" *)
 EXTENDS Naturals
 
 CONSTANTS Iso, MaxStmts, MaxCalls, Nested, Mutant
@@ -70,6 +70,9 @@ CONSTANTS Iso, MaxStmts, MaxCalls, Nested, Mutant
 \* apalache-type: unstable Bool
 \* apalache-type: victimWait Bool
 \* apalache-type: victimLeak Bool
+\* apalache-type: plNested Bool
+\* apalache-type: deferred Bool
+\* apalache-type: underCall Bool
 \* apalache-type: rrWait Bool
 
 ASSUME Assm ==
@@ -77,7 +80,7 @@ ASSUME Assm ==
   /\ MaxStmts \in Nat \ {0} /\ MaxCalls \in Nat \ {0}
   /\ Nested \in BOOLEAN
   /\ Mutant \in {"none", "snap_every_enter", "snap_never", "no_abort_at_exit", "kill_no_clear", "rr_noop",
-                "hint_victim_locks"}
+                "hint_victim_locks", "no_defer"}
 
 \* read: any call (query execution, fetches); rr: tran_lock_rep_read; hint: locator_find_lockhint_class_oids
 \* under REPEATABLE READ (the RR lock rides it); kill: KILL; commit: tran_server_commit
@@ -105,14 +108,22 @@ Levels == 1..2
    rrOk       an RR prefetch of this transaction returned NO_ERROR
    lastKind, lastErr  the last call that returned to the client and the error it returned
    stale, unstable, victimWait, victimLeak  violation ghosts
-   rrWait     the wait in lock_suspend is for the RR transaction lock *)
+   rrWait     the wait in lock_suspend is for the RR transaction lock
+   plNested   the nested statement of this statement is SQL a stored procedure runs through a callback (CBRD-26793:
+              session_is_pl_callback; a C method's nested statement is not)
+   deferred   tdes->abort_deferred: a callback's request left the abort to the call that waits for it
+   underCall  violation ghost: the transaction was rolled back under an open stored procedure call *)
 VARIABLES depth, kind, saved, er, waiting, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime,
           snap, snapCnt, snapTime, epochSnap, tranSnap, tran, reason, rrHeld, rrMirror, rrOk,
-          killRes, killLeft, lastKind, lastErr, stale, unstable, victimWait, victimLeak, rrWait
+          killRes, killLeft, lastKind, lastErr, stale, unstable, victimWait, victimLeak, rrWait,
+          plNested, deferred, underCall
+
+\* plNested, deferred and underCall are the state of the deferred abort (CBRD-26793)
 
 vars == <<depth, kind, saved, er, waiting, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime,
           snap, snapCnt, snapTime, epochSnap, tranSnap, tran, reason, rrHeld, rrMirror, rrOk,
-          killRes, killLeft, lastKind, lastErr, stale, unstable, victimWait, victimLeak, rrWait>>
+          killRes, killLeft, lastKind, lastErr, stale, unstable, victimWait, victimLeak, rrWait,
+          plNested, deferred, underCall>>
 
 Init ==
   /\ depth = 0 /\ kind = [l \in Levels |-> "none"] /\ saved = [l \in Levels |-> "none"]
@@ -125,6 +136,7 @@ Init ==
   /\ killRes = "none" /\ killLeft = 0
   /\ lastKind = "none" /\ lastErr = "none"
   /\ stale = FALSE /\ unstable = FALSE /\ victimWait = FALSE /\ victimLeak = FALSE /\ rrWait = FALSE
+  /\ plNested = FALSE /\ deferred = FALSE /\ underCall = FALSE
 
 \* logtb_invalidate_snapshot_data: READ COMMITTED only
 Invalidated == IF Iso = "RC" THEN 0 ELSE snap
@@ -148,7 +160,8 @@ EnterAt(k) ==
 \* after a rollback runs in a new transaction
 StmtStart ==
   /\ depth = 0 /\ stmts < MaxStmts
-  /\ stmts' = stmts + 1 /\ calls' = 0 /\ nestedDone' = FALSE
+  /\ stmts' = stmts + 1 /\ calls' = 0 /\ nestedDone' = FALSE /\ plNested' = FALSE
+  /\ UNCHANGED <<deferred, underCall>>
   /\ clk' = clk + 1 /\ stmtTime' = clk + 1 /\ epochSnap' = 0
   /\ tmInv' = (tmInv \/ Iso = "RC")
   /\ tran' = "active"
@@ -168,12 +181,15 @@ Enter(k) ==
   /\ IF k = "kill" THEN killLeft' \in 1..KillTargets ELSE killLeft' = killLeft   \* KILL names one or more transactions
   /\ UNCHANGED <<waiting, stmts, nestedDone, clk, stmtTime, snapCnt, snapTime, epochSnap, tranSnap, reason,
                  rrHeld, rrMirror, rrOk, lastKind, lastErr, stale, unstable, victimWait, victimLeak, rrWait>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* a method in the executing query runs a statement through the in-process client half
 NestedStmt ==
   /\ Nested /\ ~nestedDone
   /\ depth = 1 /\ kind[1] = "read" /\ ~waiting /\ er = "none"
   /\ nestedDone' = TRUE
+  /\ plNested' \in BOOLEAN
+  /\ UNCHANGED <<deferred, underCall>>
   /\ clk' = clk + 1 /\ stmtTime' = clk + 1 /\ epochSnap' = 0
   /\ LET flag == tmInv \/ Iso = "RC" IN
        \/ /\ Mutant = "snap_every_enter"
@@ -203,6 +219,7 @@ Read ==
         /\ tranSnap' = IF tranSnap = 0 THEN s ELSE tranSnap
   /\ UNCHANGED <<depth, kind, saved, er, waiting, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime, tran,
                  reason, rrHeld, rrMirror, rrOk, killRes, killLeft, lastKind, lastErr, victimWait, victimLeak, rrWait>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* lock_suspend (lock_manager.c:2426 asserts the waiter is no victim)
 LockWait ==
@@ -212,6 +229,7 @@ LockWait ==
   /\ UNCHANGED <<depth, kind, saved, er, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, reason, rrHeld, rrMirror, rrOk, killRes, killLeft, lastKind,
                  lastErr, stale, unstable, victimLeak, rrWait>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* the deadlock detector picks the waiter: LOCK_RESUMED_ABORTED_FIRST, lock_set_error_for_aborted
 Victim ==
@@ -221,6 +239,7 @@ Victim ==
   /\ UNCHANGED <<depth, kind, saved, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, rrHeld, rrMirror, rrOk, killRes, killLeft, lastKind, lastErr,
                  stale, unstable, victimWait, victimLeak>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 Grant ==
   /\ waiting
@@ -229,6 +248,7 @@ Grant ==
   /\ UNCHANGED <<depth, kind, saved, er, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, reason, rrMirror, rrOk, killRes, killLeft, lastKind,
                  lastErr, stale, unstable, victimWait, victimLeak>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* a later error of the call overwrites the current one (need_to_abort_tran's defence case)
 OtherErr ==
@@ -237,6 +257,7 @@ OtherErr ==
   /\ UNCHANGED <<depth, kind, saved, waiting, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, reason, rrHeld, rrMirror, rrOk, killRes, killLeft, lastKind,
                  lastErr, stale, unstable, victimWait, victimLeak, rrWait>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* the RR lock of tran_lock_rep_read (the whole call) or after the lockhint lookup (whatever it left in er):
 \* lock_rep_read_tran (S on oid_Rr) unless the mirror says it is held (the client then passes NULL_LOCK).
@@ -258,6 +279,7 @@ RRLock ==
   /\ UNCHANGED <<depth, kind, saved, er, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, reason, rrMirror, rrOk, killRes, killLeft, lastKind, lastErr,
                  stale, unstable, victimLeak>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* one xlogtb_kill_or_interrupt_tran of the KILL loop; the victim's error lands on this thread
 KillStep(o) ==
@@ -270,6 +292,7 @@ KillStep(o) ==
   /\ UNCHANGED <<depth, kind, saved, waiting, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, reason, rrHeld, rrMirror, rrOk, lastKind, lastErr, stale,
                  unstable, victimWait, victimLeak, rrWait>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* xtran_server_commit: locks released, the snapshot of the transaction dropped
 CommitStep ==
@@ -278,6 +301,7 @@ CommitStep ==
   /\ UNCHANGED <<depth, kind, saved, er, waiting, stmts, calls, nestedDone, tmInv, clk, stmtTime, snapCnt, snapTime,
                  epochSnap, tranSnap, tran, reason, rrMirror, rrOk, killRes, killLeft, lastKind, lastErr, stale,
                  unstable, victimWait, victimLeak, rrWait>>
+  /\ UNCHANGED <<plNested, deferred, underCall>>
 
 CallFinished ==
   CASE kind[depth] = "kill" -> killRes # "running"
@@ -289,8 +313,10 @@ CallFinished ==
 Exit ==
   /\ depth > 0 /\ ~waiting /\ CallFinished
   /\ LET check == er # "none" /\ Mutant # "no_abort_at_exit"
-         e == IF check /\ er # "unilat" /\ reason # "normal" THEN "unilat" ELSE er
-         abort == check /\ e = "unilat"
+         e == IF check /\ er # "unilat" /\ (reason # "normal" \/ deferred) THEN "unilat" ELSE er
+         \* tran_server_unilaterally_abort_tran: a callback's request leaves the abort to the call above it
+         defer == check /\ e = "unilat" /\ depth = 2 /\ plNested /\ Mutant # "no_defer"
+         abort == check /\ e = "unilat" /\ ~defer
          k == kind[depth]
          ok == e = "none"
      IN /\ tran' = IF abort THEN "aborted" ELSE tran
@@ -300,7 +326,12 @@ Exit ==
         /\ er' = IF e # "none" THEN e ELSE saved[depth]
         /\ depth' = depth - 1
         /\ kind' = [kind EXCEPT ![depth] = "none"]
-        /\ victimLeak' = (victimLeak \/ (e = "unilat" /\ tran' # "aborted") \/ (reason = "victim" /\ tran' # "aborted")
+        /\ deferred' = IF abort THEN FALSE ELSE (deferred \/ defer)
+        /\ underCall' = (underCall \/ (abort /\ depth = 2 /\ plNested))
+        /\ plNested' = plNested
+        /\ victimLeak' = (victimLeak \/ (e = "unilat" /\ tran' # "aborted" /\ ~defer)
+                                     \/ (reason = "victim" /\ tran' # "aborted" /\ ~defer)
+                                     \/ (depth = 1 /\ deferred')
                                      \/ (e # "none" /\ reason' # "normal"))
         /\ epochSnap' = IF abort \/ (k = "commit" /\ ok) THEN 0 ELSE epochSnap
         /\ tranSnap' = IF abort \/ (k = "commit" /\ ok) THEN 0 ELSE tranSnap
@@ -346,6 +377,7 @@ TypeOK ==
   /\ lastKind \in Kinds \cup {"none"} /\ lastErr \in Errs
   /\ stale \in BOOLEAN /\ unstable \in BOOLEAN /\ victimWait \in BOOLEAN /\ victimLeak \in BOOLEAN
   /\ rrWait \in BOOLEAN
+  /\ plNested \in BOOLEAN /\ deferred \in BOOLEAN /\ underCall \in BOOLEAN
 
 \* C1: a READ COMMITTED read sees a snapshot built after its statement started
 FreshSnapshot == ~stale
@@ -356,6 +388,9 @@ StableSnapshot == ~unstable
 VictimRolledBack == ~victimLeak
 \* C2: lock_suspend's assert: a deadlock victim never waits again
 NoVictimWait == ~victimWait
+\* C2 (CBRD-26793): the transaction is not rolled back under an open stored procedure call: the request of its
+\* callback leaves the rollback to the call, whose exit does it
+NoAbortUnderCall == ~underCall
 \* C3: a KILL that succeeded returns no error to the killer; a refused one returns ER_KILL_TR_NOT_ALLOWED
 KillErrorsStay ==
   /\ (depth = 0 /\ lastKind = "kill" /\ killRes = "ok") => lastErr = "none"
@@ -383,7 +418,11 @@ R_wait == /\ waiting => (depth > 0 /\ reason = "normal" /\ ~stepDone /\ tran = "
           /\ (rrWait /\ kind[1] = "rr") => er = "none"
 R_er == /\ (depth > 0 /\ kind[depth] \in {"read", "rr", "hint"}) => er \in {"none", "unilat", "other"}
         /\ (depth > 0 /\ kind[depth] = "kill") => er \in {"none", "notallowed"}
-R_unilat == (depth > 0 /\ er = "unilat") => (reason = "victim" \/ tran = "aborted")
+R_unilat == (depth > 0 /\ er = "unilat") => (reason = "victim" \/ tran = "aborted" \/ deferred)
+R_defer == /\ plNested => nestedDone
+           /\ deferred => (plNested /\ depth = 1 /\ kind[1] = "read" /\ er \in {"unilat", "other"}
+                           /\ tran = "active" /\ reason = "normal" /\ ~waiting /\ ~stepDone)
+           /\ (tran = "aborted" /\ depth = 1) => ~plNested
 R_reason == reason = "victim" => (depth > 0 /\ kind[depth] \in {"read", "rr", "hint"} /\ er \in {"unilat", "other"}
                                   /\ ~waiting /\ tran = "active")
 R_snap == /\ snap <= snapCnt /\ epochSnap <= snapCnt /\ tranSnap <= snapCnt
@@ -408,9 +447,9 @@ R_kill == /\ killRes = "running" => (depth = 1 /\ kind[1] = "kill" /\ er = "none
           /\ (depth = 0 /\ lastKind = "kill") => killRes \in {"ok", "notallowed"}
           /\ (depth = 0 /\ lastKind = "kill" /\ killRes = "ok") => lastErr = "none"
           /\ (depth = 0 /\ lastKind = "kill" /\ killRes = "notallowed") => lastErr = "notallowed"
-R_ghost == ~stale /\ ~unstable /\ ~victimWait /\ ~victimLeak
+R_ghost == ~stale /\ ~unstable /\ ~victimWait /\ ~victimLeak /\ ~underCall
 
-IndInv == TypeOK /\ R_depth /\ R_wait /\ R_er /\ R_unilat /\ R_reason /\ R_snap /\ R_tran /\ R_rr /\ R_kill /\ R_ghost
+IndInv == TypeOK /\ R_depth /\ R_wait /\ R_er /\ R_unilat /\ R_reason /\ R_snap /\ R_tran /\ R_rr /\ R_kill /\ R_defer /\ R_ghost
 
 \* ---- witnesses ----
 \* a deadlock victim's call returned ER_LK_UNILATERALLY_ABORTED to the client after the rollback
@@ -421,6 +460,8 @@ NotRRVictim == ~(lastErr = "unilat" /\ tran = "aborted" /\ lastKind = "rr")
 NotHintErrorLocked == ~(lastKind = "hint" /\ lastErr = "other" /\ rrMirror /\ rrHeld)
 \* a victim of the lockhint lookup took no RR lock and was rolled back
 NotHintVictim == ~(lastKind = "hint" /\ lastErr = "unilat" /\ tran = "aborted")
+\* a callback's request left the abort to its stored procedure call
+NotDeferred == ~deferred
 \* a KILL was refused for one target
 NotKillRefused == ~(lastKind = "kill" /\ lastErr = "notallowed")
 \* a nested statement rebuilt the snapshot inside the outer statement's call

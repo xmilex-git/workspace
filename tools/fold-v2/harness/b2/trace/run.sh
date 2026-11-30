@@ -6,7 +6,7 @@ NAME="${1:?name}"; SC="${2:?scenario}"
 WS=/home/cubrid/dev/workspace; S=$WS/.git_ignored_dir/scratch/fold-v2
 INST=$HOME/optdebug/CUBRID-cas-fold-v2-tla2; DBDIR=$S/smoke/db; DB=foldv2s0
 CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
-T=$S/b2/trace; PORT=36711; SPORT=36712
+T=$S/b2/trace; PORT=36811; SPORT=36812
 LANIP=$(ip -4 -o addr show scope global | awk 'NR==1{sub(/\/.*/, "", $4); print $4}')
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
@@ -19,7 +19,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=b2trace" -keyout "$
 cp "$T/$NAME.d/ssl.crt" "$INST/conf/cas_ssl_cert.crt"; cp "$T/$NAME.d/ssl.key" "$INST/conf/cas_ssl_cert.key"; chmod 600 "$INST/conf/cas_ssl_cert.key"
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
-MASTER_SHM_ID           =36790
+MASTER_SHM_ID           =36890
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%B2T]
@@ -27,7 +27,7 @@ SERVICE                 =ON
 BROKER_PORT             =$PORT
 MIN_NUM_APPL_SERVER     =4
 MAX_NUM_APPL_SERVER     =4
-APPL_SERVER_SHM_ID      =36791
+APPL_SERVER_SHM_ID      =36891
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =ON
@@ -41,7 +41,7 @@ SERVICE                 =ON
 BROKER_PORT             =$SPORT
 MIN_NUM_APPL_SERVER     =2
 MAX_NUM_APPL_SERVER     =2
-APPL_SERVER_SHM_ID      =36792
+APPL_SERVER_SHM_ID      =36892
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =ON

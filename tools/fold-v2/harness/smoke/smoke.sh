@@ -25,7 +25,7 @@ WS=/home/cubrid/dev/workspace
 HERE=$WS/.git_ignored_dir/scratch/fold-v2/smoke
 OUT=$HERE/out-${TAG:-$(basename "$(dirname "$INST")")}
 mkdir -p "$OUT/java" "$OUT/confbak"
-WPORT=36713
+WPORT=36813
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
 cp -p "$INST/conf/cubrid.conf" "$INST/conf/cubrid_broker.conf" "$OUT/confbak/"
@@ -39,7 +39,7 @@ trap cleanup EXIT
 (cd $WS && CONF=${SESSCONF:-$WS/.git_ignored_dir/conf/foldv2s0.conf} CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
-MASTER_SHM_ID           =36795
+MASTER_SHM_ID           =36895
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%WT]
@@ -47,7 +47,7 @@ SERVICE                 =ON
 BROKER_PORT             =$WPORT
 MIN_NUM_APPL_SERVER     =10
 MAX_NUM_APPL_SERVER     =10
-APPL_SERVER_SHM_ID      =36796
+APPL_SERVER_SHM_ID      =36896
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =ON
@@ -182,7 +182,7 @@ CASES=(
   "SELECT /*+ PARALLEL(4) */ COUNT(a7f (1)) FROM a7big@@4000"
   # A7: a routine that is not DETERMINISTIC keeps its correlated subquery out of the subquery cache: it runs once per
   # row (1 + 2 + 3), not once per key (1 + 1 + 1)
-  "SELECT SUM (v) FROM (SELECT (SELECT a7n (t.k) FROM dual) AS v FROM a7k t) s@@6"
+  "SELECT SUM (v) FROM (SELECT (SELECT a7n (t.k) FROM dual) AS v FROM a7k t) s"
   # A7: a PARALLEL_ENABLE routine (no SQL) runs in the parallel scan's workers of a folded session
   "SELECT /*+ PARALLEL(4) */ SUM (a7p (id)) FROM a7big@@8006000"
   # A8: an expression nested past the parser's limit (16384) is a statement error, not a stack overflow
@@ -237,6 +237,8 @@ CASE_ENV[43]="CUBRID_M0_TRACER_PRE=\"CALL add_user ('A7X', '') ON CLASS db_root\
 CASE_ENV[44]="CUBRID_M0_TRACER_PRE='CALL a7m_f () ON CLASS a7m'"
 CASE_OUTCOME[44]='S1 FAIL pre statement err=-237 '
 CASE_ENV[45]="CUBRID_M0_TRACER_SESSIONS=4 CUBRID_M0_TRACER_PRE='CALL a7c ()'"; CASE_COUNT[45]=4
+# a7n inserts: since CBRD-27579 a routine inside a query writes nothing (the rule reaches a dispatch nested in a subquery)
+CASE_OUTCOME[47]='S1 FAIL db_execute_statement err=-889 msg=\[.*Cannot perform a DML operation inside a query'
 CASE_OUTCOME[49]='S1 FAIL db_compile_statement err=-[0-9]+ msg=\[.*nested too deeply'
 fail=0; n=0
 for c in "${CASES[@]}"; do

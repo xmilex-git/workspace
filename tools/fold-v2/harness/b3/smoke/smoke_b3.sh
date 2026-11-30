@@ -1,6 +1,6 @@
 #!/bin/bash
 # smoke_b3.sh <install> <dbdir> <db> — the write gates of a session by its broker's ACCESS_MODE and by the
-# server's read_only, through three brokers (RW 36701, RO 36702, SO 36703). FOLD=1 (default) gives the brokers
+# server's read_only, through three brokers (RW 36801, RO 36802, SO 36803). FOLD=1 (default) gives the brokers
 # DIRECT_HANDOFF=ON (sessions in the server); FOLD=0 runs the same statements through CAS processes of a
 # develop install, which is what the fold must match.
 # Rewrites the install's cubrid.conf (session conf) and cubrid_broker.conf; restores both on exit.
@@ -53,8 +53,8 @@ ACCESS_MODE             =$3
 EOC
   [ "$FOLD" = 1 ] && echo "DIRECT_HANDOFF          =ON"
 }
-{ printf '[broker]\nMASTER_SHM_ID           =36790\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
-  one B3RW 36701 RW 36791; one B3RO 36702 RO 36792; one B3SO 36703 SO 36793; } > "$OUT/cubrid_broker.conf"
+{ printf '[broker]\nMASTER_SHM_ID           =36890\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
+  one B3RW 36801 RW 36891; one B3RO 36802 RO 36892; one B3SO 36803 SO 36893; } > "$OUT/cubrid_broker.conf"
 conf() { # extra cubrid.conf lines
   (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
   [ -n "${1:-}" ] && printf '%s\n' "$1" >> "$INST/conf/cubrid.conf"
@@ -62,7 +62,7 @@ conf() { # extra cubrid.conf lines
 }
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B3Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 jdbc() { p=$1; shift; java -cp "$OUT/java:$JAR" B3Jdbc "$p" "$DB" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/ +$//'; }
-RW=36701; RO=36702; SO=36703
+RW=36801; RO=36802; SO=36803
 cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
 has() { grep -q -E "$2" "$1"; }
 

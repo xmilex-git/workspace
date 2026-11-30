@@ -1,8 +1,8 @@
 #!/bin/bash
 # smoke_b4.sh <install> <dbdir> — one broker in front of two databases (foldv2s0 = A, foldv2b = B), and the
 # domain cache of sessions that follow each other.
-# Brokers: B4 36701 (MAX 5, no DIRECT_HANDOFF line: a CAS broker hands over anyway), B4AUTO 36702 (MAX 1,
-# KEEP_CONNECTION=AUTO), B4SO 36703 (ACCESS_MODE=SO), B4ONE 36704 (MAX 1).
+# Brokers: B4 36801 (MAX 5, no DIRECT_HANDOFF line: a CAS broker hands over anyway), B4AUTO 36802 (MAX 1,
+# KEEP_CONNECTION=AUTO), B4SO 36803 (ACCESS_MODE=SO), B4ONE 36804 (MAX 1).
 # Rewrites the install's cubrid.conf (session conf) and cubrid_broker.conf; restores both on exit.
 # Cases: 1 sessions one after another, and two at once, resolve object/set-of-object domains of one class
 #        2 MAX 1: a session of B open over a broker restart holds the slot a connect to A waits for
@@ -59,8 +59,8 @@ ACCESS_MODE             =$5
 EOC
   [ "${DH:-0}" = 1 ] && echo "DIRECT_HANDOFF          =ON"   # a build before this change needs the line
 }
-{ printf '[broker]\nMASTER_SHM_ID           =36790\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
-  one B4 36701 5 ON RW 36791; one B4AUTO 36702 1 AUTO RW 36792; one B4SO 36703 2 ON SO 36793; one B4ONE 36704 1 ON RW 36794; } > "$OUT/cubrid_broker.conf"
+{ printf '[broker]\nMASTER_SHM_ID           =36890\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
+  one B4 36801 5 ON RW 36891; one B4AUTO 36802 1 AUTO RW 36892; one B4SO 36803 2 ON SO 36893; one B4ONE 36804 1 ON RW 36894; } > "$OUT/cubrid_broker.conf"
 (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 [ -n "${EXTRA_CONF:-}" ] && printf '%s\n' "$EXTRA_CONF" >> "$INST/conf/cubrid.conf"
 cp "$OUT/cubrid_broker.conf" "$INST/conf/cubrid_broker.conf"
@@ -68,7 +68,7 @@ mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B4Jdbc.java" "$HERE/B4Cancel.j
 jdbc() { p=$1; d=$2; shift 2; java ${JOPT:-} -cp "$OUT/java:$JAR" B4Jdbc "$p" "$d" dba "" "$@" 2>&1 | sed -u -E 's/\[CAS INFO[^]]*\]//; s/,\[SESSION-[0-9]+\]//; s/ +$//'; }
 flat() { tr '\n' '|' < "$1" | cut -c1-${2:-300}; }
 has() { grep -q -E "$2" "$1"; }
-P=36701; PAUTO=36702; PSO=36703; PONE=36704
+P=36801; PAUTO=36802; PSO=36803; PONE=36804
 cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
 for d in $A $B; do "$CTL" start $d > "$OUT/start-$d.out" 2>&1 || { echo "ABORT: start $d"; cat "$OUT/start-$d.out"; exit 2; }; done
 for d in $A $B; do csql -u dba $d -c "DROP TABLE IF EXISTS b4o; DROP TABLE IF EXISTS b4c; DROP TABLE IF EXISTS b4big; CREATE TABLE b4c (a INT) DONT_REUSE_OID; CREATE TABLE b4o (o b4c, s SET OF b4c, q SEQUENCE OF b4c); INSERT INTO b4c VALUES (1); INSERT INTO b4o (o) SELECT b4c FROM b4c; CREATE TABLE b4big (s STRING);" > "$OUT/fixture-$d.out" 2>&1; done
@@ -127,7 +127,8 @@ if run 6; then
   broker_monitor b4 < /dev/null > "$OUT/c6-status.out" 2>&1
   broker_monitor -b < /dev/null > "$OUT/c6-status-b.out" 2>&1
   cubrid_broker restart B4 1 < /dev/null > "$OUT/c6-restart.out" 2>&1
-  ncas=$(pgrep -u "$USER" -x cub_cas | wc -l)
+  # of this install only: another session's CTP containers run cub_cas under the same user
+  ncas=0; for p in $(pgrep -u "$USER" -x cub_cas); do case "$(readlink /proc/$p/exe 2>/dev/null)" in "$(readlink -f "$INST")"/*) ncas=$((ncas+1));; esac; done
   has "$OUT/c6-status.out" 'ACCEPTED : [1-9][0-9]*, HANDOFFS : [1-9][0-9]*, REJECTED : [0-9]+, SLOTS : 0/5' && [ "$ncas" = 0 ] && has "$OUT/c6-restart.out" 'hands its connections' \
     && ok 6 "$(grep -m1 ACCEPTED "$OUT/c6-status.out" | sed 's/^ *//')" || bad 6 "cub_cas=$ncas status: $(flat "$OUT/c6-status.out" 400) restart: $(flat "$OUT/c6-restart.out")"
 fi

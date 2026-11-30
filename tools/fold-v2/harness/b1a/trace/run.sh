@@ -11,7 +11,7 @@ WS=/home/cubrid/dev/workspace
 B=$WS/.git_ignored_dir/scratch/fold-v2/b1a
 OUT=$B/trace; DB=foldv2s0; DBDIR=$WS/.git_ignored_dir/scratch/fold-v2/smoke/db
 CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
-PORT=36201
+PORT=36821
 export CUBRID=$INST CUBRID_DATABASES=$DBDIR PATH=$INST/bin:$PATH CUBRID_TLATRACE_OUT=$OUT/$NAME.raw
 rm -f $OUT/$NAME.raw $OUT/$NAME.log $OUT/$NAME.*.out
 JAR=$HOME/release/CUBRID-cas-fold-v2/jdbc/cubrid_jdbc.jar

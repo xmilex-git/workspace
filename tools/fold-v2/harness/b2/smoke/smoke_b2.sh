@@ -23,7 +23,7 @@ CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
 HERE=$WS/.git_ignored_dir/scratch/fold-v2/b2/smoke
 OUT=$HERE/out-${TAG:-$(basename "$(dirname "$INST")")}
 SESSCONF=${SESSCONF:-$WS/.git_ignored_dir/conf/foldv2s0.conf}
-PORT=36711; SPORT=36712
+PORT=36811; SPORT=36812
 LANIP=$(ip -4 -o addr show scope global | awk 'NR==1{sub(/\/.*/, "", $4); print $4}')
 rm -rf "$OUT"; mkdir -p "$OUT"
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH"
@@ -57,7 +57,7 @@ printf '[%%B2]\n%s:dba:b2_ip.txt\n' "$DB" > "$INST/conf/b2_acl.txt"
 echo "10.9.9.9" > "$INST/conf/b2_ip.txt"
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
-MASTER_SHM_ID           =36790
+MASTER_SHM_ID           =36890
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%B2]
@@ -65,7 +65,7 @@ SERVICE                 =ON
 BROKER_PORT             =$PORT
 MIN_NUM_APPL_SERVER     =4
 MAX_NUM_APPL_SERVER     =4
-APPL_SERVER_SHM_ID      =36791
+APPL_SERVER_SHM_ID      =36891
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =ON
@@ -82,7 +82,7 @@ SERVICE                 =ON
 BROKER_PORT             =$SPORT
 MIN_NUM_APPL_SERVER     =2
 MAX_NUM_APPL_SERVER     =2
-APPL_SERVER_SHM_ID      =36792
+APPL_SERVER_SHM_ID      =36892
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =ON
@@ -147,8 +147,8 @@ if run 4; then
 fi
 if run 5; then
   j "q:SELECT 4501 FROM db_root" "s:3" "q:SELECT 4502 FROM db_root" "s:3" "q:SELECT 4503 FROM db_root" > "$OUT/c5.out" 2>&1 & jp=$!
-  sleep 1.5
-  f=$(grep -l 4501 "$SQLDIR"/b2_*.sql.log | head -1)
+  # the first statement is in the SQL log within the 3 s the session sleeps after it; on a loaded host later than 1.5 s
+  f=""; for i in 1 2 3 4 5; do sleep 0.5; f=$(grep -l 4501 "$SQLDIR"/b2_*.sql.log 2>/dev/null | head -1); [ -n "$f" ] && break; done
   broker_changer B2 SQL_LOG OFF > "$OUT/c5-off.out" 2>&1; r1=$?
   sleep 3
   broker_changer B2 SQL_LOG ON > "$OUT/c5-on.out" 2>&1; r2=$?

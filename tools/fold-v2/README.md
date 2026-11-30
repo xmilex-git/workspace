@@ -38,3 +38,14 @@ bash .git_ignored_dir/scratch/fold-v2/b4/gate-all.sh <tag>
 Both builds: wire 51, B1a 5, B1b 5, B2 13, login 4, B3 5, B4 11, thread-entry repro 3; then the memory check on
 optdebug (B4, login, repro). A script changed in scratch is copied back here in the same commit as its stage's
 MAP.md.
+
+Since the develop merge of map ticket #653 (`cas-fold-v2` `97c924ad3d`) the gate also runs
+`m653/final.sh`'s last part: `m653/smoke/smoke_m653.sh <install> <dbdir> foldv2s0` with `EXPECT=1` on both builds
+and under the memory check (a kept session's transaction settings, client parameters and `login ()` user after a
+resume; a routine inside a statement; a routine's SQL as a deadlock victim). `FOLD=0` runs the same scenarios on
+a develop install through a CAS broker, the baseline its output is compared with (0 lines differ).
+`m653/ports.sh <from port> <from prefix> <to port> <to prefix> --write` moves every script to another claimed
+port block (the copies here carry 1708 / 368xx); `m653/census-all.sh <build dir>` lists the writable non-TLS
+objects of the server library, to diff before and after a merge; `m653/syntax.py` syntax-checks the changed TUs
+of one target; `GDB_CMDS=<file>` makes the smoke attach print-and-continue breakpoints to its own server.
+The smoke databases are recreated (`b4/mkdb.sh`) after a merge that changes the disk format.

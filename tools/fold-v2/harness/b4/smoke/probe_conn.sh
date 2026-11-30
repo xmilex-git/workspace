@@ -18,15 +18,15 @@ cleanup() { broker stop; cp "$BAK/cubrid.conf" "$BAK/cubrid_broker.conf" "$INST/
 trap cleanup EXIT
 { cat <<EOC
 [broker]
-MASTER_SHM_ID           =36790
+MASTER_SHM_ID           =36890
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%B4]
 SERVICE                 =ON
-BROKER_PORT             =36701
+BROKER_PORT             =36801
 MIN_NUM_APPL_SERVER     =2
 MAX_NUM_APPL_SERVER     =2
-APPL_SERVER_SHM_ID      =36791
+APPL_SERVER_SHM_ID      =36891
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =OFF
@@ -36,7 +36,7 @@ EOC
 (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 cp "$OUT/cubrid_broker.conf" "$INST/conf/cubrid_broker.conf"
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B4Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; exit 2; }
-jdbc() { d=$1; shift; java -cp "$OUT/java:$JAR" B4Jdbc 36701 "$d" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/,\[SESSION-[0-9]+\]//; s/ +$//'; }
+jdbc() { d=$1; shift; java -cp "$OUT/java:$JAR" B4Jdbc 36801 "$d" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/,\[SESSION-[0-9]+\]//; s/ +$//'; }
 broker start; sleep 1
 echo "down:    $(jdbc foldv2b 'SELECT 1' | tr '\n' '|' | cut -c1-260)"
 echo "unknown: $(jdbc nosuchdb 'SELECT 1' | tr '\n' '|' | cut -c1-260)"

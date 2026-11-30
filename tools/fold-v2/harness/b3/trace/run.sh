@@ -30,9 +30,9 @@ ACCESS_MODE             =$3
 DIRECT_HANDOFF          =ON
 EOC
 }
-{ printf '[broker]\nMASTER_SHM_ID           =36790\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
-  one B3RW 36701 RW 36791 ON 4; one B3RO 36702 RO 36792 ON 4; one B3SO 36703 SO 36793 ON 4
-  one B3ARO 36704 RO 36794 AUTO 1; one B3ARW 36705 RW 36795 AUTO 1; } > "$INST/conf/cubrid_broker.conf"
+{ printf '[broker]\nMASTER_SHM_ID           =36890\nADMIN_LOG_FILE          =log/broker/cubrid_broker.log\n'
+  one B3RW 36801 RW 36891 ON 4; one B3RO 36802 RO 36892 ON 4; one B3SO 36803 SO 36893 ON 4
+  one B3ARO 36804 RO 36894 AUTO 1; one B3ARW 36805 RW 36895 AUTO 1; } > "$INST/conf/cubrid_broker.conf"
 mkdir -p $T/java; javac -d $T/java $T/B3Trace.java || exit 2
 broker() { cubrid broker "$1" < /dev/null > "$T/$NAME.broker-$1.out" 2>&1; }
 "$CTL" start "$DB" > $T/$NAME.fixture-start.out 2>&1 || { echo "ABORT: server start"; exit 2; }

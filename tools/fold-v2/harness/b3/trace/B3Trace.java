@@ -1,8 +1,8 @@
 import java.sql.*;
 import java.util.*;
 
-/* B3Trace <db> <scenario> — the scenarios of the B3 trace runs (brokers: RW 36701, RO 36702, SO 36703; the AUTO pair
- * RO 36704 / RW 36705 for "resume"). Prints what every step returned; the trace is the server's TLATRACE file. */
+/* B3Trace <db> <scenario> — the scenarios of the B3 trace runs (brokers: RW 36801, RO 36802, SO 36803; the AUTO pair
+ * RO 36804 / RW 36805 for "resume"). Prints what every step returned; the trace is the server's TLATRACE file. */
 public class B3Trace {
     static String db;
     static Connection conn(int port, String alt) throws SQLException {
@@ -38,7 +38,7 @@ public class B3Trace {
         Thread.sleep(500);
     }
     static void mode(String m) throws Exception { sh("cubrid", "changemode", "-m", m, db); }
-    static final int RW = 36701, RO = 36702, SO = 36703, ARO = 36704, ARW = 36705;
+    static final int RW = 36801, RO = 36802, SO = 36803, ARO = 36804, ARW = 36805;
 
     public static void main(String[] a) throws Exception {
         Class.forName("cubrid.jdbc.driver.CUBRIDDriver");

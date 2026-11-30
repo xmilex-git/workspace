@@ -16,7 +16,7 @@ CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
 HERE=$WS/.git_ignored_dir/scratch/fold-v2/b1b/smoke
 OUT=$HERE/out-mc-$(basename "$(dirname "$INST")")
 SESSCONF=$WS/.git_ignored_dir/conf/foldv2s0-mc.conf
-PORT=36701
+PORT=36801
 rm -rf "$OUT"; mkdir -p "$OUT"
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
@@ -37,7 +37,7 @@ trap cleanup EXIT
 (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
-MASTER_SHM_ID           =36790
+MASTER_SHM_ID           =36890
 ADMIN_LOG_FILE          =log/broker/cubrid_broker.log
 
 [%B1B]
@@ -45,7 +45,7 @@ SERVICE                 =ON
 BROKER_PORT             =$PORT
 MIN_NUM_APPL_SERVER     =1
 MAX_NUM_APPL_SERVER     =1
-APPL_SERVER_SHM_ID      =36791
+APPL_SERVER_SHM_ID      =36891
 LOG_DIR                 =log/broker/sql_log
 ERROR_LOG_DIR           =log/broker/error_log
 SQL_LOG                 =OFF
