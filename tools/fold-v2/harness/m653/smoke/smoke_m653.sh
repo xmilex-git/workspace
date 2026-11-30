@@ -39,12 +39,6 @@ cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
 csql -u dba "$DB" -c "DROP USER m653u; DROP USER m653v; DROP USER m653n;" > /dev/null 2>&1
 csql -u dba "$DB" -c "CREATE USER m653u; CREATE USER m653v PASSWORD 'pw1'; CREATE USER m653n;" > "$OUT/users.out" 2>&1
 broker start; sleep 1
-if [ -n "${GDB_CMDS:-}" ]; then
-  # a probe run: breakpoints that print and continue, on the live server
-  spid=""; for p in $(pgrep -u "$(id -u)" -x cub_server); do [ "$(readlink /proc/$p/exe)" = "$(readlink -f "$INST/bin/cub_server")" ] && spid=$p; done
-  gdb -p "$spid" -batch -x "$GDB_CMDS" > "$OUT/gdb.out" 2>&1 &
-  sleep 8
-fi
 only() { case " ${ONLY:-$1} " in *" $1 "*) return 0;; esac; return 1; }
 
 # scenario <name> <port> <args...>: the OBS lines on one line

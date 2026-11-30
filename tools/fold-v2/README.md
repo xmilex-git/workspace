@@ -47,5 +47,5 @@ a develop install through a CAS broker, the baseline its output is compared with
 `m653/ports.sh <from port> <from prefix> <to port> <to prefix> --write` moves every script to another claimed
 port block (the copies here carry 1708 / 368xx); `m653/census-all.sh <build dir>` lists the writable non-TLS
 objects of the server library, to diff before and after a merge; `m653/syntax.py` syntax-checks the changed TUs
-of one target; `GDB_CMDS=<file>` makes the smoke attach print-and-continue breakpoints to its own server.
+of one target.
 The smoke databases are recreated (`b4/mkdb.sh`) after a merge that changes the disk format.
