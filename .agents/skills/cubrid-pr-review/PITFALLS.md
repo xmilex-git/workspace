@@ -151,6 +151,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c
 - Case (2026-11-25, PR #8627, CBRD-28032): `REPEAT('x', N)` compressed below `parallel_scan_page_threshold` (100) under LZ4 and B-tree prefix compression, silently serializing `PARALLEL(4)` until replaced by concatenated `MD5(...)` strings; multi-statement `csql -c` and `csql -S` returned `NULL` for `SHOW TRACE`; `USING INDEX` before `GROUP BY` failed syntax; `index_scan_key_buffer_pages` and `parallel_scan_page_threshold` failed `SET SYSTEM PARAMETERS`; default auto-commit hid MVCC snapshot reuse; and normal MVCC headers capped live slots below 640 without `DONT_REUSE_OID` plus delete/insert churn.
 
+### P37 — the TC verdict reads the sql_by_cci list too
+- Rule: A TC PR's verdict reads the `sql_by_cci` list of the gha-ci run too (`sql_by_cci/collect/failed.list`), not only `sql`: a case that prints a DOUBLE or FLOAT value is OK in `test_sql` and NOK in `test_sql_by_cci`, where the CCI driver prints other digits, until the TC PR adds its `.answer_cci`, and the finding asks for that file.
+- Applies at: Step 3c, Approval Criteria (TC)
+- Case (2026-11-30, PR #8620 r2, CBRD-28183, TC #4310): gha-ci run 45948258705 passed `cbrd_28183` in `test_sql` and failed it in `test_sql_by_cci` on two result lines (`avg(o_amount)` 49.74812240235277 vs 49.748122402, a FLOAT key 1.6777216E7 vs 16777216.0); the first round had judged the TC from a local `just ctp sql` run only.
+- Source: session 2026-11-30 PR 8620 review
+
 ## TLA+ verification (Step 3d)
 
 ### P27 — the TLA+ step ends at RESULT: OK
