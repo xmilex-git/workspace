@@ -1561,3 +1561,11 @@ _Avoid_: 정수 전용 exact-set RTF(CBRD-27361 이전 구현), 조인 술어 �
 **스큐 다중 패스 (skew chunked multi-pass)**:
 Phase 2에서 단일 스필 파티션의 빌드 행이 노드당 메모리 예산에 다 들어가지 않을 때 빌드 파티션을 예산 이하 청크로 나눠 프로브 파티션을 여러 번 훑는 처리 방식이다. `LEFT`·`SEMI`·`ANTI`의 조기 NULL 방출이나 중복을 막기 위해 프로브 행당 1비트 매치 비트맵(`p2Matched`)을 유지한다.
 _Avoid_: 재귀 파티셔닝(동일 키 편중에는 해소되지 않음)
+
+**직렬→병렬 프로브 교환 큐 (probe exchange queue)**:
+구동 스캔이 `parallel_scan_page_threshold` 미만이라 직렬로 실행되는 `scan_ptr` 체인(`A nl B nl C hj D hj E` 등)에서 첫 해시 프로브 단계 직전의 실제 누적 패킹 바이트가 `parallel_hash_join_page_threshold`를 넘을 때 `compute_parallel_degree`로 워커를 예약해 이후 행을 공유 유계 MPMC 버퍼 풀(`free_q` ↔ `work_q`)로 넘겨 병렬 프로브하는 전환 계층이다(ADR 0073).
+_Avoid_: 프로세스 간 테이블 큐, 해시 키 셔플 분배
+
+**유계 MPMC 버퍼 풀 큐 (bounded MPMC buffer-pool queue)**:
+`parallel_query::thread_safe_queue` 기반의 2-큐(`free_q`, `work_q`) 버퍼 재활용 구조다. 고정 개수 풀 버퍼로 메모리와 역압을 제한하며, 시퀀스 번호 링 버퍼·Dekker 대기자 깨우기·`abort()` 양방향 깨우기로 lost wakeup과 큐 포화 중단을 방지하고, 기본 버퍼보다 큰 행은 풀 토큰에 단일 행 `oversize_data`를 부착해 원자적으로 전송한다.
+_Avoid_: 무제한 큐, 락 기반 리스트 큐

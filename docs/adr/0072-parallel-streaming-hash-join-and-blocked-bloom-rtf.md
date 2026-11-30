@@ -14,7 +14,7 @@ issue: CBRD-28345 (`docs/tla/CBRD-28345/ParallelHashBuild.tla` + `ParallelHashPr
 
 ## Considered Options
 
-- **프로세스 간 Exchange/Table Queue 셔플 병렬 해시 조인**: CUBRID는 단일 프로세스 공유 메모리 스레드 엔진(`cubthread`)이며 Exchange 계층이 없다. 수백만 프로브 행을 전부 큐로 재분배하는 비용 없이 공유 읽기전용 HT를 읽는 쪽이 성능과 구현량 모두 유리하다.
+- **프로세스 간 Exchange/Table Queue 셔플 병렬 해시 조인**: CUBRID는 단일 프로세스 공유 메모리 스레드 엔진(`cubthread`)이며 구동 스캔 자체가 병렬(`px_scan`)인 주 경로에서는 프로브 전체 행을 셔플할 필요 없이 공유 읽기전용 HT를 직접 읽는 쪽이 유리하다. 단, `A nl B nl C hj D hj E`처럼 구동 스캔이 `parallel_scan_page_threshold` 미만으로 직렬 실행되면서 NL 확장 결과가 대량인 경우는 ADR 0073의 적응적 직렬→병렬 프로브 교환 큐(공유 유계 MPMC 버퍼 풀)로 보완한다.
 - **워커마다 해시 테이블 사본 보유**: 메모리 사용량이 워커 수 $W$배로 뛰어 C7을 깨뜨린다(`ParallelHashProbe.mutant-per-worker-ht-copy`로 기각).
 - **기존 INT64 exact-set RTF와 블록 블룸 RTF 병존**: 코드·트레이스·`expr_batch`·테스트 경로가 두 배가 된다. 단일 64비트 워드 2비트 블록 블룸 하나로 통일한다.
 - **`expr_batch` 고속 RTF를 `DOMAIN_HASH_KEY_AS_IS`만으로 제한**: `INT = BIGINT`, `CHAR = VARCHAR`, 고정 `NUMERIC` 간 조인처럼 CBRD-27583으로 변환이 컴파일 시점에 확정된 흔한 질의까지 모두 행 경로로 떨어뜨린다. 고정 변환까지 `expr_batch`에서 직접 처리한다.
