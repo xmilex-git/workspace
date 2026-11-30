@@ -12,10 +12,12 @@ else
     TMPDIR="$ci_gcc_root/.git_ignored_dir/scratch/tmp" nix-build "$ci_gcc_root/tools/ci-gcc/devtoolset8.nix" \
         -o "$ci_gcc_root/.git_ignored_dir/ci-gcc" >/dev/null || { echo "ERROR: nix-build tools/ci-gcc/devtoolset8.nix failed" >&2; return 1; }
     CI_GCC_BIN="$(readlink -f "$ci_gcc_root/.git_ignored_dir/ci-gcc")/usr/bin"
+    CI_GCC_FLEX="$CI_GCC_BIN/flex"   # CI's flex 2.5.35, whose output matches the sysroot's FlexLexer.h
 fi
 # The ccache wrappers stay first and hand bare gcc/cc/g++/c++ to the next one on PATH: GCC 8.3.1.
 export PATH="/usr/lib64/ccache:$CI_GCC_BIN:$PATH" CC="ccache $CI_GCC_BIN/gcc" CXX="ccache $CI_GCC_BIN/g++"
-CI_GCC_CMAKE_ARGS="-DCMAKE_C_COMPILER=$CI_GCC_BIN/gcc -DCMAKE_CXX_COMPILER=$CI_GCC_BIN/g++ -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+# -DSUPPORT_XA=true: CI configures through build.sh, whose default it is; the presets leave CCI_XA (dblink 2PC) out.
+CI_GCC_CMAKE_ARGS="-DSUPPORT_XA=true ${CI_GCC_FLEX:+-DFLEX_EXECUTABLE=$CI_GCC_FLEX }-DCMAKE_C_COMPILER=$CI_GCC_BIN/gcc -DCMAKE_CXX_COMPILER=$CI_GCC_BIN/g++ -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
 echo "compiler: $("$CI_GCC_BIN/gcc" --version | head -1) ($CI_GCC_BIN)"
 
 # A tree configured with another compiler keeps its 3rdparty libraries and objects, so drop it.
