@@ -89,6 +89,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-10-18, CBRD-27583 4.6a): one old smoke statement was counted 48 times (16 shards × 3 files) as if CTP had run it.
 - Source: memory:ctp-shard-logs-include-install-logs
 
+### P23 — a csql switch one case leaves on
+- Rule: A sql shard whose NOKs begin right after one case and whose `diff -B` shows only extra message lines (`Semantic: …`, `Execute: …`) is poisoned by a `--+ server-message on` (or another csql switch) that case never turns off; rerun the dirs after it in fresh shards before reading those NOKs.
+- Applies at: Diagnosing a bad run
+- Case (2026-11-30, PR #8525 review, run sql-20261130T023039Z-994330): develop's `_05_plcsql/_01_testspec/_05_bug_fix/cbrd-27500/cases/cbrd_27500.sql` (testcases #3968) sets `--+ server-message on` at line 6 and never resets it; every later case of shard 2 printed its error text twice and 273 failed. The same 126 dirs rerun in 8 fresh shards passed 1714/1714.
+- Source: session 2026-11-30
+
 ### P12 — CTP's databases are utf8
 - Rule: CTP sql/medium databases are utf8 (`utf8_bin` in error messages, although the conf line reads `db_charset=en_US`), so a smoke that stands in for CTP on string, collation, name or client/server value-transfer paths runs on an `en_US.utf8` database through a CS client (csql -C or JDBC), never only on an `en_US` (iso88591) SA database.
 - Applies at: Gates
