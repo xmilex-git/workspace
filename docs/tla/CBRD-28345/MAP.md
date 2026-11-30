@@ -5,9 +5,9 @@ Design-phase abstract models for CBRD-28345:
 2. **`ParallelHashBuild.tla`**: Radix-partitioned 2-Wave lock-free shared-HT parallel build for `HASHBUILD_PROC` (`Q10`): Wave B1 worker-private radix buffers + worker-private Blocked Bloom RTFs + dynamic Hybrid Hash spill / part-0 eviction (0 locks, 0 atomics); leader barrier merging RTFs via bitwise OR, linking spill lists in O(W), and allocating ONE exact-sized shared bucket array; Wave B2 disjoint radix-slice indexing into shared `HT[0]` (0 locks, 0 atomics, 0 false sharing); atomic publish as read-only for probe workers.
 3. **`ParallelHashProbe.tla`**: `px_scan` parallel workers executing a 2-stage `scan_ptr` HashProbe chain over shared read-only hash tables with worker-private spill buffers and synchronized stage-by-stage Phase 2 drain (`Q5 = a + b-2`).
 
-Grounded against CUBRID develop `f638ca0958` (`src/query/query_hash_join.c`, `src/query/query_executor.c`, `src/optimizer/plan_generation.c`, `src/optimizer/query_planner.c`, `src/query/scan_manager.c`, `src/query/expr_batch.c`, `src/query/qfile_tuple_layout.h`, `src/query/domain_rules.c`, `src/base/memory_hash.c`, `src/base/language_support.c`, `src/object/object_primitive.c`, `src/query/parallel/px_scan/px_scan_task.cpp`, `src/query/parallel/px_scan/px_scan_checker.cpp`, `src/query/xasl.h`).
+Grounded against CUBRID develop `d8ba77aa36` (`src/query/query_hash_join.c`, `src/query/query_executor.c`, `src/optimizer/plan_generation.c`, `src/optimizer/query_planner.c`, `src/query/scan_manager.c`, `src/query/expr_batch.c`, `src/query/qfile_tuple_layout.h`, `src/query/domain_rules.c`, `src/base/memory_hash.c`, `src/base/language_support.c`, `src/object/object_primitive.c`, `src/query/parallel/px_scan/px_scan_task.cpp`, `src/query/parallel/px_scan/px_scan_checker.cpp`, `src/query/xasl.h`).
 
-Literature basis: Hybrid Hash Join (Shapiro, ACM TODS 1986; Zeller & Gray, VLDB 1990), Volcano/iterator pipelines (Graefe, ACM CSUR 1993), Cache-Efficient Blocked Bloom Filters (Putze et al., ACM JEA 2009), Radix-Partitioned Parallel Hash Join (Leis et al., SIGMOD 2014), PostgreSQL 19 `nodeHashjoin.c` / `nodeHash.c` (per-node `work_mem`, U-curve batching, extreme-skew handling, shared read-only hash tables across parallel workers).
+Literature basis: Hybrid Hash Join (Shapiro, ACM TODS 1986; Zeller & Gray, VLDB 1990), Volcano/iterator pipelines (Graefe, ACM CSUR 1993), "Morsel-Driven Parallelism: A NUMA-Aware Query Evaluation Framework for the Many-Core Age" (Leis et al., SIGMOD 2014), PostgreSQL 20devel `nodeHashjoin.c` / `nodeHash.c` (per-node `work_mem`, U-curve batching, extreme-skew handling, shared read-only hash tables across parallel workers). The 64-bit word 2-bit runtime filter layout (`word_idx = (h >> 6) & word_mask`, `mask = (1ULL << ((h >> 26) & 63)) | (1ULL << (h & 63))`) is specified directly by this design (single 64-bit word access, 2 probe bits per key).
 
 trace-exempt: design-phase verification before implementation (grill-with-tla); trace validation replaces this line after the engine commit.
 
@@ -19,7 +19,7 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 | Build streaming & side choice | Stream directly into `HASHBUILD_PROC` (no build temp list); build side chosen at plan time via `qo_hjoin_cost` (`INNER` smaller, `LEFT`/`SEMI`/`ANTI` inner, `RIGHT` outer swapped to `JOIN_LEFT`) | Locked Round 1 (`Q3`) |
 | Spill policy | Hybrid Hash Join (part 0 in RAM using ADR 0016 MinimalTuple bump-arena, parts `1..P-1` spilled sequentially to `QFILE_LIST_ID` via raw tuple copy) + extreme-skew chunked multi-pass (`p2Matched` bitmap); forward-only Phase 2 (Phase 2 Role Reversal & `small LEFT JOIN big` outer-build deferred to follow-up tickets) | Locked Round 1–3 (`Q4`, `Q9`) |
 | Memory budget (`BudgetPolicy = "per_node"`) | Independent per-node budget `max_hash_list_scan_size` (default 8 MB per join stage), accounting actual resident bytes (buckets + entries + packed tuple payload + spill I/O buffers); shared single HT copy across parallel workers (`htCopies <= 1`) | Locked Round 3 (`Q7`) |
-| Parallelism (`Q5 = a + b-2`, `Q10`) | Disable `px_query_executor` concurrent outer/inner on streaming HJ + full `px_scan` parallel probe & synchronized Phase 2 (`ParallelHashProbe.tla`) + Radix-Partitioned 2-Wave lock-free parallel build (`ParallelHashBuild.tla`; if perf measurement exposes a bottleneck, evaluate 1-Wave CAS insert, adaptive serial/parallel build threshold, or dynamic radix slice work-stealing) | Locked Round 1 & 4 (`Q5`, `Q10`) |
+| Parallelism (`Q5 = a + b-2`, `Q10`) | Exclude `HASHBUILD_PROC` itself from `px_query_executor` (`px_query_task.cpp:158-229` preserves only `xasl->list_id` and destroys `build_state` in `qexec_clear_xasl_for_parallel_aptr`), keeping sibling non-hashbuild `aptr` subqueries parallel-eligible + full `px_scan` parallel probe & synchronized Phase 2 (`ParallelHashProbe.tla`) + Radix-Partitioned 2-Wave lock-free parallel build (`ParallelHashBuild.tla`; if perf measurement exposes a bottleneck, evaluate 1-Wave CAS insert, adaptive serial/parallel build threshold, or dynamic radix slice work-stealing) | Locked Round 1 & 4 (`Q5`, `Q10`) |
 | Runtime filter (`Q6`, `Q11`) | Unified Blocked Bloom RTF (single 64-bit word / 2 bits, multi-column + all-type, multi-stage pushdown, 4096-row adaptive disable) + ADR 0016 MinimalTuple inline HT payload (`qfile_tuple_layout.h`); **C3 canonical-domain hashing rule**: build, probe, and RTF all hash the post-coercion common-domain key (`domain_decide_hash_join_key`, CBRD-27583) via `qdata_hash_scan_key(..., UINT_MAX)` + 64-bit mix; **`expr_batch` fast raw-record RTF path** covers BOTH `DOMAIN_HASH_KEY_AS_IS` AND compile-time fixed conversions (`DOMAIN_HASH_KEY_CONVERTED`: `SHORT`/`INT`->`BIGINT`, `INT`/`FLOAT`->`DOUBLE`, `INT`/fixed-`NUMERIC`->fixed-`NUMERIC` scale-up, `CHAR`<->`VARCHAR` & same-codeset cross-collation via `common_collation_id` after LZ4 decode + trailing-space trim), falling back to the row path only for charset transcoding, string<->number/date, floating `NUMERIC`, `JSON`, or scratch-exceeding compressed strings | Locked Round 1 & 4 (`Q6`, `Q11`) |
 | Cost model & trace (`Q12`) | Update `qo_hjoin_cost` (streaming + actual tuple-byte spill + parallel build/probe cost) and `SET TRACE` (`HASH BUILD` / `HASH PROBE` / spill / RTF array / parallel threads); keep `h-join` in `qo_plan_fprint` | Locked Round 3 (`Q12`) |
 
@@ -39,21 +39,21 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 
 ### `HashJoinPipeline.tla`
 
-| Model | Code (`f638ca0958` + planned hooks) | One step because |
+| Model | Code (`d8ba77aa36` + planned hooks) | One step because |
 |---|---|---|
-| `StartExec` | `qexec_execute_mainblock_internal` (`query_executor.c:25488`), cached clone re-entry (`execNum`) | single query thread entering block |
-| `Build1Ok`, `Build1Err`, `Build2Ok` | `HASHBUILD_PROC` `aptr` nodes run before `qexec_open_scan`, inserting ADR 0016 MinimalTuple bytes via `qexec_end_one_iteration` (`:1458`) with dynamic mid-build spill and empty-build short-circuit (`:25555`) | leader executes `aptr_list` before driving scan opens |
-| `InstallRtf` | `hjoin_rtf_build` (`query_hash_join.c:4675`) extended to multi-column Blocked Bloom RTF over `qdata_hash_scan_key(..., UINT_MAX)` attached to driving scan | leader-only before probe scan opens |
-| `OpenScan0` | `qexec_execute_mainblock_internal` `fixed_scan` gate (`query_executor.c:25826-25932`) + `qexec_open_scan` | leader-only scan open |
-| `ScanNextRow`, `ScanRowErr`, `ScanEnd` | `qexec_intprt_fnc` (`:17703`) + `func_vector[level] = qexec_execute_hash_probe` (`:26119`) | single thread driving `scan_ptr` chain |
-| `CloseScan0` | `qexec_end_scan` / `qexec_close_scan` (`:26161`) + EOF-drain transition (cf. `qexec_next_root_row` `:15494`) | single thread closing driving scan before Phase 2 |
+| `StartExec` | `qexec_execute_mainblock_internal` (`query_executor.c:25923`), cached clone re-entry (`execNum`) | single query thread entering block |
+| `Build1Ok`, `Build1Err`, `Build2Ok` | `HASHBUILD_PROC` `aptr` nodes run before `qexec_open_scan`, inserting ADR 0016 MinimalTuple bytes via `qexec_end_one_iteration` (`:1469`) with dynamic mid-build spill and empty-build short-circuit (`:26376`) | leader executes `aptr_list` before driving scan opens |
+| `InstallRtf` | `hjoin_rtf_build` (`query_hash_join.c:4675`) extended to multi-column 64-bit word 2-bit Bloom RTF over `qdata_hash_scan_key(..., UINT_MAX)` attached to driving scan | leader-only before probe scan opens |
+| `OpenScan0` | `qexec_execute_mainblock_internal` `fixed_scan` gate (`query_executor.c:26642-26733`) + `qexec_open_scan` | leader-only scan open |
+| `ScanNextRow`, `ScanRowErr`, `ScanEnd` | `qexec_intprt_fnc` (`:18287`) + `func_vector[level] = qexec_execute_hash_probe` (`:26921`) | single thread driving `scan_ptr` chain |
+| `CloseScan0` | `qexec_end_scan` / `qexec_close_scan` (`:26972`) + EOF-drain transition (cf. `qexec_next_root_row` `:16289`) | single thread closing driving scan before Phase 2 |
 | `Phase2Step` | `qexec_execute_hash_probe` EOF-drain loop over spilled partitions `1..P-1` and skew multi-pass chunks (`p2Matched` bitmap) | single thread draining spilled partition |
-| `Teardown` | `hjoin_rtf_release` (`query_hash_join.c:4994`), hash table & spill list cleanup in `qexec_clear_xasl` (`query_executor.c:2827`) | single thread cleanup on all exits |
+| `Teardown` | `hjoin_rtf_release` (`query_hash_join.c:4994`), hash table & spill list cleanup in `qexec_clear_xasl` (`query_executor.c:2797`) | single thread cleanup on all exits |
 | `UserCancel` | `xlogtb_set_interrupt` -> `tdes->interrupt` | atomic flag write |
 
 ### `ParallelHashBuild.tla`
 
-| Model | Code (`f638ca0958` + planned hooks) | One step because |
+| Model | Code (`d8ba77aa36` + planned hooks) | One step because |
 |---|---|---|
 | `StartBuild` | Leader launches `px_scan` Wave B1 on a parallel-eligible `HASHBUILD_PROC` `aptr` | leader-only barrier before Wave B1 |
 | `WorkerWave1Row(w)` | `px_scan::task` worker claims build row, computes canonical key hash, sets bit in worker-local `wRtf[w]`, appends MinimalTuple into worker-local radix buffer `wLocalBuf[w][r]` or spills to `wSpillBuf[w]` (and evicts part 0 if extreme skew exceeds `MemBudget`) | worker-private buffers (0 locks, 0 atomics) |
@@ -66,11 +66,11 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 
 ### `ParallelHashProbe.tla`
 
-| Model | Code (`f638ca0958` + planned hooks) | One step because |
+| Model | Code (`d8ba77aa36` + planned hooks) | One step because |
 |---|---|---|
-| `StartRun` | Leader finishes `HASHBUILD_PROC` `aptr`s (HT1[0], HT2[0] immutable) and starts `px_scan` workers (`px_scan_task.cpp:89`) | leader publishes read-only HT pointers before worker launch |
-| `WorkerPhase1Claim(w)` | `px_scan::task::loop` (`px_scan_task.cpp:1295`) `get_next_vpid_with_fix` claiming driving page/row | atomic page/row claim |
-| `WorkerPhase1Probe(w)` | `px_scan::task::row_body` -> `join_rows` -> `qexec_execute_scan_ptr` (`:1012-1160`) probing shared HT1[0] -> HT2[0], writing worker-private `wSpill1[w]`/`wSpill2[w]` or `result_handler` | per-worker read-only HT access + private spill list |
+| `StartRun` | Leader finishes `HASHBUILD_PROC` `aptr`s (HT1[0], HT2[0] immutable) and starts `px_scan` workers (`px_scan_task.cpp:51`) | leader publishes read-only HT pointers before worker launch |
+| `WorkerPhase1Claim(w)` | `px_scan::task::loop` (`px_scan_task.cpp:1204`) `get_next_vpid_with_fix` claiming driving page/row | atomic page/row claim |
+| `WorkerPhase1Probe(w)` | `px_scan::task::row_body` -> `join_rows` -> `qexec_execute_scan_ptr` (`:1017-1051`) probing shared HT1[0] -> HT2[0], writing worker-private `wSpill1[w]`/`wSpill2[w]` or `result_handler` | per-worker read-only HT access + private spill list |
 | `WorkerPhase1Finish(w)` | `px_scan::task::loop` `S_END` exit without freeing shared HT | worker-local exit |
 | `WorkerError(w)` | `px_scan::task::loop` sets `m_interrupt->set_code(ERROR_INTERRUPTED_FROM_WORKER_THREAD)` (`:1043,1328`) | atomic interrupt store |
 | `LeaderMerge1`, `LeaderMerge2` | Leader joins workers (`wait()`), merges `wSpill*[w]` (`O(W)` `QFILE_LIST_ID` link), frees previous HT, loads ONE shared `HT_k[1]`, launches `px_scan` (`SCAN_TYPE::LIST`) over `mergedSpill_k` | leader-only barrier between worker waves |
@@ -235,4 +235,4 @@ c125b833db849703bad4a87e5bc559c44349d966bfcf8a9439802e30d0bc967b  HashJoinPipeli
 3ec5d95ac8f8ea05e44879d73b9370358693d737c07204cd8da97ef7c78c5027  ParallelHashProbe.apalache-indinv.cfg
 ```
 
-Engine: develop `f638ca0958`, read only (design-phase model, `trace-exempt`).
+Engine: develop `d8ba77aa36`, read only (design-phase model, `trace-exempt`).
