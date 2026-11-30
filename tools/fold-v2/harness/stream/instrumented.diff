@@ -1,0 +1,470 @@
+diff --git a/src/broker/cas_dispatch.c b/src/broker/cas_dispatch.c
+index 1862b3a2f7..b8426c9d54 100644
+--- a/src/broker/cas_dispatch.c
++++ b/src/broker/cas_dispatch.c
+@@ -61,6 +61,9 @@
+ #include "cas_handle.h"
+ #include "network_interface_cl.h"
+ #include "query_replace.h"
++#if defined (SERVER_MODE)
++#include "tla_trace.h"
++#endif
+ 
+ /* protocol violation bound for a single request body: above the largest value a driver binds
+  * (DB_MAX_STRING_LENGTH), which a CAS took without a bound */
+@@ -564,6 +567,9 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+   /* Before start to execute a new request, try to reset a previous interrupt request we might have. The interrupt
+    * request arrived too late to interrupt the previous request and still remains. Not while an upload is open: the
+    * statement is still running, and the stream's next request carries the interrupt to the server, which ends it. */
++#if defined (SERVER_MODE)
++  bool tla_was_up_open = ux_stream_is_open ();
++#endif
+   if (!ux_stream_is_open ())
+     {
+       db_set_interrupt (0);
+@@ -623,6 +629,12 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+ 		       CAS_ERROR_INDICATOR, CAS_ER_COMMUNICATION, NULL);
+       return FN_CLOSE_CONN;
+     }
++#if defined (SERVER_MODE)
++  if (func_code >= CAS_FC_STREAM_SEND_DATA && func_code <= CAS_FC_STREAM_RELEASE)
++    {
++      tla_trace ("B_Dispatch sid=%u fc=%d cl_up=%d cleared=%d", (unsigned) as_info->session_id, (int) func_code, tla_was_up_open ? 1 : 0, tla_was_up_open ? 0 : 1);
++    }
++#endif
+ 
+   if (func_code <= 0 || func_code >= CAS_FC_PROBE_MAX)
+     {
+@@ -835,6 +847,12 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+       as_info->num_transactions_processed++;
+     }
+ 
++#if defined (SERVER_MODE)
++  if (func_code == CAS_FC_END_TRAN || (func_code >= CAS_FC_STREAM_SEND_DATA && func_code <= CAS_FC_STREAM_RELEASE))
++    {
++      tla_trace ("O_PostReq sid=%u fc=%d in_tran=%d up=%d dl=%d", (unsigned) as_info->session_id, (int) func_code, as_info->con_status == CON_STATUS_IN_TRAN ? 1 : 0, stream_from_is_open () ? 1 : 0, stream_from_holds_download () ? 1 : 0);
++    }
++#endif
+   as_info->log_msg[0] = '\0';
+   if (as_info->con_status == CON_STATUS_IN_TRAN)
+     {
+diff --git a/src/broker/cas_execute.c b/src/broker/cas_execute.c
+index 78675823b1..302c723f55 100644
+--- a/src/broker/cas_execute.c
++++ b/src/broker/cas_execute.c
+@@ -85,6 +85,9 @@
+ #include "cas_common_vars.h"
+ #include "query_replace.h"
+ #include "network_interface_cl.h"
++#if defined (SERVER_MODE)
++#include "tla_trace.h"
++#endif
+ #include "stream_client.h"
+ #include "stream_session.hpp"
+ 
+@@ -11436,6 +11439,12 @@ ux_stream_init (int stream_kind, char *config, int config_len, bool final, bool
+     {
+       stream_Deferred_auto_commit = auto_commit_owed;
+     }
++#if defined (SERVER_MODE)
++  if (!final)
++    {
++      tla_trace ("O_UploadOpen sid=%u uow=%d ac=%d", (unsigned) as_info->session_id, ends_unit_of_work ? 1 : 0, auto_commit ? 1 : 0);
++    }
++#endif
+ 
+   return 0;
+ }
+@@ -11471,6 +11480,9 @@ ux_stream_send_data (char *data, int data_len, T_NET_BUF * net_buf, T_REQ_INFO *
+       /* the server dropped the session on the failed chunk, so the statement that opened the stream ends here */
+       ux_stream_settle_given_up (stream_Deferred_auto_commit, req_info);
+       stream_Deferred_auto_commit = false;
++#if defined (SERVER_MODE)
++      tla_trace ("O_UploadEnd sid=%u ok=0", (unsigned) as_info->session_id);
++#endif
+ 
+       return ux_stream_error (err_code, net_buf);
+     }
+@@ -11496,6 +11508,9 @@ ux_stream_end (char *data, int data_len, T_NET_BUF * net_buf, T_REQ_INFO * req_i
+ 
+   ux_stream_log_chunk (data_len);
+   err_code = stream_from_end (&count, data, data_len);
++#if defined (SERVER_MODE)
++  tla_trace ("O_UploadEnd sid=%u ok=%d", (unsigned) as_info->session_id, err_code == NO_ERROR ? 1 : 0);
++#endif
+   if (err_code < 0)
+     {
+       ux_stream_give_up_upload ();
+@@ -11538,6 +11553,9 @@ ux_stream_abort (T_NET_BUF * net_buf, T_REQ_INFO * req_info)
+   stream_Deferred_auto_commit = false;
+ 
+   err_code = stream_from_abort ();
++#if defined (SERVER_MODE)
++  tla_trace ("O_UploadEnd sid=%u ok=0", (unsigned) as_info->session_id);
++#endif
+   ux_stream_log_end (true, err_code, 0);
+ 
+   ux_stream_settle_given_up (auto_commit_owed, req_info);
+@@ -11661,6 +11679,12 @@ ux_stream_read_open (int stream_kind, char *config, int config_len, int first_ma
+ 
+   err_code = stream_from_read_open (stream_kind, config, config_len, first_max, ux_stream_server_read_flags (flags),
+ 				    &handle, buffer, &nread, &reply_flags);
++#if defined (SERVER_MODE)
++  if (err_code == NO_ERROR && handle != 0)
++    {
++      tla_trace ("O_DownloadOpen sid=%u h=%lld", (unsigned) as_info->session_id, (long long) handle);
++    }
++#endif
+   if (err_code < 0)
+     {
+       FREE_MEM (buffer);
+@@ -11728,6 +11752,9 @@ ux_stream_read (INT64 handle, int max, char flags, T_NET_BUF * net_buf, T_REQ_IN
+     }
+ 
+   err_code = stream_from_read (handle, buffer, max, ux_stream_server_read_flags (flags), &nread, &reply_flags);
++#if defined (SERVER_MODE)
++  tla_trace ("O_DownloadOp sid=%u h=%lld ac=%d rel=%d rc=%d", (unsigned) as_info->session_id, (long long) handle, auto_commit ? 1 : 0, (reply_flags & STREAM_FLAG_RELEASED) ? 1 : 0, err_code);
++#endif
+   if ((reply_flags & STREAM_FLAG_RELEASED) || ER_IS_ABORTED_DUE_TO_DEADLOCK (err_code))
+     {
+       ux_stream_settle_release (auto_commit, err_code, req_info);
+@@ -11763,6 +11790,9 @@ ux_stream_release (INT64 handle, bool auto_commit, T_NET_BUF * net_buf, T_REQ_IN
+   if (stream_from_holds_handle (handle))
+     {
+       err_code = stream_from_release (handle);
++#if defined (SERVER_MODE)
++      tla_trace ("O_DownloadOp sid=%u h=%lld ac=%d rel=1 rc=%d", (unsigned) as_info->session_id, (long long) handle, auto_commit ? 1 : 0, err_code);
++#endif
+       ux_stream_settle_release (auto_commit, err_code, req_info);
+     }
+ 
+diff --git a/src/broker/cas_function.c b/src/broker/cas_function.c
+index 4d7c63991e..758544ee1d 100644
+--- a/src/broker/cas_function.c
++++ b/src/broker/cas_function.c
+@@ -53,6 +53,9 @@
+ 
+ #include "cas_function.h"
+ #include "cas_execute.h"
++#if defined (SERVER_MODE)
++#include "tla_trace.h"
++#endif
+ #include "cas_common_execute.h"
+ #include "query_replace.h"
+ #include "broker_filename.h"
+@@ -105,6 +108,9 @@ fn_end_tran (SOCKET sock_fd, int argc, void **argv, T_NET_BUF * net_buf, T_REQ_I
+   gettimeofday (&end_tran_begin, NULL);
+ 
+   err_code = ux_end_tran ((char) tran_type, false, false);
++#if defined (SERVER_MODE)
++  tla_trace ("O_EndTran sid=%u commit=%d rc=%d", (unsigned) as_info->session_id, tran_type == CCI_TRAN_COMMIT ? 1 : 0, err_code);
++#endif
+ 
+   if ((tran_type == CCI_TRAN_ROLLBACK) && (req_info->client_version < CAS_MAKE_VER (8, 2, 0)))
+     {
+diff --git a/src/communication/network_interface_cl.c b/src/communication/network_interface_cl.c
+index 348948844d..c31bda3f65 100644
+--- a/src/communication/network_interface_cl.c
++++ b/src/communication/network_interface_cl.c
+@@ -52,6 +52,7 @@
+ #include "serial.h"
+ #if defined (SERVER_MODE)
+ #include "client_session_context.hpp"
++#include "tla_trace.h"
+ #include "network_interface_sr.h"
+ #include "connection_sr.h"
+ #include "log_impl.h"
+@@ -13317,10 +13318,13 @@ stream_from_init (int stream_kind, const char *config, int config_len, int flags
+     }
+   else
+     {
++      tla_trace ("B_EnterSrv sid=%u op=init ro=0 mod=1", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0));
+       rc = xstream_from_init (thread_p, stream_kind, flags, config, config_len, data, data_len, &final_count, &ends);
+     }
+ 
+   exit_server (*thread_p);
++  if (rc == ER_DB_NO_MODIFICATIONS) tla_trace ("B_EnterSrv sid=%u op=init ro=1 mod=0", (unsigned) db_get_session_id ());
++  tla_trace ("B_ExitSrv sid=%u op=init rc=%d er=%d", (unsigned) db_get_session_id (), rc, er_errid ());
+ 
+   rc = stream_fold_error (rc);
+ 
+@@ -13338,6 +13342,7 @@ stream_from_init (int stream_kind, const char *config, int config_len, int flags
+     {
+       *ends_unit_of_work = ends;
+     }
++  tla_trace ("B_ClPost sid=%u op=init rc=%d cl_up=%d cl_dl=%d final=%d", (unsigned) db_get_session_id (), rc, stream_Is_open ? 1 : 0, stream_Download_count > 0 ? 1 : 0, (flags & STREAM_FLAG_FINAL) ? 1 : 0);
+ 
+   return rc;
+ #else /* SA_MODE */
+@@ -13488,10 +13493,13 @@ stream_from_send_data (const char *data, int data_len)
+     }
+   else
+     {
++      tla_trace ("B_EnterSrv sid=%u op=send ro=0 mod=1", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0));
+       rc = xstream_send_data (thread_p, data, data_len);
+     }
+ 
+   exit_server (*thread_p);
++  if (rc == ER_DB_NO_MODIFICATIONS) tla_trace ("B_EnterSrv sid=%u op=send ro=1 mod=0", (unsigned) db_get_session_id ());
++  tla_trace ("B_ExitSrv sid=%u op=send rc=%d er=%d", (unsigned) db_get_session_id (), rc, er_errid ());
+ 
+   rc = stream_fold_error (rc);
+   if (rc != NO_ERROR)
+@@ -13500,6 +13508,7 @@ stream_from_send_data (const char *data, int data_len)
+       stream_Is_open = false;
+       stream_roll_back_given_up (rc != ER_LK_UNILATERALLY_ABORTED && rc != ER_DB_NO_MODIFICATIONS);
+     }
++  tla_trace ("B_ClPost sid=%u op=send rc=%d cl_up=%d cl_dl=%d", (unsigned) db_get_session_id (), rc, stream_Is_open ? 1 : 0, stream_Download_count > 0 ? 1 : 0);
+ 
+   return rc;
+ #else /* SA_MODE */
+@@ -13558,10 +13567,13 @@ stream_from_end (INT64 * count, const char *data, int data_len)
+     }
+   else
+     {
++      tla_trace ("B_EnterSrv sid=%u op=end ro=0 mod=1", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0));
+       rc = xstream_end (thread_p, data, data_len, count);
+     }
+ 
+   exit_server (*thread_p);
++  if (rc == ER_DB_NO_MODIFICATIONS) tla_trace ("B_EnterSrv sid=%u op=end ro=1 mod=0", (unsigned) db_get_session_id ());
++  tla_trace ("B_ExitSrv sid=%u op=end rc=%d er=%d", (unsigned) db_get_session_id (), rc, er_errid ());
+ 
+   /* the server drops the session on END whether or not it reported an error */
+   stream_Is_open = false;
+@@ -13572,6 +13584,7 @@ stream_from_end (INT64 * count, const char *data, int data_len)
+       stream_roll_back_given_up (rc != ER_LK_UNILATERALLY_ABORTED && rc != ER_DB_NO_MODIFICATIONS);
+     }
+   stream_Savepoint = NULL;
++  tla_trace ("B_ClPost sid=%u op=end rc=%d cl_up=%d cl_dl=%d", (unsigned) db_get_session_id (), rc, stream_Is_open ? 1 : 0, stream_Download_count > 0 ? 1 : 0);
+ 
+   return rc;
+ #else /* SA_MODE */
+@@ -13620,15 +13633,18 @@ stream_from_abort (void)
+ 
+   THREAD_ENTRY *thread_p = enter_server ();
+ 
++  tla_trace ("B_EnterSrv sid=%u op=abort ro=0 mod=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), logtb_is_tran_modification_disabled (thread_p) ? 0 : 1);
+   rc = xstream_abort (thread_p);
+ 
+   exit_server (*thread_p);
++  tla_trace ("B_ExitSrv sid=%u op=abort rc=%d er=%d", (unsigned) db_get_session_id (), rc, er_errid ());
+ 
+   /* the session is gone either way: the server dropped it, or it was never there */
+   stream_Is_open = false;
+ 
+   rc = stream_fold_error (rc);
+   stream_roll_back_given_up (rc != ER_LK_UNILATERALLY_ABORTED && rc != ER_DB_NO_MODIFICATIONS);
++  tla_trace ("B_ClPost sid=%u op=abort rc=%d cl_up=%d cl_dl=%d", (unsigned) db_get_session_id (), rc, stream_Is_open ? 1 : 0, stream_Download_count > 0 ? 1 : 0);
+ 
+   return rc;
+ #else /* SA_MODE */
+@@ -13793,10 +13809,12 @@ stream_from_read_open (int stream_kind, const char *config, int config_len, int
+ 
+   THREAD_ENTRY *thread_p = enter_server ();
+ 
++  tla_trace ("B_EnterSrv sid=%u op=dl_open ro=0 mod=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), logtb_is_tran_modification_disabled (thread_p) ? 0 : 1);
+   rc = xstream_read_open (thread_p, stream_kind, config, config_len, first_max, flags, buf, &reply_nread, reply_flags,
+ 			  handle);
+ 
+   exit_server (*thread_p);
++  tla_trace ("B_ExitSrv sid=%u op=dl_open rc=%d er=%d", (unsigned) db_get_session_id (), rc, er_errid ());
+ 
+   rc = stream_fold_error (rc);
+   if (rc == NO_ERROR)
+@@ -13817,6 +13835,7 @@ stream_from_read_open (int stream_kind, const char *config, int config_len, int
+ 	  *nread = 0;
+ 	}
+     }
++  tla_trace ("B_ClPost sid=%u op=dl_open rc=%d cl_up=%d cl_dl=%d", (unsigned) db_get_session_id (), rc, stream_Is_open ? 1 : 0, stream_Download_count > 0 ? 1 : 0);
+ 
+   return rc;
+ #else /* SA_MODE */
+@@ -13892,9 +13911,11 @@ stream_from_read (INT64 handle, char *buf, int max, int flags, int *nread, int *
+ 
+   THREAD_ENTRY *thread_p = enter_server ();
+ 
++  tla_trace ("B_EnterSrv sid=%u op=dl_read ro=0 mod=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), logtb_is_tran_modification_disabled (thread_p) ? 0 : 1);
+   rc = xstream_read (thread_p, handle, max, flags, buf, &reply_nread, reply_flags);
+ 
+   exit_server (*thread_p);
++  tla_trace ("B_ExitSrv sid=%u op=dl_read rc=%d er=%d", (unsigned) db_get_session_id (), rc, er_errid ());
+ 
+   rc = stream_fold_error (rc);
+   if (*reply_flags & STREAM_FLAG_RELEASED)
+@@ -13905,6 +13926,7 @@ stream_from_read (INT64 handle, char *buf, int max, int flags, int *nread, int *
+     {
+       *nread = reply_nread;
+     }
++  tla_trace ("B_ClPost sid=%u op=dl_read rc=%d cl_up=%d cl_dl=%d", (unsigned) db_get_session_id (), rc, stream_Is_open ? 1 : 0, stream_Download_count > 0 ? 1 : 0);
+ 
+   return rc;
+ #else /* SA_MODE */
+diff --git a/src/communication/network_interface_sr.cpp b/src/communication/network_interface_sr.cpp
+index 30b83e6c80..93b6ae3812 100644
+--- a/src/communication/network_interface_sr.cpp
++++ b/src/communication/network_interface_sr.cpp
+@@ -86,6 +86,7 @@
+ #include "compile_context.h"
+ #include "load_session.hpp"
+ #include "stream_session.hpp"
++#include "tla_trace.h"
+ #include "stream_handle.hpp"
+ #include "session.h"
+ #include "xasl.h"
+@@ -14192,6 +14193,7 @@ xstream_from_init (THREAD_ENTRY *thread_p, int stream_kind, int flags, const cha
+       error_code = stream_finish (thread_p, held, session, &final_count);
+     }
+ 
++  tla_trace ("B_Body sid=%u op=init rc=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), error_code);
+ end:
+   /* before returning or replying: the next request or error rollback must find the slot free */
+   session_unuse_stream_session (thread_p, held);
+@@ -14299,6 +14301,7 @@ xstream_send_data (THREAD_ENTRY *thread_p, const char *data, int data_len)
+     {
+       error_code = stream_receive (thread_p, held, session, data, data_len);
+     }
++  tla_trace ("B_Body sid=%u op=send rc=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), error_code);
+ 
+   /* before returning or replying: the next request or error rollback must find the slot free */
+   session_unuse_stream_session (thread_p, held);
+@@ -14352,6 +14355,7 @@ xstream_end (THREAD_ENTRY *thread_p, const char *data, int data_len, INT64 *coun
+ 	  error_code = stream_finish (thread_p, held, session, count);
+ 	}
+     }
++  tla_trace ("B_Body sid=%u op=end rc=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), error_code);
+ 
+   /* before returning or replying: the next request or error rollback must find the slot free */
+   session_unuse_stream_session (thread_p, held);
+@@ -14408,6 +14412,7 @@ xstream_abort (THREAD_ENTRY *thread_p)
+       (void) logtb_is_interrupted (thread_p, true, &continue_checking);
+       stream_drop_session (thread_p, held, session, true);
+     }
++  tla_trace ("B_Body sid=%u op=abort rc=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), error_code);
+ 
+   /* before returning or replying: the next request or error rollback must find the slot free */
+   session_unuse_stream_session (thread_p, held);
+@@ -14542,6 +14547,7 @@ xstream_read_open (THREAD_ENTRY *thread_p, int stream_kind, const char *config,
+ 					 session_stream_client_id (thread_p), first_max, flags, buf, nread, reply_flags,
+ 					 handle);
+     }
++  tla_trace ("B_Body sid=%u op=dl_open rc=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), error_code);
+ 
+   return error_code;
+ }
+@@ -14622,6 +14628,7 @@ xstream_read (THREAD_ENTRY *thread_p, INT64 handle, int max, int flags, char *bu
+       error_code = stream_download_read (thread_p, *handles, handle, LOG_FIND_THREAD_TRAN_INDEX (thread_p),
+ 					 logtb_find_current_tranid (thread_p), max, flags, buf, nread, reply_flags);
+     }
++  tla_trace ("B_Body sid=%u op=dl_read rc=%d", (unsigned) (thread_p->conn_entry != NULL ? thread_p->conn_entry->session_id : 0), error_code);
+ 
+   return error_code;
+ }
+diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
+index 3f5b707411..9e7f5793f2 100644
+--- a/src/connection/adoption.cpp
++++ b/src/connection/adoption.cpp
+@@ -29,6 +29,7 @@
+ 
+ #include "adoption.hpp"
+ #include "driver_session.hpp"
++#include "tla_trace.h"
+ 
+ #include <sys/socket.h>
+ #include <sys/syscall.h>
+@@ -930,6 +931,7 @@ namespace cubconn
+ 	  /* the query_cancel(SIGUSR1) successor (#117 D4): interrupt the
+ 	   * session's transaction directly */
+ 	  (void) logtb_set_tran_index_interrupt (NULL, pin.tran_index, true);
++	  tla_trace ("B_EnvCancel sid=%u", (unsigned) body.session_id);
+ 	}
+     }
+ 
+diff --git a/src/connection/driver_session.cpp b/src/connection/driver_session.cpp
+index af9a5245f4..fcc1349522 100644
+--- a/src/connection/driver_session.cpp
++++ b/src/connection/driver_session.cpp
+@@ -77,6 +77,7 @@
+ #include "ddl_log.h"
+ #include "query_replace.h"
+ #include "trigger_manager.h"	// tr_set_execution_state
++#include "tla_trace.h"
+ 
+ extern thread_local unsigned int db_on_server;	/* network_interface_sr.cpp */
+ 
+@@ -834,6 +835,7 @@ namespace cubconn
+       /* cas_post_db_connect: the access log's line and the SQL log's.  A resume goes on with a connection
+        * the access log has, as a CAS's CHANGE CLIENT did. */
+       as_info->session_id = db_get_session_id ();
++      tla_trace ("%s sid=%u cid=%d", resumed ? "O_Resume" : "O_Begin", (unsigned) as_info->session_id, conn->client_id);
+       if (CAS_SHM_CFG (access_log) == ON && !resumed)
+ 	{
+ 	  (void) cas_server_access_log (&session_start, (int) params.client_ip, info.db_name, info.db_user,
+@@ -886,10 +888,15 @@ retire:
+ 	    }
+ 	  db_set_keep_session (yielded);
+ 	  (void) ux_end_session ();
++	  if (yielded)
++	    {
++	      tla_trace ("O_Yield sid=%u cid=%d up=%d dl=%d", (unsigned) as_info->session_id, conn != NULL ? conn->client_id : 0, stream_from_is_open () ? 1 : 0, stream_from_holds_download () ? 1 : 0);
++	    }
+ 	  if (!yielded)
+ 	    {
+ 	      /* the server session, and with it any stream session it held, is gone */
+ 	      ux_stream_reset ();
++	      tla_trace ("O_Disconnect sid=%u cid=%d", (unsigned) as_info->session_id, conn != NULL ? conn->client_id : 0);
+ 	    }
+ 	}
+       else if (resumed)
+diff --git a/src/object/client_session_context.cpp b/src/object/client_session_context.cpp
+index d9b91caace..7781357f14 100644
+--- a/src/object/client_session_context.cpp
++++ b/src/object/client_session_context.cpp
+@@ -28,6 +28,7 @@
+ #include "db_query.h"		// db_final_client_query_result
+ #include "method_callback.hpp"	// cubmethod::callback_handler
+ #include "network_interface_cl.h"	// stream_from_final
++#include "tla_trace.h"
+ 
+ #include <cassert>
+ #include <cstddef>
+@@ -199,6 +200,7 @@ csc_teardown (client_session_context *ctx)
+   free_and_init (ctx->plan_dump_filename);
+   free_and_init (ctx->obj_method_error_msg);
+   free_and_init (ctx->db.execution_plan);
++  tla_trace ("O_TeardownBuf had_buf=%d", ctx->stream_downloads != NULL ? 1 : 0);
+   stream_from_final ();
+ 
+   if (ctx->ws.mop_table != NULL)
+diff --git a/src/session/session.c b/src/session/session.c
+index aee0b9d8d0..15c9c048d1 100644
+--- a/src/session/session.c
++++ b/src/session/session.c
+@@ -68,6 +68,7 @@
+ 
+ #if defined (SERVER_MODE)
+ #include "client_session_context.hpp"
++#include "tla_trace.h"
+ #endif
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+@@ -1131,6 +1132,9 @@ session_remove_expired_sessions (THREAD_ENTRY * thread_p)
+ 
+ 	  /* Destroy the session related resources like session parameters */
+ 	  (void) session_state_uninit (state);
++#if defined (SERVER_MODE)
++	  tla_trace ("O_Expire sid=%u", (unsigned) expired_sid_buffer[sid_index]);
++#endif
+ 
+ 	  if (!sessions.states_hashmap.erase_locked (thread_p, expired_sid_buffer[sid_index], state))
+ 	    {
+@@ -3817,6 +3821,9 @@ session_unuse_stream_session (THREAD_ENTRY * thread_p, struct session_state *hel
+   pthread_mutex_lock (&held->stream_mutex);
+   if (held->stream_user == thread_p)
+     {
++#if defined (SERVER_MODE)
++      tla_trace ("B_Unuse sid=%u pend=%d srv_up=%d", (unsigned) held->id, held->stream_abort_pending ? 1 : 0, held->stream_session_p != NULL ? 1 : 0);
++#endif
+       if (held->stream_abort_pending)
+ 	{
+ 	  pending = held->stream_session_p;
