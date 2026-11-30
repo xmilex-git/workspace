@@ -1,0 +1,5 @@
+TLATRACE seq=472 a=StartBuild p=L m=build id=10
+TLATRACE seq=473 a=WorkerBuildError p=1 m=build id=10
+TLATRACE seq=474 a=WorkerWave1Finish p=2 m=build id=10
+TLATRACE seq=475 a=LeaderBuildMerge p=L m=build id=10 out=abort par=0 sp=0
+TLATRACE seq=476 a=LeaderAbort p=L m=build id=10

@@ -1,0 +1,71 @@
+TLATRACE seq=312 a=StartBuild p=L m=build id=7
+TLATRACE seq=313 a=WorkerWave1Finish p=2 m=build id=7
+TLATRACE seq=314 a=WorkerWave1Finish p=1 m=build id=7
+TLATRACE seq=315 a=LeaderBuildMerge p=L m=build id=7 out=wave2 par=1 sp=1
+TLATRACE seq=316 a=LeaderWave2Slice p=L m=build id=7 s=1
+TLATRACE seq=317 a=LeaderWave2Slice p=L m=build id=7 s=2
+TLATRACE seq=318 a=WorkerWave2Slice p=1 m=build id=7 s=3
+TLATRACE seq=319 a=WorkerWave2Slice p=1 m=build id=7 s=4
+TLATRACE seq=320 a=WorkerWave2Slice p=1 m=build id=7 s=5
+TLATRACE seq=321 a=LeaderWave2Slice p=L m=build id=7 s=6
+TLATRACE seq=322 a=LeaderWave2Slice p=L m=build id=7 s=7
+TLATRACE seq=323 a=WorkerWave2Slice p=2 m=build id=7 s=8
+TLATRACE seq=324 a=WorkerWave2Slice p=1 m=build id=7 s=9
+TLATRACE seq=325 a=LeaderWave2Slice p=L m=build id=7 s=10
+TLATRACE seq=326 a=LeaderWave2Slice p=L m=build id=7 s=11
+TLATRACE seq=327 a=WorkerWave2Slice p=1 m=build id=7 s=12
+TLATRACE seq=328 a=WorkerWave2Slice p=1 m=build id=7 s=13
+TLATRACE seq=329 a=WorkerWave2Slice p=1 m=build id=7 s=14
+TLATRACE seq=330 a=WorkerWave2Slice p=1 m=build id=7 s=15
+TLATRACE seq=331 a=LeaderWave2Slice p=L m=build id=7 s=16
+TLATRACE seq=332 a=LeaderWave2Slice p=L m=build id=7 s=17
+TLATRACE seq=333 a=LeaderWave2Slice p=L m=build id=7 s=18
+TLATRACE seq=334 a=WorkerWave2Slice p=1 m=build id=7 s=19
+TLATRACE seq=335 a=WorkerWave2Slice p=1 m=build id=7 s=20
+TLATRACE seq=336 a=LeaderWave2Slice p=L m=build id=7 s=21
+TLATRACE seq=337 a=LeaderWave2Slice p=L m=build id=7 s=22
+TLATRACE seq=338 a=LeaderWave2Slice p=L m=build id=7 s=23
+TLATRACE seq=339 a=LeaderWave2Slice p=L m=build id=7 s=24
+TLATRACE seq=340 a=WorkerWave2Slice p=2 m=build id=7 s=25
+TLATRACE seq=341 a=WorkerWave2Slice p=1 m=build id=7 s=26
+TLATRACE seq=342 a=LeaderWave2Slice p=L m=build id=7 s=27
+TLATRACE seq=343 a=LeaderWave2Slice p=L m=build id=7 s=28
+TLATRACE seq=344 a=LeaderWave2Slice p=L m=build id=7 s=29
+TLATRACE seq=345 a=LeaderWave2Slice p=L m=build id=7 s=30
+TLATRACE seq=346 a=LeaderWave2Slice p=L m=build id=7 s=31
+TLATRACE seq=347 a=WorkerWave2Slice p=1 m=build id=7 s=32
+TLATRACE seq=348 a=LeaderWave2Slice p=L m=build id=7 s=33
+TLATRACE seq=349 a=WorkerWave2Slice p=1 m=build id=7 s=34
+TLATRACE seq=350 a=LeaderWave2Slice p=L m=build id=7 s=35
+TLATRACE seq=351 a=WorkerWave2Slice p=1 m=build id=7 s=36
+TLATRACE seq=352 a=LeaderWave2Slice p=L m=build id=7 s=37
+TLATRACE seq=353 a=WorkerWave2Slice p=1 m=build id=7 s=38
+TLATRACE seq=354 a=LeaderWave2Slice p=L m=build id=7 s=39
+TLATRACE seq=355 a=WorkerWave2Slice p=1 m=build id=7 s=40
+TLATRACE seq=356 a=LeaderWave2Slice p=L m=build id=7 s=41
+TLATRACE seq=357 a=LeaderWave2Slice p=L m=build id=7 s=42
+TLATRACE seq=358 a=LeaderWave2Slice p=L m=build id=7 s=43
+TLATRACE seq=359 a=LeaderWave2Slice p=L m=build id=7 s=44
+TLATRACE seq=360 a=WorkerWave2Slice p=1 m=build id=7 s=45
+TLATRACE seq=361 a=WorkerWave2Slice p=1 m=build id=7 s=46
+TLATRACE seq=362 a=LeaderWave2Slice p=L m=build id=7 s=47
+TLATRACE seq=363 a=LeaderWave2Slice p=L m=build id=7 s=48
+TLATRACE seq=364 a=WorkerWave2Slice p=1 m=build id=7 s=49
+TLATRACE seq=365 a=WorkerWave2Slice p=1 m=build id=7 s=50
+TLATRACE seq=366 a=LeaderWave2Slice p=L m=build id=7 s=51
+TLATRACE seq=367 a=LeaderWave2Slice p=L m=build id=7 s=52
+TLATRACE seq=368 a=WorkerWave2Slice p=1 m=build id=7 s=53
+TLATRACE seq=369 a=WorkerWave2Slice p=1 m=build id=7 s=54
+TLATRACE seq=370 a=WorkerWave2Slice p=1 m=build id=7 s=55
+TLATRACE seq=371 a=WorkerWave2Slice p=1 m=build id=7 s=56
+TLATRACE seq=372 a=LeaderWave2Slice p=L m=build id=7 s=57
+TLATRACE seq=373 a=LeaderWave2Slice p=L m=build id=7 s=58
+TLATRACE seq=374 a=WorkerWave2Slice p=1 m=build id=7 s=59
+TLATRACE seq=375 a=WorkerWave2Slice p=1 m=build id=7 s=60
+TLATRACE seq=376 a=WorkerWave2Slice p=2 m=build id=7 s=61
+TLATRACE seq=377 a=LeaderWave2Slice p=L m=build id=7 s=62
+TLATRACE seq=378 a=WorkerWave2Slice p=2 m=build id=7 s=63
+TLATRACE seq=379 a=WorkerWave2Slice p=1 m=build id=7 s=64
+TLATRACE seq=380 a=WorkerWave2Finish p=1 m=build id=7
+TLATRACE seq=381 a=WorkerWave2Finish p=2 m=build id=7
+TLATRACE seq=382 a=LeaderPublish p=L m=build id=7

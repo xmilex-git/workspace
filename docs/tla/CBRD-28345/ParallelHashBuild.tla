@@ -21,11 +21,13 @@
          - Merges per-worker spill lists wSpillBuf[w] in O(W) into buildSpill.
          - Computes exact part-0 row count N0 and allocates shared HT[0] bucket
            array ONCE at exact size (zero rehash, htCopies <= 1, <= MemBudget).
-         - Assigns DISJOINT radix slices to workers (sliceOwner[s]) for Wave B2.
+         - Leaves every radix slice unclaimed (sliceOwner[s] = Unclaimed) for Wave B2.
      Wave B2 (BuildWave2):
-       Each worker w inserts rows from ALL workers' wLocalBuf[*] for its owned
-       disjoint radix slices s into shared HT[0]'s disjoint bucket range —
-       ZERO locks, ZERO atomics, ZERO false sharing.
+       A slice is claimed once, from one shared atomic counter, by a worker or
+       by the leader, which takes slices too while it waits. The claimer inserts
+       the rows of ALL workers' wLocalBuf[*] for that slice into shared HT[0]'s
+       disjoint bucket range. A small build starts no workers for Wave B2: the
+       leader links every slice alone.
      Publish (barrier after Wave B2 workers join):
        HT[0], buildSpill, and mergedRtf are published as 100% immutable for
        ParallelHashProbe's px_scan workers, and worker-local buffers are freed.
@@ -108,8 +110,11 @@ ExpectedSpillRows ==
   ELSE {}
 ExpectedRtfKeys == { rowKey[r] : r \in AllNonNullRows }
 
-\* Deterministic disjoint owner assignment for radix slices across Workers (1..|Workers|)
-DisjointOwner == [s \in RadixSlices |-> ((s - 1) % Cardinality(Workers)) + 1]
+\* Who claimed a radix slice in Wave B2: a worker (Workers are positive), the leader, or nobody yet.
+LeaderId == 0
+Unclaimed == -1
+NoOwner == [s \in RadixSlices |-> Unclaimed]
+ClaimedSlices == { s \in RadixSlices : sliceOwner[s] # Unclaimed }
 
 Init ==
   /\ phase = "InitBuild"
@@ -122,7 +127,7 @@ Init ==
   /\ wSpillBuf = EmptyWorkerRows
   /\ wRtf = EmptyWorkerKeys
   /\ wDoneSlices = EmptyWorkerKeys
-  /\ sliceOwner = DisjointOwner
+  /\ sliceOwner = NoOwner
   /\ ht0Rows = {}
   /\ ht0Mem = 0
   /\ htCopies = 0
@@ -147,7 +152,7 @@ StartBuild ==
        /\ wSpillBuf' = EmptyWorkerRows
        /\ wRtf' = EmptyWorkerKeys
        /\ wDoneSlices' = EmptyWorkerKeys
-       /\ sliceOwner' = DisjointOwner
+       /\ sliceOwner' = NoOwner
        /\ ht0Rows' = {}
        /\ ht0Mem' = 0
        /\ htCopies' = 0
@@ -283,37 +288,53 @@ LeaderBuildMerge ==
               /\ phase' = "Done"
               /\ UNCHANGED <<wState>>
             ELSE
+              \* Wave B2 runs on the workers and the leader, or (a small build) on the leader alone.
               /\ published' = FALSE
               /\ partialPublish' = FALSE
-              /\ wState' = [w \in Workers |-> "Running"]
+              /\ \E par \in BOOLEAN :
+                   wState' = IF par THEN [w \in Workers |-> "Running"] ELSE wState
               /\ phase' = "Wave2"
               /\ UNCHANGED <<wLocalBuf>>
   /\ UNCHANGED <<rowKey, nextRow, spilled, part0Evicted, sliceOwner, interrupt, writeRace, memExceeded, wParallelSpillRtf>>
 
-\* Wave B2: worker w indexes one of its owned disjoint radix slices s from ALL workers'
-\* wLocalBuf[*], writing into disjoint bucket range s of shared HT[0] (0 locks, 0 atomics).
+\* Wave B2: worker w claims one unclaimed radix slice s (one atomic fetch-add hands every slice out
+\* once) and indexes it from ALL workers' wLocalBuf[*] into disjoint bucket range s of shared HT[0].
 WorkerWave2Slice(w) ==
   /\ phase = "Wave2"
   /\ wState[w] = "Running"
   /\ interrupt = "NONE"
   /\ \E s \in RadixSlices :
-       /\ IF Mutant = "overlapping_radix_slice" THEN TRUE ELSE (sliceOwner[s] = w)
+       /\ IF Mutant = "overlapping_radix_slice" THEN TRUE ELSE (sliceOwner[s] = Unclaimed)
        /\ s \notin wDoneSlices[w]
        /\ LET sliceRows == { r \in AllLocalBuf : rowKey[r] = s }
-              peerWritingSame == \E u \in Workers : u # w /\ s \in wDoneSlices[u]
+              peerWritingSame == sliceOwner[s] \notin {Unclaimed, w}
           IN
             /\ wDoneSlices' = [wDoneSlices EXCEPT ![w] = @ \cup {s}]
+            /\ sliceOwner' = [sliceOwner EXCEPT ![s] = w]
             /\ ht0Rows' = ht0Rows \cup sliceRows
             /\ writeRace' = (writeRace \/ peerWritingSame)
   /\ UNCHANGED <<phase, wState, rowKey, nextRow, spilled, part0Evicted,
-                 wLocalBuf, wSpillBuf, wRtf, sliceOwner,
+                 wLocalBuf, wSpillBuf, wRtf,
                  ht0Mem, htCopies, buildSpill, mergedRtf, published,
                  interrupt, partialPublish, memExceeded, wParallelSpillRtf>>
+
+\* Wave B2: the leader claims and indexes a slice the same way, with or without workers.
+LeaderWave2Slice ==
+  /\ phase = "Wave2"
+  /\ interrupt = "NONE"
+  /\ \E s \in RadixSlices :
+       /\ sliceOwner[s] = Unclaimed
+       /\ sliceOwner' = [sliceOwner EXCEPT ![s] = LeaderId]
+       /\ ht0Rows' = ht0Rows \cup { r \in AllLocalBuf : rowKey[r] = s }
+  /\ UNCHANGED <<phase, wState, rowKey, nextRow, spilled, part0Evicted,
+                 wLocalBuf, wSpillBuf, wRtf, wDoneSlices,
+                 ht0Mem, htCopies, buildSpill, mergedRtf, published,
+                 interrupt, writeRace, partialPublish, memExceeded, wParallelSpillRtf>>
 
 WorkerWave2Finish(w) ==
   /\ phase = "Wave2"
   /\ wState[w] = "Running"
-  /\ (interrupt # "NONE" \/ (\A s \in RadixSlices : sliceOwner[s] = w => s \in wDoneSlices[w]))
+  /\ (interrupt # "NONE" \/ ClaimedSlices = RadixSlices)
   /\ wState' = [wState EXCEPT ![w] = "Done"]
   /\ UNCHANGED <<phase, rowKey, nextRow, spilled, part0Evicted,
                  wLocalBuf, wSpillBuf, wRtf, wDoneSlices, sliceOwner,
@@ -324,6 +345,7 @@ WorkerWave2Finish(w) ==
 LeaderPublish ==
   /\ phase = "Wave2"
   /\ AllWorkersDone
+  /\ (interrupt # "NONE" \/ ClaimedSlices = RadixSlices)
   /\ IF interrupt # "NONE" THEN
        /\ phase' = "BuildAbort"
        /\ UNCHANGED <<wLocalBuf, wDoneSlices, published, wParallelSpillRtf>>
@@ -366,6 +388,7 @@ Next ==
   \/ \E w \in Workers : WorkerBuildError(w)
   \/ LeaderBuildMerge
   \/ \E w \in Workers : WorkerWave2Slice(w)
+  \/ LeaderWave2Slice
   \/ \E w \in Workers : WorkerWave2Finish(w)
   \/ LeaderPublish
   \/ LeaderAbort
@@ -377,6 +400,7 @@ Fairness ==
   /\ \A w \in Workers : WF_vars(WorkerWave1Finish(w))
   /\ WF_vars(LeaderBuildMerge)
   /\ \A w \in Workers : WF_vars(WorkerWave2Slice(w))
+  /\ WF_vars(LeaderWave2Slice)
   /\ \A w \in Workers : WF_vars(WorkerWave2Finish(w))
   /\ WF_vars(LeaderPublish)
   /\ WF_vars(LeaderAbort)
@@ -396,7 +420,7 @@ TypeOK ==
   /\ wSpillBuf \in [Workers -> SUBSET RowIds]
   /\ wRtf \in [Workers -> SUBSET NonNullKeys]
   /\ wDoneSlices \in [Workers -> SUBSET RadixSlices]
-  /\ sliceOwner \in [RadixSlices -> Workers]
+  /\ sliceOwner \in [RadixSlices -> Workers \cup {LeaderId, Unclaimed}]
   /\ ht0Rows \in SUBSET RowIds
   /\ ht0Mem \in 0..NB
   /\ htCopies \in 0..1
@@ -445,7 +469,7 @@ NotParallelSpillRtf == ~wParallelSpillRtf
 \* ======================== Inductive Invariant (for Apalache) ========================
 
 InvBuildSync ==
-  /\ sliceOwner = DisjointOwner
+  /\ (phase \in {"InitBuild", "Wave1"}) => (sliceOwner = NoOwner)
   /\ (part0Evicted => spilled)
   /\ (phase = "InitBuild") =>
        (/\ \A w \in Workers : wState[w] = "Idle"
@@ -475,13 +499,13 @@ InvBuildSync ==
         /\ ~published /\ nextRow = NB + 1 /\ AllSpillBuf = {} /\ AllWorkerRtf = {}
         /\ ht0Mem = Cardinality(AllLocalBuf) /\ ht0Mem <= MemBudget /\ htCopies = 1
         /\ \A w \in Workers : \A s \in wDoneSlices[w] : sliceOwner[s] = w
+        /\ \A s \in RadixSlices : (sliceOwner[s] \in Workers) => (s \in wDoneSlices[sliceOwner[s]])
         /\ (interrupt = "NONE" =>
              (/\ ~part0Evicted
               /\ AllLocalBuf = ExpectedPart0Rows
               /\ buildSpill = ExpectedSpillRows
               /\ mergedRtf = ExpectedRtfKeys
-              /\ ht0Rows = { r \in AllLocalBuf : rowKey[r] \in (UNION { wDoneSlices[u] : u \in Workers }) }
-              /\ \A w \in Workers : (wState[w] = "Done" => \A s \in RadixSlices : sliceOwner[s] = w => s \in wDoneSlices[w]))))
+              /\ ht0Rows = { r \in AllLocalBuf : rowKey[r] \in ClaimedSlices })))
   /\ (phase = "BuildAbort") => (interrupt = "ERROR" /\ ~published)
   /\ (phase = "Done" /\ interrupt = "NONE") =>
        (published /\ AllLocalBuf = {} /\ AllSpillBuf = {} /\ AllWorkerRtf = {}

@@ -1,0 +1,4 @@
+TLATRACE seq=1185 a=StartBuild p=L m=build id=25
+TLATRACE seq=1186 a=WorkerWave1Finish p=1 m=build id=25
+TLATRACE seq=1187 a=WorkerWave1Finish p=2 m=build id=25
+TLATRACE seq=1188 a=LeaderBuildMerge p=L m=build id=25 out=done par=0 sp=0

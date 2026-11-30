@@ -160,11 +160,14 @@ WorkerPhase1Probe(w) ==
                  /\ wSpill2' = [wSpill2 EXCEPT ![w] = @ \cup {r}]
                  /\ spill2Corrupted' = (spill2Corrupted \/ (Mutant = "forget_upstream_val"))
                  /\ UNCHANGED <<wSpill1, emitted, dupEmit, interrupt>>
+               ELSE IF hasLimit1 /\ emitted # {} THEN
+                 \* The quota is full: this row draws a number beyond it, is not emitted, and raises the limit.
+                 /\ interrupt' = "LIMIT"
+                 /\ UNCHANGED <<wSpill1, wSpill2, emitted, dupEmit, spill2Corrupted>>
                ELSE
                  /\ dupEmit' = (dupEmit \/ (r \in emitted))
                  /\ emitted' = emitted \cup {r}
-                 /\ interrupt' = IF hasLimit1 THEN "LIMIT" ELSE interrupt
-                 /\ UNCHANGED <<wSpill1, wSpill2, spill2Corrupted>>
+                 /\ UNCHANGED <<wSpill1, wSpill2, interrupt, spill2Corrupted>>
   /\ UNCHANGED <<phase, wState, rowP1, rowP2, hasLimit1, ht1Part, ht2Part, ht1Copies, ht2Copies,
                  nextScan0, mergedSpill1, mergedSpill2, wTwoStageSpill>>
 
@@ -204,12 +207,14 @@ WorkerError(w) ==
                  emitted, uafViolation, dupEmit, spill2Corrupted, wTwoStageSpill>>
 
 \* Leader joins all Phase 1 workers, merges wSpill1[*], and transitions to Stage1P2 or Merge2/Teardown.
+\* A limit raised in Phase 1 belongs to the driving scan: the leader goes on to the Phase 2 stages, which
+\* start with an interrupt of their own and the quota already drawn, so their first row raises it again.
 LeaderMerge1 ==
   /\ phase = "Phase1"
   /\ AllWorkersDone
-  /\ IF interrupt # "NONE" THEN
+  /\ IF interrupt = "ERROR" THEN
        /\ phase' = "Teardown"
-       /\ UNCHANGED <<wState, ht1Part, ht1Copies, wSpill1, mergedSpill1>>
+       /\ UNCHANGED <<wState, ht1Part, ht1Copies, wSpill1, mergedSpill1, interrupt>>
      ELSE
        LET m1 == AllSpill1
        IN
@@ -228,8 +233,9 @@ LeaderMerge1 ==
               /\ mergedSpill1' = m1
               /\ wState' = [w \in Workers |-> "Running"]
               /\ phase' = "Stage1P2"
+         /\ interrupt' = "NONE"
   /\ UNCHANGED <<wCurRow, rowP1, rowP2, hasLimit1, ht2Part, ht2Copies, nextScan0,
-                 wSpill2, mergedSpill2, emitted, interrupt, uafViolation, dupEmit, spill2Corrupted, wTwoStageSpill>>
+                 wSpill2, mergedSpill2, emitted, uafViolation, dupEmit, spill2Corrupted, wTwoStageSpill>>
 
 \* Worker claims one spilled row from mergedSpill1, probes shared HT1[1] -> shared HT2[0].
 WorkerStage1P2Row(w) ==
@@ -250,11 +256,13 @@ WorkerStage1P2Row(w) ==
                    /\ wSpill2' = [wSpill2 EXCEPT ![w] = @ \cup {r}]
                    /\ spill2Corrupted' = (spill2Corrupted \/ (Mutant = "forget_upstream_val"))
               /\ UNCHANGED <<emitted, dupEmit, interrupt>>
+            ELSE IF hasLimit1 /\ emitted # {} THEN
+              /\ interrupt' = "LIMIT"
+              /\ UNCHANGED <<wSpill2, emitted, dupEmit, spill2Corrupted>>
             ELSE
               /\ dupEmit' = (dupEmit \/ (r \in emitted))
               /\ emitted' = emitted \cup {r}
-              /\ interrupt' = IF hasLimit1 THEN "LIMIT" ELSE interrupt
-              /\ UNCHANGED <<wSpill2, spill2Corrupted>>
+              /\ UNCHANGED <<wSpill2, interrupt, spill2Corrupted>>
   /\ UNCHANGED <<phase, wState, wCurRow, rowP1, rowP2, hasLimit1, ht1Part, ht2Part, ht1Copies, ht2Copies,
                  nextScan0, wSpill1, mergedSpill2, wTwoStageSpill>>
 
@@ -304,10 +312,14 @@ WorkerStage2P2Row(w) ==
        IN
          /\ mergedSpill2' = mergedSpill2 \ {r}
          /\ uafViolation' = (uafViolation \/ uaf)
-         /\ dupEmit' = (dupEmit \/ (r \in emitted))
-         /\ emitted' = emitted \cup {r}
-         /\ interrupt' = IF hasLimit1 THEN "LIMIT" ELSE interrupt
-         /\ wTwoStageSpill' = (wTwoStageSpill \/ (rowP1[r] = 1 /\ rowP2[r] = 1))
+         /\ IF hasLimit1 /\ emitted # {} THEN
+              /\ interrupt' = "LIMIT"
+              /\ UNCHANGED <<emitted, dupEmit, wTwoStageSpill>>
+            ELSE
+              /\ dupEmit' = (dupEmit \/ (r \in emitted))
+              /\ emitted' = emitted \cup {r}
+              /\ wTwoStageSpill' = (wTwoStageSpill \/ (rowP1[r] = 1 /\ rowP2[r] = 1))
+              /\ UNCHANGED <<interrupt>>
   /\ UNCHANGED <<phase, wState, wCurRow, rowP1, rowP2, hasLimit1, ht1Part, ht2Part, ht1Copies, ht2Copies,
                  nextScan0, wSpill1, wSpill2, mergedSpill1, spill2Corrupted>>
 
@@ -405,10 +417,12 @@ ParallelMemBounded ==
   /\ (phase = "Stage2P2" => (ht1Part = -1 /\ ht1Copies = 0))
 
 ParallelResultParity ==
-  (phase = "Done" /\ interrupt = "NONE") => (emitted = RowIds)
+  (phase = "Done" /\ interrupt = "NONE" /\ ~hasLimit1) => (emitted = RowIds)
 
+\* LIMIT 1 returns exactly one row, whether or not a second row came to raise the limit.
 ParallelLimitExact ==
-  (phase = "Done" /\ interrupt = "LIMIT") => (hasLimit1 /\ Cardinality(emitted) = 1)
+  /\ (interrupt = "LIMIT") => hasLimit1
+  /\ (phase = "Done" /\ hasLimit1 /\ interrupt # "ERROR") => (Cardinality(emitted) = 1)
 
 ParallelNoOrphan ==
   (phase = "Done") =>
@@ -425,6 +439,9 @@ NotTwoStageParallelSpill == ~(wTwoStageSpill /\ phase = "Done" /\ interrupt = "N
 
 \* ======================== Inductive Invariant (for Apalache) ========================
 
+\* No row has been dropped at a raised limit yet: the limit needs a row already emitted.
+NoRowDropped == ~hasLimit1 \/ emitted = {}
+
 InvParallelSync ==
   /\ (phase # "Phase1") => (wCurRow = ZeroCurRow)
   /\ \A w \in Workers : (wState[w] # "Running" => wCurRow[w] = 0)
@@ -440,20 +457,20 @@ InvParallelSync ==
   /\ (phase = "Stage1P2") =>
        (/\ ht1Part = 1 /\ ht2Part = 0 /\ ht1Copies = 1 /\ ht2Copies = 1
         /\ \A w \in Workers : wState[w] \in {"Running", "Done"}
-        /\ nextScan0 = NR + 1 /\ AllSpill1 = {} /\ mergedSpill2 = {})
+        /\ (NoRowDropped => nextScan0 = NR + 1) /\ AllSpill1 = {} /\ mergedSpill2 = {})
   /\ (phase = "Merge2") =>
        (/\ ht1Part = -1 /\ ht2Part = 0 /\ ht1Copies = 0 /\ ht2Copies = 1
-        /\ AllWorkersDone /\ nextScan0 = NR + 1 /\ AllSpill1 = {} /\ mergedSpill1 = {} /\ mergedSpill2 = {}
+        /\ AllWorkersDone /\ (NoRowDropped => nextScan0 = NR + 1) /\ AllSpill1 = {} /\ mergedSpill1 = {} /\ mergedSpill2 = {}
         /\ interrupt = "NONE")
   /\ (phase = "Stage2P2") =>
        (/\ ht1Part = -1 /\ ht2Part = 1 /\ ht1Copies = 0 /\ ht2Copies = 1
         /\ \A w \in Workers : wState[w] \in {"Running", "Done"}
-        /\ nextScan0 = NR + 1 /\ AllSpill1 = {} /\ AllSpill2 = {} /\ mergedSpill1 = {})
+        /\ (NoRowDropped => nextScan0 = NR + 1) /\ AllSpill1 = {} /\ AllSpill2 = {} /\ mergedSpill1 = {})
   /\ (phase = "Teardown") =>
        (/\ AllWorkersDone
         /\ (interrupt = "NONE" => (AllSpill1 = {} /\ AllSpill2 = {} /\ mergedSpill1 = {} /\ mergedSpill2 = {})))
   /\ (interrupt = "LIMIT") => (hasLimit1 /\ Cardinality(emitted) = 1)
-  /\ (hasLimit1 /\ emitted # {}) => (interrupt \in {"LIMIT", "ERROR"})
+  /\ hasLimit1 => (Cardinality(emitted) <= 1)
 
 InvDisjointConservation ==
   LET claimed == { r \in RowIds : r < nextScan0 }
@@ -461,7 +478,7 @@ InvDisjointConservation ==
       s2 == AllSpill2 \cup mergedSpill2
       inf == InFlightRows
   IN
-    /\ (phase # "InitPhase" /\ phase # "Done" /\ phase # "Teardown" /\ interrupt = "NONE") =>
+    /\ (phase # "InitPhase" /\ phase # "Done" /\ phase # "Teardown" /\ interrupt = "NONE" /\ NoRowDropped) =>
          (/\ \A w1, w2 \in Workers : w1 # w2 =>
                (/\ wSpill1[w1] \cap wSpill1[w2] = {}
                 /\ wSpill2[w1] \cap wSpill2[w2] = {}
@@ -475,8 +492,8 @@ InvDisjointConservation ==
           /\ (inf \cup s1 \cup s2 \cup emitted = claimed)
           /\ \A r \in s1 : rowP1[r] = 1
           /\ \A r \in s2 : rowP2[r] = 1)
-    /\ (phase = "Teardown" /\ interrupt = "NONE") => (emitted = RowIds)
-    /\ (phase = "Done" /\ interrupt = "NONE") => (emitted = RowIds)
+    /\ (phase = "Teardown" /\ interrupt = "NONE" /\ NoRowDropped) => (emitted = RowIds)
+    /\ (phase = "Done" /\ interrupt = "NONE" /\ NoRowDropped) => (emitted = RowIds)
     /\ (phase = "Phase1" /\ interrupt = "NONE") =>
          (AllWorkersDone => (nextScan0 = NR + 1 /\ inf = {}))
     /\ (phase = "Stage1P2" /\ interrupt = "NONE") =>

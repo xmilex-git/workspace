@@ -1,0 +1,34 @@
+TLATRACE seq=53 a=StartRun p=L m=exch lim=0 spill=0
+TLATRACE seq=54 a=LeaderSerialRow p=L m=exch
+TLATRACE seq=55 a=LeaderSerialRow p=L m=exch
+TLATRACE seq=56 a=LeaderPromoteSuccess p=L m=exch w=2 k=8
+TLATRACE seq=57 a=LeaderAcquireFreeBuf p=L m=exch b=1
+TLATRACE seq=58 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14576
+TLATRACE seq=59 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14668
+TLATRACE seq=60 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14644
+TLATRACE seq=61 a=LeaderAcquireFreeBuf p=L m=exch b=2
+TLATRACE seq=62 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14644
+TLATRACE seq=63 a=WorkerPopBuf p=1 m=exch b=1
+TLATRACE seq=64 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14688
+TLATRACE seq=65 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14552
+TLATRACE seq=66 a=LeaderAcquireFreeBuf p=L m=exch b=3
+TLATRACE seq=67 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14552
+TLATRACE seq=68 a=WorkerPopBuf p=2 m=exch b=2
+TLATRACE seq=69 a=WorkerProcessBuf p=1 m=exch b=1 drop=0 lim=0
+TLATRACE seq=70 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14596
+TLATRACE seq=71 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14628
+TLATRACE seq=72 a=LeaderAcquireFreeBuf p=L m=exch b=4
+TLATRACE seq=73 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14628
+TLATRACE seq=74 a=WorkerProcessBuf p=2 m=exch b=2 drop=0 lim=0
+TLATRACE seq=75 a=WorkerPopBuf p=1 m=exch b=3
+TLATRACE seq=76 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14648
+TLATRACE seq=77 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14536
+TLATRACE seq=78 a=LeaderAcquireFreeBuf p=L m=exch b=5
+TLATRACE seq=79 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14536
+TLATRACE seq=80 a=WorkerPopBuf p=2 m=exch b=4
+TLATRACE seq=81 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14572
+TLATRACE seq=82 a=WorkerProcessBuf p=2 m=exch b=4 drop=0 lim=0
+TLATRACE seq=83 a=LeaderFinishEOF p=L m=exch
+TLATRACE seq=84 a=WorkerError p=1 m=exch b=3
+TLATRACE seq=85 a=LeaderJoinAndMerge p=L m=exch
+TLATRACE seq=86 a=LeaderTeardown p=L m=exch

@@ -1,0 +1,23 @@
+TLATRACE seq=87 a=StartRun p=L m=exch lim=0 spill=0
+TLATRACE seq=88 a=LeaderSerialRow p=L m=exch
+TLATRACE seq=89 a=LeaderSerialRow p=L m=exch
+TLATRACE seq=90 a=LeaderPromoteSuccess p=L m=exch w=2 k=8
+TLATRACE seq=91 a=LeaderAcquireFreeBuf p=L m=exch b=1
+TLATRACE seq=92 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14580
+TLATRACE seq=93 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14672
+TLATRACE seq=94 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14648
+TLATRACE seq=95 a=LeaderAcquireFreeBuf p=L m=exch b=2
+TLATRACE seq=96 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14648
+TLATRACE seq=97 a=WorkerPopBuf p=1 m=exch b=1
+TLATRACE seq=98 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14692
+TLATRACE seq=99 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14556
+TLATRACE seq=100 a=LeaderAcquireFreeBuf p=L m=exch b=3
+TLATRACE seq=101 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14556
+TLATRACE seq=102 a=WorkerPopBuf p=2 m=exch b=2
+TLATRACE seq=103 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14600
+TLATRACE seq=104 a=WorkerProcessBuf p=1 m=exch b=1 drop=0 lim=0
+TLATRACE seq=105 a=LeaderErrorOrCancel p=L m=exch kind=ERROR
+TLATRACE seq=106 a=LeaderObserveAbort p=L m=exch
+TLATRACE seq=107 a=WorkerProcessBuf p=2 m=exch b=2 drop=1 lim=0
+TLATRACE seq=108 a=LeaderJoinAndMerge p=L m=exch
+TLATRACE seq=109 a=LeaderTeardown p=L m=exch

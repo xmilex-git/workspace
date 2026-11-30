@@ -23,7 +23,8 @@
           - Leader pops an empty buffer from FreeQ (blocking in WaitFreeQ when
             all NB buffers are in flight), packs MinimalTuple rows until a row
             overflows remaining space (boundary rollover: flush current buffer,
-            hold pendingRow for next buffer) or exceeds BufCap (oversize row:
+            hold pendingRow for next buffer; a buffer that is exactly full
+            also stays with the leader until then) or exceeds BufCap (oversize row:
             flush any partial buffer, attach single-row oversize payload onto
             the pool credit buffer, push to WorkQ).
           - Workers pop full buffers from WorkQ (blocking in WaitWorkQ when
@@ -236,9 +237,8 @@ LeaderAcquireFreeBuf ==
   /\ interrupt = "NONE"
   /\ ~qAborted
   /\ (pendingRow # 0 \/ nextRow <= NR)
-  /\ HasFreeBuf
-  /\ LET b == CHOOSE x \in BufIds : bufOwner[x] = "FreeQ"
-     IN
+  /\ \E b \in BufIds :
+       /\ bufOwner[b] = "FreeQ"
        /\ bufOwner' = [bufOwner EXCEPT ![b] = "Leader"]
        /\ leaderCurBuf' = b
        /\ leaderWait' = "None"
@@ -292,7 +292,7 @@ LeaderPackRow ==
            /\ bufSpillRows' = [bufSpillRows EXCEPT ![b] = IF sp THEN @ \cup {r} ELSE @]
            /\ bufBytes' = [bufBytes EXCEPT ![b] = sz]
            /\ bufOversize' = [bufOversize EXCEPT ![b] = isOver]
-           /\ IF isOver \/ sz = BufCap THEN
+           /\ IF isOver THEN
                 /\ bufOwner' = [bufOwner EXCEPT ![b] = "WorkQ"]
                 /\ leaderCurBuf' = 0
                 /\ wState' = WakeAllWaitingWorkers(wState)
@@ -336,12 +336,7 @@ LeaderPackRow ==
                   /\ bufRows' = [bufRows EXCEPT ![b] = @ \cup {r}]
                   /\ bufSpillRows' = [bufSpillRows EXCEPT ![b] = IF sp THEN @ \cup {r} ELSE @]
                   /\ bufBytes' = [bufBytes EXCEPT ![b] = curB + sz]
-                  /\ IF curB + sz = BufCap THEN
-                       /\ bufOwner' = [bufOwner EXCEPT ![b] = "WorkQ"]
-                       /\ leaderCurBuf' = 0
-                       /\ wState' = WakeAllWaitingWorkers(wState)
-                     ELSE
-                       UNCHANGED <<bufOwner, leaderCurBuf, wState>>
+                  /\ UNCHANGED <<bufOwner, leaderCurBuf, wState>>
                   /\ UNCHANGED <<pendingRow, pendingSize, pendingSpill, bufOversize>>
                 ELSE
                   \* Normal row overflows remaining space in non-empty buffer: flush b, carry r in pendingRow.
@@ -499,10 +494,13 @@ WorkerProcessBuf(w) ==
             /\ leaderWait' = WakeLeaderIfWaiting(leaderWait)
             /\ UNCHANGED <<wSpill, emitted, dupRowEmit, interrupt, qAborted, wState>>
           ELSE
-            /\ IF hasLimit1 /\ resRows # {} THEN
+            /\ IF hasLimit1 /\ resRows # {} /\ (emitted # {} \/ Cardinality(resRows) > 1) THEN
+                 \* The rows draw their output numbers from one shared counter. The row that draws the
+                 \* last number of the quota is written; the first row that draws a number beyond it is
+                 \* skipped and raises the interrupt. This buffer holds such a row.
                  \E pick \in resRows :
-                   /\ dupRowEmit' = (dupRowEmit \/ (pick \in emitted))
-                   /\ emitted' = emitted \cup {pick}
+                   /\ dupRowEmit' = dupRowEmit
+                   /\ emitted' = IF emitted = {} THEN {pick} ELSE emitted
                    /\ interrupt' = "LIMIT"
                    /\ qAborted' = TRUE
                    /\ wState' = WakeAllWaitingWorkers(wState)
@@ -629,8 +627,11 @@ LeaderPhase2Drain ==
      ELSE
        \E r \in leaderSpill :
          /\ leaderSpill' = leaderSpill \ {r}
-         /\ dupRowEmit' = (dupRowEmit \/ (r \in emitted))
-         /\ emitted' = emitted \cup {r}
+         /\ IF hasLimit1 /\ emitted # {} THEN
+              UNCHANGED <<emitted, dupRowEmit>>
+            ELSE
+              /\ dupRowEmit' = (dupRowEmit \/ (r \in emitted))
+              /\ emitted' = emitted \cup {r}
          /\ interrupt' = IF hasLimit1 THEN "LIMIT" ELSE interrupt
          /\ phase' = IF hasLimit1 \/ (leaderSpill \ {r}) = {} THEN "Teardown" ELSE "Phase2"
   /\ UNCHANGED <<mode, promoTried, serialBytes, nextRow, pendingRow, pendingSize, pendingSpill,
@@ -798,7 +799,8 @@ InvPhaseMode ==
   /\ (phase = "Draining" /\ mode = "Parallel" /\ interrupt = "NONE") =>
        (pushCompleted /\ leaderCurBuf = 0 /\ pendingRow = 0 /\ nextRow > NR
         /\ (AllWorkersDone => AllBufRows = {}))
-  /\ (hasLimit1 /\ interrupt = "NONE") => (emitted = {})
+  /\ (hasLimit1 /\ interrupt = "NONE") => (Cardinality(emitted) <= 1)
+  /\ (hasLimit1 /\ interrupt = "NONE" /\ mode = "Serial") => (emitted = {})
   /\ (phase = "Done") => (leaderSpill = {} /\ pendingRow = 0)
   /\ (~leaderDone /\ interrupt = "NONE") => ~pushCompleted
   /\ (qAborted => (mode = "Parallel" /\ interrupt # "NONE"))

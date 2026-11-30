@@ -258,11 +258,8 @@ Build1Ok ==
        /\ errored' = TRUE
        /\ pc' = "Teardown"
        /\ UNCHANGED <<spill1, ht1Mem, tempFilesOpen, spillListWrites, memExceeded>>
-     ELSE IF b1Keys = {} /\ ProbeNonPreserved(joinType) THEN
-       \* Empty build on INNER/SEMI: short-circuit without building stage 2 or scanning probe
-       /\ pc' = "Teardown"
-       /\ UNCHANGED <<errored, spill1, ht1Mem, tempFilesOpen, spillListWrites, memExceeded>>
      ELSE
+       \* An empty build goes on to stage 2 like any other: every build runs before the short-circuit is decided.
        LET needsSpill == (b1Size > MemBudget)
            doSpill == needsSpill /\ (Mutant # "no_spill_on_mem_exceed")
            newHt1 == IF b1Size = 0 THEN 0
@@ -312,10 +309,6 @@ Build2Ok ==
        /\ errored' = TRUE
        /\ pc' = "Teardown"
        /\ UNCHANGED <<spill1, evictPart0, ht1Mem, ht2Mem, tempFilesOpen, spillListWrites, memExceeded>>
-     ELSE IF b2Keys = {} THEN
-       \* Empty build2 short-circuits the entire pipeline before Scan0 opens
-       /\ pc' = "Teardown"
-       /\ UNCHANGED <<errored, spill1, evictPart0, ht1Mem, ht2Mem, tempFilesOpen, spillListWrites, memExceeded>>
      ELSE
        LET needEvict1 == (BudgetPolicy = "pipeline_cap") /\ (ht1Mem + b2Size > MemBudget) /\ (ht1Mem > 0)
            newHt1 == IF needEvict1 THEN 0 ELSE ht1Mem
@@ -336,6 +329,18 @@ Build2Ok ==
                  rowIdx, spillRows, p2Chunk, p2Pending, p2Matched, rowKey, emitted, expected,
                  stopped, cancelled, outcome, probeListWrites, outputListWrites, buildListWrites,
                  badRtfDrop, latchViolation, staleState, leakedRes, swallowedCancel, wrongResult,
+                 wHybridStreamed, wLimitStopped, wErrorCleanup, wSecondExecOk, wSkewMultiPass>>
+
+\* Build2 raises an error
+Build2Err ==
+  /\ pc = "Build2"
+  /\ errored' = TRUE
+  /\ pc' = "Teardown"
+  /\ UNCHANGED <<execNum, joinType, b1Keys, b2Keys, b1Size, b2Size, b1Skew, spill1, evictPart0,
+                 hasLimit1, waitsPerRow, fixedScan, permLatchHeld, probeStateArmed, rtfArmed, rtfKeys, tempFilesOpen,
+                 ht1Mem, ht2Mem, rowIdx, spillRows, p2Chunk, p2Pending, p2Matched, rowKey, emitted, expected,
+                 stopped, cancelled, outcome, probeListWrites, outputListWrites, buildListWrites, spillListWrites,
+                 badRtfDrop, latchViolation, staleState, leakedRes, swallowedCancel, wrongResult, memExceeded,
                  wHybridStreamed, wLimitStopped, wErrorCleanup, wSecondExecOk, wSkewMultiPass>>
 
 \* Install multi-column blocked Bloom RTF on Scan0 after all HASHBUILD_PROC aptrs succeeded.
@@ -360,6 +365,10 @@ InstallRtf ==
                  badRtfDrop, latchViolation, staleState, leakedRes, swallowedCancel, wrongResult, memExceeded,
                  wHybridStreamed, wLimitStopped, wErrorCleanup, wSecondExecOk, wSkewMultiPass>>
 
+\* An empty build of an INNER/SEMI stage 1, or an empty stage 2 build, lets no row survive: decided after
+\* every build has run, it opens Scan0 so that it ends at once without reading a row.
+ShortCircuit == (b1Keys = {} /\ ProbeNonPreserved(joinType)) \/ (b2Keys = {})
+
 \* Open Scan0: ADR 0069 disables fixed_scan whenever any downstream scan_ptr / dptr waits/fixes per row.
 OpenScan0 ==
   /\ pc = "OpenScan0"
@@ -370,7 +379,7 @@ OpenScan0 ==
      IN
        /\ fixedScan' = useFixed
        /\ permLatchHeld' = useFixed
-  /\ rowIdx' = 0
+  /\ rowIdx' = IF ShortCircuit THEN NR ELSE 0
   /\ pc' = "ScanLoop"
   /\ UNCHANGED <<execNum, joinType, b1Keys, b2Keys, b1Size, b2Size, b1Skew, spill1, evictPart0,
                  hasLimit1, waitsPerRow, probeStateArmed, rtfArmed, rtfKeys, tempFilesOpen,
@@ -650,6 +659,7 @@ Next ==
   \/ Build1Ok
   \/ Build1Err
   \/ Build2Ok
+  \/ Build2Err
   \/ InstallRtf
   \/ OpenScan0
   \/ ScanNextRow
@@ -799,9 +809,9 @@ InvPhaseBounds ==
   /\ (pc = "Build1") => (~spill1 /\ ~evictPart0 /\ ~tempFilesOpen)
   /\ (pc = "Build2") => (~evictPart0 /\ tempFilesOpen = spill1)
   /\ (pc \in {"InstallRtf", "OpenScan0", "ScanLoop", "CloseScan0", "Phase2Spill"}) => (tempFilesOpen = spill1)
-  /\ (pc \in {"InstallRtf", "OpenScan0", "ScanLoop", "CloseScan0", "Phase2Spill"}) => (b2Keys # {})
-  /\ (pc \in {"Build2", "InstallRtf", "OpenScan0", "ScanLoop", "CloseScan0", "Phase2Spill"}) =>
-       (b1Keys # {} \/ ~ProbeNonPreserved(joinType))
+  /\ (pc = "ScanLoop" /\ ShortCircuit) => (rowIdx = NR)
+  /\ (pc \in {"ScanLoop", "CloseScan0"} /\ ShortCircuit) => (spillRows = {} /\ emitted = {} /\ expected = {})
+  /\ (pc = "Phase2Spill") => ~ShortCircuit
   /\ (pc = "Phase2Spill") => (spill1 /\ p2Chunk \in {1, 2} /\ p2Pending \subseteq spillRows)
   /\ (pc \in {"Build1", "Build2", "InstallRtf", "OpenScan0", "ScanLoop", "Phase2Spill"}) => ~errored
   /\ (b1Skew => (b1Size > MemBudget /\ 1 \in b1Keys))

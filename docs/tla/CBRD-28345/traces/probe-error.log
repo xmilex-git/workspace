@@ -1,0 +1,5 @@
+TLATRACE seq=704 a=StartRun p=L m=probe id=15 lim=0 stages=2
+TLATRACE seq=705 a=WorkerError p=1 m=probe id=15
+TLATRACE seq=706 a=WorkerPhase1Finish p=2 m=probe id=15
+TLATRACE seq=709 a=LeaderMerge1 p=L m=probe id=15 out=teardown
+TLATRACE seq=710 a=LeaderTeardown p=L m=probe id=15

@@ -1,0 +1,8 @@
+TLATRACE seq=32 a=StartExec p=L m=pipe lim=0
+TLATRACE seq=33 a=BuildOk p=L m=pipe ord=1 sp=1 rows=20000
+TLATRACE seq=34 a=BuildOk p=L m=pipe ord=2 sp=0 rows=2000
+TLATRACE seq=35 a=InstallRtf p=L m=pipe sc=0
+TLATRACE seq=36 a=OpenScan0 p=L m=pipe
+TLATRACE seq=37 a=ScanEnd p=L m=pipe
+TLATRACE seq=38 a=CloseScan0 p=L m=pipe
+TLATRACE seq=39 a=Teardown p=L m=pipe out=err

@@ -1,0 +1,10 @@
+TLATRACE seq=1 a=StartRun p=L m=probe id=9 lim=0 stages=2
+TLATRACE seq=2 a=WorkerPhase1Finish p=2 m=probe id=9
+TLATRACE seq=3 a=LeaderMerge1 p=L m=probe id=9 out=stage1p2
+TLATRACE seq=4 a=WorkerPhase1Finish p=1 m=probe id=9
+TLATRACE seq=5 a=WorkerStage1P2Finish p=1 m=probe id=9
+TLATRACE seq=6 a=WorkerStage1P2Finish p=2 m=probe id=9
+TLATRACE seq=7 a=LeaderMerge2 p=L m=probe id=9 out=stage2p2
+TLATRACE seq=8 a=WorkerStage2P2Finish p=2 m=probe id=9
+TLATRACE seq=9 a=WorkerStage2P2Finish p=1 m=probe id=9
+TLATRACE seq=10 a=LeaderTeardown p=L m=probe id=9

@@ -1,0 +1,3 @@
+TLATRACE seq=17 a=StartExec p=L m=pipe lim=0
+TLATRACE seq=18 a=BuildErr p=L m=pipe ord=1
+TLATRACE seq=19 a=Teardown p=L m=pipe out=err

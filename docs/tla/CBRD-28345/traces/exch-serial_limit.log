@@ -1,0 +1,5 @@
+TLATRACE seq=110 a=StartRun p=L m=exch lim=1 spill=0
+TLATRACE seq=111 a=LeaderSerialRow p=L m=exch
+TLATRACE seq=112 a=LeaderObserveAbort p=L m=exch
+TLATRACE seq=113 a=LeaderJoinAndMerge p=L m=exch
+TLATRACE seq=114 a=LeaderTeardown p=L m=exch

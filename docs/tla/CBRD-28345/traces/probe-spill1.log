@@ -1,0 +1,8 @@
+TLATRACE seq=300 a=StartRun p=L m=probe id=6 lim=0 stages=2
+TLATRACE seq=301 a=WorkerPhase1Finish p=2 m=probe id=6
+TLATRACE seq=302 a=WorkerPhase1Finish p=1 m=probe id=6
+TLATRACE seq=305 a=LeaderMerge1 p=L m=probe id=6 out=stage1p2
+TLATRACE seq=306 a=WorkerStage1P2Finish p=2 m=probe id=6
+TLATRACE seq=307 a=WorkerStage1P2Finish p=1 m=probe id=6
+TLATRACE seq=308 a=LeaderMerge2 p=L m=probe id=6 out=teardown
+TLATRACE seq=309 a=LeaderTeardown p=L m=probe id=6

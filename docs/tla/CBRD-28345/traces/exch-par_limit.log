@@ -1,0 +1,18 @@
+TLATRACE seq=1 a=StartRun p=L m=exch lim=1 spill=0
+TLATRACE seq=2 a=LeaderPromoteSuccess p=L m=exch w=2 k=8
+TLATRACE seq=3 a=LeaderAcquireFreeBuf p=L m=exch b=1
+TLATRACE seq=4 a=LeaderPackRow p=L m=exch sz=3 fp=0 flush=1 pend=0 bytes=37684
+TLATRACE seq=5 a=WorkerPopBuf p=1 m=exch b=1
+TLATRACE seq=6 a=LeaderAcquireFreeBuf p=L m=exch b=2
+TLATRACE seq=7 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14592
+TLATRACE seq=8 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14564
+TLATRACE seq=9 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=1 pend=1 bytes=14624
+TLATRACE seq=10 a=LeaderAcquireFreeBuf p=L m=exch b=3
+TLATRACE seq=11 a=LeaderPackRow p=L m=exch sz=1 fp=1 flush=0 pend=0 bytes=14624
+TLATRACE seq=12 a=WorkerPopBuf p=2 m=exch b=2
+TLATRACE seq=13 a=LeaderPackRow p=L m=exch sz=1 fp=0 flush=0 pend=0 bytes=14576
+TLATRACE seq=14 a=WorkerProcessBuf p=2 m=exch b=2 drop=0 lim=1
+TLATRACE seq=15 a=LeaderObserveAbort p=L m=exch
+TLATRACE seq=16 a=WorkerProcessBuf p=1 m=exch b=1 drop=1 lim=0
+TLATRACE seq=17 a=LeaderJoinAndMerge p=L m=exch
+TLATRACE seq=18 a=LeaderTeardown p=L m=exch

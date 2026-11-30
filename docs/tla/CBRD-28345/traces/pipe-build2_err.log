@@ -1,0 +1,4 @@
+TLATRACE seq=20 a=StartExec p=L m=pipe lim=0
+TLATRACE seq=21 a=BuildOk p=L m=pipe ord=1 sp=0 rows=20000
+TLATRACE seq=22 a=BuildErr p=L m=pipe ord=2
+TLATRACE seq=23 a=Teardown p=L m=pipe out=err

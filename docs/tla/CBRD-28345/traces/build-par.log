@@ -1,0 +1,71 @@
+TLATRACE seq=2 a=StartBuild p=L m=build id=1
+TLATRACE seq=3 a=WorkerWave1Finish p=2 m=build id=1
+TLATRACE seq=4 a=WorkerWave1Finish p=1 m=build id=1
+TLATRACE seq=5 a=LeaderBuildMerge p=L m=build id=1 out=wave2 par=1 sp=0
+TLATRACE seq=6 a=LeaderWave2Slice p=L m=build id=1 s=1
+TLATRACE seq=7 a=WorkerWave2Slice p=1 m=build id=1 s=2
+TLATRACE seq=8 a=LeaderWave2Slice p=L m=build id=1 s=3
+TLATRACE seq=9 a=WorkerWave2Slice p=1 m=build id=1 s=4
+TLATRACE seq=10 a=WorkerWave2Slice p=2 m=build id=1 s=5
+TLATRACE seq=11 a=WorkerWave2Slice p=1 m=build id=1 s=6
+TLATRACE seq=12 a=LeaderWave2Slice p=L m=build id=1 s=7
+TLATRACE seq=13 a=WorkerWave2Slice p=1 m=build id=1 s=8
+TLATRACE seq=14 a=WorkerWave2Slice p=2 m=build id=1 s=9
+TLATRACE seq=15 a=LeaderWave2Slice p=L m=build id=1 s=10
+TLATRACE seq=16 a=WorkerWave2Slice p=1 m=build id=1 s=11
+TLATRACE seq=17 a=WorkerWave2Slice p=2 m=build id=1 s=12
+TLATRACE seq=18 a=WorkerWave2Slice p=1 m=build id=1 s=13
+TLATRACE seq=19 a=LeaderWave2Slice p=L m=build id=1 s=14
+TLATRACE seq=20 a=WorkerWave2Slice p=2 m=build id=1 s=15
+TLATRACE seq=21 a=LeaderWave2Slice p=L m=build id=1 s=16
+TLATRACE seq=22 a=WorkerWave2Slice p=1 m=build id=1 s=17
+TLATRACE seq=23 a=WorkerWave2Slice p=2 m=build id=1 s=18
+TLATRACE seq=24 a=WorkerWave2Slice p=1 m=build id=1 s=19
+TLATRACE seq=25 a=WorkerWave2Slice p=2 m=build id=1 s=20
+TLATRACE seq=26 a=WorkerWave2Slice p=1 m=build id=1 s=21
+TLATRACE seq=27 a=WorkerWave2Slice p=2 m=build id=1 s=22
+TLATRACE seq=28 a=WorkerWave2Slice p=1 m=build id=1 s=23
+TLATRACE seq=29 a=LeaderWave2Slice p=L m=build id=1 s=24
+TLATRACE seq=30 a=WorkerWave2Slice p=2 m=build id=1 s=25
+TLATRACE seq=31 a=WorkerWave2Slice p=1 m=build id=1 s=26
+TLATRACE seq=32 a=LeaderWave2Slice p=L m=build id=1 s=27
+TLATRACE seq=33 a=WorkerWave2Slice p=2 m=build id=1 s=28
+TLATRACE seq=34 a=LeaderWave2Slice p=L m=build id=1 s=29
+TLATRACE seq=35 a=WorkerWave2Slice p=1 m=build id=1 s=30
+TLATRACE seq=36 a=WorkerWave2Slice p=2 m=build id=1 s=31
+TLATRACE seq=37 a=LeaderWave2Slice p=L m=build id=1 s=32
+TLATRACE seq=38 a=WorkerWave2Slice p=2 m=build id=1 s=33
+TLATRACE seq=39 a=WorkerWave2Slice p=1 m=build id=1 s=34
+TLATRACE seq=40 a=LeaderWave2Slice p=L m=build id=1 s=35
+TLATRACE seq=41 a=WorkerWave2Slice p=1 m=build id=1 s=36
+TLATRACE seq=42 a=WorkerWave2Slice p=2 m=build id=1 s=37
+TLATRACE seq=43 a=WorkerWave2Slice p=1 m=build id=1 s=38
+TLATRACE seq=44 a=LeaderWave2Slice p=L m=build id=1 s=39
+TLATRACE seq=45 a=WorkerWave2Slice p=1 m=build id=1 s=40
+TLATRACE seq=46 a=WorkerWave2Slice p=2 m=build id=1 s=41
+TLATRACE seq=47 a=LeaderWave2Slice p=L m=build id=1 s=42
+TLATRACE seq=48 a=WorkerWave2Slice p=1 m=build id=1 s=43
+TLATRACE seq=49 a=WorkerWave2Slice p=2 m=build id=1 s=44
+TLATRACE seq=50 a=WorkerWave2Slice p=1 m=build id=1 s=45
+TLATRACE seq=51 a=LeaderWave2Slice p=L m=build id=1 s=46
+TLATRACE seq=52 a=WorkerWave2Slice p=2 m=build id=1 s=47
+TLATRACE seq=53 a=WorkerWave2Slice p=1 m=build id=1 s=48
+TLATRACE seq=54 a=LeaderWave2Slice p=L m=build id=1 s=49
+TLATRACE seq=55 a=WorkerWave2Slice p=2 m=build id=1 s=50
+TLATRACE seq=56 a=WorkerWave2Slice p=1 m=build id=1 s=51
+TLATRACE seq=57 a=WorkerWave2Slice p=2 m=build id=1 s=52
+TLATRACE seq=58 a=LeaderWave2Slice p=L m=build id=1 s=53
+TLATRACE seq=59 a=WorkerWave2Slice p=1 m=build id=1 s=54
+TLATRACE seq=60 a=LeaderWave2Slice p=L m=build id=1 s=55
+TLATRACE seq=61 a=WorkerWave2Slice p=2 m=build id=1 s=56
+TLATRACE seq=62 a=LeaderWave2Slice p=L m=build id=1 s=57
+TLATRACE seq=63 a=WorkerWave2Slice p=1 m=build id=1 s=58
+TLATRACE seq=64 a=WorkerWave2Slice p=2 m=build id=1 s=59
+TLATRACE seq=65 a=WorkerWave2Slice p=1 m=build id=1 s=60
+TLATRACE seq=66 a=LeaderWave2Slice p=L m=build id=1 s=61
+TLATRACE seq=67 a=WorkerWave2Slice p=2 m=build id=1 s=62
+TLATRACE seq=68 a=WorkerWave2Slice p=1 m=build id=1 s=63
+TLATRACE seq=69 a=WorkerWave2Slice p=2 m=build id=1 s=64
+TLATRACE seq=70 a=WorkerWave2Finish p=1 m=build id=1
+TLATRACE seq=71 a=WorkerWave2Finish p=2 m=build id=1
+TLATRACE seq=72 a=LeaderPublish p=L m=build id=1

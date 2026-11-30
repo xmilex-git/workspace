@@ -10,7 +10,7 @@ Grounded against CUBRID develop `d8ba77aa36` (`src/query/query_hash_join.c`, `sr
 
 Literature basis: Hybrid Hash Join (Shapiro, ACM TODS 1986; Zeller & Gray, VLDB 1990), Exchange operator (Graefe, *"Encapsulation of Parallelism in the Volcano Query Processing System"*, Proc. ACM SIGMOD 1990, pp. 102–111), Volcano/iterator pipelines (Graefe, ACM CSUR 1993), "Morsel-Driven Parallelism: A NUMA-Aware Query Evaluation Framework for the Many-Core Age" (Leis et al., SIGMOD 2014), PostgreSQL 20devel `nodeHashjoin.c` / `nodeHash.c` (per-node `work_mem`, U-curve batching, extreme-skew handling, shared read-only hash tables across parallel workers). The 64-bit word 2-bit runtime filter layout (`word_idx = (h >> 6) & word_mask`, `mask = (1ULL << ((h >> 26) & 63)) | (1ULL << (h & 63))`) is specified directly by this design (single 64-bit word access, 2 probe bits per key).
 
-trace-exempt: design-phase verification before implementation (grill-with-tla); trace validation replaces this line after the engine commit.
+Trace validation: recorded runs of an instrumented build of engine commit `dcecfd40e1` are checked against all four models (`## Trace validation`).
 
 ## Design Decisions & Grilling Frontier
 
@@ -38,6 +38,8 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 | C7 | Live in-memory hash table and exchange-queue buffer usage strictly obey their bounds (`MemWithinBudget`, `BuildMemBounded`, `ParallelMemBounded`, `PoolBounded`): actual resident tuple+bucket+spill-buffer bytes trigger dynamic mid-build Hybrid Hash spill (including part-0 eviction on extreme skew), extreme single-key skew falls back to bounded chunked multi-pass, parallel workers share ONE read-only HT copy (`htCopies <= 1`, never `W` copies), stage 1's HT is freed before stage 2 Phase 2 loads, and exchange-queue in-flight buffers never exceed the fixed pool size `NB`. | User Round 1–3 memory/spill requirements (`Q1`/`Q7`); CBRD-28345; ADR 0073 |
 
 ## Refinement map (model -> code)
+
+The four tables below were written at design time against the base commit; `## Trace validation` names, for every logged action, the function of engine commit `dcecfd40e1` that performs it.
 
 ### `HashJoinPipeline.tla`
 
@@ -95,6 +97,117 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 | `WorkerError(w)` | Worker records `ERROR_INTERRUPTED_FROM_WORKER_THREAD` on shared `m_interrupt`, calls `work_q.abort()` + `free_q.abort()`, and exits | atomic interrupt + dual-condvar `abort()` |
 | `WorkerExit(w)` | Worker exits cleanly when `work_q.pop()` returns `false` (EOF drained or aborted) | worker-local exit |
 | `LeaderJoinAndMerge`, `LeaderPhase2Drain`, `LeaderTeardown` | Leader joins all workers, merges worker results and `w_probe_spill[p]` into `extra_probe_spill[p]`, frees all `K` pool buffers and any unconsumed `oversize_data`, releases reserved workers, and runs Phase 2 drain if no interrupt/LIMIT occurred | leader-only barrier + teardown |
+
+## Trace validation
+
+Engine commit `dcecfd40e1` (branch `CBRD-28345`), optdebug build of a scratch worktree with an additive instrumentation diff (0 deleted lines; the script that applies it and both patches are kept with the run evidence). An event is one line `TLATRACE seq=<n> a=<Action> p=<L | worker> m=<exch | build | probe | pipe> ...`; `seq` is drawn under one process-wide lock, and an interrupt is raised and a radix slice is claimed under that same lock, so the file order is the order of the steps. `tools/tla/trace2tla` turns each run into an operator of `<Module>TraceData.tla`; `<Module>Trace.tla` advances the model only by the action each event names, with the logged outcome.
+
+| Module | Instrumentation diff (sha256 of `git diff`) | Server library (sha256) | Recorded with |
+|---|---|---|---|
+| `ProbeExchangeQueue` | `72ca8031a7662368…` (643 inserted lines) | not kept (the install was rebuilt) | `parallelism=2`, `parallel_hash_join_page_threshold=2` |
+| `ParallelHashBuild`, `ParallelHashProbe` | `8fd38c4dd5a1439e…` (676 inserted lines) | `libcubrid.so.11.5` `4bdfb8fbeebc35b2…` | `parallelism=2`, `parallel_scan_page_threshold=4`, `parallel_hash_join_page_threshold=2` |
+| `HashJoinPipeline` | same as above | same as above | `parallelism=1` |
+
+The second diff differs from the first in 46 inserted lines: the block events of the pipeline are logged only for the block that owns the hash probes, a build that fails logs `BuildErr` and `Teardown`, and a Wave B2 slice claim is taken together with its event. The events of the exchange queue are the same lines in both.
+
+### Logged actions and where the engine performs them
+
+| Module | Event (`a=`) | Function at `dcecfd40e1` |
+|---|---|---|
+| `ProbeExchangeQueue` | `StartRun` | `hjoin_px_exchange_maybe_setup` |
+| | `LeaderSerialRow` | `qexec_execute_hash_probe_exchange` |
+| | `LeaderPromoteSuccess`, `LeaderPromoteFail` | `hjoin_px_exchange_promote` |
+| | `LeaderAcquireFreeBuf`, `LeaderPackRow` | `hjoin_px_exchange_enqueue_row` |
+| | `LeaderFinishEOF`, `LeaderObserveAbort`, `LeaderErrorOrCancel`, `LeaderJoinAndMerge` | `hjoin_px_exchange_finish`; an interrupt the leader raises is logged where `interrupt::set_code` stores it |
+| | `LeaderTeardown` | end of the block in `qexec_execute_mainblock_internal` |
+| | `WorkerPopBuf`, `WorkerProcessBuf` | the exchange worker task's loop |
+| | `WorkerError`; `WorkerProcessBuf` with `lim=1` | where the worker stores the interrupt (`interrupt::set_code`, the row-limit compare-and-swap of the result handler) |
+| `ParallelHashBuild` | `StartBuild` | start of the parallel scan of the build input (`result_handler::read_initialize`) |
+| | `WorkerWave1Finish` | `hjoin_px_build_worker_finish` |
+| | `WorkerBuildError` | where the worker stores the interrupt |
+| | `LeaderBuildMerge`, `LeaderWave2Slice`, `LeaderPublish` | `hjoin_px_build_leader_finalize` |
+| | `WorkerWave2Slice`, `WorkerWave2Finish` | `hjoin_wave_b2_task::execute` |
+| | `LeaderBuildMerge out=abort`, `LeaderAbort` | `result_handler::read_finalize` on the error path |
+| `ParallelHashProbe` | `StartRun` | before the first scan function of the block that owns the probes, when its driving scan is a parallel scan |
+| | `WorkerPhase1Finish`, `WorkerStage1P2Finish`, `WorkerStage2P2Finish` | `hjoin_probe_unbind_worker_chain` |
+| | `WorkerError` | where the worker stores the interrupt |
+| | `LeaderMerge1`, `LeaderMerge2` | `hjoin_p2_drain_stage` after `hjoin_p2_px_try_start`; the outcomes that start no stage are logged at the end of the block |
+| | `LeaderTeardown` | end of the block in `qexec_execute_mainblock_internal` |
+| `HashJoinPipeline` | `StartExec` | `hjoin_prepare_chain_before_aptrs` |
+| | `BuildOk` (`ord=1`: `Build1Ok`, `ord=2`: `Build2Ok`) | `hjoin_build_end` |
+| | `BuildErr` (`ord=1`: `Build1Err`, `ord=2`: `Build2Err`) | error exit of `qexec_execute_mainblock_internal` before the scan opens |
+| | `InstallRtf` | after `hjoin_prepare_chain_after_aptrs` |
+| | `OpenScan0`, `ScanRowErr`, `ScanEnd`, `CloseScan0`, `Teardown` | `qexec_execute_mainblock_internal`: before the first scan function, after it returns, after the scans are closed, after the probe states are cleared |
+
+### Actions not logged (`Hidden`)
+
+| Module | Action | Why it is left to the model |
+|---|---|---|
+| `ProbeExchangeQueue` | `LeaderBlockOnFullQ`, `WorkerBlockOnEmptyQ(w)`, `WorkerExit(w)` | a thread going to sleep on a queue or leaving its loop changes no shared state the events do not already show |
+| | `LeaderPhase2Drain` | the drain of the spilled rows runs on the leader after the workers are joined |
+| `ParallelHashBuild` | `WorkerWave1Row(w)` | one step per build row |
+| `ParallelHashProbe` | `WorkerPhase1Claim(w)`, `WorkerPhase1Probe(w)`, `WorkerStage1P2Row(w)`, `WorkerStage2P2Row(w)` | one step per probe row |
+| `HashJoinPipeline` | `ScanNextRow`, `Phase2Step` | one step per row |
+| | `UserCancel` | the environment; also how an error raised inside the Phase 2 drain is read (`witness-trace-scan-err-spill`) |
+
+### Accepted runs and refused corruptions
+
+| cfg | Run | What it shows |
+|---|---|---|
+| `ProbeExchangeQueueTrace.witness-trace-serial-only` | the join stays under the threshold | serial rows, end of input, teardown |
+| `ProbeExchangeQueueTrace.witness-trace-promote-ok` | 12 rows of mixed sizes after promotion | buffers filled, carried and oversize rows, two workers |
+| `ProbeExchangeQueueTrace.witness-trace-worker-error` | a worker fails on a row | abort seen by the leader, every buffer returned |
+| `ProbeExchangeQueueTrace.witness-trace-leader-error` | the leader fails while it packs | workers drop their buffers |
+| `ProbeExchangeQueueTrace.witness-trace-serial-limit`, `…par-limit` | `LIMIT 1` before and after promotion | the limit is raised by the first row beyond the quota |
+| `ProbeExchangeQueueTrace.reject-pop-before-send` | a worker takes a buffer the leader has not sent | refused |
+| `ProbeExchangeQueueTrace.reject-join-with-buffer-held` | the leader joins while a worker holds a buffer | refused |
+| `ParallelHashBuildTrace.witness-trace-par` | 20 000 rows, resident | Wave B2 on two workers and the leader (45 slices claimed by workers, 19 by the leader) |
+| `ParallelHashBuildTrace.witness-trace-leader-only` | 2 000 rows | Wave B2 on the leader alone |
+| `ParallelHashBuildTrace.witness-trace-spill` | 20 000 rows over a 256K budget | a spilled build still indexes its resident part in Wave B2 |
+| `ParallelHashBuildTrace.witness-trace-error` | a worker fails in Wave B1 | abort without publishing |
+| `ParallelHashBuildTrace.witness-trace-empty` | an empty build input | published without Wave B2 |
+| `ParallelHashBuildTrace.reject-slice-claimed-twice` | the leader claims a slice a worker holds | refused |
+| `ParallelHashBuildTrace.reject-publish-before-join` | the table is published before the last worker left Wave B2 | refused |
+| `ParallelHashProbeTrace.witness-trace-resident` | two stages, nothing spilled | Phase 1 only |
+| `ParallelHashProbeTrace.witness-trace-spill1`, `…spill2` | stage 1 spilled; both stages spilled | one or both Phase 2 stages on the workers |
+| `ParallelHashProbeTrace.witness-trace-error`, `…error-stage2` | a worker fails in Phase 1; in the Phase 2 of stage 2 | teardown from either |
+| `ParallelHashProbeTrace.witness-trace-limit`, `…limit-spill` | `ROWNUM <= 1`, resident and spilled | the Phase 2 of stage 1 still starts after a limit met in Phase 1 (see below) |
+| `ParallelHashProbeTrace.reject-merge-before-join` | the leader merges while a worker still probes | refused |
+| `ParallelHashProbeTrace.reject-stage2-before-stage1-join` | stage 2 is loaded while stage 1 still drains | refused |
+| `HashJoinPipelineTrace.witness-trace-ok`, `…spill` | serial two-stage join, resident and with stage 1 spilled | full result |
+| `HashJoinPipelineTrace.witness-trace-build1-err`, `…build2-err` | the build of stage 1, of stage 2 fails | teardown without opening the scan |
+| `HashJoinPipelineTrace.witness-trace-scan-err`, `…scan-err-spill` | a probe row fails in the scan; in the Phase 2 drain | error teardown |
+| `HashJoinPipelineTrace.witness-trace-limit`, `…limit-spill` | `ROWNUM <= 1` | early stop, no drain |
+| `HashJoinPipelineTrace.witness-trace-empty1`, `…empty2` | the build of stage 1, of stage 2 is empty | both builds run, the scan opens and ends at once |
+| `HashJoinPipelineTrace.witness-trace-twice` | the cached plan executed twice | second execution on the same clone |
+| `HashJoinPipelineTrace.reject-scan-before-build2` | the scan opens with stage 2 not built | refused |
+| `HashJoinPipelineTrace.reject-ok-after-stop` | an early stop reported as a full result | refused |
+
+### What the recorded runs changed in the models
+
+| Model | Before | After (what the engine does) |
+|---|---|---|
+| `ProbeExchangeQueue` | a buffer is sent as soon as a row fills it exactly | it is sent when the next row does not fit, or at once for an oversize row |
+| `ProbeExchangeQueue` | the leader takes the lowest free buffer | it takes any free buffer |
+| `ProbeExchangeQueue`, `ParallelHashProbe` | the row that fills `LIMIT 1` raises the limit | the first row beyond the quota raises it; a run whose quota is filled by its last row ends without the interrupt |
+| `ParallelHashBuild` | every radix slice has a fixed owner among the workers | a slice goes to whoever claims it first, the leader included; a build under 4 096 resident rows indexes all 64 slices on the leader |
+| `ParallelHashProbe` | a limit raised in Phase 1 sends the leader to teardown | the limit of Phase 1 lives in the driving scan and the leader does not read it: the Phase 2 of the next spilled stage starts with the quota already drawn, and its first row raises the limit again |
+| `HashJoinPipeline` | an empty build of an INNER/SEMI stage 1 skips the build of stage 2 | every build runs, then the short-circuit is decided and the scan opens so that it ends at once |
+| `HashJoinPipeline` | only the build of stage 1 can fail | `Build2Err` added |
+
+The `ParallelHashProbe` row is a cost the model now states and the engine pays: with a row limit already met in Phase 1 of a parallel scan, a spilled stage still loads one spilled partition and starts its workers before the first row stops it (trace `probe-limit_spill`; the result is the limited row count in every recorded run).
+
+### Not reached by a recorded run
+
+| Module | Action or branch | Why |
+|---|---|---|
+| `ProbeExchangeQueue` | `LeaderPromoteFail` | with the workers capped the exchange is not set up at all, so the failed reservation was not produced |
+| `ProbeExchangeQueue` | `LeaderErrorOrCancel` with a user cancel | no cancel was injected; the error kind was recorded |
+| `ParallelHashBuild` | `WorkerBuildError` in Wave B2, `LeaderPublish` on an interrupt | Wave B2 evaluates no expression of the statement; no fault was injected there |
+| `ParallelHashProbe` | a Phase 2 stage run by the leader alone (`LeaderMerge1 out=serial1` in the logs) | the model has the parallel Phase 2 only; those runs were recorded (row counts correct under `LIMIT`) but are not behaviors of this model |
+| `HashJoinPipeline` | `UserCancel` as a cancel; skew multi-pass; `BudgetPolicy = "pipeline_cap"`; a spilled stage 2 | no cancel injected; the model's two-chunk reload and the eviction of stage 1 for stage 2 are not what the recorded builds did (`per_node`, one pass) |
+
+Limits of what a trace shows: rows are not logged in three of the four models, so the row-level claims (result parity, spill conservation, runtime filter) rest on the model checks and on the SQL results of the gate, not on the traces. In `witness-trace-par-limit` the worker that wrote the quota-filling row logs the end of its buffer after another worker raised the limit, so the model attributes the output row to the raising worker's buffer.
 
 ## Properties
 
@@ -186,21 +299,20 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 
 | Line | Why never evaluated |
 |---|---|
-| `HashJoinPipeline.tla:291`, `HashJoinPipeline.tla:292`, `HashJoinPipeline.tla:293`, `HashJoinPipeline.tla:294` | mutant-only: `Build1Err` `Mutant = "rtf_partial_build"` branch |
-| `HashJoinPipeline.tla:525`, `HashJoinPipeline.tla:526` | defensive guard in `Phase2Step`: `CloseScan0` already routes `stopped = TRUE` directly to `Teardown` when `Mutant # "stop_ignores_spill"` |
-| `HashJoinPipeline.tla:561` | mutant-only: `Phase2Step` `Mutant = "drop_phase2_done"` stall branch |
-| `ParallelHashBuild.tla:249`, `ParallelHashBuild.tla:250`, `ParallelHashBuild.tla:251`, `ParallelHashBuild.tla:252` | mutant-only: `LeaderBuildMerge` `Mutant = "build_error_leaks_buf"` error-leak branch |
-| `ParallelHashBuild.tla:273`, `ParallelHashBuild.tla:274`, `ParallelHashBuild.tla:275`, `ParallelHashBuild.tla:276`, `ParallelHashBuild.tla:277` | mutant-only: `LeaderBuildMerge` `Mutant = "publish_before_wave2"` premature-publish branch |
-| `ParallelHashProbe.tla:180`, `ParallelHashProbe.tla:181` | mutant-only: `WorkerPhase1Finish` `Mutant = "worker_frees_ht0"` premature free branch |
-| `ParallelHashProbe.tla:197`, `ParallelHashProbe.tla:198` | mutant-only: `WorkerError` `Mutant = "skip_worker_error"` silent-abort branch |
-| `ParallelHashProbe.tla:248` | mutant-only: `WorkerStage1P2Row` `Mutant = "drop_stage1_to_stage2_spill"` drop branch |
-| `ProbeExchangeQueue.tla:300` | bound-specific (`BufCap = 2`): any row carried in `pendingRow` overflowed a non-empty buffer (`curB >= 1`), so `pendingSize \in {2, 3}` always satisfies `isOver \/ sz = BufCap`; the `ELSE` branch applies for `BufCap >= 3` |
-| `ProbeExchangeQueue.tla:315`, `ProbeExchangeQueue.tla:324`, `ProbeExchangeQueue.tla:325`, `ProbeExchangeQueue.tla:352` | mutant-only: `LeaderPackRow` `Mutant = "drop_spanning_row"` drop branches |
-| `ProbeExchangeQueue.tla:384` | mutant-only: `LeaderFinishEOF` `Mutant = "lost_eof"` branch |
-| `ProbeExchangeQueue.tla:454`, `ProbeExchangeQueue.tla:455`, `ProbeExchangeQueue.tla:456`, `ProbeExchangeQueue.tla:457` | mutant-only: `WorkerPopBuf` `Mutant = "dup_buffer_consume"` duplicate-claim branch |
-| `ProbeExchangeQueue.tla:552`, `ProbeExchangeQueue.tla:553` | mutant-only: `WorkerError` `Mutant = "worker_error_swallowed"` silent-exit branch |
-| `ProbeExchangeQueue.tla:591`, `ProbeExchangeQueue.tla:592` | mutant-only: `LeaderJoinAndMerge` `Mutant = "leak_on_abort"` resource-leak branch |
-| `ProbeExchangeQueue.tla:627`, `ProbeExchangeQueue.tla:628` | defensive guard in `LeaderPhase2Drain`: `LeaderJoinAndMerge` only enters `"Phase2"` when `interrupt = "NONE" /\ leaderSpill # {}`, and `LeaderPhase2Drain` exits directly to `"Teardown"` on `hasLimit1` or emptying `leaderSpill` |
+| `HashJoinPipeline.tla:288`, `HashJoinPipeline.tla:289`, `HashJoinPipeline.tla:290`, `HashJoinPipeline.tla:291` | mutant-only: `Build1Err` `Mutant = "rtf_partial_build"` branch |
+| `HashJoinPipeline.tla:534`, `HashJoinPipeline.tla:535` | defensive guard in `Phase2Step`: `CloseScan0` already routes `stopped = TRUE` directly to `Teardown` when `Mutant # "stop_ignores_spill"` |
+| `HashJoinPipeline.tla:570` | mutant-only: `Phase2Step` `Mutant = "drop_phase2_done"` stall branch |
+| `ParallelHashBuild.tla:254`, `ParallelHashBuild.tla:255`, `ParallelHashBuild.tla:256`, `ParallelHashBuild.tla:257` | mutant-only: `LeaderBuildMerge` `Mutant = "build_error_leaks_buf"` error-leak branch |
+| `ParallelHashBuild.tla:278`, `ParallelHashBuild.tla:279`, `ParallelHashBuild.tla:280`, `ParallelHashBuild.tla:281`, `ParallelHashBuild.tla:282` | mutant-only: `LeaderBuildMerge` `Mutant = "publish_before_wave2"` premature-publish branch |
+| `ParallelHashProbe.tla:183`, `ParallelHashProbe.tla:184` | mutant-only: `WorkerPhase1Finish` `Mutant = "worker_frees_ht0"` premature free branch |
+| `ParallelHashProbe.tla:200`, `ParallelHashProbe.tla:201` | mutant-only: `WorkerError` `Mutant = "skip_worker_error"` silent-abort branch |
+| `ParallelHashProbe.tla:254` | mutant-only: `WorkerStage1P2Row` `Mutant = "drop_stage1_to_stage2_spill"` drop branch |
+| `ProbeExchangeQueue.tla:315`, `ProbeExchangeQueue.tla:324`, `ProbeExchangeQueue.tla:347` | mutant-only: `LeaderPackRow` `Mutant = "drop_spanning_row"` drop branches |
+| `ProbeExchangeQueue.tla:379` | mutant-only: `LeaderFinishEOF` `Mutant = "lost_eof"` branch |
+| `ProbeExchangeQueue.tla:449`, `ProbeExchangeQueue.tla:450`, `ProbeExchangeQueue.tla:451`, `ProbeExchangeQueue.tla:452` | mutant-only: `WorkerPopBuf` `Mutant = "dup_buffer_consume"` duplicate-claim branch |
+| `ProbeExchangeQueue.tla:550`, `ProbeExchangeQueue.tla:551` | mutant-only: `WorkerError` `Mutant = "worker_error_swallowed"` silent-exit branch |
+| `ProbeExchangeQueue.tla:589`, `ProbeExchangeQueue.tla:590` | mutant-only: `LeaderJoinAndMerge` `Mutant = "leak_on_abort"` resource-leak branch |
+| `ProbeExchangeQueue.tla:625`, `ProbeExchangeQueue.tla:626` | defensive guard in `LeaderPhase2Drain`: `LeaderJoinAndMerge` only enters `"Phase2"` when `interrupt = "NONE" /\ leaderSpill # {}`, and `LeaderPhase2Drain` exits directly to `"Teardown"` on `hasLimit1` or emptying `leaderSpill` |
 
 ## Bounds and limits
 
@@ -208,6 +320,8 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 - `ParallelHashBuild`: main `Workers={1, 2}, NB=2, NK=2, MemBudget=1`; scale `Workers={1, 2, 3}, NB=3, NK=2, MemBudget=2`; Apalache `BuildIndInv` checks inductive preservation for `Workers={1, 2}, NB=2, NK=2, MemBudget=1`.
 - `ParallelHashProbe`: main `Workers={1, 2}, NR=2`; scale `Workers={1, 2, 3}, NR=3`; Apalache `ParallelIndInv` checks inductive preservation for `Workers={1, 2}, NR=2`.
 - `ProbeExchangeQueue`: main `Workers={1, 2}, NR=4, NB=2, BufCap=2, Threshold=1`; scale `Workers={1, 2, 3}, NR=4, NB=2, BufCap=2, Threshold=1`; Apalache `ExchangeIndInv` checks inductive preservation for `Workers={1, 2}, NR=4, NB=2, BufCap=2, Threshold=1`.
+
+- Trace cfgs: `ProbeExchangeQueueTrace` `Workers={1, 2}, NB=8, BufCap=2, NR=12` (2 for the serial-only run), `Threshold` 2, 3 or 0 by run; `ParallelHashBuildTrace` `Workers={1, 2}, NK=64, NB=2, MemBudget=1`; `ParallelHashProbeTrace` `Workers={1, 2}, NR=3`; `HashJoinPipelineTrace` `NR=2, NK=2, MemBudget=2, per_node`, `MaxExec=1` (2 for the run executed twice).
 
 ## Counterexamples
 
@@ -219,80 +333,126 @@ trace-exempt: design-phase verification before implementation (grill-with-tla); 
 | `ProbeExchangeQueue.apalache-indinv` (draft 2) | unreachable pre-state (`mode = "Parallel"`, `interrupt = "NONE"`, `wState[w] = "Done"` while `~pushCompleted`): strengthened `InvPhaseMode` with `wState[w] = "Done" => (pushCompleted /\ ~HasWorkBuf)` and `(phase \in {"Running","Draining"} /\ interrupt = "NONE") => bufOwner[b] # "Freed"` |
 
 No counterexample from a correct-variant cfg remains.
+| `HashJoinPipeline.apalache-indinv` (2026-12-01, short-circuit moved after the builds) | unreachable pre-state (`pc = "Phase2Spill"`, `b2Keys = {}`, `spillRows = {1}`): a short-circuited scan reads no row, so `InvPhaseBounds` now states `pc = "Phase2Spill" => ~ShortCircuit` and that a short-circuited scan has spilled and emitted nothing |
+| `ParallelHashProbe.apalache-indinv` (2026-12-01, limit raised by the first row beyond the quota) | real step the old invariant excluded (`phase = "Phase1"`, `interrupt = "LIMIT"`, `nextScan0 = 2` of `NR = 2` → `"Merge2"`): a limit ends the scan early, so "the scan is exhausted" is claimed only while no row was dropped (`NoRowDropped`) |
 
 ## Result
 
-2026-11-30 (Round 3/4 + ProbeExchangeQueue):
-- `tools/tla/tla-check docs/tla/CBRD-28345` (modules 1–3, 40/40 cfgs): `RESULT: OK` (run dir `.git_ignored_dir/scratch/tla/CBRD-28345-20261130-143842-1781445`).
-- `tools/tla/tla-check --only 'ProbeExchangeQueue*' docs/tla/CBRD-28345` (module 4, 15/15 cfgs, 0 failed): run dir `.git_ignored_dir/scratch/tla/CBRD-28345-20261130-171539-2182091` (total **55/55 cfgs**: 4 modules × main/scale-1/liveness/Apalache IndInv + 27 mutants + 12 witnesses; TLC 1.8.0, Apalache 0.62.4, TLAPS 요청 없음).
+2026-12-01 (trace validation on engine commit `dcecfd40e1`; models re-grounded from the recorded runs):
+- `tools/tla/tla-check docs/tla/CBRD-28345`: `RESULT: OK`, 92/92 cfgs as expected (run dir `.git_ignored_dir/scratch/tla/CBRD-28345-20261201-034832-1071529`): 4 main, 4 scale, 4 liveness, 4 Apalache inductive invariants, 27 mutants (each violates its claim), 12 witnesses, 29 recorded runs accepted, 8 corrupted runs refused.
+- Apalache: `HashJoinPipeline.apalache-indinv`, `ParallelHashBuild.apalache-indinv`, `ParallelHashProbe.apalache-indinv`, `ProbeExchangeQueue.apalache-indinv` pass. TLAPS: not requested.
+- Engine: commit `dcecfd40e1` (branch `CBRD-28345`, base `d8ba77aa36`), optdebug build of the instrumented scratch worktree; instrumentation diffs and library fingerprint in `## Trace validation`.
 
 | cfg | Result | States (distinct) | Depth |
 |---|---|---|---|
-| `HashJoinPipeline` (main: `scan_ptr`, `per_node`, `MemBudget=2`) | pass | 230 073 (157 100) | 32 |
-| `HashJoinPipeline.scale-1` (`NR=3, NK=2, MaxExec=2`) | pass | 591 529 (410 734) | 36 |
-| `HashJoinPipeline.liveness` (`AlwaysFinishes`) | pass | 230 073 (157 100) | 32 |
-| `HashJoinPipeline.apalache-indinv` (`IndInv`, `MaxExec >= 1`) | pass (Apalache 12s) | — | 1 |
-| `HashJoinPipeline.mutant-current-materialized` | violation `ZeroIntermediateLists` | 1 898 (1 220) | 7 |
-| `HashJoinPipeline.mutant-stop-ignores-spill` | violation `ResultValid` | 17 492 (12 660) | 14 |
-| `HashJoinPipeline.mutant-multipass-left-early-null` | violation `ResultValid` | 18 631 (13 132) | 15 |
-| `HashJoinPipeline.mutant-no-spill-on-mem-exceed` | violation `MemWithinBudget` | 959 (537) | 5 |
-| `HashJoinPipeline.mutant-rtf-on-preserved` | violation `NoRtfFalseNegative` | 2 137 (1 403) | 7 |
-| `HashJoinPipeline.mutant-rtf-partial-build` | violation `NoRtfFalseNegative` | 1 674 (1 168) | 7 |
-| `HashJoinPipeline.mutant-latch-unchecked` | violation `NoLatchViolation` | 7 202 (5 143) | 11 |
-| `HashJoinPipeline.mutant-no-disarm-xcache` | violation `NoStaleState` | 2 239 (1 482) | 7 |
-| `HashJoinPipeline.mutant-swallow-cancel` | violation `CancelHonored` | 1 307 (813) | 5 |
-| `HashJoinPipeline.mutant-skip-teardown` | violation `CleanTeardown` | 2 644 (1 796) | 8 |
-| `HashJoinPipeline.mutant-drop-phase2-done` | `liveness` | 7 958 (5 595) | 10 |
-| `HashJoinPipeline.witness-hybrid-streamed` | violation `NotHybridStreamed` (reached) | 3 030 (2 136) | 8 |
-| `HashJoinPipeline.witness-limit-stopped` | violation `NotLimitStopped` (reached) | 5 747 (3 982) | 10 |
-| `HashJoinPipeline.witness-error-cleanup` | violation `NotErrorCleanup` (reached) | 2 050 (1 361) | 6 |
-| `HashJoinPipeline.witness-second-exec` | violation `NotSecondExecOk` (reached) | 5 417 (4 155) | 7 |
-| `HashJoinPipeline.witness-skew-multipass` | violation `NotSkewMultiPass` (reached) | 16 546 (12 007) | 13 |
-| `ParallelHashBuild` (main: `Workers={1,2}, NB=2, NK=2, MemBudget=1`) | pass | 1 153 (657) | 12 |
-| `ParallelHashBuild.scale-1` (`Workers={1,2,3}, NB=3, NK=2, MemBudget=2`) | pass | 41 497 (15 857) | 15 |
-| `ParallelHashBuild.liveness` (`BuildFinishes`) | pass | 1 153 (657) | 12 |
-| `ParallelHashBuild.apalache-indinv` (`BuildIndInv`) | pass (Apalache 18s) | — | 1 |
-| `ParallelHashBuild.mutant-drop-worker-rtf` | violation `BuildRtfComplete` | 865 (566) | 10 |
-| `ParallelHashBuild.mutant-overlapping-radix-slice` | violation `NoBucketWriteRace` | 629 (409) | 9 |
-| `ParallelHashBuild.mutant-publish-before-wave2` | violation `BuildBeforeProbePublish` | 389 (279) | 7 |
-| `ParallelHashBuild.mutant-build-mem-exceed` | violation `BuildMemBounded` | 96 (84) | 5 |
-| `ParallelHashBuild.mutant-build-error-leaks-buf` | violation `BuildCleanTeardown` | 93 (78) | 6 |
-| `ParallelHashBuild.witness-parallel-build-spill-rtf` | violation `NotParallelSpillRtf` (reached) | 1 151 (657) | 12 |
-| `ParallelHashProbe` (main: `Workers={1,2}, NR=2`) | pass | 6 714 (3 746) | 19 |
-| `ParallelHashProbe.scale-1` (`Workers={1,2,3}, NR=3`) | pass | 485 133 (178 892) | 26 |
-| `ParallelHashProbe.liveness` (`ParallelFinishes`) | pass | 6 714 (3 746) | 19 |
-| `ParallelHashProbe.apalache-indinv` (`ParallelIndInv`) | pass (Apalache 14s) | — | 1 |
-| `ParallelHashProbe.mutant-worker-frees-ht0` | violation `NoUseAfterFree` | 1 570 (1 280) | 7 |
-| `ParallelHashProbe.mutant-drop-stage1-to-stage2-spill` | violation `ParallelResultParity` | 6 058 (3 405) | 15 |
-| `ParallelHashProbe.mutant-per-worker-ht-copy` | violation `ParallelMemBounded` | 3 444 (2 260) | 10 |
-| `ParallelHashProbe.mutant-forget-upstream-val` | violation `NoDupOrCorrupt` | 334 (294) | 7 |
-| `ParallelHashProbe.mutant-skip-worker-error` | violation `ParallelResultParity` | 1 359 (806) | 8 |
-| `ParallelHashProbe.witness-two-stage-parallel-spill` | violation `NotTwoStageParallelSpill` (reached) | 6 668 (3 732) | 18 |
-| `ProbeExchangeQueue` (main: `Workers={1,2}, NR=4, NB=2, BufCap=2, Threshold=1`) | pass | 1 325 881 (373 781) | 20 |
-| `ProbeExchangeQueue.scale-1` (`Workers={1,2,3}, NR=4, NB=2, BufCap=2, Threshold=1`) | pass | 9 594 104 (2 016 646) | 21 |
-| `ProbeExchangeQueue.liveness` (`ExchangeFinishes`) | pass | 1 325 881 (373 781) | 20 |
-| `ProbeExchangeQueue.apalache-indinv` (`ExchangeIndInv`) | pass (Apalache 32s) | — | 1 |
-| `ProbeExchangeQueue.mutant-lost-eof` | `liveness` (`ExchangeFinishes`) | 1 294 768 (359 141) | 20 |
-| `ProbeExchangeQueue.mutant-dup-buffer-consume` | violation `NoDupBufferConsume` | 741 (543) | 8 |
-| `ProbeExchangeQueue.mutant-full-queue-abort-no-wake` | `liveness` (`ExchangeFinishes`) | 1 322 050 (374 249) | 20 |
-| `ProbeExchangeQueue.mutant-drop-spanning-row` | violation `ExchangeResultExact` | 110 323 (46 787) | 13 |
-| `ProbeExchangeQueue.mutant-worker-error-swallowed` | violation `ExchangeResultExact` | 632 668 (232 077) | 16 |
-| `ProbeExchangeQueue.mutant-leak-on-abort` | violation `CleanPoolTeardown` | 3 009 (2 043) | 9 |
-| `ProbeExchangeQueue.witness-boundary-rollover` | violation `NotBoundaryRollover` (reached) | 263 (217) | 7 |
-| `ProbeExchangeQueue.witness-full-queue-wake` | violation `NotFullQueueWake` (reached) | 7 246 (4 464) | 10 |
-| `ProbeExchangeQueue.witness-oversize-sent` | violation `NotOversizeSent` (reached) | 186 (155) | 7 |
-| `ProbeExchangeQueue.witness-parallel-spill` | violation `NotParallelSpill` (reached) | 1 168 (822) | 8 |
-| `ProbeExchangeQueue.witness-reserve-failed` | violation `NotReserveFailed` (reached) | 65 (56) | 6 |
+| `HashJoinPipeline` | pass | 257 529 (174 668) | 32 |
+| `HashJoinPipeline.liveness` | pass | 257 529 (174 668) | 32 |
+| `HashJoinPipeline.mutant-current-materialized` | violation ZeroIntermediateLists | 3 176 (2 177) | 9 |
+| `HashJoinPipeline.mutant-drop-phase2-done` | liveness | 12 118 (7 906) | 15 |
+| `HashJoinPipeline.mutant-latch-unchecked` | violation NoLatchViolation | 8 180 (5 709) | 10 |
+| `HashJoinPipeline.mutant-multipass-left-early-null` | violation ResultValid | 21 235 (14 790) | 15 |
+| `HashJoinPipeline.mutant-no-disarm-xcache` | violation NoStaleState | 1 512 (994) | 8 |
+| `HashJoinPipeline.mutant-no-spill-on-mem-exceed` | violation MemWithinBudget | 1 106 (635) | 9 |
+| `HashJoinPipeline.mutant-rtf-on-preserved` | violation NoRtfFalseNegative | 3 279 (2 252) | 9 |
+| `HashJoinPipeline.mutant-rtf-partial-build` | violation NoRtfFalseNegative | 1 741 (1 191) | 8 |
+| `HashJoinPipeline.mutant-skip-teardown` | violation CleanTeardown | 3 011 (2 090) | 9 |
+| `HashJoinPipeline.mutant-stop-ignores-spill` | violation ResultValid | 19 979 (14 295) | 14 |
+| `HashJoinPipeline.mutant-swallow-cancel` | violation CancelHonored | 1 367 (816) | 9 |
+| `HashJoinPipeline.scale-1` | pass | 618 985 (428 302) | 36 |
+| `HashJoinPipeline.witness-error-cleanup` | violation NotErrorCleanup | 2 309 (1 527) | 9 |
+| `HashJoinPipeline.witness-hybrid-streamed` | violation NotHybridStreamed | 4 252 (2 894) | 9 |
+| `HashJoinPipeline.witness-limit-stopped` | violation NotLimitStopped | 6 899 (4 627) | 9 |
+| `HashJoinPipeline.witness-second-exec` | violation NotSecondExecOk | 17 789 (11 951) | 13 |
+| `HashJoinPipeline.witness-skew-multipass` | violation NotSkewMultiPass | 18 913 (13 495) | 14 |
+| `HashJoinPipelineTrace.reject-ok-after-stop` | pass | 1 313 (1 153) | 10 |
+| `HashJoinPipelineTrace.reject-scan-before-build2` | pass | 609 (449) | 4 |
+| `HashJoinPipelineTrace.witness-trace-build1-err` | violation TraceNotDone | 903 (557) | 4 |
+| `HashJoinPipelineTrace.witness-trace-build2-err` | violation TraceNotDone | 742 (500) | 5 |
+| `HashJoinPipelineTrace.witness-trace-empty1` | violation TraceNotDone | 553 (390) | 9 |
+| `HashJoinPipelineTrace.witness-trace-empty2` | violation TraceNotDone | 897 (706) | 9 |
+| `HashJoinPipelineTrace.witness-trace-limit-spill` | violation TraceNotDone | 1 257 (1 056) | 10 |
+| `HashJoinPipelineTrace.witness-trace-limit` | violation TraceNotDone | 1 303 (1 087) | 10 |
+| `HashJoinPipelineTrace.witness-trace-ok` | violation TraceNotDone | 2 147 (1 851) | 11 |
+| `HashJoinPipelineTrace.witness-trace-scan-err-spill` | violation TraceNotDone | 2 952 (2 668) | 12 |
+| `HashJoinPipelineTrace.witness-trace-scan-err` | violation TraceNotDone | 1 431 (1 229) | 10 |
+| `HashJoinPipelineTrace.witness-trace-spill` | violation TraceNotDone | 2 264 (2 023) | 11 |
+| `HashJoinPipelineTrace.witness-trace-twice` | violation TraceNotDone | 6 145 (5 251) | 21 |
+| `ParallelHashBuild` | pass | 3 335 (1 815) | 13 |
+| `ParallelHashBuild.liveness` | pass | 3 335 (1 815) | 13 |
+| `ParallelHashBuild.mutant-build-error-leaks-buf` | violation BuildCleanTeardown | 120 (106) | 5 |
+| `ParallelHashBuild.mutant-build-mem-exceed` | violation BuildMemBounded | 107 (88) | 6 |
+| `ParallelHashBuild.mutant-drop-worker-rtf` | violation BuildRtfComplete | 847 (587) | 9 |
+| `ParallelHashBuild.mutant-overlapping-radix-slice` | violation NoBucketWriteRace | 629 (417) | 9 |
+| `ParallelHashBuild.mutant-publish-before-wave2` | violation BuildBeforeProbePublish | 418 (290) | 7 |
+| `ParallelHashBuild.scale-1` | pass | 167 623 (63 773) | 16 |
+| `ParallelHashBuild.witness-parallel-build-spill-rtf` | violation NotParallelSpillRtf | 1 883 (1 277) | 11 |
+| `ParallelHashBuildTrace.reject-publish-before-join` | pass | 79 624 (79 430) | 72 |
+| `ParallelHashBuildTrace.reject-slice-claimed-twice` | pass | 63 496 (63 302) | 9 |
+| `ParallelHashBuildTrace.witness-trace-empty` | violation TraceNotDone | 6 000 (5 932) | 7 |
+| `ParallelHashBuildTrace.witness-trace-error` | violation TraceNotDone | 4 896 (4 830) | 6 |
+| `ParallelHashBuildTrace.witness-trace-leader-only` | violation TraceNotDone | 78 936 (78 740) | 72 |
+| `ParallelHashBuildTrace.witness-trace-par` | violation TraceNotDone | 79 435 (79 239) | 74 |
+| `ParallelHashBuildTrace.witness-trace-spill` | violation TraceNotDone | 336 623 (332 330) | 74 |
+| `ParallelHashProbe` | pass | 7 242 (4 020) | 19 |
+| `ParallelHashProbe.liveness` | pass | 7 242 (4 020) | 19 |
+| `ParallelHashProbe.mutant-drop-stage1-to-stage2-spill` | violation ParallelResultParity | 6 372 (3 584) | 15 |
+| `ParallelHashProbe.mutant-forget-upstream-val` | violation NoDupOrCorrupt | 313 (286) | 5 |
+| `ParallelHashProbe.mutant-per-worker-ht-copy` | violation ParallelMemBounded | 2 983 (2 104) | 9 |
+| `ParallelHashProbe.mutant-skip-worker-error` | violation ParallelResultParity | 1 859 (1 026) | 7 |
+| `ParallelHashProbe.mutant-worker-frees-ht0` | violation NoUseAfterFree | 1 050 (866) | 7 |
+| `ParallelHashProbe.scale-1` | pass | 511 088 (188 371) | 26 |
+| `ParallelHashProbe.witness-two-stage-parallel-spill` | violation NotTwoStageParallelSpill | 7 172 (3 998) | 18 |
+| `ParallelHashProbeTrace.reject-merge-before-join` | pass | 4 560 (3 135) | 9 |
+| `ParallelHashProbeTrace.reject-stage2-before-stage1-join` | pass | 6 176 (4 152) | 15 |
+| `ParallelHashProbeTrace.witness-trace-error-stage2` | violation TraceNotDone | 6 811 (4 565) | 18 |
+| `ParallelHashProbeTrace.witness-trace-error` | violation TraceNotDone | 644 (599) | 6 |
+| `ParallelHashProbeTrace.witness-trace-limit-spill` | violation TraceNotDone | 6 446 (4 360) | 16 |
+| `ParallelHashProbeTrace.witness-trace-limit` | violation TraceNotDone | 4 290 (3 062) | 11 |
+| `ParallelHashProbeTrace.witness-trace-resident` | violation TraceNotDone | 4 932 (3 507) | 13 |
+| `ParallelHashProbeTrace.witness-trace-spill1` | violation TraceNotDone | 6 246 (4 229) | 16 |
+| `ParallelHashProbeTrace.witness-trace-spill2` | violation TraceNotDone | 6 915 (4 554) | 19 |
+| `ProbeExchangeQueue` | pass | 2 872 781 (790 001) | 20 |
+| `ProbeExchangeQueue.liveness` | pass | 2 872 781 (790 001) | 20 |
+| `ProbeExchangeQueue.mutant-drop-spanning-row` | violation ExchangeResultExact | 87 930 (29 793) | 13 |
+| `ProbeExchangeQueue.mutant-dup-buffer-consume` | violation NoDupBufferConsume | 1 331 (1 023) | 8 |
+| `ProbeExchangeQueue.mutant-full-queue-abort-no-wake` | liveness | 2 855 833 (790 677) | 20 |
+| `ProbeExchangeQueue.mutant-leak-on-abort` | violation CleanPoolTeardown | 9 110 (5 997) | 9 |
+| `ProbeExchangeQueue.mutant-lost-eof` | liveness | 2 845 410 (779 299) | 20 |
+| `ProbeExchangeQueue.mutant-worker-error-swallowed` | violation ExchangeResultExact | 1 898 837 (648 160) | 16 |
+| `ProbeExchangeQueue.scale-1` | pass | 18 677 899 (3 858 235) | 21 |
+| `ProbeExchangeQueue.witness-boundary-rollover` | violation NotBoundaryRollover | 241 (207) | 7 |
+| `ProbeExchangeQueue.witness-full-queue-wake` | violation NotFullQueueWake | 16 954 (10 587) | 10 |
+| `ProbeExchangeQueue.witness-oversize-sent` | violation NotOversizeSent | 116 (109) | 6 |
+| `ProbeExchangeQueue.witness-parallel-spill` | violation NotParallelSpill | 1 880 (1 375) | 8 |
+| `ProbeExchangeQueue.witness-reserve-failed` | violation NotReserveFailed | 68 (65) | 6 |
+| `ProbeExchangeQueueTrace.reject-join-with-buffer-held` | pass | 59 804 (44 456) | 33 |
+| `ProbeExchangeQueueTrace.reject-pop-before-send` | pass | 252 (136) | 10 |
+| `ProbeExchangeQueueTrace.witness-trace-leader-error` | violation TraceNotDone | 9 568 (4 412) | 26 |
+| `ProbeExchangeQueueTrace.witness-trace-par-limit` | violation TraceNotDone | 579 (310) | 21 |
+| `ProbeExchangeQueueTrace.witness-trace-promote-ok` | violation TraceNotDone | 289 586 (192 169) | 49 |
+| `ProbeExchangeQueueTrace.witness-trace-serial-limit` | violation TraceNotDone | 7 (7) | 6 |
+| `ProbeExchangeQueueTrace.witness-trace-serial-only` | violation TraceNotDone | 21 (17) | 7 |
+| `ProbeExchangeQueueTrace.witness-trace-worker-error` | violation TraceNotDone | 88 480 (57 004) | 36 |
+| `HashJoinPipeline.apalache-indinv` | pass (Apalache 10s) | — | 1 |
+| `ParallelHashBuild.apalache-indinv` | pass (Apalache 15s) | — | 1 |
+| `ParallelHashProbe.apalache-indinv` | pass (Apalache 11s) | — | 1 |
+| `ProbeExchangeQueue.apalache-indinv` | pass (Apalache 25s) | — | 1 |
 
 ```
-a9563cecd42a43b7eb910f53393f87d30e2709cb49cc6676f7a105afcadcf56d  HashJoinPipeline.tla
-b85df038af569540a135ea218405f9a4c255e04f3aab7cad7875044e1a64bdcc  ParallelHashBuild.tla
-f002a3f8f39229f86d77cb8e61d0f9bd761359b4331c1cabbb463617f506c72e  ParallelHashProbe.tla
-836672fb6dd700b235f24399632c23b3027e5f70e5dbc92ec2709168e6cd2dfe  ProbeExchangeQueue.tla
+efbe30aa20fb13ee7b0388b3217c0a05018fb62723ed655d1a0a24245731e1ae  HashJoinPipeline.tla
+663eb07fe5292194c76df1a3cfeafa03ea560d4c22452113b3e0fca1cbfa5056  HashJoinPipelineTrace.tla
+2baf06f37be433215f65977e214d1d39a2ad5022986c955b0f1cef8acbf65376  HashJoinPipelineTraceData.tla
+0953d1ff7c821ca539eda4ca72ed084523c0d2abaf99a7bd56924251b22dc1d2  ParallelHashBuild.tla
+a6d02ce31aa4bcd12723f421ad1454c1b1eca98aa07e3b541761bd5dbafd1032  ParallelHashBuildTrace.tla
+cd73b40365ab64fc757dbe03f2b8970eccce4964c75e01e235779c5cb7ffce12  ParallelHashBuildTraceData.tla
+b116bf3319eee207cbaef0c7decedb60b736f7503fb49ef002ea56c148855ee8  ParallelHashProbe.tla
+9d0cffecaf79d1a1d3605366127ca4fe1c7a9a808fd6fa13898e6ac98c1d79d2  ParallelHashProbeTrace.tla
+ea5a497f587de483cf682b73b6e0a24455c95b2c79c34b032617d265a3ed2e50  ParallelHashProbeTraceData.tla
+a0dbb4bbd2a23db02978368488fe3f26afff11195baeb8fbe1a4489e3e3ffe58  ProbeExchangeQueue.tla
+454728e28484d73aad02c01d6c201aba67dd985720b15d57f50e68ffd63c96e4  ProbeExchangeQueueTrace.tla
+ac34a3c5fb9832a47f91f94a62906a94af994f4d7ea86bf970672519b4b46fc8  ProbeExchangeQueueTraceData.tla
 c125b833db849703bad4a87e5bc559c44349d966bfcf8a9439802e30d0bc967b  HashJoinPipeline.apalache-indinv.cfg
 466b79eff1480a9da9a91a4438838ad4482d55e47d510b9c6665e4c974b6829f  ParallelHashBuild.apalache-indinv.cfg
 3ec5d95ac8f8ea05e44879d73b9370358693d737c07204cd8da97ef7c78c5027  ParallelHashProbe.apalache-indinv.cfg
 75eda9614f803ff2b82eab16dd167b2228680961d4fc697ae411e3e41ca76490  ProbeExchangeQueue.apalache-indinv.cfg
 ```
-
-Engine: develop `d8ba77aa36`, read only (design-phase model, `trace-exempt`).
