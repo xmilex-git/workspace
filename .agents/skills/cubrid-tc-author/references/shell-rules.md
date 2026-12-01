@@ -257,6 +257,13 @@ finish
     selectivity) keeps it ≥5x above or ≤1/5 of the threshold, and a page or row count ≥3x its threshold.
     Histograms and statistics come from samples and heap placement differs between builds and runs, so a
     value near a threshold flips. Write the margin into `Setup:`.
+    A resource-limit scenario (temp space, memory) is probed after the same statements the case runs
+    before it, and its query is sized for every shape the engine may pick: cbrd_27772 (CBRD-28345,
+    2026-12-01, caught by the CTP run) failed at 640 temp pages on a fresh probe DB and ran to the end in
+    CTP, where an UPDATE + ROLLBACK earlier in the case had grown the heap, the hash build took 64
+    partitions instead of 16, and every spilled partition fit the 4-page memory buffer of its temp file
+    (no temp page at all) → the join got two key columns, and the probe-side failure became an outer join
+    (no runtime filter), so each partition passes the buffer at 16 and at 64 partitions.
 20. **Checks of one shape share one helper** (trace path check, warm-up, loop, measured delta), but each
     check keeps its own trace guard, so a plan change cannot make it pass without testing anything; a
     missing measurement (no memmon output) is a failure, never 0 (cbrd_27217 `loop_verdict`).

@@ -291,6 +291,12 @@ verify.md §6b.
   (`col / 0` in one arm) was traced → whether the other arm scanned before the error stopped the
   statement depends on timing: its `SCAN` printed `heap` in two runs and `noscan` in one → an error case
   under parallel jobs is judged by its error code and the next statement, with no `show trace`.
+- CBRD-28345 (2026-12-01, caught by the third CTP run of the same answer): a hash join whose rows
+  reach workers through the exchange queue (serial index scan; `test_mode` sets the page threshold to
+  0) was traced with a GROUP BY → the `GROUPBY` line had its `(parallel workers: ...)` sort line in one
+  run and not in two: the sort goes parallel by the pages of the partial lists, one per worker that
+  received rows → a traced statement over exchange workers aggregates without GROUP BY or ORDER BY,
+  and the GROUP BY form is compared with its twin with trace off.
 
 - CBRD-28141 (2026-11-19, caught by running the case on 11.3.6 release as an oracle): an R5 case has
   no twin, and pre, fix and dev printed the same wrong rows in a key-filter case (a GE_LE upper key
