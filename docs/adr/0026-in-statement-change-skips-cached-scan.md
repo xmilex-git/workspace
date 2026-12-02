@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 date: 2026-10-11
+superseded: 2026-11-26, by CBRD-27579 (PR #8182)
 issue: CBRD-27590 (regression of CBRD-27041)
 ---
+
+> **Superseded (2026-11-26).** 이 결정은 develop에 들어가지 않았다. 구현 PR #8130은 2026-10-16에 닫혔고, CBRD-27590은 CBRD-27579(PR #8182, `4b0fe300b1`)가 머지되면서 Resolved 되었다. CBRD-27579는 SELECT 안에서 불린 SP의 모든 쓰기와, DML 안에서 불린 SP가 바깥 문장이 읽거나 쓰는 테이블에 쓰는 것을 거부한다. 그래서 SP를 통한 문장 내 변경이 생기지 않고, develop(`3f4816831`)의 페이지 복사 스캔 판정(`qexec_is_cached_scan_eligible ()`)에는 SP 제외 조건이 없다. SP가 있는 문장도 페이지 복사 스캔과 커버링 읽기를 쓴다. 아래 본문은 당시의 판단 기록이다. 시리얼 `NEXT_VALUE`와 MVCC 비적용 클래스에 대한 부분은 CBRD-27579가 다루지 않는다(SP 안의 `NEXT_VALUE`는 허용).
 
 # 문장 내 변경이 가능한 문장은 페이지 복사 스캔을 쓰지 않는다 (무효화가 아니라 제외)
 
