@@ -1,0 +1,4 @@
+TLATRACE seq=1 a=DropLists p=main has_ob=1 tail_next=1
+TLATRACE seq=2 a=DropLists p=main has_ob=1 tail_next=1
+TLATRACE seq=3 a=GroupDecide p=main nm=1 grouped=0
+TLATRACE seq=4 a=GroupDecide p=main nm=1 grouped=0

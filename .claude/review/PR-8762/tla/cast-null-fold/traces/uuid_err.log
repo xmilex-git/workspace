@@ -1,0 +1,4 @@
+TLATRACE seq=1 a=FoldChild p=parser castDepth=1 shouldFold=0 childKind=typed_cast
+TLATRACE seq=2 a=FoldChild p=parser castDepth=1 shouldFold=0 childKind=typed_cast
+TLATRACE seq=3 a=FoldChild p=parser castDepth=2 shouldFold=0 childKind=typed_cast
+TLATRACE seq=4 a=TypeCheck p=parser parentOp=uuid castDepth=2 shouldFold=0 outcome=uuid_error

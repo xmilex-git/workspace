@@ -1,0 +1,21 @@
+TLATRACE seq=0 a=Switch p=s fast=0
+TLATRACE seq=1 a=Reset p=s n=n0x7f1bc40c2348 k=other
+TLATRACE seq=2 a=Reset p=s n=n0x7f1bc40c2408 k=other
+TLATRACE seq=3 a=Reset p=s n=n0x7f1bc40c1e70 k=pred
+TLATRACE seq=4 a=Read p=s n=n0x7f1bc40c1e70 base=b0x55e3a8be1100 hit=0 cur=1
+TLATRACE seq=5 a=Read p=s n=n0x7f1bc40c1e70 base=b0x55e3a8be1100 hit=1 cur=1
+TLATRACE seq=6 a=Switch p=s fast=0
+TLATRACE seq=7 a=Reset p=s n=n0x7f1bc40c2348 k=other
+TLATRACE seq=8 a=Reset p=s n=n0x7f1bc40c2408 k=other
+TLATRACE seq=10 a=Read p=s n=n0x7f1bc40c1e70 base=b0x55e3a8be1100 hit=0 cur=1
+TLATRACE seq=11 a=Read p=s n=n0x7f1bc40c1e70 base=b0x55e3a8be1100 hit=1 cur=1
+TLATRACE seq=12 a=Switch p=s fast=0
+TLATRACE seq=13 a=Reset p=s n=n0x7f1bc40c2348 k=other
+TLATRACE seq=14 a=Reset p=s n=n0x7f1bc40c2408 k=other
+TLATRACE seq=15 a=Reset p=s n=n0x7f1bc40c1e70 k=pred
+TLATRACE seq=16 a=Read p=s n=n0x7f1bc40c1e70 base=b0x55e3a8be1958 hit=0 cur=1
+TLATRACE seq=17 a=Read p=s n=n0x7f1bc40c1e70 base=b0x55e3a8be1958 hit=1 cur=1
+TLATRACE seq=18 a=Switch p=s fast=0
+TLATRACE seq=19 a=Reset p=s n=n0x7f1bc40c2348 k=other
+TLATRACE seq=20 a=Reset p=s n=n0x7f1bc40c2408 k=other
+TLATRACE seq=21 a=Reset p=s n=n0x7f1bc40c1e70 k=pred

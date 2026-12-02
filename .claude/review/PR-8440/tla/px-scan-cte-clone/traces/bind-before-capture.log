@@ -1,0 +1,18 @@
+TLATRACE seq=1 a=LCte p=L c=1 ran=1
+TLATRACE seq=2 a=WBind p=W w=1 c=2 bound=1
+TLATRACE seq=3 a=LCap p=L c=1 cap=1
+TLATRACE seq=4 a=WBind p=W w=2 c=3 bound=1
+TLATRACE seq=5 a=WFin p=W w=2 c=3
+TLATRACE seq=6 a=WFin p=W w=1 c=2
+TLATRACE seq=7 a=LCte p=L c=1 ran=1
+TLATRACE seq=8 a=LCap p=L c=1 cap=1
+TLATRACE seq=9 a=WBind p=W w=3 c=2 bound=1
+TLATRACE seq=10 a=WBind p=W w=4 c=3 bound=1
+TLATRACE seq=11 a=WFin p=W w=4 c=3
+TLATRACE seq=12 a=WFin p=W w=3 c=2
+TLATRACE seq=13 a=LCte p=L c=1 ran=1
+TLATRACE seq=14 a=LCap p=L c=1 cap=1
+TLATRACE seq=15 a=WBind p=W w=5 c=2 bound=1
+TLATRACE seq=16 a=WBind p=W w=6 c=3 bound=1
+TLATRACE seq=17 a=WFin p=W w=6 c=3
+TLATRACE seq=18 a=WFin p=W w=5 c=2

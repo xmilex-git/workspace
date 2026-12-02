@@ -1,0 +1,7 @@
+TLATRACE seq=15 a=MergeStart p=L mid=3 n=3 dest_tuples=0 dest_live=1 dest_open=0 qcnt=7 t1=1 t2=1 t3=0
+TLATRACE seq=16 a=LoopTakeFirst p=L mid=3 idx=1
+TLATRACE seq=17 a=LoopConnectFail p=L mid=3 idx=2
+TLATRACE seq=18 a=LoopDestroyEmpty p=L mid=3 idx=3
+TLATRACE seq=19 a=FinishLoop p=L mid=3
+TLATRACE seq=20 a=AfterMoveToEmptyDestOk p=L mid=3
+TLATRACE seq=21 a=MergeReturn p=L mid=3 err=1 qcnt=2

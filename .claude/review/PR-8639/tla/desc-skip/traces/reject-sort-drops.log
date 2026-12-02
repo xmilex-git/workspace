@@ -1,0 +1,28 @@
+TLATRACE seq=0 a=Desc p=c kind=gby
+TLATRACE seq=1 a=Sort p=c st=2 sub=1 out=0
+TLATRACE seq=2 a=Final p=c top=1 mro=0
+TLATRACE seq=3 a=SetDesc p=c gby=1 oby=0 out=1
+TLATRACE seq=4 a=Final p=c top=0 mro=0
+TLATRACE seq=5 a=Desc p=c kind=gby
+TLATRACE seq=6 a=Sort p=c st=2 sub=1 out=1
+TLATRACE seq=7 a=Final p=c top=1 mro=0
+TLATRACE seq=8 a=SetDesc p=c gby=1 oby=0 out=1
+TLATRACE seq=9 a=Final p=c top=0 mro=0
+TLATRACE seq=10 a=Desc p=c kind=gby
+TLATRACE seq=11 a=Sort p=c st=3 sub=1 out=1
+TLATRACE seq=12 a=Final p=c top=1 mro=0
+TLATRACE seq=13 a=SetDesc p=c gby=1 oby=0 out=1
+TLATRACE seq=14 a=Final p=c top=0 mro=0
+TLATRACE seq=15 a=Desc p=c kind=gby
+TLATRACE seq=16 a=Sort p=c st=2 sub=1 out=1
+TLATRACE seq=17 a=Final p=c top=1 mro=0
+TLATRACE seq=18 a=SetDesc p=c gby=1 oby=0 out=1
+TLATRACE seq=19 a=Final p=c top=0 mro=0
+TLATRACE seq=20 a=Desc p=c kind=gby
+TLATRACE seq=21 a=Sort p=c st=2 sub=1 out=1
+TLATRACE seq=22 a=Final p=c top=1 mro=0
+TLATRACE seq=23 a=SetDesc p=c gby=1 oby=0 out=1
+TLATRACE seq=24 a=Final p=c top=0 mro=0
+TLATRACE seq=25 a=Sort p=c st=2 sub=0 out=0
+TLATRACE seq=26 a=Final p=c top=0 mro=0
+TLATRACE seq=27 a=Final p=c top=0 mro=0

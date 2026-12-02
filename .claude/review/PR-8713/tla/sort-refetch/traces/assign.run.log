@@ -1,0 +1,21 @@
+TLATRACE seq=16151 a=Miss p=t4132R r=R b=34 vp=32766_1861 f=1 l=1 z=1 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16153 a=Unfix p=t4132R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=0 i=0 w=0 
+TLATRACE seq=16155 a=Fix p=t4146R r=R b=34 vp=32766_1861 f=1 l=1 z=0 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16157 a=Lf p=t4149R r=R b=34 vp=32766_1861 f=2
+TLATRACE seq=16159 a=Lf p=t4126R r=R b=34 vp=32766_1861 f=3
+TLATRACE seq=16160 a=Ulf p=t4149R r=R b=34 vp=32766_1861 f=2
+TLATRACE seq=16161 a=Ulf p=t4146R r=R b=34 vp=32766_1861 f=1
+TLATRACE seq=16165 a=Unfix p=t4126R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=0 i=0 w=0 
+TLATRACE seq=16219 a=Fix p=t4122R r=R b=34 vp=32766_1861 f=1 l=1 z=0 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16220 a=Lf p=t4128R r=R b=34 vp=32766_1861 f=2
+TLATRACE seq=16221 a=Ulf p=t4122R r=R b=34 vp=32766_1861 f=1
+TLATRACE seq=16223 a=Unfix p=t4128R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=0 i=0 w=0 
+TLATRACE seq=16275 a=Fix p=t4163R r=R b=34 vp=32766_1861 f=1 l=1 z=0 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16276 a=Unfix p=t4163R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=0 i=0 w=0 
+TLATRACE seq=16301 a=Fix p=t4131R r=R b=34 vp=32766_1861 f=1 l=1 z=0 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16302 a=Unfix p=t4131R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=0 i=0 w=0 
+TLATRACE seq=16334 a=Fix p=t4199R r=R b=34 vp=32766_1861 f=1 l=1 z=0 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16341 a=Unfix p=t4199R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=0 i=0 w=0 
+TLATRACE seq=16360 a=Fix p=t4129R r=R b=34 vp=32766_1861 f=1 l=1 z=0 d=0 i=0 w=0 inv=0 h=0 c=0 pr=0
+TLATRACE seq=16403 a=Unfix p=t4129R r=R b=34 vp=32766_1861 f=0 l=0 z=0 d=1 i=0 w=0 
+TLATRACE seq=16404 a=XGet p=t4135X r=X b=34 vp=32766_1861 f=0 l=0 z=1 d=0 i=0 w=0 

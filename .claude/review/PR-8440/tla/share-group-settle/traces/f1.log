@@ -1,0 +1,6 @@
+TLATRACE seq=1 a=Collect p=stmt nm=3 sentinel=0
+TLATRACE seq=2 a=Settle p=stmt nm=3 donor=0 bad=0
+TLATRACE seq=3 a=SubqSettle p=subq nm=3 donor=0 bad=0
+TLATRACE seq=4 a=SubqSettle p=subq nm=2 donor=0 bad=0
+TLATRACE seq=5 a=Settle p=stmt nm=3 donor=0 bad=0
+TLATRACE seq=6 a=Settle p=stmt nm=3 donor=0 bad=0

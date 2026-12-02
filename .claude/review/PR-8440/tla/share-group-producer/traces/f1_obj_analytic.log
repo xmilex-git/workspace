@@ -1,0 +1,5 @@
+TLATRACE seq=1 a=GroupDecide p=main nm=2 grouped=1
+TLATRACE seq=2 a=Collect p=main mode=pos nc=2
+TLATRACE seq=3 a=Collect p=main mode=spec nc=2
+TLATRACE seq=4 a=MakeProd p=main nm=2 obj0=1 an=1 bad=1
+TLATRACE seq=5 a=FreeProds p=main clean=1

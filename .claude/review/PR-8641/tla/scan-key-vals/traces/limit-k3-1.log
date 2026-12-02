@@ -1,0 +1,7 @@
+TLATRACE seq=3 a=Reset p=s id=5960
+TLATRACE seq=4 a=Clear p=s id=5960 cur=-1 k=3 own=0
+TLATRACE seq=5 a=Make p=s id=5960 k=3 own=0
+TLATRACE seq=6 a=Opened p=s id=5960 k=3 own=6 drop=0
+TLATRACE seq=7 a=EndKeys p=s id=5960 k=3 own=6
+TLATRACE seq=10 a=End p=s id=5960
+TLATRACE seq=11 a=Clear p=s id=5960 cur=4 k=3 own=0

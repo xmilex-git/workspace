@@ -1,0 +1,20 @@
+TLATRACE seq=0 a=Add p=w w=4132 flag=1 paged=1 kept=1
+TLATRACE seq=1 a=Add p=w w=4144 flag=1 paged=1 kept=0
+TLATRACE seq=2 a=Add p=w w=4141 flag=1 paged=1 kept=0
+TLATRACE seq=3 a=Add p=w w=4145 flag=1 paged=1 kept=0
+TLATRACE seq=4 a=Stats p=l
+TLATRACE seq=5 a=Plan p=l detail=1 block=1
+TLATRACE seq=6 a=Add p=w w=4225 flag=0 paged=1 kept=0
+TLATRACE seq=7 a=Add p=w w=4142 flag=0 paged=1 kept=0
+TLATRACE seq=8 a=Add p=w w=4140 flag=0 paged=1 kept=0
+TLATRACE seq=9 a=Add p=w w=4134 flag=0 paged=1 kept=0
+TLATRACE seq=10 a=Plan p=l detail=0 block=0
+TLATRACE seq=11 a=Stats p=l
+TLATRACE seq=12 a=Add p=w w=4147 flag=1 paged=1 kept=1
+TLATRACE seq=13 a=Add p=w w=4136 flag=1 paged=1 kept=0
+TLATRACE seq=14 a=Add p=w w=4138 flag=1 paged=1 kept=0
+TLATRACE seq=15 a=Add p=w w=4135 flag=1 paged=1 kept=0
+TLATRACE seq=16 a=Plan p=l detail=1 block=1
+TLATRACE seq=17 a=Stats p=l
+TLATRACE seq=18 a=Plan p=l detail=1 block=1
+TLATRACE seq=19 a=Stats p=l

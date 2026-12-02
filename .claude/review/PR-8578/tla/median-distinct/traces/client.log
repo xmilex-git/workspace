@@ -1,0 +1,15 @@
+TLATRACE seq=0 a=Print p=client f=972 distinct=1
+TLATRACE seq=1 a=Print p=client f=972 distinct=1
+TLATRACE seq=2 a=Print p=client f=972 distinct=1
+TLATRACE seq=3 a=Print p=client f=972 distinct=0
+TLATRACE seq=4 a=Print p=client f=972 distinct=0
+TLATRACE seq=5 a=Print p=client f=972 distinct=0
+TLATRACE seq=6 a=Print p=client f=972 distinct=1
+TLATRACE seq=7 a=Print p=client f=972 distinct=1
+TLATRACE seq=8 a=Print p=client f=972 distinct=1
+TLATRACE seq=9 a=Print p=client f=972 distinct=1
+TLATRACE seq=10 a=Print p=client f=972 distinct=1
+TLATRACE seq=11 a=Print p=client f=972 distinct=1
+TLATRACE seq=12 a=Print p=client f=972 distinct=1
+TLATRACE seq=13 a=Print p=client f=972 distinct=1
+TLATRACE seq=14 a=Print p=client f=972 distinct=1

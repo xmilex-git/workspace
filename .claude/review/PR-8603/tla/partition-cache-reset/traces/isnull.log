@@ -1,0 +1,36 @@
+TLATRACE seq=22 a=Switch p=s fast=0
+TLATRACE seq=23 a=Reset p=s n=n0x7f1bc40c53a0 k=other
+TLATRACE seq=24 a=Reset p=s n=n0x7f1bc40c5420 k=other
+TLATRACE seq=25 a=Reset p=s n=n0x7f1bc40c5520 k=other
+TLATRACE seq=26 a=Reset p=s n=n0x7f1bc40c4e88 k=pred
+TLATRACE seq=27 a=Reset p=s n=n0x7f1bc40c5140 k=other
+TLATRACE seq=28 a=Read p=s n=n0x7f1bc40c4e88 base=b0x55e3a8be1148 hit=0 cur=1
+TLATRACE seq=29 a=Read p=s n=n0x7f1bc40c5140 base=b0x55e3a8be1148 hit=0 cur=1
+TLATRACE seq=30 a=Read p=s n=n0x7f1bc40c4e88 base=b0x55e3a8be1148 hit=1 cur=1
+TLATRACE seq=31 a=Read p=s n=n0x7f1bc40c5140 base=b0x55e3a8be1148 hit=1 cur=1
+TLATRACE seq=32 a=Switch p=s fast=0
+TLATRACE seq=33 a=Reset p=s n=n0x7f1bc40c53a0 k=other
+TLATRACE seq=34 a=Reset p=s n=n0x7f1bc40c5420 k=other
+TLATRACE seq=35 a=Reset p=s n=n0x7f1bc40c5520 k=other
+TLATRACE seq=36 a=Reset p=s n=n0x7f1bc40c4e88 k=pred
+TLATRACE seq=37 a=Reset p=s n=n0x7f1bc40c5140 k=other
+TLATRACE seq=38 a=Read p=s n=n0x7f1bc40c4e88 base=b0x55e3a8be1148 hit=0 cur=1
+TLATRACE seq=39 a=Read p=s n=n0x7f1bc40c5140 base=b0x55e3a8be1148 hit=0 cur=1
+TLATRACE seq=40 a=Read p=s n=n0x7f1bc40c4e88 base=b0x55e3a8be1148 hit=1 cur=1
+TLATRACE seq=41 a=Read p=s n=n0x7f1bc40c5140 base=b0x55e3a8be1148 hit=1 cur=1
+TLATRACE seq=42 a=Switch p=s fast=0
+TLATRACE seq=43 a=Reset p=s n=n0x7f1bc40c53a0 k=other
+TLATRACE seq=44 a=Reset p=s n=n0x7f1bc40c5420 k=other
+TLATRACE seq=45 a=Reset p=s n=n0x7f1bc40c5520 k=other
+TLATRACE seq=46 a=Reset p=s n=n0x7f1bc40c4e88 k=pred
+TLATRACE seq=47 a=Reset p=s n=n0x7f1bc40c5140 k=other
+TLATRACE seq=48 a=Read p=s n=n0x7f1bc40c4e88 base=b0x55e3a8be1148 hit=0 cur=1
+TLATRACE seq=49 a=Read p=s n=n0x7f1bc40c5140 base=b0x55e3a8be1148 hit=0 cur=1
+TLATRACE seq=50 a=Read p=s n=n0x7f1bc40c4e88 base=b0x55e3a8be1148 hit=1 cur=1
+TLATRACE seq=51 a=Read p=s n=n0x7f1bc40c5140 base=b0x55e3a8be1148 hit=1 cur=1
+TLATRACE seq=52 a=Switch p=s fast=0
+TLATRACE seq=53 a=Reset p=s n=n0x7f1bc40c53a0 k=other
+TLATRACE seq=54 a=Reset p=s n=n0x7f1bc40c5420 k=other
+TLATRACE seq=55 a=Reset p=s n=n0x7f1bc40c5520 k=other
+TLATRACE seq=56 a=Reset p=s n=n0x7f1bc40c4e88 k=pred
+TLATRACE seq=57 a=Reset p=s n=n0x7f1bc40c5140 k=other

@@ -1,0 +1,7 @@
+TLATRACE seq=1 a=FoldChild p=parser castDepth=1 shouldFold=0 childKind=typed_cast
+TLATRACE seq=2 a=FoldChild p=parser castDepth=1 shouldFold=0 childKind=typed_cast
+TLATRACE seq=3 a=FoldChild p=parser castDepth=2 shouldFold=0 childKind=typed_cast
+TLATRACE seq=4 a=TypeCheck p=parser parentOp=eq castDepth=2 shouldFold=0 outcome=pass
+TLATRACE seq=5 a=FoldChild p=parser castDepth=1 shouldFold=0 childKind=null_val
+TLATRACE seq=6 a=FoldChild p=parser castDepth=2 shouldFold=0 childKind=typed_cast
+TLATRACE seq=7 a=FoldParent p=parser parentOp=eq childKind=typed_cast parentOutcome=folded_const

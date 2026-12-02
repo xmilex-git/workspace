@@ -1,0 +1,11 @@
+TLATRACE seq=0 b=c0x7fb083003190 a=Fix p=t4208 m=write r=block fcnt=1 wex=1 mode=1
+TLATRACE seq=1 b=c0x7fb083003190 a=Ret p=t4208 r=to
+TLATRACE seq=2 b=c0x7fb083003190 a=Check p=t4208 k=to res=giveup
+TLATRACE seq=3 b=c0x7fb083003190 a=EH p=t4208 case=3 g=0 wex=0 fcnt=1 mode=1
+TLATRACE seq=4 b=c0x7fb083003190 a=LfFix p=t4208 fcnt=2
+TLATRACE seq=5 b=c0x7fb083003190 a=LfUnfix p=t4208 fcnt=1
+TLATRACE seq=6 b=c0x7fb083003190 a=LfFix p=t4208 fcnt=2
+TLATRACE seq=7 b=c0x7fb083003190 a=LfUnfix p=t4208 fcnt=1
+TLATRACE seq=8 b=c0x7fb083003190 a=Unfix p=t4209 g=0 wex=0 fcnt=0 mode=0
+TLATRACE seq=9 b=c0x7fb083003190 a=Fix p=t0 m=write r=grant fcnt=1 wex=0 mode=2
+TLATRACE seq=10 b=c0x7fb083003190 a=Unfix p=t0 g=0 wex=0 fcnt=0 mode=0

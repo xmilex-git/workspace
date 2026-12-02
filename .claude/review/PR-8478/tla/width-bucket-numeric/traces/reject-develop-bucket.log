@@ -1,0 +1,5 @@
+TLATRACE seq=0 a=Wb p=s v1=0 v2=-1 v3=1 k=5 err=0 res=3
+TLATRACE seq=1 a=Wb p=s v1=2 v2=0 v3=3 k=5 err=0 res=3
+TLATRACE seq=2 a=Wb p=s v1=200 v2=0 v3=300 k=500 err=0 res=334
+TLATRACE seq=3 a=Wb p=s v1=0 v2=1 v3=-1 k=5 err=0 res=3
+TLATRACE seq=4 a=Wb p=s v1=1 v2=0 v3=2 k=5 err=0 res=3

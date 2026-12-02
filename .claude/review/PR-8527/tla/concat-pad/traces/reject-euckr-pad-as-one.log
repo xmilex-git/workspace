@@ -1,0 +1,26 @@
+TLATRACE seq=0 a=Digits p=s k=d len=3
+TLATRACE seq=1 a=Conv p=s k=d prec=10 st=0 outlen=10 outsize=10
+TLATRACE seq=2 a=Cat p=s br=ff f1=1 l1=10 z1=10 p1=10 f2=1 l2=1 z2=1 p2=1 ps=1 rlen=11 rsize=11 written=11
+TLATRACE seq=3 a=Digits p=s k=d len=3
+TLATRACE seq=4 a=Conv p=s k=d prec=24 st=0 outlen=24 outsize=24
+TLATRACE seq=5 a=Cat p=s br=ff f1=1 l1=24 z1=24 p1=24 f2=1 l2=1 z2=1 p2=1 ps=1 rlen=25 rsize=25 written=25
+TLATRACE seq=6 a=Digits p=s k=f len=4
+TLATRACE seq=7 a=Conv p=s k=f prec=10 st=0 outlen=10 outsize=10
+TLATRACE seq=8 a=Cat p=s br=ff f1=1 l1=10 z1=10 p1=10 f2=1 l2=1 z2=1 p2=1 ps=1 rlen=11 rsize=11 written=11
+TLATRACE seq=9 a=Digits p=s k=d len=4
+TLATRACE seq=10 a=Conv p=s k=d prec=5 st=0 outlen=5 outsize=5
+TLATRACE seq=11 a=Cat p=s br=ff f1=1 l1=1 z1=1 p1=1 f2=1 l2=5 z2=5 p2=5 ps=1 rlen=6 rsize=6 written=6
+TLATRACE seq=12 a=Digits p=s k=d len=3
+TLATRACE seq=13 a=Conv p=s k=d prec=10 st=0 outlen=10 outsize=10
+TLATRACE seq=14 a=Cat p=s br=ff f1=1 l1=10 z1=17 p1=10 f2=1 l2=1 z2=1 p2=1 ps=2 rlen=11 rsize=18 written=18
+TLATRACE seq=15 a=Digits p=s k=d len=3
+TLATRACE seq=16 a=Conv p=s k=d prec=10 st=0 outlen=10 outsize=10
+TLATRACE seq=17 a=Cat p=s br=ff f1=1 l1=10 z1=10 p1=10 f2=1 l2=8 z2=8 p2=8 ps=1 rlen=18 rsize=18 written=18
+TLATRACE seq=18 a=Digits p=s k=d len=3
+TLATRACE seq=19 a=Conv p=s k=d prec=3 st=0 outlen=3 outsize=3
+TLATRACE seq=20 a=Cat p=s br=ff f1=1 l1=3 z1=3 p1=3 f2=1 l2=1 z2=1 p2=1 ps=1 rlen=4 rsize=4 written=4
+TLATRACE seq=21 a=Digits p=s k=d len=3
+TLATRACE seq=22 a=Conv p=s k=d prec=2 st=2 outlen=-1 outsize=-1
+TLATRACE seq=23 a=Digits p=s k=d len=4
+TLATRACE seq=24 a=Conv p=s k=d prec=4 st=0 outlen=4 outsize=4
+TLATRACE seq=25 a=Cat p=s br=v f1=0 l1=4 z1=4 p1=10 f2=0 l2=4 z2=4 p2=1073741823 ps=1 rlen=8 rsize=8 written=8

@@ -1,0 +1,20 @@
+TLATRACE seq=22 a=Open p=x2 kind=anti nc=2 hmask=3 memo=0 hpf=0 acc=heap
+TLATRACE seq=23 a=Reset p=x2 kind=anti fast=0 from=0 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=24 a=NextBlock p=x2 kind=anti from=1 to=1 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=25 a=Reset p=x2 kind=anti fast=1 from=1 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=26 a=Match p=x2 kind=anti spec=1 sf=1 kl=-1 cov=0 bts=0
+TLATRACE seq=27 a=Reset p=x2 kind=anti fast=1 from=1 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=28 a=SpecEnd p=x2 kind=anti spec=1 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=29 a=NextBlock p=x2 kind=anti from=1 to=2 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=30 a=Match p=x2 kind=anti spec=2 sf=1 kl=-1 cov=0 bts=0
+TLATRACE seq=31 a=Reset p=x2 kind=anti fast=0 from=2 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=32 a=SpecEnd p=x2 kind=anti spec=1 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=33 a=NextBlock p=x2 kind=anti from=1 to=2 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=34 a=SpecEnd p=x2 kind=anti spec=2 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=35 a=NextBlock p=x2 kind=anti from=2 to=0 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=36 a=AntiSurvive p=x2 spec=0 latch=1
+TLATRACE seq=37 a=ReentryEnd p=x2 kind=anti spec=0
+TLATRACE seq=38 a=Reset p=x2 kind=anti fast=0 from=0 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=39 a=SpecEnd p=x2 kind=anti spec=1 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=40 a=NextBlock p=x2 kind=anti from=1 to=2 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=41 a=Match p=x2 kind=anti spec=2 sf=1 kl=-1 cov=0 bts=0

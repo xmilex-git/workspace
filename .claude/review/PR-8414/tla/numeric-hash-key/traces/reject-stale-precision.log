@@ -1,0 +1,19 @@
+TLATRACE seq=0 a=KeyDom p=s i=0 bt=22 bp=20 bs=0 pt=22 pp=40 ps=0
+TLATRACE seq=1 a=Open p=s fk=1 n=1
+TLATRACE seq=2 a=Other p=s null=1 type=22
+TLATRACE seq=3 a=Hash p=s side=build fk=1 h=x0
+TLATRACE seq=4 a=NVal p=s fixed=1 coef=1500000 s=0 p0=20
+TLATRACE seq=5 a=NHash p=s p1=20 h=x3451763005
+TLATRACE seq=6 a=Hash p=s side=build fk=1 h=x3451763005
+TLATRACE seq=7 a=NVal p=s fixed=1 coef=700000 s=0 p0=20
+TLATRACE seq=8 a=NHash p=s p1=20 h=x2071811976
+TLATRACE seq=9 a=Hash p=s side=build fk=1 h=x2071811976
+TLATRACE seq=10 a=NVal p=s fixed=1 coef=15 s=-5 p0=38
+TLATRACE seq=11 a=NHash p=s p1=38 h=x3451763005
+TLATRACE seq=12 a=Hash p=s side=probe fk=1 h=x3451763005
+TLATRACE seq=13 a=NVal p=s fixed=1 coef=7 s=-5 p0=38
+TLATRACE seq=14 a=NHash p=s p1=1 h=x2071811976
+TLATRACE seq=15 a=Hash p=s side=probe fk=1 h=x2071811976
+TLATRACE seq=16 a=NVal p=s fixed=1 coef=3 s=-5 p0=38
+TLATRACE seq=17 a=NHash p=s p1=1 h=x566345196
+TLATRACE seq=18 a=Hash p=s side=probe fk=1 h=x566345196

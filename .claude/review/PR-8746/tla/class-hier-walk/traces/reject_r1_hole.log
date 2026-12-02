@@ -1,0 +1,16 @@
+TLATRACE seq=121 a=Open p=x7 kind=semi nc=2 hmask=3 memo=0 hpf=0 acc=indx
+TLATRACE seq=122 a=Reset p=x7 kind=semi fast=0 from=0 to=1 sf=0 kl=1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=123 a=NextBlock p=x7 kind=semi from=1 to=1 sf=0 kl=1 cov=0 bts=0
+TLATRACE seq=124 a=Reset p=x7 kind=semi fast=1 from=1 to=1 sf=0 kl=1 cov=0 bts=0 fkl=1 fcov=0 fbts=0
+TLATRACE seq=125 a=SpecEnd p=x7 kind=semi spec=1 sf=0 kl=1 cov=0 bts=0
+TLATRACE seq=126 a=NextBlock p=x7 kind=semi from=1 to=2 sf=0 kl=1 cov=0 bts=0
+TLATRACE seq=127 a=Match p=x7 kind=semi spec=2 sf=1 kl=0 cov=1 bts=0
+TLATRACE seq=128 a=SpecEnd p=x7 kind=semi spec=2 sf=1 kl=0 cov=1 bts=0
+TLATRACE seq=129 a=Reset p=x7 kind=semi fast=0 from=2 to=1 sf=0 kl=1 cov=0 bts=0 fkl=0 fcov=1 fbts=0
+TLATRACE seq=130 a=Match p=x7 kind=semi spec=1 sf=1 kl=0 cov=1 bts=0
+TLATRACE seq=131 a=SpecEnd p=x7 kind=semi spec=1 sf=1 kl=0 cov=1 bts=0
+TLATRACE seq=132 a=Reset p=x7 kind=semi fast=1 from=1 to=1 sf=0 kl=1 cov=0 bts=0 fkl=1 fcov=0 fbts=0
+TLATRACE seq=133 a=SpecEnd p=x7 kind=semi spec=1 sf=0 kl=1 cov=0 bts=0
+TLATRACE seq=134 a=NextBlock p=x7 kind=semi from=1 to=2 sf=0 kl=0 cov=1 bts=0
+TLATRACE seq=135 a=SpecEnd p=x7 kind=semi spec=2 sf=0 kl=0 cov=1 bts=0
+TLATRACE seq=136 a=NextBlock p=x7 kind=semi from=2 to=0 sf=0 kl=-1 cov=0 bts=0

@@ -1,0 +1,14 @@
+TLATRACE seq=65 a=Open p=x4 kind=semi nc=2 hmask=3 memo=0 hpf=0 acc=heap
+TLATRACE seq=66 a=Reset p=x4 kind=semi fast=0 from=0 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=67 a=NextBlock p=x4 kind=semi from=1 to=1 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=68 a=Reset p=x4 kind=semi fast=1 from=1 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=69 a=Match p=x4 kind=semi spec=1 sf=1 kl=-1 cov=0 bts=0
+TLATRACE seq=70 a=SpecEnd p=x4 kind=semi spec=1 sf=1 kl=-1 cov=0 bts=0
+TLATRACE seq=71 a=Reset p=x4 kind=semi fast=1 from=1 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=72 a=SpecEnd p=x4 kind=semi spec=1 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=73 a=NextBlock p=x4 kind=semi from=1 to=2 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=74 a=SpecEnd p=x4 kind=semi spec=2 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=75 a=NextBlock p=x4 kind=semi from=2 to=0 sf=0 kl=-1 cov=0 bts=0
+TLATRACE seq=76 a=Reset p=x4 kind=semi fast=0 from=0 to=1 sf=0 kl=-1 cov=0 bts=0 fkl=-1 fcov=0 fbts=0
+TLATRACE seq=77 a=Match p=x4 kind=semi spec=1 sf=1 kl=-1 cov=0 bts=0
+TLATRACE seq=78 a=SpecEnd p=x4 kind=semi spec=1 sf=1 kl=-1 cov=0 bts=0

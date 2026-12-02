@@ -1,0 +1,8 @@
+TLATRACE seq=0 a=Make p=s id=23265 k=3 own=0
+TLATRACE seq=1 a=Opened p=s id=23265 k=3 own=6 drop=0
+TLATRACE seq=2 a=EndKeys p=s id=23265 k=3 own=6
+TLATRACE seq=3 a=Make p=s id=23265 k=3 own=0
+TLATRACE seq=4 a=Opened p=s id=23265 k=3 own=6 drop=0
+TLATRACE seq=5 a=EndKeys p=s id=23265 k=3 own=6
+TLATRACE seq=6 a=End p=s id=23265
+TLATRACE seq=7 a=Clear p=s id=23265 cur=4 k=3 own=0

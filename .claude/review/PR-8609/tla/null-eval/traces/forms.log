@@ -1,0 +1,15 @@
+TLATRACE seq=0 a=RJ m=4 col=0 t=eq(t,k1)
+TLATRACE seq=1 a=RJ m=4 col=0 t=rowne(t,t,c,k1)
+TLATRACE seq=2 a=RJ m=4 col=0 t=eq(t,k1)
+TLATRACE seq=3 a=RJ m=5 col=0 t=?
+TLATRACE seq=4 a=RJ m=4 col=0 t=in(t,k1,k1)
+TLATRACE seq=5 a=RJ m=4 col=0 t=notin(t,k1,c)
+TLATRACE seq=6 a=RJ m=6 col=0 t=notin(c,t,k1)
+TLATRACE seq=7 a=RJ m=4 col=0 t=xor(eq(t,k1),eq(c,k1))
+TLATRACE seq=8 a=RJ m=4 col=0 t=lt(t,k1)
+TLATRACE seq=9 a=RJ m=4 col=0 t=lt(plus(t,k1),k1)
+TLATRACE seq=10 a=RJ m=4 col=0 t=?
+TLATRACE seq=11 a=RJ m=5 col=0 t=notbetween(c,t,k1)
+TLATRACE seq=12 a=RJ m=3 col=0 t=isfalse(and(eq(t,k1),eq(c,k1)))
+TLATRACE seq=13 a=RJ m=4 col=0 t=eq(cast(t),k1)
+TLATRACE seq=14 a=RJ m=4 col=0 t=eq(t,k1)

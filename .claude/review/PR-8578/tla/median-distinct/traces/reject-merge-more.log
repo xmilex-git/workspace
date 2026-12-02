@@ -1,0 +1,636 @@
+TLATRACE seq=0 a=Open p=w7fa7cd4f6818 f=972 distinct=1 lt=3
+TLATRACE seq=1 a=Open p=w7fa7cd4d09b8 f=972 distinct=1 lt=3
+TLATRACE seq=2 a=Open p=w7fa7cd4d0018 f=972 distinct=1 lt=3
+TLATRACE seq=3 a=Open p=w7fa7cd4d04e8 f=972 distinct=1 lt=3
+TLATRACE seq=4 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=5 a=Merge p=w7fa7cd4d0018 f=972 distinct=1 tuples=0
+TLATRACE seq=6 a=Merge p=w7fa7cd4d04e8 f=972 distinct=1 tuples=0
+TLATRACE seq=7 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=8 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=9 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=10 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=11 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=12 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=13 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=14 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=15 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=16 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=17 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=18 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=19 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=20 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=21 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=22 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=23 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=24 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=25 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=26 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=27 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=28 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=29 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=30 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=31 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=32 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=33 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=34 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=35 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=36 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=37 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=38 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=39 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=40 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=41 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=42 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=43 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=44 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=45 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=46 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=47 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=48 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=49 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=50 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=51 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=52 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=53 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=54 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=55 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=56 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=57 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=58 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=59 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=60 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=61 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=62 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=63 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=64 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=65 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=66 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=67 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=68 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=69 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=70 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=71 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=72 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=73 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=74 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=75 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=76 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=77 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=78 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=79 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=80 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=81 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=82 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=83 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=84 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=85 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=86 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=87 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=88 a=Merge p=w7fa7cd4f6818 f=972 distinct=1 tuples=99
+TLATRACE seq=89 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=90 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=91 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=92 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=93 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=94 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=95 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=96 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=97 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=98 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=99 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=100 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=101 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=102 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=103 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=104 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=105 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=106 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=107 a=Merge p=w7fa7cd4d09b8 f=972 distinct=1 tuples=60
+TLATRACE seq=108 a=Final p=leader f=972 distinct=1 n=7 err=0 vt=3 v=3
+TLATRACE seq=109 a=Open p=w7fa7cd4d04e8 f=972 distinct=0 lt=3
+TLATRACE seq=110 a=Open p=w7fa7cd4f6818 f=972 distinct=0 lt=3
+TLATRACE seq=111 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=112 a=Open p=w7fa7cd4d0018 f=972 distinct=0 lt=3
+TLATRACE seq=113 a=Open p=w7fa7cd4d09b8 f=972 distinct=0 lt=3
+TLATRACE seq=114 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=115 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=116 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=117 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=118 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=119 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=120 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=121 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=122 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=123 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=124 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=125 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=126 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=127 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=128 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=129 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=130 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=131 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=132 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=133 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=134 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=135 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=136 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=137 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=138 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=139 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=140 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=141 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=142 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=143 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=144 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=145 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=146 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=147 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=148 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=149 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=150 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=151 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=152 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=153 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=154 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=155 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=156 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=157 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=158 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=159 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=160 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=161 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=162 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=163 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=164 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=165 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=166 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=167 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=168 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=169 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=170 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=171 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=172 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=173 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=174 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=175 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=176 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=177 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=178 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=179 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=180 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=181 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=182 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=183 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=184 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=185 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=186 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=187 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=188 a=Cast p=w7fa7cd4d04e8 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=189 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=190 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=191 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=192 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=193 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=194 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=195 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=196 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=197 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=198 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=199 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=200 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=201 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=202 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=203 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=204 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=205 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=206 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=207 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=208 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=209 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=210 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=211 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=212 a=Cast p=w7fa7cd4f6818 f=972 distinct=0 vin=1 vout=3 lt=3
+TLATRACE seq=213 a=Final p=leader f=972 distinct=0 n=100 err=0 vt=3 v=3
+TLATRACE seq=214 a=Open p=w7fa7cd4d0018 f=972 distinct=1 lt=12
+TLATRACE seq=215 a=Open p=w7fa7cd4f6818 f=972 distinct=1 lt=12
+TLATRACE seq=216 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=217 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=218 a=Open p=w7fa7cd4d09b8 f=972 distinct=1 lt=12
+TLATRACE seq=219 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=220 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=221 a=Open p=w7fa7cd4d04e8 f=972 distinct=1 lt=12
+TLATRACE seq=222 a=Merge p=w7fa7cd4d09b8 f=972 distinct=1 tuples=0
+TLATRACE seq=223 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=224 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=225 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=226 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=227 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=228 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=229 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=230 a=Merge p=w7fa7cd4d04e8 f=972 distinct=1 tuples=0
+TLATRACE seq=231 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=232 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=233 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=234 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=235 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=236 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=237 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=238 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=239 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=240 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=241 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=242 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=243 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=244 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=245 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=246 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=247 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=248 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=249 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=250 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=251 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=252 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=253 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=254 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=255 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=256 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=257 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=258 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=259 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=260 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=261 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=262 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=263 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=264 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=265 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=266 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=267 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=268 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=269 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=270 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=271 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=272 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=273 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=274 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=275 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=276 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=277 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=278 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=279 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=280 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=281 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=282 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=283 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=284 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=285 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=286 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=287 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=288 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=289 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=290 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=291 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=292 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=293 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=294 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=295 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=296 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=297 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=298 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=299 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=300 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=301 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=302 a=Merge p=w7fa7cd4d0018 f=972 distinct=1 tuples=40
+TLATRACE seq=303 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=304 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=305 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=306 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=307 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=308 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=309 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=310 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=311 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=312 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=313 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=314 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=315 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=316 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=317 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=318 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=319 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=320 a=Cast p=w7fa7cd4f6818 f=972 distinct=1 vin=12 vout=12 lt=12
+TLATRACE seq=321 a=Merge p=w7fa7cd4f6818 f=972 distinct=1 tuples=60
+TLATRACE seq=322 a=Final p=leader f=972 distinct=1 n=7 err=0 vt=12 v=0
+TLATRACE seq=323 a=Open p=w7fa7cd4d04e8 f=972 distinct=1 lt=3
+TLATRACE seq=324 a=Open p=w7fa7cd4d04e8 f=902 distinct=1 lt=1
+TLATRACE seq=325 a=Open p=w7fa7cd4d0018 f=972 distinct=1 lt=3
+TLATRACE seq=326 a=Open p=w7fa7cd4d0018 f=902 distinct=1 lt=1
+TLATRACE seq=327 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=328 a=Open p=w7fa7cd4d09b8 f=972 distinct=1 lt=3
+TLATRACE seq=329 a=Open p=w7fa7cd4f6818 f=972 distinct=1 lt=3
+TLATRACE seq=330 a=Open p=w7fa7cd4f6818 f=902 distinct=1 lt=1
+TLATRACE seq=331 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=332 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=333 a=Open p=w7fa7cd4d09b8 f=902 distinct=1 lt=1
+TLATRACE seq=334 a=Merge p=w7fa7cd4f6818 f=972 distinct=1 tuples=0
+TLATRACE seq=335 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=336 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=337 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=338 a=Merge p=w7fa7cd4f6818 f=902 distinct=1 tuples=0
+TLATRACE seq=339 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=340 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=341 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=342 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=343 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=344 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=345 a=Merge p=w7fa7cd4d09b8 f=972 distinct=1 tuples=0
+TLATRACE seq=346 a=Merge p=w7fa7cd4d09b8 f=902 distinct=1 tuples=0
+TLATRACE seq=347 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=348 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=349 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=350 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=351 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=352 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=353 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=354 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=355 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=356 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=357 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=358 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=359 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=360 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=361 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=362 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=363 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=364 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=365 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=366 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=367 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=368 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=369 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=370 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=371 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=372 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=373 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=374 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=375 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=376 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=377 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=378 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=379 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=380 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=381 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=382 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=383 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=384 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=385 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=386 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=387 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=388 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=389 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=390 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=391 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=392 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=393 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=394 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=395 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=396 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=397 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=398 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=399 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=400 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=401 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=402 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=403 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=404 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=405 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=406 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=407 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=408 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=409 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=410 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=411 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=412 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=413 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=414 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=415 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=416 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=417 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=418 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=419 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=420 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=421 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=422 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=423 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=424 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=425 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=426 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=427 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=428 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=429 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=430 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=431 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=432 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=433 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=434 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=435 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=436 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=437 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=438 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=439 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=440 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=441 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=442 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=443 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=444 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=445 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=446 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=447 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=448 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=449 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=450 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=451 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=452 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=453 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=454 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=455 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=456 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=457 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=458 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=459 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=460 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=461 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=462 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=463 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=464 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=465 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=466 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=467 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=468 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=469 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=470 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=471 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=472 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=473 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=474 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=475 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=476 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=477 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=478 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=479 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=480 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=481 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=482 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=483 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=484 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=485 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=486 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=487 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=488 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=489 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=490 a=Raw p=w7fa7cd4d04e8 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=491 a=Merge p=w7fa7cd4d04e8 f=972 distinct=1 tuples=40
+TLATRACE seq=492 a=Merge p=w7fa7cd4d04e8 f=902 distinct=1 tuples=40
+TLATRACE seq=493 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=494 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=495 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=496 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=497 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=498 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=499 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=500 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=501 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=502 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=503 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=504 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=505 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=506 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=507 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=508 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=509 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=510 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=511 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=512 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=513 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=514 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=515 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=516 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=517 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=518 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=519 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=520 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=521 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=522 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=523 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=524 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=525 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=526 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=527 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=528 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=529 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=530 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=531 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=532 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=533 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=534 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=535 a=Cast p=w7fa7cd4d0018 f=972 distinct=1 vin=1 vout=3 lt=3
+TLATRACE seq=536 a=Raw p=w7fa7cd4d0018 f=902 distinct=1 vin=1 lt=1
+TLATRACE seq=537 a=Merge p=w7fa7cd4d0018 f=972 distinct=1 tuples=60
+TLATRACE seq=538 a=Merge p=w7fa7cd4d0018 f=902 distinct=1 tuples=60
+TLATRACE seq=539 a=Final p=leader f=972 distinct=1 n=7 err=0 vt=3 v=3
+TLATRACE seq=540 a=Open p=w7fa7cd4d04e8 f=972 distinct=1 lt=3
+TLATRACE seq=541 a=Open p=w7fa7cd4d09b8 f=972 distinct=1 lt=3
+TLATRACE seq=542 a=Open p=w7fa7cd4d0018 f=972 distinct=1 lt=3
+TLATRACE seq=543 a=Merge p=w7fa7cd4d0018 f=972 distinct=1 tuples=0
+TLATRACE seq=544 a=Open p=w7fa7cd4f6818 f=972 distinct=1 lt=3
+TLATRACE seq=545 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=546 a=Merge p=w7fa7cd4f6818 f=972 distinct=1 tuples=0
+TLATRACE seq=547 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=548 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=549 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=550 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=551 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=552 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=553 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=554 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=555 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=556 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=557 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=558 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=559 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=560 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=561 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=562 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=563 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=564 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=565 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=566 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=567 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=568 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=569 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=570 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=571 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=572 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=573 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=574 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=575 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=576 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=577 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=578 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=579 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=580 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=581 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=582 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=583 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=584 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=585 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=586 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=587 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=588 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=589 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=590 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=591 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=592 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=593 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=594 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=595 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=596 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=597 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=598 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=599 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=600 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=601 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=602 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=603 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=604 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=605 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=606 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=607 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=608 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=609 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=610 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=611 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=612 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=613 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=614 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=615 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=616 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=617 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=618 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=619 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=620 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=621 a=Cast p=w7fa7cd4d04e8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=622 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=623 a=Merge p=w7fa7cd4d04e8 f=972 distinct=1 tuples=40
+TLATRACE seq=624 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=625 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=626 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=627 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=628 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=629 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=630 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=631 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=632 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=633 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=634 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3
+TLATRACE seq=635 a=Cast p=w7fa7cd4d09b8 f=972 distinct=1 vin=4 vout=3 lt=3

@@ -1,0 +1,1605 @@
+TLATRACE seq=0 a=Mark p=c
+TLATRACE seq=1 a=Mark p=c
+TLATRACE seq=2 a=Mark p=c
+TLATRACE seq=3 a=Use p=s leaf=37360
+TLATRACE seq=4 a=Conv p=s leaf=37360 stamp=2 null=0
+TLATRACE seq=5 a=Use p=s leaf=37360
+TLATRACE seq=6 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=7 a=Use p=s leaf=37360
+TLATRACE seq=8 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=9 a=Use p=s leaf=37360
+TLATRACE seq=10 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=11 a=Use p=s leaf=37360
+TLATRACE seq=12 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=13 a=Use p=s leaf=37360
+TLATRACE seq=14 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=15 a=Use p=s leaf=37360
+TLATRACE seq=16 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=17 a=Use p=s leaf=37360
+TLATRACE seq=18 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=19 a=Use p=s leaf=37360
+TLATRACE seq=20 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=21 a=Use p=s leaf=37360
+TLATRACE seq=22 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=23 a=Use p=s leaf=37360
+TLATRACE seq=24 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=25 a=Use p=s leaf=37360
+TLATRACE seq=26 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=27 a=Use p=s leaf=37360
+TLATRACE seq=28 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=29 a=Use p=s leaf=37360
+TLATRACE seq=30 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=31 a=Use p=s leaf=37360
+TLATRACE seq=32 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=33 a=Use p=s leaf=37360
+TLATRACE seq=34 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=35 a=Use p=s leaf=37360
+TLATRACE seq=36 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=37 a=Use p=s leaf=37360
+TLATRACE seq=38 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=39 a=Use p=s leaf=37360
+TLATRACE seq=40 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=41 a=Use p=s leaf=37360
+TLATRACE seq=42 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=43 a=Use p=s leaf=37360
+TLATRACE seq=44 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=45 a=Use p=s leaf=37360
+TLATRACE seq=46 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=47 a=Use p=s leaf=37360
+TLATRACE seq=48 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=49 a=Use p=s leaf=37360
+TLATRACE seq=50 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=51 a=Use p=s leaf=37360
+TLATRACE seq=52 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=53 a=Use p=s leaf=37360
+TLATRACE seq=54 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=55 a=Use p=s leaf=37360
+TLATRACE seq=56 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=57 a=Use p=s leaf=37360
+TLATRACE seq=58 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=59 a=Use p=s leaf=37360
+TLATRACE seq=60 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=61 a=Use p=s leaf=37360
+TLATRACE seq=62 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=63 a=Use p=s leaf=37360
+TLATRACE seq=64 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=65 a=Use p=s leaf=37360
+TLATRACE seq=66 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=67 a=Use p=s leaf=37360
+TLATRACE seq=68 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=69 a=Use p=s leaf=37360
+TLATRACE seq=70 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=71 a=Use p=s leaf=37360
+TLATRACE seq=72 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=73 a=Use p=s leaf=37360
+TLATRACE seq=74 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=75 a=Use p=s leaf=37360
+TLATRACE seq=76 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=77 a=Use p=s leaf=37360
+TLATRACE seq=78 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=79 a=Use p=s leaf=37360
+TLATRACE seq=80 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=81 a=Use p=s leaf=37360
+TLATRACE seq=82 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=83 a=Use p=s leaf=37360
+TLATRACE seq=84 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=85 a=Use p=s leaf=37360
+TLATRACE seq=86 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=87 a=Use p=s leaf=37360
+TLATRACE seq=88 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=89 a=Use p=s leaf=37360
+TLATRACE seq=90 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=91 a=Use p=s leaf=37360
+TLATRACE seq=92 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=93 a=Use p=s leaf=37360
+TLATRACE seq=94 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=95 a=Use p=s leaf=37360
+TLATRACE seq=96 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=97 a=Use p=s leaf=37360
+TLATRACE seq=98 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=99 a=Use p=s leaf=37360
+TLATRACE seq=100 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=101 a=Use p=s leaf=37360
+TLATRACE seq=102 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=103 a=Use p=s leaf=37360
+TLATRACE seq=104 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=105 a=Use p=s leaf=37360
+TLATRACE seq=106 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=107 a=Use p=s leaf=37360
+TLATRACE seq=108 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=109 a=Use p=s leaf=37360
+TLATRACE seq=110 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=111 a=Use p=s leaf=37360
+TLATRACE seq=112 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=113 a=Use p=s leaf=37360
+TLATRACE seq=114 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=115 a=Use p=s leaf=37360
+TLATRACE seq=116 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=117 a=Use p=s leaf=37360
+TLATRACE seq=118 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=119 a=Use p=s leaf=37360
+TLATRACE seq=120 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=121 a=Use p=s leaf=37360
+TLATRACE seq=122 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=123 a=Use p=s leaf=37360
+TLATRACE seq=124 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=125 a=Use p=s leaf=37360
+TLATRACE seq=126 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=127 a=Use p=s leaf=37360
+TLATRACE seq=128 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=129 a=Use p=s leaf=37360
+TLATRACE seq=130 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=131 a=Use p=s leaf=37360
+TLATRACE seq=132 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=133 a=Use p=s leaf=37360
+TLATRACE seq=134 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=135 a=Use p=s leaf=37360
+TLATRACE seq=136 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=137 a=Use p=s leaf=37360
+TLATRACE seq=138 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=139 a=Use p=s leaf=37360
+TLATRACE seq=140 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=141 a=Use p=s leaf=37360
+TLATRACE seq=142 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=143 a=Use p=s leaf=37360
+TLATRACE seq=144 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=145 a=Use p=s leaf=37360
+TLATRACE seq=146 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=147 a=Use p=s leaf=37360
+TLATRACE seq=148 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=149 a=Use p=s leaf=37360
+TLATRACE seq=150 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=151 a=Use p=s leaf=37360
+TLATRACE seq=152 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=153 a=Use p=s leaf=37360
+TLATRACE seq=154 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=155 a=Use p=s leaf=37360
+TLATRACE seq=156 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=157 a=Use p=s leaf=37360
+TLATRACE seq=158 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=159 a=Use p=s leaf=37360
+TLATRACE seq=160 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=161 a=Use p=s leaf=37360
+TLATRACE seq=162 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=163 a=Use p=s leaf=37360
+TLATRACE seq=164 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=165 a=Use p=s leaf=37360
+TLATRACE seq=166 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=167 a=Use p=s leaf=37360
+TLATRACE seq=168 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=169 a=Use p=s leaf=37360
+TLATRACE seq=170 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=171 a=Use p=s leaf=37360
+TLATRACE seq=172 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=173 a=Use p=s leaf=37360
+TLATRACE seq=174 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=175 a=Use p=s leaf=37360
+TLATRACE seq=176 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=177 a=Use p=s leaf=37360
+TLATRACE seq=178 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=179 a=Use p=s leaf=37360
+TLATRACE seq=180 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=181 a=Use p=s leaf=37360
+TLATRACE seq=182 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=183 a=Use p=s leaf=37360
+TLATRACE seq=184 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=185 a=Use p=s leaf=37360
+TLATRACE seq=186 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=187 a=Use p=s leaf=37360
+TLATRACE seq=188 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=189 a=Use p=s leaf=37360
+TLATRACE seq=190 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=191 a=Use p=s leaf=37360
+TLATRACE seq=192 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=193 a=Use p=s leaf=37360
+TLATRACE seq=194 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=195 a=Use p=s leaf=37360
+TLATRACE seq=196 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=197 a=Use p=s leaf=37360
+TLATRACE seq=198 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=199 a=Use p=s leaf=37360
+TLATRACE seq=200 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=201 a=Use p=s leaf=37360
+TLATRACE seq=202 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=203 a=Use p=s leaf=37360
+TLATRACE seq=204 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=205 a=Use p=s leaf=37360
+TLATRACE seq=206 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=207 a=Use p=s leaf=37360
+TLATRACE seq=208 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=209 a=Use p=s leaf=37360
+TLATRACE seq=210 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=211 a=Use p=s leaf=37360
+TLATRACE seq=212 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=213 a=Use p=s leaf=37360
+TLATRACE seq=214 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=215 a=Use p=s leaf=37360
+TLATRACE seq=216 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=217 a=Use p=s leaf=37360
+TLATRACE seq=218 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=219 a=Use p=s leaf=37360
+TLATRACE seq=220 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=221 a=Use p=s leaf=37360
+TLATRACE seq=222 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=223 a=Use p=s leaf=37360
+TLATRACE seq=224 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=225 a=Use p=s leaf=37360
+TLATRACE seq=226 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=227 a=Use p=s leaf=37360
+TLATRACE seq=228 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=229 a=Use p=s leaf=37360
+TLATRACE seq=230 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=231 a=Use p=s leaf=37360
+TLATRACE seq=232 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=233 a=Use p=s leaf=37360
+TLATRACE seq=234 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=235 a=Use p=s leaf=37360
+TLATRACE seq=236 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=237 a=Use p=s leaf=37360
+TLATRACE seq=238 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=239 a=Use p=s leaf=37360
+TLATRACE seq=240 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=241 a=Use p=s leaf=37360
+TLATRACE seq=242 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=243 a=Use p=s leaf=37360
+TLATRACE seq=244 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=245 a=Use p=s leaf=37360
+TLATRACE seq=246 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=247 a=Use p=s leaf=37360
+TLATRACE seq=248 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=249 a=Use p=s leaf=37360
+TLATRACE seq=250 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=251 a=Use p=s leaf=37360
+TLATRACE seq=252 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=253 a=Use p=s leaf=37360
+TLATRACE seq=254 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=255 a=Use p=s leaf=37360
+TLATRACE seq=256 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=257 a=Use p=s leaf=37360
+TLATRACE seq=258 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=259 a=Use p=s leaf=37360
+TLATRACE seq=260 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=261 a=Use p=s leaf=37360
+TLATRACE seq=262 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=263 a=Use p=s leaf=37360
+TLATRACE seq=264 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=265 a=Use p=s leaf=37360
+TLATRACE seq=266 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=267 a=Use p=s leaf=37360
+TLATRACE seq=268 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=269 a=Use p=s leaf=37360
+TLATRACE seq=270 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=271 a=Use p=s leaf=37360
+TLATRACE seq=272 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=273 a=Use p=s leaf=37360
+TLATRACE seq=274 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=275 a=Use p=s leaf=37360
+TLATRACE seq=276 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=277 a=Use p=s leaf=37360
+TLATRACE seq=278 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=279 a=Use p=s leaf=37360
+TLATRACE seq=280 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=281 a=Use p=s leaf=37360
+TLATRACE seq=282 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=283 a=Use p=s leaf=37360
+TLATRACE seq=284 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=285 a=Use p=s leaf=37360
+TLATRACE seq=286 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=287 a=Use p=s leaf=37360
+TLATRACE seq=288 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=289 a=Use p=s leaf=37360
+TLATRACE seq=290 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=291 a=Use p=s leaf=37360
+TLATRACE seq=292 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=293 a=Use p=s leaf=37360
+TLATRACE seq=294 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=295 a=Use p=s leaf=37360
+TLATRACE seq=296 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=297 a=Use p=s leaf=37360
+TLATRACE seq=298 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=299 a=Use p=s leaf=37360
+TLATRACE seq=300 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=301 a=Use p=s leaf=37360
+TLATRACE seq=302 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=303 a=Use p=s leaf=37360
+TLATRACE seq=304 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=305 a=Use p=s leaf=37360
+TLATRACE seq=306 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=307 a=Use p=s leaf=37360
+TLATRACE seq=308 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=309 a=Use p=s leaf=37360
+TLATRACE seq=310 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=311 a=Use p=s leaf=37360
+TLATRACE seq=312 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=313 a=Use p=s leaf=37360
+TLATRACE seq=314 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=315 a=Use p=s leaf=37360
+TLATRACE seq=316 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=317 a=Use p=s leaf=37360
+TLATRACE seq=318 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=319 a=Use p=s leaf=37360
+TLATRACE seq=320 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=321 a=Use p=s leaf=37360
+TLATRACE seq=322 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=323 a=Use p=s leaf=37360
+TLATRACE seq=324 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=325 a=Use p=s leaf=37360
+TLATRACE seq=326 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=327 a=Use p=s leaf=37360
+TLATRACE seq=328 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=329 a=Use p=s leaf=37360
+TLATRACE seq=330 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=331 a=Use p=s leaf=37360
+TLATRACE seq=332 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=333 a=Use p=s leaf=37360
+TLATRACE seq=334 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=335 a=Use p=s leaf=37360
+TLATRACE seq=336 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=337 a=Use p=s leaf=37360
+TLATRACE seq=338 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=339 a=Use p=s leaf=37360
+TLATRACE seq=340 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=341 a=Use p=s leaf=37360
+TLATRACE seq=342 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=343 a=Use p=s leaf=37360
+TLATRACE seq=344 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=345 a=Use p=s leaf=37360
+TLATRACE seq=346 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=347 a=Use p=s leaf=37360
+TLATRACE seq=348 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=349 a=Use p=s leaf=37360
+TLATRACE seq=350 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=351 a=Use p=s leaf=37360
+TLATRACE seq=352 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=353 a=Use p=s leaf=37360
+TLATRACE seq=354 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=355 a=Use p=s leaf=37360
+TLATRACE seq=356 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=357 a=Use p=s leaf=37360
+TLATRACE seq=358 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=359 a=Use p=s leaf=37360
+TLATRACE seq=360 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=361 a=Use p=s leaf=37360
+TLATRACE seq=362 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=363 a=Use p=s leaf=37360
+TLATRACE seq=364 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=365 a=Use p=s leaf=37360
+TLATRACE seq=366 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=367 a=Use p=s leaf=37360
+TLATRACE seq=368 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=369 a=Use p=s leaf=37360
+TLATRACE seq=370 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=371 a=Use p=s leaf=37360
+TLATRACE seq=372 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=373 a=Use p=s leaf=37360
+TLATRACE seq=374 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=375 a=Use p=s leaf=37360
+TLATRACE seq=376 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=377 a=Use p=s leaf=37360
+TLATRACE seq=378 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=379 a=Use p=s leaf=37360
+TLATRACE seq=380 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=381 a=Use p=s leaf=37360
+TLATRACE seq=382 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=383 a=Use p=s leaf=37360
+TLATRACE seq=384 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=385 a=Use p=s leaf=37360
+TLATRACE seq=386 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=387 a=Use p=s leaf=37360
+TLATRACE seq=388 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=389 a=Use p=s leaf=37360
+TLATRACE seq=390 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=391 a=Use p=s leaf=37360
+TLATRACE seq=392 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=393 a=Use p=s leaf=37360
+TLATRACE seq=394 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=395 a=Use p=s leaf=37360
+TLATRACE seq=396 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=397 a=Use p=s leaf=37360
+TLATRACE seq=398 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=399 a=Use p=s leaf=37360
+TLATRACE seq=400 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=401 a=Use p=s leaf=37360
+TLATRACE seq=402 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=403 a=Use p=s leaf=37360
+TLATRACE seq=404 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=405 a=Use p=s leaf=37360
+TLATRACE seq=406 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=407 a=Use p=s leaf=37360
+TLATRACE seq=408 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=409 a=Use p=s leaf=37360
+TLATRACE seq=410 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=411 a=Use p=s leaf=37360
+TLATRACE seq=412 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=413 a=Use p=s leaf=37360
+TLATRACE seq=414 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=415 a=Use p=s leaf=37360
+TLATRACE seq=416 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=417 a=Use p=s leaf=37360
+TLATRACE seq=418 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=419 a=Use p=s leaf=37360
+TLATRACE seq=420 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=421 a=Use p=s leaf=37360
+TLATRACE seq=422 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=423 a=Use p=s leaf=37360
+TLATRACE seq=424 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=425 a=Use p=s leaf=37360
+TLATRACE seq=426 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=427 a=Use p=s leaf=37360
+TLATRACE seq=428 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=429 a=Use p=s leaf=37360
+TLATRACE seq=430 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=431 a=Use p=s leaf=37360
+TLATRACE seq=432 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=433 a=Use p=s leaf=37360
+TLATRACE seq=434 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=435 a=Use p=s leaf=37360
+TLATRACE seq=436 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=437 a=Use p=s leaf=37360
+TLATRACE seq=438 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=439 a=Use p=s leaf=37360
+TLATRACE seq=440 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=441 a=Use p=s leaf=37360
+TLATRACE seq=442 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=443 a=Use p=s leaf=37360
+TLATRACE seq=444 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=445 a=Use p=s leaf=37360
+TLATRACE seq=446 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=447 a=Use p=s leaf=37360
+TLATRACE seq=448 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=449 a=Use p=s leaf=37360
+TLATRACE seq=450 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=451 a=Use p=s leaf=37360
+TLATRACE seq=452 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=453 a=Use p=s leaf=37360
+TLATRACE seq=454 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=455 a=Use p=s leaf=37360
+TLATRACE seq=456 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=457 a=Use p=s leaf=37360
+TLATRACE seq=458 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=459 a=Use p=s leaf=37360
+TLATRACE seq=460 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=461 a=Use p=s leaf=37360
+TLATRACE seq=462 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=463 a=Use p=s leaf=37360
+TLATRACE seq=464 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=465 a=Use p=s leaf=37360
+TLATRACE seq=466 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=467 a=Use p=s leaf=37360
+TLATRACE seq=468 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=469 a=Use p=s leaf=37360
+TLATRACE seq=470 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=471 a=Use p=s leaf=37360
+TLATRACE seq=472 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=473 a=Use p=s leaf=37360
+TLATRACE seq=474 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=475 a=Use p=s leaf=37360
+TLATRACE seq=476 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=477 a=Use p=s leaf=37360
+TLATRACE seq=478 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=479 a=Use p=s leaf=37360
+TLATRACE seq=480 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=481 a=Use p=s leaf=37360
+TLATRACE seq=482 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=483 a=Use p=s leaf=37360
+TLATRACE seq=484 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=485 a=Use p=s leaf=37360
+TLATRACE seq=486 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=487 a=Use p=s leaf=37360
+TLATRACE seq=488 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=489 a=Use p=s leaf=37360
+TLATRACE seq=490 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=491 a=Use p=s leaf=37360
+TLATRACE seq=492 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=493 a=Use p=s leaf=37360
+TLATRACE seq=494 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=495 a=Use p=s leaf=37360
+TLATRACE seq=496 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=497 a=Use p=s leaf=37360
+TLATRACE seq=498 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=499 a=Use p=s leaf=37360
+TLATRACE seq=500 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=501 a=Use p=s leaf=37360
+TLATRACE seq=502 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=503 a=Use p=s leaf=37360
+TLATRACE seq=504 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=505 a=Use p=s leaf=37360
+TLATRACE seq=506 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=507 a=Use p=s leaf=37360
+TLATRACE seq=508 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=509 a=Use p=s leaf=37360
+TLATRACE seq=510 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=511 a=Use p=s leaf=37360
+TLATRACE seq=512 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=513 a=Use p=s leaf=37360
+TLATRACE seq=514 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=515 a=Use p=s leaf=37360
+TLATRACE seq=516 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=517 a=Use p=s leaf=37360
+TLATRACE seq=518 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=519 a=Use p=s leaf=37360
+TLATRACE seq=520 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=521 a=Use p=s leaf=37360
+TLATRACE seq=522 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=523 a=Use p=s leaf=37360
+TLATRACE seq=524 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=525 a=Use p=s leaf=37360
+TLATRACE seq=526 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=527 a=Use p=s leaf=37360
+TLATRACE seq=528 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=529 a=Use p=s leaf=37360
+TLATRACE seq=530 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=531 a=Use p=s leaf=37360
+TLATRACE seq=532 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=533 a=Use p=s leaf=37360
+TLATRACE seq=534 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=535 a=Use p=s leaf=37360
+TLATRACE seq=536 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=537 a=Use p=s leaf=37360
+TLATRACE seq=538 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=539 a=Use p=s leaf=37360
+TLATRACE seq=540 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=541 a=Use p=s leaf=37360
+TLATRACE seq=542 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=543 a=Use p=s leaf=37360
+TLATRACE seq=544 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=545 a=Use p=s leaf=37360
+TLATRACE seq=546 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=547 a=Use p=s leaf=37360
+TLATRACE seq=548 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=549 a=Use p=s leaf=37360
+TLATRACE seq=550 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=551 a=Use p=s leaf=37360
+TLATRACE seq=552 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=553 a=Use p=s leaf=37360
+TLATRACE seq=554 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=555 a=Use p=s leaf=37360
+TLATRACE seq=556 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=557 a=Use p=s leaf=37360
+TLATRACE seq=558 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=559 a=Use p=s leaf=37360
+TLATRACE seq=560 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=561 a=Use p=s leaf=37360
+TLATRACE seq=562 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=563 a=Use p=s leaf=37360
+TLATRACE seq=564 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=565 a=Use p=s leaf=37360
+TLATRACE seq=566 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=567 a=Use p=s leaf=37360
+TLATRACE seq=568 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=569 a=Use p=s leaf=37360
+TLATRACE seq=570 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=571 a=Use p=s leaf=37360
+TLATRACE seq=572 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=573 a=Use p=s leaf=37360
+TLATRACE seq=574 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=575 a=Use p=s leaf=37360
+TLATRACE seq=576 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=577 a=Use p=s leaf=37360
+TLATRACE seq=578 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=579 a=Use p=s leaf=37360
+TLATRACE seq=580 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=581 a=Use p=s leaf=37360
+TLATRACE seq=582 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=583 a=Use p=s leaf=37360
+TLATRACE seq=584 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=585 a=Use p=s leaf=37360
+TLATRACE seq=586 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=587 a=Use p=s leaf=37360
+TLATRACE seq=588 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=589 a=Use p=s leaf=37360
+TLATRACE seq=590 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=591 a=Use p=s leaf=37360
+TLATRACE seq=592 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=593 a=Use p=s leaf=37360
+TLATRACE seq=594 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=595 a=Use p=s leaf=37360
+TLATRACE seq=596 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=597 a=Use p=s leaf=37360
+TLATRACE seq=598 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=599 a=Use p=s leaf=37360
+TLATRACE seq=600 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=601 a=Use p=s leaf=37360
+TLATRACE seq=602 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=603 a=Use p=s leaf=37360
+TLATRACE seq=604 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=605 a=Use p=s leaf=37360
+TLATRACE seq=606 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=607 a=Use p=s leaf=37360
+TLATRACE seq=608 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=609 a=Use p=s leaf=37360
+TLATRACE seq=610 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=611 a=Use p=s leaf=37360
+TLATRACE seq=612 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=613 a=Use p=s leaf=37360
+TLATRACE seq=614 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=615 a=Use p=s leaf=37360
+TLATRACE seq=616 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=617 a=Use p=s leaf=37360
+TLATRACE seq=618 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=619 a=Use p=s leaf=37360
+TLATRACE seq=620 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=621 a=Use p=s leaf=37360
+TLATRACE seq=622 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=623 a=Use p=s leaf=37360
+TLATRACE seq=624 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=625 a=Use p=s leaf=37360
+TLATRACE seq=626 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=627 a=Use p=s leaf=37360
+TLATRACE seq=628 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=629 a=Use p=s leaf=37360
+TLATRACE seq=630 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=631 a=Use p=s leaf=37360
+TLATRACE seq=632 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=633 a=Use p=s leaf=37360
+TLATRACE seq=634 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=635 a=Use p=s leaf=37360
+TLATRACE seq=636 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=637 a=Use p=s leaf=37360
+TLATRACE seq=638 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=639 a=Use p=s leaf=37360
+TLATRACE seq=640 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=641 a=Use p=s leaf=37360
+TLATRACE seq=642 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=643 a=Use p=s leaf=37360
+TLATRACE seq=644 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=645 a=Use p=s leaf=37360
+TLATRACE seq=646 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=647 a=Use p=s leaf=37360
+TLATRACE seq=648 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=649 a=Use p=s leaf=37360
+TLATRACE seq=650 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=651 a=Use p=s leaf=37360
+TLATRACE seq=652 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=653 a=Use p=s leaf=37360
+TLATRACE seq=654 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=655 a=Use p=s leaf=37360
+TLATRACE seq=656 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=657 a=Use p=s leaf=37360
+TLATRACE seq=658 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=659 a=Use p=s leaf=37360
+TLATRACE seq=660 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=661 a=Use p=s leaf=37360
+TLATRACE seq=662 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=663 a=Use p=s leaf=37360
+TLATRACE seq=664 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=665 a=Use p=s leaf=37360
+TLATRACE seq=666 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=667 a=Use p=s leaf=37360
+TLATRACE seq=668 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=669 a=Use p=s leaf=37360
+TLATRACE seq=670 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=671 a=Use p=s leaf=37360
+TLATRACE seq=672 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=673 a=Use p=s leaf=37360
+TLATRACE seq=674 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=675 a=Use p=s leaf=37360
+TLATRACE seq=676 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=677 a=Use p=s leaf=37360
+TLATRACE seq=678 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=679 a=Use p=s leaf=37360
+TLATRACE seq=680 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=681 a=Use p=s leaf=37360
+TLATRACE seq=682 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=683 a=Use p=s leaf=37360
+TLATRACE seq=684 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=685 a=Use p=s leaf=37360
+TLATRACE seq=686 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=687 a=Use p=s leaf=37360
+TLATRACE seq=688 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=689 a=Use p=s leaf=37360
+TLATRACE seq=690 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=691 a=Use p=s leaf=37360
+TLATRACE seq=692 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=693 a=Use p=s leaf=37360
+TLATRACE seq=694 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=695 a=Use p=s leaf=37360
+TLATRACE seq=696 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=697 a=Use p=s leaf=37360
+TLATRACE seq=698 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=699 a=Use p=s leaf=37360
+TLATRACE seq=700 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=701 a=Use p=s leaf=37360
+TLATRACE seq=702 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=703 a=Use p=s leaf=37360
+TLATRACE seq=704 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=705 a=Use p=s leaf=37360
+TLATRACE seq=706 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=707 a=Use p=s leaf=37360
+TLATRACE seq=708 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=709 a=Use p=s leaf=37360
+TLATRACE seq=710 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=711 a=Use p=s leaf=37360
+TLATRACE seq=712 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=713 a=Use p=s leaf=37360
+TLATRACE seq=714 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=715 a=Use p=s leaf=37360
+TLATRACE seq=716 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=717 a=Use p=s leaf=37360
+TLATRACE seq=718 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=719 a=Use p=s leaf=37360
+TLATRACE seq=720 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=721 a=Use p=s leaf=37360
+TLATRACE seq=722 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=723 a=Use p=s leaf=37360
+TLATRACE seq=724 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=725 a=Use p=s leaf=37360
+TLATRACE seq=726 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=727 a=Use p=s leaf=37360
+TLATRACE seq=728 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=729 a=Use p=s leaf=37360
+TLATRACE seq=730 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=731 a=Use p=s leaf=37360
+TLATRACE seq=732 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=733 a=Use p=s leaf=37360
+TLATRACE seq=734 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=735 a=Use p=s leaf=37360
+TLATRACE seq=736 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=737 a=Use p=s leaf=37360
+TLATRACE seq=738 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=739 a=Use p=s leaf=37360
+TLATRACE seq=740 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=741 a=Use p=s leaf=37360
+TLATRACE seq=742 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=743 a=Use p=s leaf=37360
+TLATRACE seq=744 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=745 a=Use p=s leaf=37360
+TLATRACE seq=746 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=747 a=Use p=s leaf=37360
+TLATRACE seq=748 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=749 a=Use p=s leaf=37360
+TLATRACE seq=750 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=751 a=Use p=s leaf=37360
+TLATRACE seq=752 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=753 a=Use p=s leaf=37360
+TLATRACE seq=754 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=755 a=Use p=s leaf=37360
+TLATRACE seq=756 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=757 a=Use p=s leaf=37360
+TLATRACE seq=758 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=759 a=Use p=s leaf=37360
+TLATRACE seq=760 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=761 a=Use p=s leaf=37360
+TLATRACE seq=762 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=763 a=Use p=s leaf=37360
+TLATRACE seq=764 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=765 a=Use p=s leaf=37360
+TLATRACE seq=766 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=767 a=Use p=s leaf=37360
+TLATRACE seq=768 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=769 a=Use p=s leaf=37360
+TLATRACE seq=770 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=771 a=Use p=s leaf=37360
+TLATRACE seq=772 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=773 a=Use p=s leaf=37360
+TLATRACE seq=774 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=775 a=Use p=s leaf=37360
+TLATRACE seq=776 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=777 a=Use p=s leaf=37360
+TLATRACE seq=778 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=779 a=Use p=s leaf=37360
+TLATRACE seq=780 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=781 a=Use p=s leaf=37360
+TLATRACE seq=782 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=783 a=Use p=s leaf=37360
+TLATRACE seq=784 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=785 a=Use p=s leaf=37360
+TLATRACE seq=786 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=787 a=Use p=s leaf=37360
+TLATRACE seq=788 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=789 a=Use p=s leaf=37360
+TLATRACE seq=790 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=791 a=Use p=s leaf=37360
+TLATRACE seq=792 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=793 a=Use p=s leaf=37360
+TLATRACE seq=794 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=795 a=Use p=s leaf=37360
+TLATRACE seq=796 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=797 a=Use p=s leaf=37360
+TLATRACE seq=798 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=799 a=Use p=s leaf=37360
+TLATRACE seq=800 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=801 a=Use p=s leaf=37360
+TLATRACE seq=802 a=Hit p=s leaf=37360 stamp=2
+TLATRACE seq=803 a=Reset p=s leaf=37360
+TLATRACE seq=804 a=Use p=s leaf=37360
+TLATRACE seq=805 a=Conv p=s leaf=37360 stamp=3 null=0
+TLATRACE seq=806 a=Use p=s leaf=37360
+TLATRACE seq=807 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=808 a=Use p=s leaf=37360
+TLATRACE seq=809 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=810 a=Use p=s leaf=37360
+TLATRACE seq=811 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=812 a=Use p=s leaf=37360
+TLATRACE seq=813 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=814 a=Use p=s leaf=37360
+TLATRACE seq=815 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=816 a=Use p=s leaf=37360
+TLATRACE seq=817 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=818 a=Use p=s leaf=37360
+TLATRACE seq=819 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=820 a=Use p=s leaf=37360
+TLATRACE seq=821 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=822 a=Use p=s leaf=37360
+TLATRACE seq=823 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=824 a=Use p=s leaf=37360
+TLATRACE seq=825 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=826 a=Use p=s leaf=37360
+TLATRACE seq=827 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=828 a=Use p=s leaf=37360
+TLATRACE seq=829 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=830 a=Use p=s leaf=37360
+TLATRACE seq=831 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=832 a=Use p=s leaf=37360
+TLATRACE seq=833 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=834 a=Use p=s leaf=37360
+TLATRACE seq=835 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=836 a=Use p=s leaf=37360
+TLATRACE seq=837 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=838 a=Use p=s leaf=37360
+TLATRACE seq=839 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=840 a=Use p=s leaf=37360
+TLATRACE seq=841 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=842 a=Use p=s leaf=37360
+TLATRACE seq=843 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=844 a=Use p=s leaf=37360
+TLATRACE seq=845 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=846 a=Use p=s leaf=37360
+TLATRACE seq=847 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=848 a=Use p=s leaf=37360
+TLATRACE seq=849 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=850 a=Use p=s leaf=37360
+TLATRACE seq=851 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=852 a=Use p=s leaf=37360
+TLATRACE seq=853 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=854 a=Use p=s leaf=37360
+TLATRACE seq=855 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=856 a=Use p=s leaf=37360
+TLATRACE seq=857 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=858 a=Use p=s leaf=37360
+TLATRACE seq=859 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=860 a=Use p=s leaf=37360
+TLATRACE seq=861 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=862 a=Use p=s leaf=37360
+TLATRACE seq=863 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=864 a=Use p=s leaf=37360
+TLATRACE seq=865 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=866 a=Use p=s leaf=37360
+TLATRACE seq=867 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=868 a=Use p=s leaf=37360
+TLATRACE seq=869 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=870 a=Use p=s leaf=37360
+TLATRACE seq=871 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=872 a=Use p=s leaf=37360
+TLATRACE seq=873 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=874 a=Use p=s leaf=37360
+TLATRACE seq=875 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=876 a=Use p=s leaf=37360
+TLATRACE seq=877 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=878 a=Use p=s leaf=37360
+TLATRACE seq=879 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=880 a=Use p=s leaf=37360
+TLATRACE seq=881 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=882 a=Use p=s leaf=37360
+TLATRACE seq=883 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=884 a=Use p=s leaf=37360
+TLATRACE seq=885 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=886 a=Use p=s leaf=37360
+TLATRACE seq=887 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=888 a=Use p=s leaf=37360
+TLATRACE seq=889 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=890 a=Use p=s leaf=37360
+TLATRACE seq=891 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=892 a=Use p=s leaf=37360
+TLATRACE seq=893 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=894 a=Use p=s leaf=37360
+TLATRACE seq=895 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=896 a=Use p=s leaf=37360
+TLATRACE seq=897 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=898 a=Use p=s leaf=37360
+TLATRACE seq=899 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=900 a=Use p=s leaf=37360
+TLATRACE seq=901 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=902 a=Use p=s leaf=37360
+TLATRACE seq=903 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=904 a=Use p=s leaf=37360
+TLATRACE seq=905 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=906 a=Use p=s leaf=37360
+TLATRACE seq=907 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=908 a=Use p=s leaf=37360
+TLATRACE seq=909 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=910 a=Use p=s leaf=37360
+TLATRACE seq=911 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=912 a=Use p=s leaf=37360
+TLATRACE seq=913 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=914 a=Use p=s leaf=37360
+TLATRACE seq=915 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=916 a=Use p=s leaf=37360
+TLATRACE seq=917 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=918 a=Use p=s leaf=37360
+TLATRACE seq=919 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=920 a=Use p=s leaf=37360
+TLATRACE seq=921 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=922 a=Use p=s leaf=37360
+TLATRACE seq=923 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=924 a=Use p=s leaf=37360
+TLATRACE seq=925 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=926 a=Use p=s leaf=37360
+TLATRACE seq=927 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=928 a=Use p=s leaf=37360
+TLATRACE seq=929 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=930 a=Use p=s leaf=37360
+TLATRACE seq=931 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=932 a=Use p=s leaf=37360
+TLATRACE seq=933 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=934 a=Use p=s leaf=37360
+TLATRACE seq=935 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=936 a=Use p=s leaf=37360
+TLATRACE seq=937 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=938 a=Use p=s leaf=37360
+TLATRACE seq=939 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=940 a=Use p=s leaf=37360
+TLATRACE seq=941 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=942 a=Use p=s leaf=37360
+TLATRACE seq=943 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=944 a=Use p=s leaf=37360
+TLATRACE seq=945 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=946 a=Use p=s leaf=37360
+TLATRACE seq=947 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=948 a=Use p=s leaf=37360
+TLATRACE seq=949 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=950 a=Use p=s leaf=37360
+TLATRACE seq=951 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=952 a=Use p=s leaf=37360
+TLATRACE seq=953 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=954 a=Use p=s leaf=37360
+TLATRACE seq=955 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=956 a=Use p=s leaf=37360
+TLATRACE seq=957 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=958 a=Use p=s leaf=37360
+TLATRACE seq=959 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=960 a=Use p=s leaf=37360
+TLATRACE seq=961 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=962 a=Use p=s leaf=37360
+TLATRACE seq=963 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=964 a=Use p=s leaf=37360
+TLATRACE seq=965 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=966 a=Use p=s leaf=37360
+TLATRACE seq=967 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=968 a=Use p=s leaf=37360
+TLATRACE seq=969 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=970 a=Use p=s leaf=37360
+TLATRACE seq=971 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=972 a=Use p=s leaf=37360
+TLATRACE seq=973 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=974 a=Use p=s leaf=37360
+TLATRACE seq=975 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=976 a=Use p=s leaf=37360
+TLATRACE seq=977 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=978 a=Use p=s leaf=37360
+TLATRACE seq=979 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=980 a=Use p=s leaf=37360
+TLATRACE seq=981 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=982 a=Use p=s leaf=37360
+TLATRACE seq=983 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=984 a=Use p=s leaf=37360
+TLATRACE seq=985 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=986 a=Use p=s leaf=37360
+TLATRACE seq=987 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=988 a=Use p=s leaf=37360
+TLATRACE seq=989 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=990 a=Use p=s leaf=37360
+TLATRACE seq=991 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=992 a=Use p=s leaf=37360
+TLATRACE seq=993 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=994 a=Use p=s leaf=37360
+TLATRACE seq=995 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=996 a=Use p=s leaf=37360
+TLATRACE seq=997 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=998 a=Use p=s leaf=37360
+TLATRACE seq=999 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1000 a=Use p=s leaf=37360
+TLATRACE seq=1001 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1002 a=Use p=s leaf=37360
+TLATRACE seq=1003 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1004 a=Use p=s leaf=37360
+TLATRACE seq=1005 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1006 a=Use p=s leaf=37360
+TLATRACE seq=1007 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1008 a=Use p=s leaf=37360
+TLATRACE seq=1009 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1010 a=Use p=s leaf=37360
+TLATRACE seq=1011 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1012 a=Use p=s leaf=37360
+TLATRACE seq=1013 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1014 a=Use p=s leaf=37360
+TLATRACE seq=1015 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1016 a=Use p=s leaf=37360
+TLATRACE seq=1017 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1018 a=Use p=s leaf=37360
+TLATRACE seq=1019 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1020 a=Use p=s leaf=37360
+TLATRACE seq=1021 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1022 a=Use p=s leaf=37360
+TLATRACE seq=1023 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1024 a=Use p=s leaf=37360
+TLATRACE seq=1025 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1026 a=Use p=s leaf=37360
+TLATRACE seq=1027 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1028 a=Use p=s leaf=37360
+TLATRACE seq=1029 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1030 a=Use p=s leaf=37360
+TLATRACE seq=1031 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1032 a=Use p=s leaf=37360
+TLATRACE seq=1033 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1034 a=Use p=s leaf=37360
+TLATRACE seq=1035 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1036 a=Use p=s leaf=37360
+TLATRACE seq=1037 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1038 a=Use p=s leaf=37360
+TLATRACE seq=1039 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1040 a=Use p=s leaf=37360
+TLATRACE seq=1041 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1042 a=Use p=s leaf=37360
+TLATRACE seq=1043 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1044 a=Use p=s leaf=37360
+TLATRACE seq=1045 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1046 a=Use p=s leaf=37360
+TLATRACE seq=1047 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1048 a=Use p=s leaf=37360
+TLATRACE seq=1049 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1050 a=Use p=s leaf=37360
+TLATRACE seq=1051 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1052 a=Use p=s leaf=37360
+TLATRACE seq=1053 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1054 a=Use p=s leaf=37360
+TLATRACE seq=1055 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1056 a=Use p=s leaf=37360
+TLATRACE seq=1057 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1058 a=Use p=s leaf=37360
+TLATRACE seq=1059 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1060 a=Use p=s leaf=37360
+TLATRACE seq=1061 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1062 a=Use p=s leaf=37360
+TLATRACE seq=1063 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1064 a=Use p=s leaf=37360
+TLATRACE seq=1065 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1066 a=Use p=s leaf=37360
+TLATRACE seq=1067 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1068 a=Use p=s leaf=37360
+TLATRACE seq=1069 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1070 a=Use p=s leaf=37360
+TLATRACE seq=1071 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1072 a=Use p=s leaf=37360
+TLATRACE seq=1073 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1074 a=Use p=s leaf=37360
+TLATRACE seq=1075 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1076 a=Use p=s leaf=37360
+TLATRACE seq=1077 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1078 a=Use p=s leaf=37360
+TLATRACE seq=1079 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1080 a=Use p=s leaf=37360
+TLATRACE seq=1081 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1082 a=Use p=s leaf=37360
+TLATRACE seq=1083 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1084 a=Use p=s leaf=37360
+TLATRACE seq=1085 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1086 a=Use p=s leaf=37360
+TLATRACE seq=1087 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1088 a=Use p=s leaf=37360
+TLATRACE seq=1089 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1090 a=Use p=s leaf=37360
+TLATRACE seq=1091 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1092 a=Use p=s leaf=37360
+TLATRACE seq=1093 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1094 a=Use p=s leaf=37360
+TLATRACE seq=1095 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1096 a=Use p=s leaf=37360
+TLATRACE seq=1097 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1098 a=Use p=s leaf=37360
+TLATRACE seq=1099 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1100 a=Use p=s leaf=37360
+TLATRACE seq=1101 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1102 a=Use p=s leaf=37360
+TLATRACE seq=1103 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1104 a=Use p=s leaf=37360
+TLATRACE seq=1105 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1106 a=Use p=s leaf=37360
+TLATRACE seq=1107 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1108 a=Use p=s leaf=37360
+TLATRACE seq=1109 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1110 a=Use p=s leaf=37360
+TLATRACE seq=1111 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1112 a=Use p=s leaf=37360
+TLATRACE seq=1113 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1114 a=Use p=s leaf=37360
+TLATRACE seq=1115 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1116 a=Use p=s leaf=37360
+TLATRACE seq=1117 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1118 a=Use p=s leaf=37360
+TLATRACE seq=1119 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1120 a=Use p=s leaf=37360
+TLATRACE seq=1121 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1122 a=Use p=s leaf=37360
+TLATRACE seq=1123 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1124 a=Use p=s leaf=37360
+TLATRACE seq=1125 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1126 a=Use p=s leaf=37360
+TLATRACE seq=1127 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1128 a=Use p=s leaf=37360
+TLATRACE seq=1129 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1130 a=Use p=s leaf=37360
+TLATRACE seq=1131 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1132 a=Use p=s leaf=37360
+TLATRACE seq=1133 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1134 a=Use p=s leaf=37360
+TLATRACE seq=1135 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1136 a=Use p=s leaf=37360
+TLATRACE seq=1137 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1138 a=Use p=s leaf=37360
+TLATRACE seq=1139 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1140 a=Use p=s leaf=37360
+TLATRACE seq=1141 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1142 a=Use p=s leaf=37360
+TLATRACE seq=1143 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1144 a=Use p=s leaf=37360
+TLATRACE seq=1145 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1146 a=Use p=s leaf=37360
+TLATRACE seq=1147 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1148 a=Use p=s leaf=37360
+TLATRACE seq=1149 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1150 a=Use p=s leaf=37360
+TLATRACE seq=1151 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1152 a=Use p=s leaf=37360
+TLATRACE seq=1153 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1154 a=Use p=s leaf=37360
+TLATRACE seq=1155 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1156 a=Use p=s leaf=37360
+TLATRACE seq=1157 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1158 a=Use p=s leaf=37360
+TLATRACE seq=1159 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1160 a=Use p=s leaf=37360
+TLATRACE seq=1161 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1162 a=Use p=s leaf=37360
+TLATRACE seq=1163 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1164 a=Use p=s leaf=37360
+TLATRACE seq=1165 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1166 a=Use p=s leaf=37360
+TLATRACE seq=1167 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1168 a=Use p=s leaf=37360
+TLATRACE seq=1169 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1170 a=Use p=s leaf=37360
+TLATRACE seq=1171 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1172 a=Use p=s leaf=37360
+TLATRACE seq=1173 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1174 a=Use p=s leaf=37360
+TLATRACE seq=1175 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1176 a=Use p=s leaf=37360
+TLATRACE seq=1177 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1178 a=Use p=s leaf=37360
+TLATRACE seq=1179 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1180 a=Use p=s leaf=37360
+TLATRACE seq=1181 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1182 a=Use p=s leaf=37360
+TLATRACE seq=1183 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1184 a=Use p=s leaf=37360
+TLATRACE seq=1185 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1186 a=Use p=s leaf=37360
+TLATRACE seq=1187 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1188 a=Use p=s leaf=37360
+TLATRACE seq=1189 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1190 a=Use p=s leaf=37360
+TLATRACE seq=1191 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1192 a=Use p=s leaf=37360
+TLATRACE seq=1193 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1194 a=Use p=s leaf=37360
+TLATRACE seq=1195 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1196 a=Use p=s leaf=37360
+TLATRACE seq=1197 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1198 a=Use p=s leaf=37360
+TLATRACE seq=1199 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1200 a=Use p=s leaf=37360
+TLATRACE seq=1201 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1202 a=Use p=s leaf=37360
+TLATRACE seq=1203 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1204 a=Use p=s leaf=37360
+TLATRACE seq=1205 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1206 a=Use p=s leaf=37360
+TLATRACE seq=1207 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1208 a=Use p=s leaf=37360
+TLATRACE seq=1209 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1210 a=Use p=s leaf=37360
+TLATRACE seq=1211 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1212 a=Use p=s leaf=37360
+TLATRACE seq=1213 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1214 a=Use p=s leaf=37360
+TLATRACE seq=1215 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1216 a=Use p=s leaf=37360
+TLATRACE seq=1217 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1218 a=Use p=s leaf=37360
+TLATRACE seq=1219 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1220 a=Use p=s leaf=37360
+TLATRACE seq=1221 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1222 a=Use p=s leaf=37360
+TLATRACE seq=1223 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1224 a=Use p=s leaf=37360
+TLATRACE seq=1225 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1226 a=Use p=s leaf=37360
+TLATRACE seq=1227 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1228 a=Use p=s leaf=37360
+TLATRACE seq=1229 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1230 a=Use p=s leaf=37360
+TLATRACE seq=1231 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1232 a=Use p=s leaf=37360
+TLATRACE seq=1233 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1234 a=Use p=s leaf=37360
+TLATRACE seq=1235 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1236 a=Use p=s leaf=37360
+TLATRACE seq=1237 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1238 a=Use p=s leaf=37360
+TLATRACE seq=1239 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1240 a=Use p=s leaf=37360
+TLATRACE seq=1241 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1242 a=Use p=s leaf=37360
+TLATRACE seq=1243 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1244 a=Use p=s leaf=37360
+TLATRACE seq=1245 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1246 a=Use p=s leaf=37360
+TLATRACE seq=1247 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1248 a=Use p=s leaf=37360
+TLATRACE seq=1249 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1250 a=Use p=s leaf=37360
+TLATRACE seq=1251 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1252 a=Use p=s leaf=37360
+TLATRACE seq=1253 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1254 a=Use p=s leaf=37360
+TLATRACE seq=1255 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1256 a=Use p=s leaf=37360
+TLATRACE seq=1257 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1258 a=Use p=s leaf=37360
+TLATRACE seq=1259 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1260 a=Use p=s leaf=37360
+TLATRACE seq=1261 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1262 a=Use p=s leaf=37360
+TLATRACE seq=1263 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1264 a=Use p=s leaf=37360
+TLATRACE seq=1265 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1266 a=Use p=s leaf=37360
+TLATRACE seq=1267 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1268 a=Use p=s leaf=37360
+TLATRACE seq=1269 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1270 a=Use p=s leaf=37360
+TLATRACE seq=1271 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1272 a=Use p=s leaf=37360
+TLATRACE seq=1273 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1274 a=Use p=s leaf=37360
+TLATRACE seq=1275 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1276 a=Use p=s leaf=37360
+TLATRACE seq=1277 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1278 a=Use p=s leaf=37360
+TLATRACE seq=1279 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1280 a=Use p=s leaf=37360
+TLATRACE seq=1281 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1282 a=Use p=s leaf=37360
+TLATRACE seq=1283 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1284 a=Use p=s leaf=37360
+TLATRACE seq=1285 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1286 a=Use p=s leaf=37360
+TLATRACE seq=1287 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1288 a=Use p=s leaf=37360
+TLATRACE seq=1289 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1290 a=Use p=s leaf=37360
+TLATRACE seq=1291 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1292 a=Use p=s leaf=37360
+TLATRACE seq=1293 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1294 a=Use p=s leaf=37360
+TLATRACE seq=1295 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1296 a=Use p=s leaf=37360
+TLATRACE seq=1297 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1298 a=Use p=s leaf=37360
+TLATRACE seq=1299 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1300 a=Use p=s leaf=37360
+TLATRACE seq=1301 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1302 a=Use p=s leaf=37360
+TLATRACE seq=1303 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1304 a=Use p=s leaf=37360
+TLATRACE seq=1305 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1306 a=Use p=s leaf=37360
+TLATRACE seq=1307 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1308 a=Use p=s leaf=37360
+TLATRACE seq=1309 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1310 a=Use p=s leaf=37360
+TLATRACE seq=1311 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1312 a=Use p=s leaf=37360
+TLATRACE seq=1313 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1314 a=Use p=s leaf=37360
+TLATRACE seq=1315 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1316 a=Use p=s leaf=37360
+TLATRACE seq=1317 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1318 a=Use p=s leaf=37360
+TLATRACE seq=1319 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1320 a=Use p=s leaf=37360
+TLATRACE seq=1321 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1322 a=Use p=s leaf=37360
+TLATRACE seq=1323 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1324 a=Use p=s leaf=37360
+TLATRACE seq=1325 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1326 a=Use p=s leaf=37360
+TLATRACE seq=1327 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1328 a=Use p=s leaf=37360
+TLATRACE seq=1329 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1330 a=Use p=s leaf=37360
+TLATRACE seq=1331 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1332 a=Use p=s leaf=37360
+TLATRACE seq=1333 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1334 a=Use p=s leaf=37360
+TLATRACE seq=1335 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1336 a=Use p=s leaf=37360
+TLATRACE seq=1337 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1338 a=Use p=s leaf=37360
+TLATRACE seq=1339 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1340 a=Use p=s leaf=37360
+TLATRACE seq=1341 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1342 a=Use p=s leaf=37360
+TLATRACE seq=1343 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1344 a=Use p=s leaf=37360
+TLATRACE seq=1345 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1346 a=Use p=s leaf=37360
+TLATRACE seq=1347 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1348 a=Use p=s leaf=37360
+TLATRACE seq=1349 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1350 a=Use p=s leaf=37360
+TLATRACE seq=1351 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1352 a=Use p=s leaf=37360
+TLATRACE seq=1353 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1354 a=Use p=s leaf=37360
+TLATRACE seq=1355 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1356 a=Use p=s leaf=37360
+TLATRACE seq=1357 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1358 a=Use p=s leaf=37360
+TLATRACE seq=1359 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1360 a=Use p=s leaf=37360
+TLATRACE seq=1361 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1362 a=Use p=s leaf=37360
+TLATRACE seq=1363 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1364 a=Use p=s leaf=37360
+TLATRACE seq=1365 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1366 a=Use p=s leaf=37360
+TLATRACE seq=1367 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1368 a=Use p=s leaf=37360
+TLATRACE seq=1369 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1370 a=Use p=s leaf=37360
+TLATRACE seq=1371 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1372 a=Use p=s leaf=37360
+TLATRACE seq=1373 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1374 a=Use p=s leaf=37360
+TLATRACE seq=1375 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1376 a=Use p=s leaf=37360
+TLATRACE seq=1377 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1378 a=Use p=s leaf=37360
+TLATRACE seq=1379 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1380 a=Use p=s leaf=37360
+TLATRACE seq=1381 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1382 a=Use p=s leaf=37360
+TLATRACE seq=1383 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1384 a=Use p=s leaf=37360
+TLATRACE seq=1385 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1386 a=Use p=s leaf=37360
+TLATRACE seq=1387 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1388 a=Use p=s leaf=37360
+TLATRACE seq=1389 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1390 a=Use p=s leaf=37360
+TLATRACE seq=1391 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1392 a=Use p=s leaf=37360
+TLATRACE seq=1393 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1394 a=Use p=s leaf=37360
+TLATRACE seq=1395 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1396 a=Use p=s leaf=37360
+TLATRACE seq=1397 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1398 a=Use p=s leaf=37360
+TLATRACE seq=1399 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1400 a=Use p=s leaf=37360
+TLATRACE seq=1401 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1402 a=Use p=s leaf=37360
+TLATRACE seq=1403 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1404 a=Use p=s leaf=37360
+TLATRACE seq=1405 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1406 a=Use p=s leaf=37360
+TLATRACE seq=1407 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1408 a=Use p=s leaf=37360
+TLATRACE seq=1409 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1410 a=Use p=s leaf=37360
+TLATRACE seq=1411 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1412 a=Use p=s leaf=37360
+TLATRACE seq=1413 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1414 a=Use p=s leaf=37360
+TLATRACE seq=1415 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1416 a=Use p=s leaf=37360
+TLATRACE seq=1417 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1418 a=Use p=s leaf=37360
+TLATRACE seq=1419 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1420 a=Use p=s leaf=37360
+TLATRACE seq=1421 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1422 a=Use p=s leaf=37360
+TLATRACE seq=1423 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1424 a=Use p=s leaf=37360
+TLATRACE seq=1425 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1426 a=Use p=s leaf=37360
+TLATRACE seq=1427 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1428 a=Use p=s leaf=37360
+TLATRACE seq=1429 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1430 a=Use p=s leaf=37360
+TLATRACE seq=1431 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1432 a=Use p=s leaf=37360
+TLATRACE seq=1433 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1434 a=Use p=s leaf=37360
+TLATRACE seq=1435 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1436 a=Use p=s leaf=37360
+TLATRACE seq=1437 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1438 a=Use p=s leaf=37360
+TLATRACE seq=1439 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1440 a=Use p=s leaf=37360
+TLATRACE seq=1441 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1442 a=Use p=s leaf=37360
+TLATRACE seq=1443 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1444 a=Use p=s leaf=37360
+TLATRACE seq=1445 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1446 a=Use p=s leaf=37360
+TLATRACE seq=1447 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1448 a=Use p=s leaf=37360
+TLATRACE seq=1449 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1450 a=Use p=s leaf=37360
+TLATRACE seq=1451 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1452 a=Use p=s leaf=37360
+TLATRACE seq=1453 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1454 a=Use p=s leaf=37360
+TLATRACE seq=1455 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1456 a=Use p=s leaf=37360
+TLATRACE seq=1457 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1458 a=Use p=s leaf=37360
+TLATRACE seq=1459 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1460 a=Use p=s leaf=37360
+TLATRACE seq=1461 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1462 a=Use p=s leaf=37360
+TLATRACE seq=1463 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1464 a=Use p=s leaf=37360
+TLATRACE seq=1465 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1466 a=Use p=s leaf=37360
+TLATRACE seq=1467 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1468 a=Use p=s leaf=37360
+TLATRACE seq=1469 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1470 a=Use p=s leaf=37360
+TLATRACE seq=1471 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1472 a=Use p=s leaf=37360
+TLATRACE seq=1473 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1474 a=Use p=s leaf=37360
+TLATRACE seq=1475 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1476 a=Use p=s leaf=37360
+TLATRACE seq=1477 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1478 a=Use p=s leaf=37360
+TLATRACE seq=1479 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1480 a=Use p=s leaf=37360
+TLATRACE seq=1481 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1482 a=Use p=s leaf=37360
+TLATRACE seq=1483 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1484 a=Use p=s leaf=37360
+TLATRACE seq=1485 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1486 a=Use p=s leaf=37360
+TLATRACE seq=1487 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1488 a=Use p=s leaf=37360
+TLATRACE seq=1489 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1490 a=Use p=s leaf=37360
+TLATRACE seq=1491 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1492 a=Use p=s leaf=37360
+TLATRACE seq=1493 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1494 a=Use p=s leaf=37360
+TLATRACE seq=1495 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1496 a=Use p=s leaf=37360
+TLATRACE seq=1497 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1498 a=Use p=s leaf=37360
+TLATRACE seq=1499 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1500 a=Use p=s leaf=37360
+TLATRACE seq=1501 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1502 a=Use p=s leaf=37360
+TLATRACE seq=1503 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1504 a=Use p=s leaf=37360
+TLATRACE seq=1505 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1506 a=Use p=s leaf=37360
+TLATRACE seq=1507 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1508 a=Use p=s leaf=37360
+TLATRACE seq=1509 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1510 a=Use p=s leaf=37360
+TLATRACE seq=1511 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1512 a=Use p=s leaf=37360
+TLATRACE seq=1513 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1514 a=Use p=s leaf=37360
+TLATRACE seq=1515 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1516 a=Use p=s leaf=37360
+TLATRACE seq=1517 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1518 a=Use p=s leaf=37360
+TLATRACE seq=1519 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1520 a=Use p=s leaf=37360
+TLATRACE seq=1521 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1522 a=Use p=s leaf=37360
+TLATRACE seq=1523 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1524 a=Use p=s leaf=37360
+TLATRACE seq=1525 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1526 a=Use p=s leaf=37360
+TLATRACE seq=1527 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1528 a=Use p=s leaf=37360
+TLATRACE seq=1529 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1530 a=Use p=s leaf=37360
+TLATRACE seq=1531 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1532 a=Use p=s leaf=37360
+TLATRACE seq=1533 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1534 a=Use p=s leaf=37360
+TLATRACE seq=1535 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1536 a=Use p=s leaf=37360
+TLATRACE seq=1537 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1538 a=Use p=s leaf=37360
+TLATRACE seq=1539 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1540 a=Use p=s leaf=37360
+TLATRACE seq=1541 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1542 a=Use p=s leaf=37360
+TLATRACE seq=1543 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1544 a=Use p=s leaf=37360
+TLATRACE seq=1545 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1546 a=Use p=s leaf=37360
+TLATRACE seq=1547 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1548 a=Use p=s leaf=37360
+TLATRACE seq=1549 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1550 a=Use p=s leaf=37360
+TLATRACE seq=1551 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1552 a=Use p=s leaf=37360
+TLATRACE seq=1553 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1554 a=Use p=s leaf=37360
+TLATRACE seq=1555 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1556 a=Use p=s leaf=37360
+TLATRACE seq=1557 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1558 a=Use p=s leaf=37360
+TLATRACE seq=1559 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1560 a=Use p=s leaf=37360
+TLATRACE seq=1561 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1562 a=Use p=s leaf=37360
+TLATRACE seq=1563 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1564 a=Use p=s leaf=37360
+TLATRACE seq=1565 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1566 a=Use p=s leaf=37360
+TLATRACE seq=1567 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1568 a=Use p=s leaf=37360
+TLATRACE seq=1569 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1570 a=Use p=s leaf=37360
+TLATRACE seq=1571 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1572 a=Use p=s leaf=37360
+TLATRACE seq=1573 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1574 a=Use p=s leaf=37360
+TLATRACE seq=1575 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1576 a=Use p=s leaf=37360
+TLATRACE seq=1577 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1578 a=Use p=s leaf=37360
+TLATRACE seq=1579 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1580 a=Use p=s leaf=37360
+TLATRACE seq=1581 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1582 a=Use p=s leaf=37360
+TLATRACE seq=1583 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1584 a=Use p=s leaf=37360
+TLATRACE seq=1585 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1586 a=Use p=s leaf=37360
+TLATRACE seq=1587 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1588 a=Use p=s leaf=37360
+TLATRACE seq=1589 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1590 a=Use p=s leaf=37360
+TLATRACE seq=1591 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1592 a=Use p=s leaf=37360
+TLATRACE seq=1593 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1594 a=Use p=s leaf=37360
+TLATRACE seq=1595 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1596 a=Use p=s leaf=37360
+TLATRACE seq=1597 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1598 a=Use p=s leaf=37360
+TLATRACE seq=1599 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1600 a=Use p=s leaf=37360
+TLATRACE seq=1601 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1602 a=Use p=s leaf=37360
+TLATRACE seq=1603 a=Hit p=s leaf=37360 stamp=3
+TLATRACE seq=1604 a=Reset p=s leaf=37360
