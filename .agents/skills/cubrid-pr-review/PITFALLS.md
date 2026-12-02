@@ -245,3 +245,8 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-11-25, PR 8440 2nd round, CBRD-27351): the PR moved a view read twice onto the statement's CTE (PR 8556's CTE-first path). On develop a worker of a parallel scan re-ran the whole view body in its clone and got the right rows; with the PR the same predicate subquery read the clone's never-run CTE: `t.k in (select b.k from v b) or t.x = -1` and a scalar pushed into a hash join input returned 0 rows (develop 300000 / 255151, optdebug CS 3/3). The WITH form failed on develop too. The user had the reviewer fix it in the PR (`capture_cte_lists` / `bind_cte_lists` / `unbind_cte_lists`, pushed as 15c85d03f1 with maintainer edits).
 - Source: memory:pr8440-cbrd27351-review-state
 
+### P38 — shell DIRs and review-only shell cases in just ctp
+- Rule: A `just ctp shell` DIR is written relative to `shell/` (`_06_issues/_26_2h/cbrd_28503`, never `shell/_06_issues/...`, which ctp-run refuses as not in the scenario), and a review-only shell case runs from an adhoc tree (`<scratch>/tc-adhoc/shell/_99_review_adhoc/<id>/cases/<id>.sh`, `--testcases-as-is`) with `EXCLUDE=''`, because that tree has no `shell/config` exclusion list. (P38)
+- Applies at: Step 3c
+- Case (2026-12-02, PR 8873 CBRD-28503): `just ctp shell shell/_06_issues/_26_2h/cbrd_28503` stopped with `--only path not in the scenario` for both the merge-base and head runs; the same run with `_06_issues/_26_2h/cbrd_28503` went through. The review-only shell cases for the TLA+ trace recording then stopped with `exclusion list unreadable: <tc-adhoc>/shell/config/daily_regression_test_excluded_list_linux.conf` until `EXCLUDE=''` was added.
+- Source: this review
