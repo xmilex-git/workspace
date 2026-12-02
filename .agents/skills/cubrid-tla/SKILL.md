@@ -147,6 +147,7 @@ Write `IndInv` as a list of named conjuncts, one `  /\ Name` per line, and check
 - Every safety property of the claims is a named conjunct of IndInv, so the inductive check reaches the claims without a proof. (P64)
 - The inductive check is iterated with `tools/tla/apalache-split`, one background job per group of conjuncts, from an IndInv whose first version already holds the well-formedness conjuncts (index fields in range, idle handlers reset, messages in their sender's shape, queues holding only what their phase allows); after a fix only the changed conjuncts rerun, and `tla-check`'s run is the record. (P62)
 - A conjunct too slow for one Apalache run is split by transition (`TF=` on apalache-split, `search.transitionFilter` on a part cfg), the parts together covering every transition; a part's timeout is never a pass. (P63)
+- An Apalache inductive cfg carries `--no-deadlock` on its `\* apalache:` line: an IndInv state may have no successor (deadlock freedom is the main TLC cfg's check), and under a part cfg's transition filter a state whose filtered transitions are all disabled ends in Deadlock, which `apalache-split` prints as `CTI` with no `violation1.tla`. (P89)
 - A CTI from a state the system cannot reach means IndInv is too weak: strengthen IndInv, never the spec, and keep IndInv in the main cfg's INVARIANTS so TLC confirms the new conjunct on every reachable state. (P6)
 - The inductive check is the Apalache cfg; a TLC inductive cfg is written only when IndInv's types do not fit Apalache. (P42)
 

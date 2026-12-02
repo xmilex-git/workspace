@@ -233,6 +233,11 @@ line under "Folded" at the end.
 - Applies at: SKILL.md step 6; INDUCTIVE.md
 - Case (2026-11-09, map #618 B1a): `Inv22` and `Inv23` (nested quantifiers over wire-queue positions) each timed out at 10 800 s; Inv22's log showed 40 of 76 transitions checked, most in 2–5 min, one over 50 min. `TF='0->0|1->(0|1)'` checked 2 transitions in 81 s; the pair reran as 8 parallel parts (transition index mod 8).
 
+### P89 — an inductive cfg turns the deadlock check off
+- Rule: An Apalache inductive cfg carries `--no-deadlock` on its `\* apalache:` line: an IndInv state may have no successor (deadlock freedom is the main TLC cfg's check), and under a part cfg's transition filter a state whose filtered transitions are all disabled ends in Deadlock, which `apalache-split` prints as `CTI` with no `violation1.tla`.
+- Applies at: SKILL.md step 6; INDUCTIVE.md
+- Case (2026-12-02, CBRD-28426 `PrecompListShare`): `PhaseOK` timed out at 1200 s and was split into 8 transition parts; part 6 (`1->(6|14)`) printed `CTI PhaseOK` and a Python `FileNotFoundError: .itf.json`. Its log read `State 0: state invariant 0 holds`, `Step 1: Transition #14 is disabled`, `Found a deadlock`: no CTI. With `--no-deadlock` the same part passed in 276 s.
+
 ### P6 — strengthen IndInv, never the spec
 - Rule: A CTI from a state the system cannot reach means IndInv is too weak: strengthen IndInv, never the spec, and keep IndInv in the main cfg's INVARIANTS so TLC confirms the new conjunct on every reachable state.
 - Applies at: SKILL.md step 6; INDUCTIVE.md
