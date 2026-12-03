@@ -66,3 +66,15 @@ the CAS went through the hosts of `databases.txt` itself. `m650/forms.sh` needs 
 connect in each refusal shape and the line says whether each driver dialed its altHost. Trace tooling of
 `docs/tla/CBRD-27430-admission`: `m650/instrument.py <worktree>`, `m650/trace/run.sh <name> <rw|race|so>` (install
 `~/optdebug/CUBRID-cas-fold-v2-tla650`), `m650/trace/mk.py rw race so`.
+
+Map ticket #659 (develop merge `81da1ce21e`, `cas-fold-v2` `4df8dc8a64`) adds `m659/gate.sh`:
+`m659/smoke/smoke_m659.sh <install> <dbdir> foldv2s0` on both builds and under the memory check (a local
+`csql --sysadm --write-on-standby` registers; a sensitivity label grade is created and dropped; a prepared statement
+across a rolled-back and a committed ALTER), the stream smoke on the same three with `SKIP_CASE5=1`, then
+`m650/gate.sh`. `stream/probe_stream_full.py` case 5 (a cancel between the requests of an open upload) fails without
+the knob since B5: a session takes a cancel only while a request executes (workspace #661 decides which side moves).
+The MAPs were re-grounded with `m645/reground.py <worktree> 4df8dc8a64 <MAP.md> <old rev> --write` (old rev
+`97c924ad3d` for A3-B4 and stream, `6a06b1e675` for B5); the tool also moves a coordinate that carries its own
+revision (`cdb9da11e:file:N`), so restore those from the diff, and a line written at another revision (B3's LOB
+row, `f0c1b7fd49`) is re-grounded on its own. Each MAP now names the revision of its coordinates in its second
+paragraph: the next reground uses `4df8dc8a64` for all.

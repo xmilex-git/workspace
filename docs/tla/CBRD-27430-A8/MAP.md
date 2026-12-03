@@ -1,5 +1,7 @@
 # CBRD-27430 A8 — an AREA allocation failure inside the folded server
 
+Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [A8 이식 — 에러/크래시 격리](https://github.com/xmilex-git/workspace/issues/629). The client half's AREAs
 (`area_alloc.c`: domains, set references and objects, `DB_VALUE` containers, object and schema templates, object
@@ -39,7 +41,7 @@ Line numbers are at `c9cbc3519`.
 | `MallocOk(t)` | `area_alloc_block` returns a block, `area_insert_block`, `area->hint_block = block`, unlock (`:446-465`) | under `area_mutex` |
 | `MallocFail(t)` | `area_alloc_block` (`:317`) or `area_insert_block`'s `area_alloc_blockset` (`:348`) returns NULL after `er_set (ER_OUT_OF_VIRTUAL_MEMORY)`; `area_alloc` unlocks (`:440`, `:456`) — the callback is no longer called inside them | under `area_mutex`; the unlock ends the step |
 | `Callback(t)` | `area_call_failure_function` (`:443`, `:458`) → `ws_abort_transaction` (`work_space.c:273`): the SERVER_MODE gate `!csc_bracket_is_active () \|\| tm_Tran_index == NULL_TRAN_INDEX \|\| db_on_server != 0` (`:287`), then `ws_abort_in_progress` (`:292-297`) | thread-local state and the thread's bracket (the csc is the session's, held by `bracket_mutex`, A4) |
-| `AbortAlloc`, `AbortMallocOk`, `AbortMallocFail` | an AREA allocation inside `tran_unilaterally_abort` (`transaction_cl.c:581`) → `tran_abort` | as the outer steps |
+| `AbortAlloc`, `AbortMallocOk`, `AbortMallocFail` | an AREA allocation inside `tran_unilaterally_abort` (`transaction_cl.c:607`) → `tran_abort` | as the outer steps |
 | `AbortCallback(t)` | `ws_abort_transaction` re-entered: the server gate (the abort's folded server call runs with db_on_server > 0) or `ws_abort_in_progress` returns | thread-local |
 | `AbortEffect(t)` | `tran_unilaterally_abort` → `tran_abort`: `ws_abort_mops`, `db_clear_client_query_result`, `tran_server_abort` → folded `xtran_server_abort` → `lock_unlock_all` → `pgbuf_unfix_all` (returns at once inside a dispatch, `page_buffer.c:3339`) and `qmgr_clear_trans_wakeup` (skips a query in progress while a pl session runs, `query_manager.c:2375`); `er_set (ER_LK_UNILATERALLY_ABORTED)` | the session's own state under its bracket; the server half of the abort on this thread |
 | `Return(t)` | `area_alloc` returns NULL; the caller's error path (an executor's `qexec_clear_*`, scan close) | thread-local |

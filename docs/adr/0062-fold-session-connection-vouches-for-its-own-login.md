@@ -19,3 +19,13 @@ develop의 CBRD-27445(`97a8309ce`)부터 서버는 연결이 사용자의 비밀
 
 - **in-process 증명(저장된 비밀번호 형식을 서버에서 읽어 client 절반의 형식과 비교한 뒤 기록)**: 기각 — 등록 전에 검사한다는 순서는 얻지만 같은 검사를 `perform_login`이 바로 뒤에 또 하고, 저장 형식 4종의 비교 코드를 한 벌 더 둔다. 폴드 세션은 그 시점에 이미 핸드오프 슬롯과 스레드를 쥐고 있어서 트랜잭션 인덱스를 늦게 주는 이득이 없다.
 - **`xboot_register_client`의 검사에서 폴드 연결을 예외로 두기**: 기각 — develop의 보안 검사 조건을 고치게 되고 develop 추종 때마다 겹친다.
+
+## 2026-12-04: 증명에 DBA 그룹 표시가 붙는다 (CBRD-28136, 지도 티켓 #659)
+
+develop의 CBRD-28136(`459ee742e6`)부터 증명은 "증명한 계정이 DBA이거나 DBA 그룹 구성원인가"를 함께 싣고(`css_set_auth_proof`의 셋째 인자), `boot_check_client_admission`은 standby에 쓰는 admin 클라이언트(`csql --sysadm --write-on-standby`)를 증명 + 그 표시가 있거나, 이 호스트·HA 노드에서 온 연결일 때만 등록한다. 호스트는 연결의 소켓으로 판정하는데(`css_peer_is_this_host (conn->fd)`) 폴드 세션의 연결은 소켓이 없다.
+
+결정: 폴드 경계는 증명을 DBA 그룹 표시와 함께 기록한다(`true`). admin 클라이언트 타입이 세션에 닿는 길은 로컬 thin csql의 `DIRECT_CONNECT`뿐이고(`adoption.cpp`의 `handle_direct_connect`: `SO_PEERCRED`로 서버와 같은 OS 사용자만, 브로커 경유 세션의 타입은 브로커 타입뿐), develop은 이 호스트의 admin 클라이언트를 그룹과 상관없이 받는다. csql 자신도 `--sysadm`을 DBA에게만 허용한다. 비밀번호 검사는 그대로 등록 직후의 `perform_login`이 한다.
+
+검증(`cas-fold-v2` `4df8dc8a64`, 툴링 `tools/fold-v2/harness/m659/smoke/smoke_m659.sh` 케이스 1): `csql -u dba --sysadm --write-on-standby`가 optdebug·release·메모리 검사에서 등록·실행된다. 표시를 `false`로 바꾼 optdebug 빌드(`libcubrid.so.11.5` `191907fb9be2`)에서는 같은 명령이 `Operation "write on standby" can only be performed by the DBA or a DBA group member.`로 거절된다.
+
+- **소켓 없는 연결을 `css_peer_is_this_host`가 이 호스트로 보게 하기**: 기각 — develop의 판정 함수에 폴드 조건이 들어간다.

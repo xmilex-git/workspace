@@ -1,5 +1,7 @@
 # CBRD-27430 B1b — KEEP_CONNECTION=AUTO in the folded server: a session yields its slot and is resumed
 
+Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B1b TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/632). An AUTO broker's session that waits for
 a request at a boundary where nothing of the connection would be lost may be told to leave its client: the session
@@ -47,7 +49,7 @@ were put to the user and confirmed on 2026-11-17 (ticket #632, Q1–Q7).
 
 | Model | Code | One step because |
 |---|---|---|
-| `BStart`, `BTop` | `brd_dispatch_job` → `brd_wait_for_slot` (`broker_direct.cpp:1400`): the loop top reads `slots_used` and `idle_hint_generation` (`:1414`) | under `slots_mutex` |
+| `BStart`, `BTop` | `brd_dispatch_job` → `brd_wait_for_slot` (`broker_direct.cpp:1461`): the loop top reads `slots_used` and `idle_hint_generation` (`:1475`) | under `slots_mutex` |
 | `Admitted` (in `BTop`, `BSlot`) | the HANDOFF and its ACK (B1a's `DAdmit` … `SHSpawn`, `docs/tla/CBRD-27430-B1a`) | B1a's model; here one step |
 | `BTry(d)`, `BTryRep` | `channel_request (YIELD_TRY)` to one owner and its reply (`:1080`) | one request and its reply on the channel (`request_mutex`) |
 | `BWatch` | `channel_send (IDLE_WATCH, 1)` to every owner (`:1096`) | the sends are the dispatcher's own; the servers read them in order |
@@ -55,30 +57,30 @@ were put to the user and confirmed on 2026-11-17 (ticket #632, Q1–Q7).
 | `hint` | `idle_hint_generation != seen_hint`; the reader counts IDLE_HINTs (`:384`) | under `slots_mutex` |
 | `EReset(d)` | a RESET message on the control channel (`msg_op::RESET`) — its sender, `cubrid broker reset` through the broker's session control socket, is B2 | — |
 | `CStart(d)` | `channel_thread_run` reads one message and enters its handler (`adoption.cpp` switch) | the channel thread handles one message at a time |
-| `CTCas(d, u)` | `handle_yield_try` (`adoption.cpp:955`): `state.compare_exchange_strong (idle, yielded)` on one registry entry | one atomic; the pass holds `registry_mutex`, so the set of entries is fixed |
+| `CTCas(d, u)` | `handle_yield_try` (`adoption.cpp:1563`): `state.compare_exchange_strong (idle, yielded)` on one registry entry | one atomic; the pass holds `registry_mutex`, so the set of entries is fixed |
 | `CTWake(d)` | `wake_session` (`:386`) writes the eventfd through a `binding_pin`, then YIELD_TRY_REPLY | the write; the pin keeps the descriptor open (B1a's pin/drain) |
 | `CW1`, `CWScan`, `CWX` | `handle_idle_watch` (`:773`): `watch_requested.store` (`:782`), the scan for an idle binding, `watch_requested.exchange (false)` (`:801`) then IDLE_HINT | each an atomic (the scan reads atomics of bindings that change under it; its result is one read of "some binding idle") |
 | `CRMark(d, u)`, `CRCas(d)` | `handle_reset` (`:811`): `reset_requested.store (true)` (`:821`), then the compare-and-swap idle → yielded and the wake | two atomics on one binding |
-| `Create(t)` | `db_restart_ex` (`driver_session.cpp:802`): the client boot creates the session; `session_adopt_client_context` | the session is not reachable by another connection before its id and secret are sent |
-| `Claim(t)` | `session_claim_kept_context` (`session.c:3072`): key, find, secret, `csc_kept && ref_count == 0`, then `csc_kept = false`, `active_time`, the reference and the conn entry (`:3106`) | under the session's state mutex (the hash map's `find` returns it locked) |
-| `Swap(t)` | `csc_deactivate`, `csc_retire_and_delete` of the thread's own context, `csc_activate (kept)` (`driver_session.cpp:768-771`) | `bracket_mutex` of the kept context |
-| `Auth(t)` | `boot_resume_client` (`boot_cl.c`): the user is the one the context's connection logged in as (`connect_user`), then `ux_restore_session_state` in `driver_session.cpp` (the `login ()` user; a refusal retires the connection with `db_set_keep_session (true)`), `boot_register_client` (the fold boundary records the password proof CBRD-27445 asks for on the session's own connection, `network_interface_cl.c:4266`), `au_login` checks the password, commit; a failure aborts and unregisters | the thread's own bracket and transaction |
-| `Top(t, c)` | the request loop's condition (`driver_session.cpp:509-515`) and `registry_auto_ready`'s `state.store (idle)` (`adoption.cpp:589`) | the condition reads the thread's own state; the store is one atomic |
-| `Rst(t)` | `reset_requested.load ()`, the compare-and-swap idle → yielded, `wake_session` (`adoption.cpp:590-595`) | a load and a compare-and-swap of the thread's own binding; either order with `CRCas` leaves it yielded |
-| `Wch(t)`, `Wx(t)` | `watch_requested.load () && state.load () == idle` and `watch_requested.exchange (false)` + IDLE_HINT (`adoption.cpp:596-601`) | the reads, then one atomic |
+| `Create(t)` | `db_restart_ex` (`driver_session.cpp:822`): the client boot creates the session; `session_adopt_client_context` | the session is not reachable by another connection before its id and secret are sent |
+| `Claim(t)` | `session_claim_kept_context` (`session.c:3073`): key, find, secret, `csc_kept && ref_count == 0`, then `csc_kept = false`, `active_time`, the reference and the conn entry (`:3107`) | under the session's state mutex (the hash map's `find` returns it locked) |
+| `Swap(t)` | `csc_deactivate`, `csc_retire_and_delete` of the thread's own context, `csc_activate (kept)` (`driver_session.cpp:788-791`) | `bracket_mutex` of the kept context |
+| `Auth(t)` | `boot_resume_client` (`boot_cl.c`): the user is the one the context's connection logged in as (`connect_user`), then `ux_restore_session_state` in `driver_session.cpp` (the `login ()` user; a refusal retires the connection with `db_set_keep_session (true)`), `boot_register_client` (the fold boundary records the password proof CBRD-27445 asks for on the session's own connection, `network_interface_cl.c:4271`), `au_login` checks the password, commit; a failure aborts and unregisters | the thread's own bracket and transaction |
+| `Top(t, c)` | the request loop's condition (`driver_session.cpp:519-525`) and `registry_auto_ready`'s `state.store (idle)` (`adoption.cpp:1016`) | the condition reads the thread's own state; the store is one atomic |
+| `Rst(t)` | `reset_requested.load ()`, the compare-and-swap idle → yielded, `wake_session` (`adoption.cpp:1017-1022`) | a load and a compare-and-swap of the thread's own binding; either order with `CRCas` leaves it yielded |
+| `Wch(t)`, `Wx(t)` | `watch_requested.load () && state.load () == idle` and `watch_requested.exchange (false)` + IDLE_HINT (`adoption.cpp:1023-1028`) | the reads, then one atomic |
 | `WakeSeen(t)` | `read_buffer`'s poll returns the wake descriptor and the binding is yielded (`cas_network.c:604-610`) | the thread's own descriptor |
-| `Request(t)` | a request header was read; `registry_auto_begin_request` (`adoption.cpp:605`, called at `cas_conn_helpers.c:266`): compare-and-swap idle → busy, or the binding is yielded and the connection ends as CHANGE CLIENT (`cas_dispatch.c:512`) | one atomic |
+| `Request(t)` | a request header was read; `registry_auto_begin_request` (`adoption.cpp:1032`, called at `cas_conn_helpers.c:266`): compare-and-swap idle → busy, or the binding is yielded and the connection ends as CHANGE CLIENT (`cas_dispatch.c:522`) | one atomic |
 | `Exec(t)` | `cas_process_request` runs the function | the thread's own session |
 | `ClientClose(t)` | `net_read_int_keep_con_auto` returns an error (the peer closed, the socket failed) | — |
-| `Finish(t)` | `registry_auto_finish` (`adoption.cpp:630`): `state.exchange (closing)` (`:637`) | one atomic |
-| `EndSession(t)` | `driver_session.cpp:927-946`: rollback unless yielded, `db_set_keep_session (yielded)`, `ux_end_session` → `session_state_destroy` (`session.c:876`; keep: `active_time`, `csc_kept` at `:909`; else uninit and erase, the context orphaned inside its own bracket); after a failed login `session_rekeep_client_context` (`session.c:3124`) | under the state mutex |
-| `FreeConn(t)` | `css_free_conn` (`driver_session.cpp:983`): `session_state_decrease_ref_count` | an atomic decrement |
-| `Deact(t)` | `csc_deactivate` (`driver_session.cpp:996`): an orphaned context is torn down and deleted | `bracket_mutex` (A4) |
-| `Send(t)` | `registry_session_finished` (`driver_session.cpp:1008`, `adoption.cpp:644`): the registry erase, SESSION_END | `registry_mutex`; the slot accounting is B1a's |
+| `Finish(t)` | `registry_auto_finish` (`adoption.cpp:1057`): `state.exchange (closing)` (`:1064`) | one atomic |
+| `EndSession(t)` | `driver_session.cpp:952-971`: rollback unless yielded, `db_set_keep_session (yielded)`, `ux_end_session` → `session_state_destroy` (`session.c:877`; keep: `active_time`, `csc_kept` at `:910`; else uninit and erase, the context orphaned inside its own bracket); after a failed login `session_rekeep_client_context` (`session.c:3125`) | under the state mutex |
+| `FreeConn(t)` | `css_free_conn` (`driver_session.cpp:1009`): `session_state_decrease_ref_count` | an atomic decrement |
+| `Deact(t)` | `csc_deactivate` (`driver_session.cpp:1022`): an orphaned context is torn down and deleted | `bracket_mutex` (A4) |
+| `Send(t)` | `registry_session_finished` (`driver_session.cpp:1034`, `adoption.cpp:1071`): the registry erase, SESSION_END | `registry_mutex`; the slot accounting is B1a's |
 | `Timeout(s)` | `time (NULL) - active_time >= session_state_timeout` for a kept session | the environment |
-| `XScan(s)` | `session_remove_expired_sessions` (`session.c:1042`) iterating, `session_check_timeout` (`:1167`); the active connections' session ids are read once per pass | the iterator holds the entry's state mutex |
-| `XRecheck` | the second `session_check_timeout` under the state mutex (`session.c:1115`) | the state mutex, kept until the erase |
-| `XTear` | `session_state_uninit` → `csc_retire_and_delete` (`session.c:424`) enters the context's bracket, tears it down; `erase_locked` | `bracket_mutex`, then the erase under the state mutex |
+| `XScan(s)` | `session_remove_expired_sessions` (`session.c:1043`) iterating, `session_check_timeout` (`:1168`); the active connections' session ids are read once per pass | the iterator holds the entry's state mutex |
+| `XRecheck` | the second `session_check_timeout` under the state mutex (`session.c:1116`) | the state mutex, kept until the erase |
+| `XTear` | `session_state_uninit` → `csc_retire_and_delete` (`session.c:425`) enters the context's bracket, tears it down; `erase_locked` | `bracket_mutex`, then the erase under the state mutex |
 | `pc`, `st`, `wake`, `rreq` | the session thread's position; `session_binding::state`, the eventfd, `reset_requested` | |
 | `att`, `ref`, `kept`, `present`, `exp` | `conn->session_p`, `session_state::ref_count`, `csc_kept`, the hash map entry, `active_time` against the timeout | |
 | `holder`, `cx`, `orphan`, `tear` | `client_session_context::bracket_mutex`, the thread's active context, `orphaned`, a ghost | |
@@ -198,7 +200,7 @@ Lines of `AutoSession.tla` the main cfg never evaluates; `tla-check` lists them 
 | AutoSession.tla:281 | `Cancel`'s `UNCHANGED <<q, qn>>` as used by `BHint` | mutant-only: `BHint` fires with the watch on; only `retry_after_claim` enters it without one |
 | AutoSession.tla:425 | `Create`: no session id left, the connection is refused | a model bound, not code (session ids are 32 bits): reached only with more connections than `NS`; fires in `scale-nt3` |
 | AutoSession.tla:426 | the same branch's `UNCHANGED` | as above |
-| AutoSession.tla:628 | `XScan`: a session past its timeout that is on the active connections' list gets its `active_time` refreshed | mutant-only (`no_renew`): the model lets only a kept, unreferenced session time out, and the claim renews `active_time`; in the code the branch serves attached sessions (`session_check_timeout`, `session.c:1167`), which the model keeps out of `exp` (Fault model, "an attached session's `active_time`") |
+| AutoSession.tla:628 | `XScan`: a session past its timeout that is on the active connections' list gets its `active_time` refreshed | mutant-only (`no_renew`): the model lets only a kept, unreferenced session time out, and the claim renews `active_time`; in the code the branch serves attached sessions (`session_check_timeout`, `session.c:1168`), which the model keeps out of `exp` (Fault model, "an attached session's `active_time`") |
 
 ## Bounds
 

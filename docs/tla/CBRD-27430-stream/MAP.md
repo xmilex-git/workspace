@@ -1,5 +1,7 @@
 # CBRD-27430 stream (#646) — in-process byte-stream transport for folded sessions
 
+Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [스트림 세션 TLA+ 검증·이식 (#646)](https://github.com/xmilex-git/workspace/issues/646).
 
@@ -16,11 +18,11 @@ Code: fork branch `cas-fold-v2` commit `11848adef9` (worktree `/home/cubrid/dev/
 |---|---|---|
 | C1 | Two concurrent folded sessions isolate client-half stream state (`stream_is_open`, `stream_savepoint`, `stream_downloads*`) in `client_session_context`, never process globals, and client mirror agrees with server slot and handle table at every request boundary. | #646 item 2; A4 per-session `client_session_context`; CBRD-26961 (`a7f220d5d`) |
 | C2 | An AUTO session never yields while an upload, download handle, or transaction-tied result set is open (B1b C6 extension); a kept session leaves no open stream slot, download handle, or stale `stream_session_client_id`, so a resumed connection on a fresh `client_id` and `trid` opens streams cleanly. | #646 items 3–4; B1b claims C6–C7 (`docs/tla/CBRD-27430-B1b/MAP.md`) |
-| C3 | Download handles and the upload slot are scoped to `(session, client_id, trid)`; transaction/connection end and session teardown (`session_state_uninit` + `csc_teardown` `stream_from_final`) release all server objects and the client download array with zero leaks. | #646 items 1–3; CBRD-26961 (`stream_handle.cpp`, `session.c`, `boot_cl.c:1729`) |
-| C4 | While an upload is open, `COMMIT` and savepoint rollback never commit (refused or converted to rollback), and `qmgr_execute_query` strips `TRAN_AUTO_COMMIT \| EXECUTE_QUERY_WITH_COMMIT`. | CBRD-26961 (`transaction_cl.c:319,1274`, `network_interface_cl.c:8193`, `cas_execute.c:1807`) |
+| C3 | Download handles and the upload slot are scoped to `(session, client_id, trid)`; transaction/connection end and session teardown (`session_state_uninit` + `csc_teardown` `stream_from_final`) release all server objects and the client download array with zero leaks. | #646 items 1–3; CBRD-26961 (`stream_handle.cpp`, `session.c`, `boot_cl.c:1779`) |
+| C4 | While an upload is open, `COMMIT` and savepoint rollback never commit (refused or converted to rollback), and `qmgr_execute_query` strips `TRAN_AUTO_COMMIT \| EXECUTE_QUERY_WITH_COMMIT`. | CBRD-26961 (`transaction_cl.c:324,1274`, `network_interface_cl.c:8212`, `cas_execute.c:1807`) |
 | C5 | On a read-only broker or standby (`modification_is_refused`), upload `INIT`/`SEND_DATA`/`END` are refused with `ER_DB_NO_MODIFICATIONS`, unilaterally abort server+client state, and set `reset_on_commit`; `ABORT` and downloads are not refused by the write gate. | #646 item 1; B3 ADR 0063; CBRD-26961 (`network_sr.c:729-759`) |
 | C6 | Deadlock victim and same-thread re-entrant abort inside an upload call never self-wait on `stream_cond`, never UAF or double-abort/double-free a live `stream_session`, and report `ER_LK_UNILATERALLY_ABORTED` with both halves rolled back. | #646 item 5; A3 claim C2; CBRD-26961 (`session_take_stream_session`, `abort_tran_on_error`) |
-| C7 | A cancel arriving during an open upload survives into `SEND_DATA`/`END` (`cas_dispatch.c:565` skips `db_set_interrupt (0)`) and is cleared by `ABORT`; a late cancel arriving with no upload open is cleared by `db_set_interrupt (0)` in `SERVER_MODE` so it never kills the next request. | #646 item 6; `adoption.cpp:932`, `cas_dispatch.c:565`, `locator_cl.c:191` |
+| C7 | A cancel arriving during an open upload survives into `SEND_DATA`/`END` (`cas_dispatch.c:575` skips `db_set_interrupt (0)`) and is cleared by `ABORT`; a late cancel arriving with no upload open is cleared by `db_set_interrupt (0)` in `SERVER_MODE` so it never kills the next request. | #646 item 6; `adoption.cpp:2108`, `cas_dispatch.c:575`, `locator_cl.c:191` |
 | C8 | Download auto-commit waits while any download, tied result set, or upload remains; giving up a non-unit-of-work upload restores `CON_STATUS_OUT_TRAN` iff no download or tied result set remains. | #646 item 4; CBRD-26961 (`cas_execute.c` `ux_stream_settle_*`, `ux_stream_status_to_restore`) |
 
 ## Refinement map (model -> code)
@@ -31,31 +33,31 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 
 | Model | Code | One step because |
 |---|---|---|
-| `Begin(s)` | `driver_session.cpp:driver_session_run` (`css_make_conn`, `db_restart_ex`, `session.c:373-384` `session_state_init` -> `stream_handles_p->reopen`) | fresh session + socketless conn (`css_get_next_client_id`) not yet reachable by another thread |
-| `UploadOpen(s, uow, ac)` | `cas_execute.c:12339` `ux_stream_init` -> `network_interface_cl.c:13378` `stream_from_init` -> `network_interface_sr.cpp:15026` `xstream_from_init` (`session.c:3673` `session_reserve_stream_slot`, `stream_session_create`, `session.c:3709` `session_set_stream_session`) | session thread holds its `csc` bracket and `stream_mutex` per slot op |
-| `UploadEnd(s, ok)` | `cas_execute.c:12458,11531,11460` `ux_stream_end`/`ux_stream_abort`/`ux_stream_send_data` error -> `network_interface_cl.c:13652,13596,13456` `stream_from_end`/`stream_from_abort`/`stream_from_send_data` -> `network_interface_sr.cpp:15235,14398,14292` `xstream_*` + `ux_stream_settle_given_up` + `ux_stream_status_to_restore` + `ux_auto_commit` | single session thread; server slot cleared under `stream_mutex`, client state in `csc` (`client_session_context.hpp:127-131`) |
-| `DownloadOpen(s, h)` | `cas_execute.c:12589` `ux_stream_read_open` -> `network_interface_cl.c:13834` `stream_from_read_open` -> `network_interface_sr.cpp:15412` `xstream_read_open` -> `stream_download_open` (`stream_handle_table::issue`) + `stream_download_add` | `stream_handle_table::m_mutex` on server, `csc` bracket on client |
-| `DownloadReadOrRelease(s, h, ac, rel)` | `cas_execute.c:12670,11759` `ux_stream_read`/`ux_stream_release` -> `network_interface_cl.c:13972,13922` `stream_from_read`/`stream_from_release` -> `network_interface_sr.cpp:15499,14676` `xstream_read`/`xstream_release` + `ux_stream_settle_release` + `ux_auto_commit` | `stream_handle_table::m_mutex` on server, `csc` bracket on client |
+| `Begin(s)` | `driver_session.cpp:driver_session_run` (`css_make_conn`, `db_restart_ex`, `session.c:374-385` `session_state_init` -> `stream_handles_p->reopen`) | fresh session + socketless conn (`css_get_next_client_id`) not yet reachable by another thread |
+| `UploadOpen(s, uow, ac)` | `cas_execute.c:12373` `ux_stream_init` -> `network_interface_cl.c:13486` `stream_from_init` -> `network_interface_sr.cpp:15037` `xstream_from_init` (`session.c:3674` `session_reserve_stream_slot`, `stream_session_create`, `session.c:3710` `session_set_stream_session`) | session thread holds its `csc` bracket and `stream_mutex` per slot op |
+| `UploadEnd(s, ok)` | `cas_execute.c:12492,11531,11460` `ux_stream_end`/`ux_stream_abort`/`ux_stream_send_data` error -> `network_interface_cl.c:13760,13596,13456` `stream_from_end`/`stream_from_abort`/`stream_from_send_data` -> `network_interface_sr.cpp:15246,14398,14292` `xstream_*` + `ux_stream_settle_given_up` + `ux_stream_status_to_restore` + `ux_auto_commit` | single session thread; server slot cleared under `stream_mutex`, client state in `csc` (`client_session_context.hpp:133-137`) |
+| `DownloadOpen(s, h)` | `cas_execute.c:12623` `ux_stream_read_open` -> `network_interface_cl.c:13942` `stream_from_read_open` -> `network_interface_sr.cpp:15423` `xstream_read_open` -> `stream_download_open` (`stream_handle_table::issue`) + `stream_download_add` | `stream_handle_table::m_mutex` on server, `csc` bracket on client |
+| `DownloadReadOrRelease(s, h, ac, rel)` | `cas_execute.c:12704,11759` `ux_stream_read`/`ux_stream_release` -> `network_interface_cl.c:14105,13922` `stream_from_read`/`stream_from_release` -> `network_interface_sr.cpp:15510,14676` `xstream_read`/`xstream_release` + `ux_stream_settle_release` + `ux_auto_commit` | `stream_handle_table::m_mutex` on server, `csc` bracket on client |
 | `TiedResult(s, on)` | `cas_handle.c:651` `hm_has_result_tied_to_tran` (open/close non-holdable result set) | connection-local `srv_handle_table` |
-| `Commit(s)` / `Rollback(s)` | `cas_execute.c:1801` `ux_end_tran` -> `transaction_cl.c:tran_commit`/`tran_abort` -> `network_interface_cl.c:3165,3214,3988` `tran_server_commit`/`tran_server_abort`/`tran_server_partial_abort` -> `session.c:3914,3991` (`session_end_stream_session`, `session_end_tran_streams`) + `network_interface_cl.c:13229` `stream_from_reset` | single session thread; `stream_mutex` / `m_mutex` for server cleanup |
-| `Yield(s)` | `driver_session.cpp:509-514` (`request_loop` clean check), `cas_dispatch.c:917-922`, `cas_conn_helpers.c:60-65` + `driver_session.cpp:927-975` `retire` (`yielded`: `ux_end_session (keep=true)`, `driver_session.cpp:972` `session_destroy_attached_sessions (client_id)`, `boot_unregister_client`, `css_free_conn`) | clean guard read on own thread; `session_state` pinned by `ref_count >= 1` until `css_free_conn` |
+| `Commit(s)` / `Rollback(s)` | `cas_execute.c:1801` `ux_end_tran` -> `transaction_cl.c:tran_commit`/`tran_abort` -> `network_interface_cl.c:3168,3214,3988` `tran_server_commit`/`tran_server_abort`/`tran_server_partial_abort` -> `session.c:3915,3991` (`session_end_stream_session`, `session_end_tran_streams`) + `network_interface_cl.c:13337` `stream_from_reset` | single session thread; `stream_mutex` / `m_mutex` for server cleanup |
+| `Yield(s)` | `driver_session.cpp:519-524` (`request_loop` clean check), `cas_dispatch.c:939-944`, `cas_conn_helpers.c:60-65` + `driver_session.cpp:952-1000` `retire` (`yielded`: `ux_end_session (keep=true)`, `driver_session.cpp:997` `session_destroy_attached_sessions (client_id)`, `boot_unregister_client`, `css_free_conn`) | clean guard read on own thread; `session_state` pinned by `ref_count >= 1` until `css_free_conn` |
 | `Resume(s)` | `driver_session.cpp:driver_session_run` (`css_make_conn`, `session_claim_kept_context`, `csc_activate (kept)`, `boot_resume_client`) | under `session_state::mutex` + `bracket_mutex` |
-| `Disconnect(s)` | `driver_session.cpp:927-994` `retire` (`!yielded`: `ux_end_tran (ROLLBACK)`, `ux_end_session (keep=false)` -> `session_state_uninit` -> `session_stop_attached_threads` + `client_session_context.cpp:202` `csc_teardown` -> `network_interface_cl.c:13249` `stream_from_final`) | `session_state::mutex` + `bracket_mutex` |
-| `Expire(s)` | `session.c:1042` `session_remove_expired_sessions` -> `session_state_uninit` -> `session_stop_attached_threads` (`session.c:4171` `handles->clear`) + `csc_retire_and_delete` -> `client_session_context.cpp:202` `csc_teardown` (`stream_from_final`) | `session_state::mutex` + `bracket_mutex` (`ref_count == 0`) |
+| `Disconnect(s)` | `driver_session.cpp:952-1020` `retire` (`!yielded`: `ux_end_tran (ROLLBACK)`, `ux_end_session (keep=false)` -> `session_state_uninit` -> `session_stop_attached_threads` + `client_session_context.cpp:231` `csc_teardown` -> `network_interface_cl.c:13357` `stream_from_final`) | `session_state::mutex` + `bracket_mutex` |
+| `Expire(s)` | `session.c:1043` `session_remove_expired_sessions` -> `session_state_uninit` -> `session_stop_attached_threads` (`session.c:4192` `handles->clear`) + `csc_retire_and_delete` -> `client_session_context.cpp:231` `csc_teardown` (`stream_from_final`) | `session_state::mutex` + `bracket_mutex` (`ref_count == 0`) |
 
 ### StreamBoundary
 
 | Model | Code | One step because |
 |---|---|---|
-| `EnvReadOnly` | HA standby demotion / `read_only=yes` (`boot_sr.c:2688`, `server_support.c:1700`, `log_impl.h:215` `CHECK_MODIFICATION_NO_RETURN`) | environment flip |
-| `EnvCancel` | `adoption.cpp:932` `handle_cancel` (`logtb_set_tran_index_interrupt (NULL, pin.tran_index, true)`) | atomic `tdes->interrupt` write under `binding_pin`; does not touch `lc_Is_siginterrupt` |
-| `Dispatch(o)` | `cas_dispatch.c:567-570` (`if (!ux_stream_is_open ()) db_set_interrupt (0);` -> `locator_cl.c:191-197` `locator_set_sig_interrupt` -> `log_set_interrupt (0)`) | single session thread reading request header and clearing `tdes->interrupt` |
-| `EnterSrv` | `network_interface_cl.c:13378,13456,13518,13596,13700,13838` `enter_server` + `modification_is_refused` + `session.c:3673,3754` (`session_reserve_stream_slot` / `session_use_stream_session`) | `stream_mutex` acquired/released for slot hold (`stream_user = thread_p`) |
-| `NestedAbort` | nested trigger/SP on the same thread hitting deadlock -> `exit_server` -> `abort_tran_on_error` -> `session.c:3914` `session_end_stream_session` -> `session.c:3587-3618` `session_take_stream_session` (`stream_user == taker` -> `stream_abort_pending = true`) | `stream_mutex` |
-| `BodyFinish(out)` | `network_interface_sr.cpp:15026-15576` (`stream_check_interrupt`, `stream_session_create`/`receive_chunk`/`finish`/`abort`, `stream_drop_session`, `stream_download_open`/`read`), `network_interface_cl.c:8368` `qmgr_execute_query` (strips `TRAN_AUTO_COMMIT \| EXECUTE_QUERY_WITH_COMMIT` when `stream_from_is_open ()`) | consumer call + `session.c:3743` `session_clear_stream_session` under `stream_mutex` |
-| `Unuse` | `session.c:3826-3867` `session_unuse_stream_session` (runs before returning to `exit_server`; aborts+deletes deferred `stream_abort_pending` session once outside `stream_mutex`) | `stream_mutex`, then `abort`+`delete` of unreferenced object |
-| `ExitSrv` | `network_interface_cl.c:239` `exit_server` -> `abort_tran_on_error` (`need_to_abort_tran` defence code, `session_end_stream_session`, `tran_server_unilaterally_abort_tran`, `conn->reset_on_commit = true`) | single session thread after `stream_user == NULL` |
-| `ClPost` | `network_interface_cl.c:13343` `stream_fold_error` (promotes `er_errid () == ER_LK_UNILATERALLY_ABORTED`, runs `tran_abort_only_client (false)` on `ER_LK_UNILATERALLY_ABORTED` / `ER_DB_NO_MODIFICATIONS`) + client mirror update (`csc->stream_is_open`, `csc->stream_downloads`) | client half (`db_on_server == 0`) inside own `csc` bracket |
+| `EnvReadOnly` | HA standby demotion / `read_only=yes` (`boot_sr.c:2729`, `server_support.c:1709`, `log_impl.h:215` `CHECK_MODIFICATION_NO_RETURN`) | environment flip |
+| `EnvCancel` | `adoption.cpp:2108` `handle_cancel` (`logtb_set_tran_index_interrupt (NULL, pin.tran_index, true)`) | atomic `tdes->interrupt` write under `binding_pin`; does not touch `lc_Is_siginterrupt` |
+| `Dispatch(o)` | `cas_dispatch.c:577-580` (`if (!ux_stream_is_open ()) db_set_interrupt (0);` -> `locator_cl.c:191-197` `locator_set_sig_interrupt` -> `log_set_interrupt (0)`) | single session thread reading request header and clearing `tdes->interrupt` |
+| `EnterSrv` | `network_interface_cl.c:13486,13456,13518,13596,13700,13838` `enter_server` + `modification_is_refused` + `session.c:3674,3754` (`session_reserve_stream_slot` / `session_use_stream_session`) | `stream_mutex` acquired/released for slot hold (`stream_user = thread_p`) |
+| `NestedAbort` | nested trigger/SP on the same thread hitting deadlock -> `exit_server` -> `abort_tran_on_error` -> `session.c:3915` `session_end_stream_session` -> `session.c:3588-3619` `session_take_stream_session` (`stream_user == taker` -> `stream_abort_pending = true`) | `stream_mutex` |
+| `BodyFinish(out)` | `network_interface_sr.cpp:15037-15587` (`stream_check_interrupt`, `stream_session_create`/`receive_chunk`/`finish`/`abort`, `stream_drop_session`, `stream_download_open`/`read`), `network_interface_cl.c:8387` `qmgr_execute_query` (strips `TRAN_AUTO_COMMIT \| EXECUTE_QUERY_WITH_COMMIT` when `stream_from_is_open ()`) | consumer call + `session.c:3744` `session_clear_stream_session` under `stream_mutex` |
+| `Unuse` | `session.c:3827-3868` `session_unuse_stream_session` (runs before returning to `exit_server`; aborts+deletes deferred `stream_abort_pending` session once outside `stream_mutex`) | `stream_mutex`, then `abort`+`delete` of unreferenced object |
+| `ExitSrv` | `network_interface_cl.c:242` `exit_server` -> `abort_tran_on_error` (`need_to_abort_tran` defence code, `session_end_stream_session`, `tran_server_unilaterally_abort_tran`, `conn->reset_on_commit = true`) | single session thread after `stream_user == NULL` |
+| `ClPost` | `network_interface_cl.c:13451` `stream_fold_error` (promotes `er_errid () == ER_LK_UNILATERALLY_ABORTED`, runs `tran_abort_only_client (false)` on `ER_LK_UNILATERALLY_ABORTED` / `ER_DB_NO_MODIFICATIONS`) + client mirror update (`csc->stream_is_open`, `csc->stream_downloads`) | client half (`db_on_server == 0`) inside own `csc` bracket |
 
 ## Properties
 
@@ -99,7 +101,7 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 | `StreamOwnership` | `mutant-no-end-tran-handles` | `no_end_tran_handles` | `handles->end_tran` in `session_end_tran_streams` | `HandleScoped` | C3 |
 | `StreamOwnership` | `mutant-no-teardown-free` | `no_teardown_free` | `stream_from_final ()` in `csc_teardown ()` | `NoLeak` | C3 |
 | `StreamOwnership` | `mutant-commit-in-upload` | `commit_in_upload` | `stream_from_is_open ()` refusal in `tran_commit`/`ux_end_tran` | `NoCommitInUpload` | C4 |
-| `StreamOwnership` | `mutant-restore-with-dl` | `restore_with_dl` | both `cas_execute.c:12629` (`stream_Status_before_upload = IN_TRAN` on `READ_OPEN`) and `cas_execute.c:12251` (`ux_stream_status_to_restore` download check) (P74) | `StatusRestoreSafe` | C8 |
+| `StreamOwnership` | `mutant-restore-with-dl` | `restore_with_dl` | both `cas_execute.c:12663` (`stream_Status_before_upload = IN_TRAN` on `READ_OPEN`) and `cas_execute.c:12282` (`ux_stream_status_to_restore` download check) (P74) | `StatusRestoreSafe` | C8 |
 | `StreamOwnership` | `mutant-no-status-restore` | `no_status_restore` | `ux_stream_status_to_restore ()` restoring `OUT_TRAN` on non-UOW upload give-up | `StatusRestoreSafe` | C8 |
 | `StreamBoundary` | `mutant-reentrant-take-frees` | `reentrant_take_frees` | H1 fix (`stream_abort_pending`): pre-fix `session_take_stream_session` frees live `stream_session` under outer stack | `NoUaf` | C6 |
 | `StreamBoundary` | `mutant-wait-self` | `wait_self` | `stream_user != taker` guard in `session_take_stream_session` | `NoSelfWait` | C6 |
@@ -110,7 +112,7 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 | `StreamBoundary` | `mutant-gate-abort` | `gate_abort` | exempting `ABORT` from `CHECK_DB_MODIFICATION` | `AbortReadUnblocked` | C5 |
 | `StreamBoundary` | `mutant-gate-read` | `gate_read` | exempting downloads from `CHECK_DB_MODIFICATION` | `AbortReadUnblocked` | C5 |
 | `StreamBoundary` | `mutant-sigintr-gate` | `sigintr_gate` | H2 fix: pre-fix `locator_set_sig_interrupt (0)` gating on `lc_Is_siginterrupt != 0` in `SERVER_MODE` | `NoLateCancelKill` | C7 |
-| `StreamBoundary` | `mutant-clear-in-upload` | `clear_in_upload` | `!ux_stream_is_open ()` guard before `db_set_interrupt (0)` in `cas_dispatch.c:565` | `UploadSeesCancel` | C7 |
+| `StreamBoundary` | `mutant-clear-in-upload` | `clear_in_upload` | `!ux_stream_is_open ()` guard before `db_set_interrupt (0)` in `cas_dispatch.c:575` | `UploadSeesCancel` | C7 |
 | `StreamBoundary` | `mutant-query-commits` | `query_commits` | stripping `EXECUTE_QUERY_WITH_COMMIT` in `qmgr_execute_query` (`SERVER_MODE`) while upload is open | `NoCommitInUpload` | C4 |
 
 ## Witnesses
@@ -135,8 +137,8 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 
 ## Findings
 
-- **H1 (pre-fix `session.c:3590-3619`, `session_take_stream_session`)**: when `state_p->stream_user == taker`, the existing code skips the `stream_cond` wait AND immediately removes `stream_session_p` so `session_end_stream_session` / `session_end_tran_streams` calls `abort ()` and `delete` while the outer `stream_receive` / `stream_finish` frame on the same thread still holds `stream_session *session` and later calls `stream_drop_session` (UAF + double-free). Captured by `StreamBoundary.mutant-reentrant-take-frees` (violates `NoUaf`); fixed by `stream_abort_pending` deferred teardown in `session_unuse_stream_session`.
-- **H2 (pre-fix `locator_cl.c:191-199`, `locator_set_sig_interrupt`)**: in `SERVER_MODE`, `adoption.cpp:932` (`handle_cancel`) sets `tdes->interrupt` directly without setting `lc_Is_siginterrupt`, so `cas_dispatch.c:567` `db_set_interrupt (0)` is a no-op and a late cancel stays armed and kills the next request / new stream. Captured by `StreamBoundary.mutant-sigintr-gate` (violates `NoLateCancelKill`); fixed by calling `log_set_interrupt (set)` unconditionally under `SERVER_MODE`.
+- **H1 (pre-fix `session.c:3591-3620`, `session_take_stream_session`)**: when `state_p->stream_user == taker`, the existing code skips the `stream_cond` wait AND immediately removes `stream_session_p` so `session_end_stream_session` / `session_end_tran_streams` calls `abort ()` and `delete` while the outer `stream_receive` / `stream_finish` frame on the same thread still holds `stream_session *session` and later calls `stream_drop_session` (UAF + double-free). Captured by `StreamBoundary.mutant-reentrant-take-frees` (violates `NoUaf`); fixed by `stream_abort_pending` deferred teardown in `session_unuse_stream_session`.
+- **H2 (pre-fix `locator_cl.c:191-199`, `locator_set_sig_interrupt`)**: in `SERVER_MODE`, `adoption.cpp:2108` (`handle_cancel`) sets `tdes->interrupt` directly without setting `lc_Is_siginterrupt`, so `cas_dispatch.c:577` `db_set_interrupt (0)` is a no-op and a late cancel stays armed and kills the next request / new stream. Captured by `StreamBoundary.mutant-sigintr-gate` (violates `NoLateCancelKill`); fixed by calling `log_set_interrupt (set)` unconditionally under `SERVER_MODE`.
 
 ## Dead expressions
 
@@ -220,3 +222,18 @@ d1a2577ec455134769cd282478a081850c507f93395704dd6d2c7aebd0b96103  StreamBoundary
 7cb34dbfee8e7c04541a7a7b64b02f15174a5cc8e569e3f8b1e9f35e66130b9a  StreamBoundary.cfg
 0396d704fa9ff79cf0fb69000b793ecf7f2559f59c105082f8ed9611922b9b6e  StreamOwnership.cfg
 ```
+
+## After the develop merge of map ticket #659 (`cas-fold-v2` `4df8dc8a64`)
+
+- CBRD-28437 gave `stream_from_read_open ()`, `stream_from_read ()` and `stream_from_release ()` a stand-alone half
+  (one process-wide handle table, `session_sa_stream_handles ()`). A session's half is unchanged: `SERVER_MODE`
+  still goes through `xstream_read_open ()` / `xstream_read ()` / `xstream_release ()` between `enter_server ()` and
+  `exit_server ()`, so no step of `StreamBoundary` moves. An execute now leaves a stream open only when the request
+  carries `CCI_EXEC_STREAM` (`refuse_stream_client_cannot_carry ()`, `cas_execute.c`); no statement opens a stream
+  yet, so no smoke reaches it.
+- **Open: `EnvCancel` at an idle point is not what the code does since B5.** `handle_cancel` forwards a cancel only
+  while the session executes a request (`adoption.cpp:1535`, `binding->executing`; ADR 0075) and answers -1019
+  otherwise, so C7's "a cancel arriving during an open upload" and the witnesses `witness-cancel-hit`,
+  `witness-cancel-abort`, `witness-late-cleared` describe the code before B5. `probe_stream_full.py` case 5 fails with
+  `case5a QC cancel returned -1019` on optdebug; with `SKIP_CASE5=1` the three lanes pass on optdebug, release and
+  under the memory check. Which side moves is workspace #661.

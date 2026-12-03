@@ -1,5 +1,7 @@
 # CBRD-27430 B5 — thin csql cancel and DIRECT_CONNECT fd ownership
 
+Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B5 TLA+ 검증·이식 — thin csql 취소와 DIRECT_CONNECT fd 소유권](https://github.com/xmilex-git/workspace/issues/636).
 Engine commit grounded: `cas-fold-v2` `6a06b1e675` (`libcubrid.so.11.5`: optdebug `06a2bf126b8c`, release `bfe5d608cf5c`).
@@ -14,13 +16,13 @@ Two standalone models:
 | # | Claim | Source |
 |---|---|---|
 | C1 | A thin csql cancel only aborts the request that was awaiting a reply: a cancel arriving after request end never leaves a pending interrupt on an idle session, a delayed cancel from request r1 never aborts request r2, a cancel with a wrong session id never interrupts the session, and partial frames (`CAS_CSQL_CHUNK_MORE`) keep the client awaiting a reply so Ctrl-C can still cancel streaming results. | ticket #636 C1; old `cdb9da11e` `csql_wire.c:1506` shortcut & `1003` partial-frame bug; ADR 0064 (`session_ref_body`); Q1 (`CANCEL_REPLY`) |
-| C2 | A `DIRECT_CONNECT` descriptor has at most one owner (channel before commit, session after commit), is closed once and never shut down after close or OS reuse, `stop()` never frees `manager` while a registration or finisher can touch it, and a direct session never emits `SESSION_END` or leaks `num_conn`. | ticket #636 C2; old `cdb9da11e` `adoption.cpp:1661-1699` transfer-before-reg window; B1a/B4 `adoption.cpp` lifecycle |
+| C2 | A `DIRECT_CONNECT` descriptor has at most one owner (channel before commit, session after commit), is closed once and never shut down after close or OS reuse, `stop()` never frees `manager` while a registration or finisher can touch it, and a direct session never emits `SESSION_END` or leaks `num_conn`. | ticket #636 C2; old `cdb9da11e` `adoption.cpp:1727-1765` transfer-before-reg window; B1a/B4 `adoption.cpp` lifecycle |
 
-## Refinement map (model -> code, `cas-fold-v2` `6a06b1e675`)
+## Refinement map (model -> code, `cas-fold-v2` `4df8dc8a64`)
 
 ### ThinCancel
 
-| Model variable / action | Code location (`6a06b1e675`) |
+| Model variable / action | Code location (`4df8dc8a64`) |
 |---|---|
 | `awaiting`, `cltReq` | `src/executables/csql_wire.c`: `wire_Active_gen`, `wire_Next_gen` (protected by `wire_Cancel_mutex`) |
 | `sem`, `Sigint` | `src/executables/csql_wire.c:csql_wire_cancel` (`1552`) — records `wire_Cancel_gen = gen` and `sem_post(&wire_Cancel_sem)` only when `gen != 0` |
@@ -28,14 +30,14 @@ Two standalone models:
 | `RecvPartial` | `src/executables/csql_wire.c:wire_roundtrip` (`1251`) — on `CAS_CSQL_CHUNK_MORE`, leaves `wire_Active_gen` active and loops to `next_frame:` |
 | `RecvFinal` | `src/executables/csql_wire.c:wire_roundtrip` (`1257`) — calls `wire_clear_active_request()` before closing pager / returning |
 | `CancelWakeSend`, `CancelWakeDrop`, `CancelSend`, `CancelEof` | `src/executables/csql_wire.c:wire_cancel_send` (`1563`) — verifies `active != 0 && target == active`, sets `wire_Cancel_inflight = true`, sends `session_ref_body` (local) or 14-byte `"QC"` with `BROKER_SUPPORT_SESSION_CANCEL` + `session_id` (remote), reads `CANCEL_REPLY` / 4-byte broker reply, clears `wire_Cancel_inflight = false` and broadcasts `wire_Cancel_cv` |
-| `SrvStart` | `src/broker/cas_dispatch.c:cas_process_request` (`751`) -> `cubconn::adoption::registry_request_begin()` (`src/connection/adoption.cpp:497`, sets `binding->executing = true` under `binding->mutex`) |
+| `SrvStart` | `src/broker/cas_dispatch.c:cas_process_request` (`751`) -> `cubconn::adoption::registry_request_begin()` (`src/connection/adoption.cpp:563`, sets `binding->executing = true` under `binding->mutex`) |
 | `SrvPartial` | `src/broker/cas_csql.cpp:csql_send_partial` (`239`, called from `csql_capture_write` `275`) |
-| `SrvFinishNormal`, `SrvFinishInterrupted` | `src/broker/cas_dispatch.c:cas_process_request` (`882`, `954`) -> `cubconn::adoption::registry_request_end(tm_Tran_index)` (`src/connection/adoption.cpp:507`, sets `binding->executing = false` and clears `logtb_set_tran_index_interrupt(..., false)` under `binding->mutex` before reply write) |
+| `SrvFinishNormal`, `SrvFinishInterrupted` | `src/broker/cas_dispatch.c:cas_process_request` (`882`, `954`) -> `cubconn::adoption::registry_request_end(tm_Tran_index)` (`src/connection/adoption.cpp:573`, sets `binding->executing = false` and clears `logtb_set_tran_index_interrupt(..., false)` under `binding->mutex` before reply write) |
 | `SrvHandleCancel` | `src/connection/adoption.cpp:handle_cancel` (`1451`) — checks `!closing && tran_index != NULL_TRAN_INDEX && executing && port_ok && sid_ok` under `binding->mutex`, replies `CANCEL_REPLY{cancelled}`; broker `src/broker/broker_direct.cpp:brd_cancel` (`1628`, `1780`) maps `cancelled == 0` to `CAS_ER_QUERY_CANCEL` |
 
 ### DirectConnectFd
 
-| Model variable / action | Code location (`6a06b1e675`) |
+| Model variable / action | Code location (`4df8dc8a64`) |
 |---|---|
 | `Accept(c, f)` | `src/connection/adoption.cpp:accept_thread_run` (`1831`) — checks `!m->stopping`, bounds `m->channels.size()`, inserts `ch` with `ch->fd = fd` |
 | `DirectRejectEarly(c)` | `src/connection/adoption.cpp:handle_direct_connect` (`1306`) — `SO_PEERCRED`, `BOOT_CSQL_CLIENT_TYPE`, `m.stopping`, `db_name`, `css_increment_num_conn` rejections return `false`; `channel_thread_run` (`1807`) closes `ch->fd` under `ch->send_mutex` |
@@ -43,7 +45,7 @@ Two standalone models:
 | `DirectAbortPrep(c)` | `src/connection/adoption.cpp:handle_direct_connect` (`1436-1443`) — on `m.stopping || ch.fd < 0` recheck failure, releases waiting session thread with `NULL`, calls `css_decrement_num_conn`, sends `HANDOFF_REJECT(SHUTDOWN)`, leaves `ch.fd` for `channel_thread_run` to close |
 | `DirectCommit(c)` | `src/connection/adoption.cpp:handle_direct_connect` (`1410-1435`) — locks `ch.send_mutex -> m.registry_mutex`, re-checks `!m.stopping && ch.fd >= 0`, moves `client_fd = ch.fd; ch.fd = -1`, sets `entry.direct = true`, inserts into `m.registry`, then `session_start_release` |
 | `ChannelExitAfterTransfer(c)` | `src/connection/adoption.cpp:channel_thread_run` (`1750-1756`, `1807-1826`) — exits `channel_done` seeing `ch->fd == -1` (does not close fd), scrubs `private_lru_index = -1` / `m_is_private_lru_enabled = false`, retires entry |
-| `SessUnregister(c)`, `SessFinishClose(c)` | `src/connection/driver_session.cpp:run` (`1003-1038`) — calls `css_prepare_shutdown_conn(conn); css_free_conn(conn)`, scrubs `private_lru_index`, retires entry, calls `registry_session_finished(params.token)` (`src/connection/adoption.cpp:1005`, increments `active_finishers`, erases registry entry, skips `SESSION_END` for `direct`, decrements `active_finishers`), then `close(params.client_fd)` |
+| `SessUnregister(c)`, `SessFinishClose(c)` | `src/connection/driver_session.cpp:run` (`1003-1038`) — calls `css_prepare_shutdown_conn(conn); css_free_conn(conn)`, scrubs `private_lru_index`, retires entry, calls `registry_session_finished(params.token)` (`src/connection/adoption.cpp:1071`, increments `active_finishers`, erases registry entry, skips `SESSION_END` for `direct`, decrements `active_finishers`), then `close(params.client_fd)` |
 | `StopBegin`..`StopJoinChannels` | `src/connection/adoption.cpp:stop` (`1985-2080`) — sets `m->stopping = true`, joins `accept_thread`, shuts down live `ch->fd` under `send_mutex`, shuts down live `registry` fds + interrupts trans under `registry_mutex`, waits `m->registry.empty()`, waits `m->active_finishers == 0`, joins all channel threads, deletes `m` |
 
 ## Properties
@@ -105,8 +107,8 @@ Rejected traces (`expect: pass` on `TraceNotDone` — TLC rejects the trace befo
 
 1. **H1 (`csql_wire.c:1506` stale interrupt / fire-and-forget cancel race)**: In old `cdb9da11e`, `handle_cancel` interrupted idle sessions and `wire_cancel_send` did not wait for completion or synchronize with the next request (`ThinCancel.mutant-old-shortcut`, `ThinCancel.mutant-no-clear-on-end`, `ThinCancel.mutant-no-drain`). Fixed with `CANCEL_REPLY`, `binding->executing`, `registry_request_begin`/`registry_request_end`, and generation-tagged `wire_Cancel_inflight` drain.
 2. **H2 (`csql_wire.c:1003` partial-frame cancel drop)**: Old `cdb9da11e` cleared `wire_Awaiting_reply` on the first reply header before checking `CAS_CSQL_CHUNK_MORE` (`ThinCancel.mutant-clear-on-partial`). Fixed by keeping `wire_Active_gen` set across `CAS_CSQL_CHUNK_MORE` frames.
-3. **H3 (`adoption.cpp:1661` `DIRECT_CONNECT` transfer-before-registry / missing `stopping` recheck)**: Old `cdb9da11e` cleared `ch.fd` before `registry_mutex` and did not re-check `m.stopping` under `ch.send_mutex -> m.registry_mutex` (`DirectConnectFd.mutant-old-transfer`, `DirectConnectFd.mutant-no-stop-recheck`). Fixed with atomic `ch.send_mutex -> m.registry_mutex` transfer + `m.stopping` recheck.
-4. **Non-model runtime finding (`driver_session.cpp:1006` `css_Num_current_client` leak)**: Caught by `repro_entry.sh` Round 3 (>100 adopted/`DIRECT_CONNECT` sessions in one server lifetime). `driver_session::run` called `css_free_conn(conn)` without `css_prepare_shutdown_conn(conn)`, permanently leaking `css_Num_current_client`. Fixed in `6a06b1e675`.
+3. **H3 (`adoption.cpp:1727` `DIRECT_CONNECT` transfer-before-registry / missing `stopping` recheck)**: Old `cdb9da11e` cleared `ch.fd` before `registry_mutex` and did not re-check `m.stopping` under `ch.send_mutex -> m.registry_mutex` (`DirectConnectFd.mutant-old-transfer`, `DirectConnectFd.mutant-no-stop-recheck`). Fixed with atomic `ch.send_mutex -> m.registry_mutex` transfer + `m.stopping` recheck.
+4. **Non-model runtime finding (`driver_session.cpp:1008` `css_Num_current_client` leak)**: Caught by `repro_entry.sh` Round 3 (>100 adopted/`DIRECT_CONNECT` sessions in one server lifetime). `driver_session::run` called `css_free_conn(conn)` without `css_prepare_shutdown_conn(conn)`, permanently leaking `css_Num_current_client`. Fixed in `6a06b1e675`.
 
 ## Result
 
