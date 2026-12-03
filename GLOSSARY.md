@@ -1599,6 +1599,10 @@ _Avoid_: 정수 전용 exact-set RTF(CBRD-27361 이전 구현), 조인 술어 �
 Phase 2에서 단일 스필 파티션의 빌드 행이 노드당 메모리 예산에 다 들어가지 않을 때 빌드 파티션을 예산 이하 청크로 나눠 프로브 파티션을 여러 번 훑는 처리 방식이다. `LEFT`·`SEMI`·`ANTI`의 조기 NULL 방출이나 중복을 막기 위해 프로브 행당 1비트 매치 비트맵(`p2Matched`)을 유지한다.
 _Avoid_: 재귀 파티셔닝(동일 키 편중에는 해소되지 않음)
 
+**Phase 2 역할 반전 (Phase 2 role reversal)**:
+Phase 2에서 스필된 파티션 쌍의 실제 크기를 비교해 프로브 파티션이 빌드 파티션보다 작으면(`LEFT`·`SEMI`·`ANTI`는 엔트리당 4바이트 매치 플래그 포함) 프로브 파티션을 인메모리 해시 테이블로 올리고 빌드 파티션을 스트리밍 프로브하는 실행 전환이다. `INNER`·`LEFT`·`SEMI`·`ANTI` 전 조인 타입에 적용되며, 보존 측(`LEFT`·`ANTI`)은 청크 스캔 뒤 미매치 엔트리를 방출한다(ADR 0072).
+_Avoid_: 계획 시점 빌드/프로브 교체(컴파일 시점 결정과 혼동), `RIGHT OUTER` 계획 재작성
+
 **직렬→병렬 프로브 교환 큐 (probe exchange queue)**:
 구동 스캔이 `parallel_scan_page_threshold` 미만이라 직렬로 실행되는 `scan_ptr` 체인(`A nl B nl C hj D hj E` 등)에서 첫 해시 프로브 단계 직전의 실제 누적 패킹 바이트가 `parallel_hash_join_page_threshold`를 넘을 때 `compute_parallel_degree`로 워커를 예약해 이후 행을 공유 유계 MPMC 버퍼 풀(`free_q` ↔ `work_q`)로 넘겨 병렬 프로브하는 전환 계층이다(ADR 0073).
 _Avoid_: 프로세스 간 테이블 큐, 해시 키 셔플 분배
