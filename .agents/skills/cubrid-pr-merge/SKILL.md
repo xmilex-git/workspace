@@ -32,10 +32,13 @@ Every failed case gets exactly one verdict, proven in this order — cheapest ev
 
 | Verdict | Evidence | Action |
 |---|---|---|
-| **flake** | the same case in `failed.list` of unrelated PRs' runs or a develop dispatch | first failure: plain `/run rerun`; the same case failing again: temporary exclusion |
-| **sync mismatch** | the case (or its answer) came to TC develop with another PR whose engine commit is missing from this PR's head, or the reverse — the squash commit messages on both develops carry the CBRD key, so match the TC commit's key against `git log <engine head>` | temporary exclusion |
-| **always-failing case** | the case fails on the develop archive build with TC develop: `just ctp <suite> <case dirs>` with `BUILD=` the unpacked `builds/develop/<sha>/debug` and `TC_REF=develop` (`ctp-run`, `cubrid-diagnose`) | temporary exclusion |
-| **engine-caused** | passes on the develop build with the same TC ref and fails on the PR head — and the default whenever none of the three above is proven | **stop** |
+| **always-failing case** | the case is in `failed.list` of every finished full shell/sql run of unrelated PRs since it appeared (at least 5 runs, N of N) and its engine commit is an ancestor of this head; or it fails on the develop archive build with TC develop (`just ctp <suite> <case dirs>`, `BUILD=` the unpacked `builds/develop/<sha>/debug`, `TC_REF=develop`) | temporary exclusion |
+| **sync mismatch** | the case (or its answer) came to TC develop with another PR whose engine commit is missing from this PR's head, or the reverse — the squash commit messages on both develops carry the CBRD key: `git log origin/develop -- <case path>` in the TC repo, then `git merge-base --is-ancestor <engine commit of that key> <engine head>` | temporary exclusion |
+| **flake** | the same case in `failed.list` of some, not all, unrelated PRs' runs or a develop dispatch | first failure: plain `/run rerun`; the same case failing again: temporary exclusion |
+| **suspected flake** | the case fails in no other run, and it exercises nothing the PR's diff can reach (a broker parameter case against a parallel scan fix) — read the failing check in the shard's `feedback.log` | plain `/run rerun`; passing on the same head proves the flake, failing again is engine-caused |
+| **engine-caused** | passes on the develop build with the same TC ref and fails on the PR head — and the default whenever none of the above is proven | **stop** |
+
+Other runs are read from the artifact server: the index `http://192.168.1.48:30080/runs/` lists run ids (take the newest ~120), `<id>/<suite>/collect/failed.list` and `verdict` exist only for finished runs (`curl -sf`, a 404 is a running run), and `<id>/<suite>/plan/split.meta` names the run's `sha`, `tc_branch` and `total` (a full run has thousands; a rerun a handful). One shard's log is `<id>/<suite>/shard/<nn>/artifacts/feedback.log`.
 
 A verdict without its evidence line in the state file is not a verdict.
 
