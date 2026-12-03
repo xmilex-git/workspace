@@ -20,6 +20,7 @@ Keep the PR's state in auto-memory `pr<N>-merge-state.md`: engine head sha, curr
 
 Each pass:
 
+0. **Conflict with develop** (`mergeStateStatus: DIRTY`) → bring develop in through `cubrid-pr-sync` (its Overlap path: local merges in the PR's worktree, intent check, `-fsyntax-only` of the changed TUs), push, and post `/run all`: the old green belongs to the old head. A worktree with a merge already in progress is someone else's work — read `git status` there first.
 1. **Run for the current head.** `gh pr checks <N> -R CUBRID/cubrid`. When no gha-ci run covers the current engine head, post `gh pr comment <N> -R CUBRID/cubrid --body '/run all'`. A comment-triggered run's `headSha` can differ from what it tested: read the `resolved: ... sha=` lines of its `gate`/`plan` job log.
 2. **Still running** → `ScheduleWakeup` 3600 s with the prompt `/cubrid-pr-merge <N>` and end the turn.
 3. **Finished with failures in `test_sql`, `test_medium` or `test_shell`** → read `http://192.168.1.48:30080/runs/<run id>/<suite>/collect/failed.list`, [triage](#triage) every case, act, then post one `/run rerun <run id>` for the whole pass and go to 2.
