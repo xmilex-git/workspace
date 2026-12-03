@@ -24,7 +24,7 @@ Each pass:
 1. **Run for the current head.** `gh pr checks <N> -R CUBRID/cubrid`. When no gha-ci run covers the current engine head, post `gh pr comment <N> -R CUBRID/cubrid --body '/run all'`. A comment-triggered run's `headSha` can differ from what it tested: read the `resolved: ... sha=` lines of its `gate`/`plan` job log.
 2. **Still running** → `ScheduleWakeup` 3600 s with the prompt `/cubrid-pr-merge <N>` and end the turn.
 3. **Finished with failures in `test_sql`, `test_medium` or `test_shell`** → read `http://192.168.1.48:30080/runs/<run id>/<suite>/collect/failed.list`, [triage](#triage) every case, act, then post one `/run rerun <run id>` for the whole pass and go to 2.
-4. **Required checks green** → step 2 of the procedure below. Other failing checks: `Check TC PRs` is handled in step 2; a non-required failure (`ci/circleci: download-build` is infrastructure) goes into the final report.
+4. **Required checks green** (`gh pr checks <N> --required`; `Check TC PRs` aside) → first confirm what a rerun tested: a `/run rerun` reports under a new run id (the URL in `gh pr checks`), and its `<suite>/plan/split.meta` must show this head's `sha`, the bot branch tip in `tc_sha`, and `rerun_failed=` the earlier failure count; `plan/cases.list` names the cases it ran. Then step 2 of the procedure below. Other failing checks: `Check TC PRs` is handled in step 2; a non-required failure (`ci/circleci: download-build` is infrastructure) goes into the final report.
 
 ### Triage
 
@@ -86,8 +86,9 @@ In a worktree of the bot branch (`~/dev/cubrid-tc-worktree/`, `~/dev/cubrid-tc-e
    bash .agents/skills/cubrid-pr-merge/scripts/jira-resolve.sh <CBRD-KEY> <Required|"Not Required"> [fix version]
    ```
 
-   QA Scenario is `Required` when a TC PR of this engine PR merged with changes, `Not Required` when both were closed empty. Fix version defaults to `guava`. The script reassigns the issue to the user whoever holds it, walks (Start Develop →) Accept the fix → Check in fix, verifies every step by reading the status back, and leaves an already-resolved issue alone. A standalone TC PR merge skips this step.
-8. **Final report** (Korean): merge commit, each Jira's final line from the script, excluded cases with verdicts, resolved threads, commits after approval, non-required CI failures.
+   QA Scenario is `Required` when a TC PR of this engine PR merged with changes, `Not Required` when both were closed empty. Fix version defaults to `guava`. The script reassigns the issue to the user whoever holds it, walks (Start Develop →) Accept the fix → Check in fix, verifies every step by reading the status back, and leaves an already-resolved issue alone. The script's `before:` line shows the QA Scenario the issue carried; when it differs from the computed one, the computed one is written and the final report says what it replaced. A standalone TC PR merge skips this step.
+8. **Close the state**: delete `pr<N>-merge-state.md` and its `MEMORY.md` line.
+9. **Final report** (Korean): merge commit, each Jira's final line from the script, excluded cases with verdicts, resolved threads, commits after approval, non-required CI failures.
 
 ## Stops
 
