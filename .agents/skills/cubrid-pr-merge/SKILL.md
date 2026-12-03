@@ -40,6 +40,8 @@ Every failed case gets exactly one verdict, proven in this order — cheapest ev
 
 Other runs are read from the artifact server: the index `http://192.168.1.48:30080/runs/` lists run ids (take the newest ~120), `<id>/<suite>/collect/failed.list` and `verdict` exist only for finished runs (`curl -sf`, a 404 is a running run), and `<id>/<suite>/plan/split.meta` names the run's `sha`, `tc_branch` and `total` (a full run has thousands; a rerun a handful). One shard's log is `<id>/<suite>/shard/<nn>/artifacts/feedback.log`.
 
+A failed shell case with a core is judged by the core's stack before by how rarely it fails: the `CORE ANALYZER` block of `<suite>/shard/<nn>/artifacts/feedback.log` carries its `SUMMARY` line and frames, and a frame in a function the PR changed makes it engine-caused even when the case failed in 1 of 50 runs. (P6)
+
 A verdict without its evidence line in the state file is not a verdict.
 
 ### Temporary exclusion

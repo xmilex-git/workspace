@@ -31,3 +31,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Procedure, Jira
 - Case (2026-12-03, CBRD-28489): the issue carried `Required` while both TC PRs were closed empty; the script wrote `Not Required` and the change was visible only in its before/after lines.
 - Source: first run of the skill, PR #8867
+
+### P6 — a core's stack decides before the failure rate
+- Rule: A failed shell case with a core is judged by the core's stack before by how rarely it fails: the `CORE ANALYZER` block of `<suite>/shard/<nn>/artifacts/feedback.log` carries its `SUMMARY` line and frames, and a frame in a function the PR changed makes it engine-caused even when the case failed in 1 of 50 runs.
+- Applies at: Triage
+- Case (2026-12-03, #8887): five shell cases failed only in this PR's run out of the last 50 full shell runs, which reads like five suspected flakes. Each had a csql core in `parser_generate_xasl_pre ()`, a function the head commit changed: a use-after-free that crashes only when the freed block was reused. A plain rerun would have passed some of them and merged the crash.
+- Source: second run of the skill, PR #8887
