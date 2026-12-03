@@ -49,3 +49,10 @@ port block (the copies here carry 1708 / 368xx); `m653/census-all.sh <build dir>
 objects of the server library, to diff before and after a merge; `m653/syntax.py` syntax-checks the changed TUs
 of one target.
 The smoke databases are recreated (`b4/mkdb.sh`) after a merge that changes the disk format.
+
+Map ticket #648 (`cas-fold-v2` `f0c1b7fd49`) adds `m648/gate.sh`: `m648/smoke/smoke_m648.sh <install> <dbdir> foldv2s0`
+with `EXPECT=1` on both builds and under the memory check (a driver's LOB create, write and read and LOB statements
+through an RW and an RO broker, on a normal and on a `read_only=yes` server), its OBS lines against
+`m648/smoke-develop.log` (the same script with `FOLD=0` on a develop install and a database that install created:
+0 lines differ), then `b5/run-gate.sh` and `b5/verify-final-gate.sh`. B1a case 1 fails in that run by design since
+B5 (an idle session's cancel answers -1019).

@@ -1,0 +1,48 @@
+OBS c1: 1 OK 1
+OBS c1: 2 OK commit
+OBS c1: 3 OK len 3000 read 3000 sum 382356
+OBS c1: 4 OK 1
+OBS c1: 5 OK 0102
+OBS c1: 6 OK 2
+OBS c1: 7 OK 1
+OBS c1: 8 OK 1
+OBS c1: 9 OK commit
+OBS c1: 10 OK len 3000 read 3000 sum 382356
+OBS c1: 11 OK 3
+OBS c1: 12 OK 1
+OBS c1: 13 OK rollback
+OBS c1: 14 OK 3
+OBS c1: lob files 4
+OBS c2: 1 OK len 3000 read 3000 sum 382356
+OBS c2: 2 ERR@insert -581 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36802:foldv2s0:dba:********:?connectTimeout=30].
+OBS c2: 3 OK len 3000 read 3000 sum 382356
+OBS c2: 4 ERR@sql -581 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36802:foldv2s0:dba:********:?connectTimeout=30].
+OBS c2: 5 OK 03
+OBS c2: 6 OK commit
+OBS c2: 7 OK 3
+OBS c2: lob files 4
+OBS c3: 1 OK 3
+OBS c3: 2 ERR@read -185 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36801:foldv2s0:dba:********:?connectTimeout=30].
+OBS c3: 3 OK 3
+OBS c3: 4 OK rollback
+OBS c3: 5 OK 03
+OBS c3: 6 OK 3
+OBS c3: lob files 4
+OBS c3w: 1 ERR@new -185 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36801:foldv2s0:dba:********:?connectTimeout=30].
+OBS c3w: 2 OK 3
+OBS c3w: 3 OK rollback
+OBS c3w: 4 ERR@sql -581 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36801:foldv2s0:dba:********:?connectTimeout=30].
+OBS c3w: 5 OK rollback
+OBS c3w: 6 OK 3
+OBS c3w: lob files 4
+OBS c4: 1 OK 3
+OBS c4: 2 ERR@read -185 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36802:foldv2s0:dba:********:?connectTimeout=30].
+OBS c4: 3 OK 3
+OBS c4: 4 OK rollback
+OBS c4: 5 OK 3
+OBS c4: lob files 4
+OBS c4w: 1 ERR@new -185 Attempted to update the database when updates are disabled. ,[URL-jdbc:cubrid:127.0.0.1:36802:foldv2s0:dba:********:?connectTimeout=30].
+OBS c4w: 2 OK 3
+OBS c4w: lob files 4
+OUT /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/m648/smoke/out-develop-1796312220
+SMOKE_M648: 0 passed, 0 failed

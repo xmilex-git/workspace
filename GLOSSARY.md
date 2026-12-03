@@ -509,7 +509,7 @@ _Avoid_: `cas_*` 서버 파라미터(옛 구현의 방식 — 서버 파라미�
 _Avoid_: 세션의 read-only 플래그(횟수다 — 메서드 호출이 올리고 내린다), tdes 게이트(서버가 트랜잭션 경계마다 심는 다른 값)
 
 **폴드 경계의 쓰기 검사 (modification check at the fold boundary)**:
-세션의 client 절반이 `CHECK_DB_MODIFICATION` 요청에 해당하는 서버 함수로 들어가기 직전에 트랜잭션의 게이트를 묻는 검사다(`modification_is_refused`). CS에서 wire 디스패치(`net_server_request`)가 하던 일이다. 거절하면 -581을 내고 트랜잭션을 롤백하며 연결에 `reset_on_commit`을 남긴다.
+세션의 client 절반이 `CHECK_DB_MODIFICATION` 요청에 해당하는 서버 함수로 들어가기 직전에 트랜잭션의 게이트를 묻는 검사다(`modification_is_refused`). CS에서 wire 디스패치(`net_server_request`)가 하던 일이다. 거절하면 -581을 내고 트랜잭션을 롤백하며 연결에 `reset_on_commit`을 남긴다. LOB 외부 저장소 요청(`es_posix_*` 6개, 읽기 포함)도 이 검사를 지난다: client 절반의 `es.c`가 in-process 스텁으로 들어가고, 거절은 CS 스텁처럼 -185에 -581의 문구로 돌아온다.
 _Avoid_: 진입점 검사(`CHECK_MODIFICATION_*` — 세션의 쓰기 금지 카운터를 읽는 다른 검사)
 
 **접속 판정 (admission check)**:
