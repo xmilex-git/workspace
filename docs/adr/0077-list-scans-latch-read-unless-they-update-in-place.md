@@ -13,5 +13,5 @@ CBRD-28243: the workers of a parallel list scan read the list they scan again fo
 
 ## Consequences
 
-- The latch mode of serial list scans changes too (WRITE to READ). The scans that overwrite tuples through the scan's page (`renumber_instnum_lists`, `qexec_recalc_tuples_parent_pos_in_list`, both through `qfile_set_tuple_column_value`) state WRITE; the census of such scans is a precondition of the implementation.
+- The latch mode of serial list scans changes too (WRITE to READ). The scans that overwrite tuples through the scan's page (`renumber_instnum_lists`, `qexec_recalc_tuples_parent_pos_in_list`, both through `qfile_set_tuple_column_value`) state WRITE; the census of such scans is a precondition of the implementation. The census by those two functions missed the hash join split, which writes the hash key into the tuple with `OR_PUT_INT` (`hjoin_update_tuple_hash_key`, found in review of PR #8912): its serial scan states WRITE and its `sector_page_iterator` asks for WRITE on the tuple pages it returns (`for_update`), after a READ probe so that continuation pages, which another worker may be reading, are never asked for WRITE.
 - Assumption A1: while more than one thread reads a list file, no thread writes it. An optdebug assert guards it.
