@@ -566,6 +566,18 @@ _Avoid_: 플레이크(flake — CI 에서 무관한 PR 들에도 간헐 실패�
 무관한 PR 이나 develop dispatch 에서도 실패하는 CI 케이스. `/run rerun <run id>` 로 다시 돌리며 리뷰 지적이 아니다. 한 head 에서만 2/2 실패하면 플레이크가 아니라 신호다.
 _Avoid_: 거짓 NOK
 
+**상시 실패 케이스 (always-failing case)**:
+엔진 develop 과 TC develop 의 조합에서도 매번 실패하는 CI 케이스. 어느 PR 의 변경과도 무관하며, 머지하려는 PR 의 봇 브랜치에서 임시로 제외할 수 있다.
+_Avoid_: 거짓 NOK(러너 환경·설치본이 만드는 NOK), 플레이크(간헐 실패), always-false
+
+**동기화 불일치 (sync mismatch)**:
+엔진 PR head 가 올라선 develop 과 봇 브랜치가 담은 TC develop 의 시점이 달라서 나는 CI 실패. 다른 PR 의 TC 가 그 엔진 변경보다 먼저 TC develop 에 들어온 경우가 대표적이다.
+_Avoid_: sync 실패(3-repo sync 스크립트의 실패와 혼동), 플레이크
+
+**임시 제외 (temporary exclusion)**:
+엔진 탓이 아닌 실패 케이스를 봇 브랜치에서 지우는 커밋을 올려 CI 를 통과시키고, 머지 전에 그 커밋을 revert 하는 것. 제외한 케이스와 이유는 엔진 PR 에 남긴다.
+_Avoid_: skip, exclude list(CTP 의 `EXCLUDE` 파일과 혼동)
+
 **정지된 샤드 (stopped shard)**:
 hang 또는 crash-loop 감시자가 끝낸 샤드. 그 판정은 `failed.list` 와 콘솔에 없고 `feedback.log` 에만 있다.
 

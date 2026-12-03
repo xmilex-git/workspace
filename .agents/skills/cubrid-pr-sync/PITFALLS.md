@@ -45,7 +45,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:tc-only-sync-then-run-rerun
 
 ### P7 — another PR's early TC is reverted on the TC branch, temporarily
-- Rule: When a PR's CI fails only on cases another PR's TC put on TC develop before its engine PR merged, push a commit titled "[TEMP, drop before merge]" to `tc/pr-<N>` that removes those cases, post `/run rerun <run id>`, record the commit sha in the PR's state, and drop it from the TC branch before the TC PR is merged — never a three-repo develop sync for this.
+- Rule: When a PR's CI fails only on cases another PR's TC put on TC develop before its engine PR merged, push a commit titled "[TEMP, revert before merge]" to `tc/pr-<N>` that removes those cases, post `/run rerun <run id>`, record the commit sha in the PR's state, and undo it with a `git revert` commit (no force-push) before the TC PR is merged or closed — never a three-repo develop sync for this.
 - Applies at: Run, on a CI NOK
 - Case (2026-11-15, #8509, CMS cases of CBRD-27601): a develop sync of all three repos was proposed; the user: "tc쪽에 해당건들 revert하는 커밋 넣어서 테스트 run rerun으로 통과시키고 머지전에 해당 커밋빼고 머지하면됨."
 - Source: memory:ci-cross-pr-tc-nok-temp-revert
