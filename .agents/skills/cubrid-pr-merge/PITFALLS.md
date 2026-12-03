@@ -43,3 +43,15 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Loop step 2
 - Case (2026-12-04, #8887): a 3600 s wake-up was scheduled at 23:03:11 for 00:02:00. The session was idle from 23:04:56; the harness compacted it at 23:59:16 (`Compacted while idle, before the prompt cache expired`) and the transcript's `session_cron_carry` record of that moment still held the wake-up, while the next one at 00:01:17 held none. No `scheduled_task_fire` came at 00:02:00; the user noticed at 00:02:54. The earlier 3600 s wake-up of the same session (19:42:00) fired one second late, with no idle compaction before it.
 - Source: second run of the skill, PR #8887
+
+### P8 — a TC merged ahead of its open engine PR reads as a flake in the run counts
+- Rule: A case that fails in most but not all runs of other PRs is checked for a sync mismatch before it is called a flake: `git log origin/develop -3 -- <case dir>` in the TC repo names the PR that last touched the case or its answers, and when that key's engine PR is still open (`gh pr list -R CUBRID/cubrid --search "<CBRD key> in:title" --state all`) the case fails on every branch that took the TC commit and passes on the branches that have not, so the run counts alone read as a flake.
+- Applies at: Triage
+- Case (2026-12-04, #8887): shell `cbrd_27240` failed in 17 of 24 and `cbrd_26111` in 18 of 28 full shell runs of other PRs, and both were first recorded as flakes for a plain rerun. `git log origin/develop -- <dir>` showed private-ex #5352 (54c519247, merged 2026-12-03) adding the cbrd_27240 case and a `max_prepared_transactions` line to five cbrd_26111 answers, while its engine PR #8886 (CBRD-27240) was open and the parameter was on no engine develop commit. Both failed on the develop archive 4f8ad702f2 with TC develop as well. They were excluded before the rerun was posted; a plain rerun would have failed them again and cost one more pass.
+- Source: second run of the skill, PR #8887
+
+### P9 — a watcher started right after `/run rerun` sees the old run's finished checks
+- Rule: After a `/run rerun`, the background watcher waits for the `gha-ci: test_*` checks to point at a run id other than the one just rerun and then for none to be pending: the checks keep the old run's result until the rerun's plan reports, so a watcher that only waits for "none pending" exits at once.
+- Applies at: Loop step 3
+- Case (2026-12-04, #8887): the first watcher's condition was "4 test checks, none pending". At 02:27:29, 23 s after `/run rerun 47122424038`, the four checks still showed that run's results (2 fail, 2 pass, 0 pending); they turned to pending under run 47162740439 by 02:32. The watcher for the rerun therefore counted the test_sql and test_shell checks still pointing at the old run id and exited only when that count was 0 with nothing pending.
+- Source: second run of the skill, PR #8887
