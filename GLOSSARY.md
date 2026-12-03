@@ -513,8 +513,16 @@ _Avoid_: 세션의 read-only 플래그(횟수다 — 메서드 호출이 올리�
 _Avoid_: 진입점 검사(`CHECK_MODIFICATION_*` — 세션의 쓰기 금지 카운터를 읽는 다른 검사)
 
 **접속 판정 (admission check)**:
-통합 서버가 세션을 세울 때 브로커의 클라이언트 타입과 서버의 HA 상태를 한 번 보고 받을지 정하는 것이다. reset 표(`xtran_should_connection_reset`)가 첫 트랜잭션 경계에서 닫을 조합과, replica가 아닌 서버의 replica-only 브로커를 `CAS_ER_FREE_SERVER`로 거절한다. CAS가 호스트 목록을 돌 때의 엄격한 1차 pass 자리이고, 드라이버는 그 오류에 다음 altHost로 간다(ADR 0063).
+통합 서버가 세션을 세울 때 브로커의 클라이언트 타입과 서버의 HA 상태를 한 번 보고 받을지 정하는 것이다. reset 표(`xtran_should_connection_reset`)가 첫 트랜잭션 경계에서 닫을 조합과, replica가 아닌 서버의 replica-only 브로커를 `CAS_ER_FREE_SERVER`로 거절한다. CAS가 호스트 목록을 돌 때의 엄격한 1차 pass 자리다. 이 거절은 헤더 ack 뒤에 가므로 CCI만 다음 altHost로 가고, JDBC까지 보내는 거절은 접속 판정 알림을 받은 브로커가 한다(ADR 0063, ADR 0078).
 _Avoid_: 접속 제어(ACL — ACCESS_CONTROL의 IP 검사), 능력 검사(CS 클라이언트의 `NET_CAP_*` 비교)
+
+**접속 판정 알림 (admission notice)**:
+통합 서버가 control channel로 브로커에 보내는 `ADMISSION` 메시지다. 지금의 HA 상태에서 접속 판정이 거절하는 브로커 타입(접근 모드 × replica-only)의 비트를 싣고, `HELLO_ACK` 바로 뒤와 HA 상태·복제 지연 표시가 바뀔 때마다 간다. 브로커는 채널마다 마지막 것을 들고 있다(ADR 0078).
+_Avoid_: 접속 판정(세션 수립 때 서버가 하는 검사 자체), 세션 설정 사본(브로커 → 서버 방향의 conf)
+
+**ack 자리의 거절 (refusal at the header's ack)**:
+브로커가 드라이버의 10바이트 헤더에 ack(0) 대신 `CAS_ER_FREE_SERVER`를 보내는 것이다. 채널이 있는 서버가 모두 자기 타입을 거절하거나 호스트에 listen 중인 서버가 없을 때 한다. JDBC와 CCI가 모두 다음 altHost로 가는 유일한 거절 자리다: ack 뒤에는 JDBC가 어떤 오류에도 접속을 끝낸다(ADR 0078).
+_Avoid_: ack 뒤의 거절(connect 응답의 -10017·-677 — CCI만, 또는 아무도 다음 호스트로 가지 않는다)
 
 **경계 reset (reset at a transaction boundary)**:
 커밋이나 롤백 때 reset 표가 참이면 그 경계에서 세션의 드라이버 연결을 닫는 것이다. CAS는 드라이버 연결을 둔 채 DB 접속만 다시 맺었다. 드라이버가 다시 접속하면 접속 판정이 맞는 호스트로 보낸다.

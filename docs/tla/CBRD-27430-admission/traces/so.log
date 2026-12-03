@@ -1,0 +1,25 @@
+TLATRACE seq=1 a=Start p=s1 s=s1
+TLATRACE seq=2 a=Dial p=b s=s1
+TLATRACE seq=3 a=HelloAck p=s1 s=s1
+TLATRACE seq=4 a=HLockRead p=s1 s=s1 v=1
+TLATRACE seq=5 a=HSend p=s1 s=s1
+TLATRACE seq=6 a=Deliver p=b s=s1 v=1
+TLATRACE seq=7 a=Publish p=b s=s1
+TLATRACE seq=8 a=Park p=c1 res=ackref
+TLATRACE seq=9 a=Write p=t1 s=s1 t=t1 v=0
+TLATRACE seq=10 a=Write p=t1 s=s1 t=t1 v=0
+TLATRACE seq=11 a=LockRead p=t1 s=s1 t=t1 v=0
+TLATRACE seq=12 a=Send p=t1 s=s1 t=t1
+TLATRACE seq=13 a=Deliver p=b s=s1 v=0
+TLATRACE seq=14 a=Retry p=c1
+TLATRACE seq=15 a=Park p=c1 res=acked
+TLATRACE seq=16 a=Admit p=c1 s=s1 res=in
+TLATRACE seq=17 a=Write p=t1 s=s1 t=t1 v=0
+TLATRACE seq=18 a=Write p=t1 s=s1 t=t1 v=1
+TLATRACE seq=19 a=LockRead p=t1 s=s1 t=t1 v=1
+TLATRACE seq=20 a=Send p=t1 s=s1 t=t1
+TLATRACE seq=21 a=Deliver p=b s=s1 v=1
+TLATRACE seq=22 a=Retry p=c1
+TLATRACE seq=23 a=Park p=c1 res=ackref
+TLATRACE seq=24 a=ChanDie p=s1 s=s1
+TLATRACE seq=25 a=Stop p=s1 s=s1

@@ -56,3 +56,13 @@ through an RW and an RO broker, on a normal and on a `read_only=yes` server), it
 `m648/smoke-develop.log` (the same script with `FOLD=0` on a develop install and a database that install created:
 0 lines differ), then `b5/run-gate.sh` and `b5/verify-final-gate.sh`. B1a case 1 fails in that run by design since
 B5 (an idle session's cancel answers -1019).
+
+Map ticket #650 (`cas-fold-v2` `9121c6c3d0`) adds `m650/gate.sh`: `m650/smoke/smoke_m650.sh <install> <dbdir> foldv2s0`
+with `EXPECT=1` on both builds and under the memory check (a JDBC and a CCI client with altHosts: a slave-only
+broker first and a read-write broker behind it, a host whose server is stopped, the server started again; the
+`m650cci.c` client is compiled against the install's `libcascci`), then `m648/gate.sh`. `FOLD=0` on a develop
+install is the baseline (`m650/smoke-develop.log`): there neither driver goes to its altHosts after a failed connect,
+the CAS went through the hosts of `databases.txt` itself. `m650/forms.sh` needs no server: `smoke/fake.py` answers a
+connect in each refusal shape and the line says whether each driver dialed its altHost. Trace tooling of
+`docs/tla/CBRD-27430-admission`: `m650/instrument.py <worktree>`, `m650/trace/run.sh <name> <rw|race|so>` (install
+`~/optdebug/CUBRID-cas-fold-v2-tla650`), `m650/trace/mk.py rw race so`.

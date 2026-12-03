@@ -1,0 +1,10 @@
+OBS 1 rw jdbc: OK 1
+OBS 1 rw cci: OK 1
+OBS 2 so,alt=rw jdbc: ERR -743 Failed to connect to database server, 'foldv2s0', on the following host(s): localhost:localhost
+OBS 2 so,alt=rw cci: ERR -20001 -743 Failed to connect to database server, 'foldv2s0', on the following host(s): localhost:localhost
+OBS 3 nodb,alt=log jdbc: alt=0 ERR -677 Failed to connect to database server, 'nosuchdb', on the following host(s): localhost:localhost
+OBS 3 nodb,alt=log cci: alt=0 ERR -20001 -677 Failed to connect to database server, 'nosuchdb', on the following host(s): localhost:localhost
+OBS 4 so jdbc: ERR -743 Failed to connect to database server, 'foldv2s0', on the following host(s): localhost:localhost
+OBS 4 so cci: ERR -20001 -743 Failed to connect to database server, 'foldv2s0', on the following host(s): localhost:localhost
+cores: 0 -> 0
+.git_ignored_dir/scratch/fold-v2/m650/smoke/smoke_m650.sh: line 28: 3017236 Terminated              python3 "$HERE/fake.py" "$OUT/conn.log" $LOG:log

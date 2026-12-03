@@ -1,0 +1,266 @@
+diff --git a/src/broker/broker_direct.cpp b/src/broker/broker_direct.cpp
+index 788005bdf8..f15deb31f4 100644
+--- a/src/broker/broker_direct.cpp
++++ b/src/broker/broker_direct.cpp
+@@ -34,6 +34,7 @@
+ #define ADOPTION_PROTOCOL_ONLY
+ 
+ #include "broker_direct.h"
++#include "tla_trace.h"
+ 
+ #include <arpa/inet.h>
+ #include <dirent.h>
+@@ -389,6 +390,7 @@ namespace brd
+     });
+     char message[1024];
+     snprintf (message, sizeof (message), format, db_name, database_hosts (db_name).c_str ());
++    tla_trace ("Admit db=%s res=nosrv", db_name);
+     send_connect_error (fd, DBMS_ERROR_INDICATOR, ER_BO_CONNECT_FAILED, message);
+   }
+ 
+@@ -523,6 +525,7 @@ namespace brd
+ 		adopt::admission_body ab;
+ 		std::memcpy (&ab, body.data (), sizeof (ab));
+ 		ch->refused_types.store (ab.refused_types);
++		tla_trace ("Deliver db=%s mask=%u", ch->db_name.c_str (), ab.refused_types);
+ 	      }
+ 	    continue;
+ 	  }
+@@ -595,6 +598,7 @@ namespace brd
+ 	{
+ 	  m->channels.erase (it);
+ 	  published = true;
++	  tla_trace ("Notice db=%s", ch->db_name.c_str ());
+ 	}
+     }
+     tokens_drop_for_channel (*m, *ch);
+@@ -860,6 +864,7 @@ namespace brd
+     ch->reader.detach ();
+ 
+     adopt::hello_body hello;
++    tla_trace ("Dial db=%s", db_name.c_str ());
+     std::memset (&hello, 0, sizeof (hello));
+     hello.proto_version = adopt::PROTO_VERSION;
+     strncpy (hello.broker_name, m.broker_name.c_str (), sizeof (hello.broker_name) - 1);
+@@ -894,6 +899,7 @@ namespace brd
+ 	return NULL;	/* died after its reply: the reader already dropped it */
+       }
+     m.channels[db_name] = ch;
++    tla_trace ("Publish db=%s", db_name.c_str ());
+     return ch;
+   }
+ 
+@@ -1166,6 +1172,7 @@ namespace brd
+ 		}
+ 	      if ((pair.second->refused_types.load () & mine) == 0)
+ 		{
++		  tla_trace ("Park res=acked");
+ 		  return false;
+ 		}
+ 	      any = true;
+@@ -1173,6 +1180,7 @@ namespace brd
+ 	}
+ 	if (any)
+ 	  {
++	    tla_trace ("Park res=ackref");
+ 	    return true;
+ 	  }
+ 	if (pass == 0)
+@@ -1180,6 +1188,7 @@ namespace brd
+ 	    dial_listening_servers (m);
+ 	  }
+       }
++    tla_trace ("Park res=ackref0");
+     return true;
+   }
+ 
+diff --git a/src/communication/network_interface_sr.cpp b/src/communication/network_interface_sr.cpp
+index 82809c60b2..ceddf69cd0 100644
+--- a/src/communication/network_interface_sr.cpp
++++ b/src/communication/network_interface_sr.cpp
+@@ -5018,6 +5018,10 @@ sboot_change_ha_mode (THREAD_ENTRY *thread_p, unsigned int rid, char *request, i
+ 
+   if (state > HA_SERVER_STATE_IDLE && state < HA_SERVER_STATE_DEAD)
+     {
++      if (getenv ("CUBRID_TLA_B3_HB") != NULL)
++	{
++	  (void) css_change_ha_server_state (thread_p, state, force, timeout, true);
++	}
+       if (css_change_ha_server_state (thread_p, state, force, timeout, false) != NO_ERROR)
+ 	{
+ 	  er_set (ER_ERROR_SEVERITY, ARG_FILE_LINE, ERR_CSS_ERROR_FROM_SERVER, 1, "Cannot change server HA mode");
+diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
+index f2423f9727..0bbc0250f7 100644
+--- a/src/connection/adoption.cpp
++++ b/src/connection/adoption.cpp
+@@ -28,6 +28,7 @@
+ #if defined (SERVER_MODE)
+ 
+ #include "adoption.hpp"
++#include "tla_trace.h"
+ #include "driver_session.hpp"
+ 
+ #include <netinet/in.h>
+@@ -347,6 +348,12 @@ namespace cubconn
+       return refused_types;
+     }
+ 
++    std::uint32_t
++    tla_refused_types (void)
++    {
++      return admission_refused_types ();
++    }
++
+     void
+     admission_changed (void)
+     {
+@@ -377,10 +384,18 @@ namespace cubconn
+ 	}
+ 	admission_body body;
+ 	body.refused_types = admission_refused_types ();
++	tla_trace ("LockRead db=%s tid=%d mask=%u listed=%d", m->db_name.c_str (), TLA_TID, body.refused_types,
++		   (int) brokers.size ());
++	if (getenv ("CUBRID_TLA_M650_SEND_DELAY_MS") != NULL)
++	  {
++	    usleep (1000 * atoi (getenv ("CUBRID_TLA_M650_SEND_DELAY_MS")));
++	  }
++	const long long tla_ns = tla_now ();
+ 	for (const auto &ch : brokers)
+ 	  {
+ 	    (void) send_message (*ch, msg_op::ADMISSION, &body, sizeof (body));
+ 	  }
++	tla_trace_at (tla_ns, "Send db=%s tid=%d", m->db_name.c_str (), TLA_TID);
+       }
+       m->active_finishers.fetch_sub (1);
+     }
+@@ -1787,10 +1802,15 @@ namespace cubconn
+ 		  (void) send_message (*ch, msg_op::HELLO_ACK, &ack, sizeof (ack));
+ 		  /* before the broker's next request is read: it has the refused types when its dial returns */
+ 		  ch->hello_done.store (true);
++		  tla_trace ("HelloAck db=%s ch=%llu", m->db_name.c_str (), (unsigned long long) ch->id);
+ 		  std::lock_guard<std::mutex> guard (m->admission_mutex);
+ 		  admission_body admission;
+ 		  admission.refused_types = admission_refused_types ();
++		  tla_trace ("HLockRead db=%s ch=%llu mask=%u", m->db_name.c_str (), (unsigned long long) ch->id,
++			     admission.refused_types);
++		  const long long tla_ns = tla_now ();
+ 		  (void) send_message (*ch, msg_op::ADMISSION, &admission, sizeof (admission));
++		  tla_trace_at (tla_ns, "HSend db=%s ch=%llu", m->db_name.c_str (), (unsigned long long) ch->id);
+ 		}
+ 	      break;
+ 	    case msg_op::HANDOFF:
+@@ -1874,6 +1894,10 @@ namespace cubconn
+ 	}
+ 
+ channel_done:
++      if (ch->hello_done.load ())
++	{
++	  tla_trace ("SChanEnd db=%s ch=%llu", m->db_name.c_str (), (unsigned long long) ch->id);
++	}
+       /* invalidate under send_mutex so no concurrent SESSION_END/reply can
+        * write a closed (possibly reused) descriptor; fd is already -1 when a
+        * DIRECT_CONNECT transferred ownership to the session thread */
+@@ -2050,6 +2074,7 @@ channel_done:
+ 
+       m->accept_thread = std::thread (accept_thread_run, m);
+       adoption_Manager = m;
++      tla_trace ("Start db=%s", db_name);
+       return NO_ERROR;
+     }
+ 
+@@ -2061,6 +2086,7 @@ channel_done:
+ 	{
+ 	  return;
+ 	}
++      tla_trace ("Stop db=%s", m->db_name.c_str ());
+       m->stopping.store (true);
+ 
+       /* wake the accept thread */
+diff --git a/src/connection/adoption.hpp b/src/connection/adoption.hpp
+index e8190bff10..7fcd32f0a9 100644
+--- a/src/connection/adoption.hpp
++++ b/src/connection/adoption.hpp
+@@ -254,6 +254,7 @@ namespace cubconn
+     void acl_reload (void);
+     /* the HA state or the replication delay changed: every broker gets the types refused now */
+     void admission_changed (void);
++    std::uint32_t tla_refused_types (void);
+ 
+     /* adopted-session registry hooks (driver_session.cpp) */
+     /* session_id_required: the session's driver sends its session id with a cancel (PROTOCOL_V13) */
+diff --git a/src/connection/driver_session.cpp b/src/connection/driver_session.cpp
+index df07aee014..c2fe8ebe88 100644
+--- a/src/connection/driver_session.cpp
++++ b/src/connection/driver_session.cpp
+@@ -28,6 +28,7 @@
+ #if defined (SERVER_MODE)
+ 
+ #include "driver_session.hpp"
++#include "tla_trace.h"
+ 
+ #include <arpa/inet.h>
+ #include <fcntl.h>
+@@ -742,6 +743,7 @@ namespace cubconn
+       {
+ 	const char *const deny = admission_check (params.client_type, (int) css_ha_server_state (),
+ 				 HA_GET_MODE () == HA_MODE_REPLICA, css_is_ha_repl_delayed ());
++	tla_trace ("Admit db=%s res=%s", info.db_name, deny != NULL ? "postref" : "in");
+ 	if (deny != NULL)
+ 	  {
+ 	    /* The broker acked the header on an ADMISSION older than this state, or another server of its host
+diff --git a/src/connection/server_support.c b/src/connection/server_support.c
+index 02470814a5..ee55ade35f 100644
+--- a/src/connection/server_support.c
++++ b/src/connection/server_support.c
+@@ -23,6 +23,7 @@
+ #ident "$Id$"
+ 
+ #include "server_support.h"
++#include "tla_trace.h"
+ 
+ #include "config.h"
+ #include "load_worker_manager.hpp"
+@@ -1554,6 +1555,7 @@ css_set_ha_repl_delayed (void)
+   if (!ha_Repl_delay_detected)
+     {
+       ha_Repl_delay_detected = true;
++      tla_trace ("Write tid=%d mask=%u", TLA_TID, cubconn::adoption::tla_refused_types ());
+       cubconn::adoption::admission_changed ();
+     }
+ }
+@@ -1564,6 +1566,7 @@ css_unset_ha_repl_delayed (void)
+   if (ha_Repl_delay_detected)
+     {
+       ha_Repl_delay_detected = false;
++      tla_trace ("Write tid=%d mask=%u", TLA_TID, cubconn::adoption::tla_refused_types ());
+       cubconn::adoption::admission_changed ();
+     }
+ }
+@@ -1640,6 +1643,7 @@ css_transit_ha_server_state (THREAD_ENTRY * thread_p, HA_SERVER_STATE req_state)
+ 		      css_ha_server_state_string (ha_Server_state), css_ha_server_state_string (new_state));
+ 	    }
+ 	  ha_Server_state = new_state;
++	  tla_trace ("Write tid=%d mask=%u", TLA_TID, cubconn::adoption::tla_refused_types ());
+ 	  /* sync up the current HA state with the system parameter */
+ 	  prm_set_integer_value (PRM_ID_HA_SERVER_STATE, ha_Server_state);
+ 
+@@ -1816,6 +1820,7 @@ css_change_ha_server_state (THREAD_ENTRY * thread_p, HA_SERVER_STATE state, bool
+ 	  er_log_debug (ARG_FILE_LINE, "css_change_ha_server_state:" " set force from %s to state %s\n",
+ 			css_ha_server_state_string (ha_Server_state), css_ha_server_state_string (state));
+ 	  ha_Server_state = state;
++	  tla_trace ("Write tid=%d mask=%u", TLA_TID, cubconn::adoption::tla_refused_types ());
+ 	  /* append a dummy log record for LFT to wake LWTs up */
+ 	  log_append_ha_server_state (thread_p, state);
+ 	  if (!HA_DISABLED ())
+diff --git a/src/executables/util_cs.c b/src/executables/util_cs.c
+index a3f8b4a9b2..165eb74199 100644
+--- a/src/executables/util_cs.c
++++ b/src/executables/util_cs.c
+@@ -2755,6 +2755,7 @@ changemode (UTIL_FUNCTION_ARG * arg)
+       goto error_exit;
+     }
+ 
++  if (getenv ("CUBRID_TLA_B3_HB") == NULL)
+   if (HA_DISABLED ())
+     {
+       PRINT_AND_LOG_ERR_MSG (msgcat_message (MSGCAT_CATALOG_UTILS, MSGCAT_UTIL_SET_CHANGEMODE,
