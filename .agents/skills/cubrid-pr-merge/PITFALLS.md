@@ -37,3 +37,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Triage
 - Case (2026-12-03, #8887): five shell cases failed only in this PR's run out of the last 50 full shell runs, which reads like five suspected flakes. Each had a csql core in `parser_generate_xasl_pre ()`, a function the head commit changed: a use-after-free that crashes only when the freed block was reused. A plain rerun would have passed some of them and merged the crash.
 - Source: second run of the skill, PR #8887
+
+### P7 — a wake-up due after the idle compaction does not fire
+- Rule: A wait on CI is a `ScheduleWakeup` of 2700 s, never 3600 s, plus a `run_in_background` script that polls `gh pr checks` and exits when no `gha-ci: test_*` check is pending: the harness compacts an idle session about 55 minutes after its last turn, and a wake-up due after that compaction did not fire.
+- Applies at: Loop step 2
+- Case (2026-12-04, #8887): a 3600 s wake-up was scheduled at 23:03:11 for 00:02:00. The session was idle from 23:04:56; the harness compacted it at 23:59:16 (`Compacted while idle, before the prompt cache expired`) and the transcript's `session_cron_carry` record of that moment still held the wake-up, while the next one at 00:01:17 held none. No `scheduled_task_fire` came at 00:02:00; the user noticed at 00:02:54. The earlier 3600 s wake-up of the same session (19:42:00) fired one second late, with no idle compaction before it.
+- Source: second run of the skill, PR #8887
