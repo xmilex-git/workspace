@@ -18,6 +18,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 5
 - Case (2026-10-08, PR 8022): two consecutive heads (55b90f173, f017d559c) failed the `code-style` check on `: tp_value_convert (…)` continuation lines in `query_analytic.cpp` — astyle re-aligns `?:` continuations, which eyeballing the 120-column rule misses; each cost a style-only commit and a CI rerun. The user: "작업끝나면 푸쉬전에 codestyle 검사하고 넣어라 지금도 실패중이다." Host astyle 3.1 reproduced CI's diff exactly.
 - Case (2026-10-20, CBRD-27583 7b): `F=$(cat list); for f in $F` did not word-split in zsh, so codestyle.sh got one bogus argument and the "two passes, no change" check was void; a later commit picked up a real indent change.
+- Case (2026-12-04, CBRD-28629 PR 8938): the formatter ran on copies in a scratch dir before the last edit of `pt_is_string_argument` (a new `?:` declaration split over two lines and `||` continuations one column right); the rebased head a5b758a1a3 was force-pushed without rerunning it and `code-style` failed on `type_checking.c`; the host's indent 2.2.11 reproduced CI's 7-line diff exactly, and a style-only commit (3c2aeeb1c0, tokens identical) plus a second `/run all` followed. The formatter runs on the worktree files of the head being pushed, not on earlier copies.
 - Source: memory:run-codestyle-before-push
 
 ### P3 — C++ inside a `.c` file is wrapped for indent
