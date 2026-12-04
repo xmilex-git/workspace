@@ -129,6 +129,7 @@ faults and block kinds.
 | JIRA body, 그대로인 것 | One row per key, middle lookups of a join, covering scans, bitmap heap scans, scans that lock their rows: unchanged. In the model: `waits[h]` and the fault rows above; the worker's inner bitmap heap scan gets no keep answer (`open_inner_scan`) |
 | design.md 2 | Rows stay COPY (PEEK is not taken: no page-changed check on this path) |
 | design.md 5 | The parallel index scan's walker keeps its develop behaviour (C7, `mutant-walker-keeps`) |
+| User, 2026-12-04 (grill round 1, all recommended answers) | Claims C1..C7 are the specification; trace validation is exempt (runtime checks tie the implementation to the model); the engine PR opens first as a draft (CUBRID/cubrid#8960) and the TC (private-ex shell `cbrd_28627`) follows; a lookup with one OID per set keeps its page like any other (one row per key: fetch unchanged, instructions:u +0.75 % serial, +0.91 % parallel, one `pgbuf_replace_watcher` per lookup), not decided again per OID set |
 
 ## Result
 
