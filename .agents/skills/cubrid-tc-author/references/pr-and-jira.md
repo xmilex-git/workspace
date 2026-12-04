@@ -176,6 +176,8 @@ Style: `.agents/skills/cubrid-jira-issue-write/tone_guide.md` — 한다체, JIR
 **only issue keys and commit hashes** — no workspace issue numbers, no local tool or path names,
 no run ids.
 
+A comment of kind (1) without a PR or of kind (2) starts with the line `[~hikwon]` (권호일, QA), then the template (SKILL.md Step 7, P11).
+
 Templates (fill, save as `<rundir>/jira-comment.txt`):
 
 ```

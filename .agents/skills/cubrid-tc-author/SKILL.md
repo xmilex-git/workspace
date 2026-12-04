@@ -128,6 +128,7 @@ PR creation (e.g. kwonhoil, ssihil) stay; never remove them.
 
 Follow [references/pr-and-jira.md](references/pr-and-jira.md) §5. Post only for: out of scope
 (performance-only), no TC possible, latest-develop regression. A normal PR gets no JIRA comment.
+A JIRA comment that says an issue gets no TC (out of scope, no TC possible) opens with a mention of the QA contact 권호일 (`[~hikwon]`) and gives the reason, and it is posted also when that decision was made earlier and is recorded on another issue or PR. (P11)
 
 Done when the comment URL is recorded, or `results.md` says "JIRA comment: none (normal PR)".
 

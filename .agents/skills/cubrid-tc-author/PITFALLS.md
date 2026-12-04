@@ -81,3 +81,10 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: After the PR — reviews
 - Case (2026-10-26, private-ex#4511 / CI-only PR #8272): a shapes-only fix was followed by a second full `/run shell`; the user: "다음부턴 shell 만 수정할경우 run rerun 으로 실행하면 그 건만 최신으로 수행되니 그렇게 해."
 - Source: memory:ci-shell-fix-use-run-rerun
+
+## JIRA (Step 7)
+
+### P11 — a no-TC comment mentions the QA contact
+- Rule: A JIRA comment that says an issue gets no TC (out of scope, no TC possible) opens with a mention of the QA contact 권호일 (`[~hikwon]`) and gives the reason, and it is posted also when that decision was made earlier and is recorded on another issue or PR.
+- Applies at: Step 7 — JIRA comment
+- Case (2026-12-04, CBRD-27738): the no-TC decision (a race that load decides) was already in a CBRD-27737 comment and in engine PR #8274, so no comment was planned for CBRD-27738; the user: "TC가 필요없을경우엔 JIRA에 댓글로 권호일 님을 멘션해서 필요없는 사유를 남겨야해". Posted on CBRD-27738 with the mention.
