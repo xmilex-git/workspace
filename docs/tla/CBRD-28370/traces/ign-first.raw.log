@@ -1,0 +1,13 @@
+TLATRACE seq=9028 a=L_spawn p=L 
+TLATRACE seq=9029 a=W_next p=t4228 
+TLATRACE seq=9030 a=W_filter p=t4228 q=0
+TLATRACE seq=9031 a=W_next p=t4228 
+TLATRACE seq=9032 a=W_filter p=t4228 q=0
+TLATRACE seq=9033 a=W_next p=t4228 
+TLATRACE seq=9034 a=W_filter p=t4228 q=1
+TLATRACE seq=9035 a=W_done p=t4118 
+TLATRACE seq=9036 a=W_read p=t4228 err=1
+TLATRACE seq=9037 a=W_err p=t4228 
+TLATRACE seq=9038 a=W_done p=t4228 
+TLATRACE seq=9039 a=L_join p=L 
+TLATRACE seq=9040 a=L_adopt p=L err=1

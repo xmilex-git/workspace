@@ -1,0 +1,13 @@
+TLATRACE seq=0 a=L_spawn p=L
+TLATRACE seq=1 a=W_done p=w1
+TLATRACE seq=2 a=W_next p=w2
+TLATRACE seq=3 a=W_filter p=w2 q=0
+TLATRACE seq=4 a=W_next p=w2
+TLATRACE seq=5 a=W_filter p=w2 q=0
+TLATRACE seq=6 a=W_next p=w2
+TLATRACE seq=7 a=W_filter p=w2 q=1
+TLATRACE seq=8 a=W_read p=w2 err=1
+TLATRACE seq=9 a=W_err p=w2
+TLATRACE seq=10 a=W_done p=w2
+TLATRACE seq=11 a=L_join p=L
+TLATRACE seq=12 a=L_adopt p=L err=1
