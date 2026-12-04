@@ -46,6 +46,7 @@ A new rule gets a MEAS/PAR ID in the rule file and a `P<n>` here in the same com
 - Case (2026-10-20, CBRD-27583 upd-31): a sampled profile put +104K instructions/exec in `intl_identifier_casecmp_w_size`; gdb showed the same 2389 calls with byte-identical arguments; callgrind R=1/R=11 matched `perf stat` (+166,908 vs +166K) and named each new function exactly.
 - Case (2026-10-26, #468): `tracepoint:syscalls:*` died with "BTF is required"; kprobes on `__x64_sys_fsync` with `pid == $1` gave per-process fsync counts.
 - Case (2026-11-29, PR 8808): four callgrind `csql -S` runs started at once on one database; one profile totalled 7,167 Ir for a query of 218M (the second SA process cannot mount a database in use). Rerun one after another.
+- Case (2026-12-04, CBRD-28627): a gha-ci release archive of develop `9506a1b8e2` (no `lib/libcubrid_all_locales.so`) against a local `just build` of the fix put a one-row-per-key join at +0.9 % / +1.1 % instructions:u; a local `just build` of the same develop sha gave +0.75 % / +0.91 % (the archive's own counts 0.1–0.35 % lower on that shape, equal on the 10-row shape). Base and fix are built the same way.
 - Source: memory:bench-measurement-pitfalls
 
 ### P7 — inlining proof
