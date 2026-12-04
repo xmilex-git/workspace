@@ -1,6 +1,6 @@
 # CBRD-27430 A4 — one client workspace per session in the folded server
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [A4 TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/625). A4 is the stage where several in-process

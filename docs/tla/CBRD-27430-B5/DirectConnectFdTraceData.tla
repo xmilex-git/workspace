@@ -1,5 +1,5 @@
 ----------------------- MODULE DirectConnectFdTraceData ------------------------
-(* Recorded from instrumented optdebug build of cas-fold-v2 6a06b1e675.
+(* Recorded from the instrumented optdebug build of cas-fold-v2 (MAP.md, Trace validation).
    Source: traces/fd-lifecycle.log. *)
 
 FdLifecycle == <<
@@ -19,8 +19,8 @@ FdLifecycle == <<
   [a |-> "StopShutChannels"],
   [a |-> "StopShutRegistry"],
   [a |-> "SessUnregister", c |-> 3, dse |-> 0],
-  [a |-> "StopWaitReg"],
   [a |-> "SessFinishClose", c |-> 3],
+  [a |-> "StopWaitReg"],
   [a |-> "StopWaitFinishers"],
   [a |-> "StopJoinChannels"]
 >>
@@ -42,8 +42,8 @@ BadCloseBeforeUnreg == <<
   [a |-> "StopShutChannels"],
   [a |-> "StopShutRegistry"],
   [a |-> "SessUnregister", c |-> 3, dse |-> 0],
-  [a |-> "StopWaitReg"],
   [a |-> "SessFinishClose", c |-> 3],
+  [a |-> "StopWaitReg"],
   [a |-> "StopWaitFinishers"],
   [a |-> "StopJoinChannels"]
 >>
@@ -65,8 +65,8 @@ BadDirectSessEnd == <<
   [a |-> "StopShutChannels"],
   [a |-> "StopShutRegistry"],
   [a |-> "SessUnregister", c |-> 3, dse |-> 0],
-  [a |-> "StopWaitReg"],
   [a |-> "SessFinishClose", c |-> 3],
+  [a |-> "StopWaitReg"],
   [a |-> "StopWaitFinishers"],
   [a |-> "StopJoinChannels"]
 >>

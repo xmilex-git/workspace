@@ -126,8 +126,12 @@ patch("src/connection/adoption.cpp", [
         "#include <unistd.h>\n#include <stdarg.h>\n" + HELPER
     ),
     (
-        "      if (binding != nullptr)\n\t{\n\t  std::lock_guard<std::mutex> guard (binding->mutex);\n\t  const bool port_ok = (body.client_port == 0 || body.client_port == binding->client_port);\n\t  const bool sid_ok = body.has_session_id ? (body.session_id == binding->session_id)\n\t\t\t\t\t\t  : !binding->session_id_required;\n\t  if (!binding->closing && binding->tran_index != NULL_TRAN_INDEX && binding->executing && port_ok && sid_ok)\n\t    {\n\t      (void) logtb_set_tran_index_interrupt (NULL, binding->tran_index, true);\n\t      reply.cancelled = 1;\n\t    }\n\t}",
-        "      if (binding != nullptr)\n\t{\n\t  std::lock_guard<std::mutex> guard (binding->mutex);\n\t  const bool port_ok = (body.client_port == 0 || body.client_port == binding->client_port);\n\t  const bool sid_ok = body.has_session_id ? (body.session_id == binding->session_id)\n\t\t\t\t\t\t  : !binding->session_id_required;\n\t  if (!binding->closing && binding->tran_index != NULL_TRAN_INDEX && binding->executing && port_ok && sid_ok)\n\t    {\n\t      (void) logtb_set_tran_index_interrupt (NULL, binding->tran_index, true);\n\t      reply.cancelled = 1;\n\t    }\n\t  b5_tlatrace_emit (\"B5_TLATRACE_CANCEL\", \"SrvHandleCancel token=%u sid_ok=%d exec=%d cancelled=%d\", body.token, sid_ok ? 1 : 0, binding->executing ? 1 : 0, reply.cancelled);\n\t}"
+        "\t      reply.cancelled = 1;\n\t    }\n\t}\n      (void) send_message (ch, msg_op::CANCEL_REPLY, &reply, sizeof (reply));",
+        "\t      reply.cancelled = 1;\n\t    }\n"
+        "\t  int b5_hit = (reply.cancelled && binding->tran_index != NULL_TRAN_INDEX && (binding->executing || binding->upload_open)) ? 1 : 0;\n"
+        "\t  b5_tlatrace_emit (\"B5_TLATRACE_CANCEL\", \"SrvHandleCancel token=%u sid_ok=%d exec=%d up=%d cancelled=%d hit=%d\", body.token, sid_ok ? 1 : 0, binding->executing ? 1 : 0, binding->upload_open ? 1 : 0, reply.cancelled, b5_hit);\n"
+        "\t  b5_tlatrace_emit (\"B5_TLATRACE_UPLOAD\", \"SrvHandleCancel token=%u sid_ok=%d exec=%d up=%d cancelled=%d hit=%d\", body.token, sid_ok ? 1 : 0, binding->executing ? 1 : 0, binding->upload_open ? 1 : 0, reply.cancelled, b5_hit);\n"
+        "\t}\n      (void) send_message (ch, msg_op::CANCEL_REPLY, &reply, sizeof (reply));"
     ),
     (
         "      if (!BOOT_CSQL_CLIENT_TYPE (client_type))\n\t{\n\t  reject.reason = (std::int32_t) reject_reason::NOT_AUTHORIZED;\n\t  (void) send_message (ch, msg_op::HANDOFF_REJECT, &reject, sizeof (reject));\n\t  return false;\n\t}",
@@ -188,6 +192,22 @@ patch("src/connection/driver_session.cpp", [
     (
         "      close (params.client_fd);\n    }",
         "      close (params.client_fd);\n      if (params.direct) b5_tlatrace_emit (\"B5_TLATRACE_FD\", \"SessFinishClose token=%u fd=%d\", params.token, params.client_fd);\n    }"
+    ),
+])
+
+# 5. cas_dispatch.c: a driver's requests (B5_TLATRACE_UPLOAD)
+patch("src/broker/cas_dispatch.c", [
+    (
+        "#include <unistd.h>",
+        "#include <unistd.h>\n#include <stdarg.h>\n" + HELPER
+    ),
+    (
+        "  cubconn::adoption::registry_request_begin ();\n",
+        "  cubconn::adoption::registry_request_begin ();\n  b5_tlatrace_emit (\"B5_TLATRACE_UPLOAD\", \"DrvStart fc=%d up=%d\", (int) func_code, ux_stream_is_open () ? 1 : 0);\n"
+    ),
+    (
+        "  cubconn::adoption::registry_request_end (tm_Tran_index, ux_stream_is_open ());\n  cubconn::adoption::registry_histogram_processed ();",
+        "  b5_tlatrace_emit (\"B5_TLATRACE_UPLOAD\", \"DrvFinish fc=%d up=%d err=%d\", (int) func_code, ux_stream_is_open () ? 1 : 0, (int) err_info.err_number);\n  cubconn::adoption::registry_request_end (tm_Tran_index, ux_stream_is_open ());\n  cubconn::adoption::registry_histogram_processed ();"
     ),
 ])
 print("ALL PATCHED")

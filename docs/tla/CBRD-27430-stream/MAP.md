@@ -1,6 +1,6 @@
 # CBRD-27430 stream (#646) — in-process byte-stream transport for folded sessions
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [스트림 세션 TLA+ 검증·이식 (#646)](https://github.com/xmilex-git/workspace/issues/646).
@@ -22,7 +22,7 @@ Code: fork branch `cas-fold-v2` commit `11848adef9` (worktree `/home/cubrid/dev/
 | C4 | While an upload is open, `COMMIT` and savepoint rollback never commit (refused or converted to rollback), and `qmgr_execute_query` strips `TRAN_AUTO_COMMIT \| EXECUTE_QUERY_WITH_COMMIT`. | CBRD-26961 (`transaction_cl.c:324,1274`, `network_interface_cl.c:8212`, `cas_execute.c:1807`) |
 | C5 | On a read-only broker or standby (`modification_is_refused`), upload `INIT`/`SEND_DATA`/`END` are refused with `ER_DB_NO_MODIFICATIONS`, unilaterally abort server+client state, and set `reset_on_commit`; `ABORT` and downloads are not refused by the write gate. | #646 item 1; B3 ADR 0063; CBRD-26961 (`network_sr.c:729-759`) |
 | C6 | Deadlock victim and same-thread re-entrant abort inside an upload call never self-wait on `stream_cond`, never UAF or double-abort/double-free a live `stream_session`, and report `ER_LK_UNILATERALLY_ABORTED` with both halves rolled back. | #646 item 5; A3 claim C2; CBRD-26961 (`session_take_stream_session`, `abort_tran_on_error`) |
-| C7 | A cancel arriving during an open upload survives into `SEND_DATA`/`END` (`cas_dispatch.c:575` skips `db_set_interrupt (0)`) and is cleared by `ABORT`; a late cancel arriving with no upload open is cleared by `db_set_interrupt (0)` in `SERVER_MODE` so it never kills the next request. | #646 item 6; `adoption.cpp:2108`, `cas_dispatch.c:575`, `locator_cl.c:191` |
+| C7 | A cancel arriving during an open upload survives into `SEND_DATA`/`END` (`cas_dispatch.c:575` skips `db_set_interrupt (0)`) and is cleared by `ABORT`; a late cancel arriving with no upload open is cleared by `db_set_interrupt (0)` in `SERVER_MODE` so it never kills the next request. | #646 item 6; `adoption.cpp:1541`, `cas_dispatch.c:575`, `locator_cl.c:191` |
 | C8 | Download auto-commit waits while any download, tied result set, or upload remains; giving up a non-unit-of-work upload restores `CON_STATUS_OUT_TRAN` iff no download or tied result set remains. | #646 item 4; CBRD-26961 (`cas_execute.c` `ux_stream_settle_*`, `ux_stream_status_to_restore`) |
 
 ## Refinement map (model -> code)
@@ -50,7 +50,7 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 | Model | Code | One step because |
 |---|---|---|
 | `EnvReadOnly` | HA standby demotion / `read_only=yes` (`boot_sr.c:2729`, `server_support.c:1709`, `log_impl.h:215` `CHECK_MODIFICATION_NO_RETURN`) | environment flip |
-| `EnvCancel` | `adoption.cpp:2108` `handle_cancel` (`logtb_set_tran_index_interrupt (NULL, pin.tran_index, true)`) | atomic `tdes->interrupt` write under `binding_pin`; does not touch `lc_Is_siginterrupt` |
+| `EnvCancel` | `adoption.cpp:1541` `handle_cancel` (`logtb_set_tran_index_interrupt (NULL, pin.tran_index, true)`) | atomic `tdes->interrupt` write under `binding_pin`; does not touch `lc_Is_siginterrupt` |
 | `Dispatch(o)` | `cas_dispatch.c:577-580` (`if (!ux_stream_is_open ()) db_set_interrupt (0);` -> `locator_cl.c:191-197` `locator_set_sig_interrupt` -> `log_set_interrupt (0)`) | single session thread reading request header and clearing `tdes->interrupt` |
 | `EnterSrv` | `network_interface_cl.c:13486,13456,13518,13596,13700,13838` `enter_server` + `modification_is_refused` + `session.c:3674,3754` (`session_reserve_stream_slot` / `session_use_stream_session`) | `stream_mutex` acquired/released for slot hold (`stream_user = thread_p`) |
 | `NestedAbort` | nested trigger/SP on the same thread hitting deadlock -> `exit_server` -> `abort_tran_on_error` -> `session.c:3915` `session_end_stream_session` -> `session.c:3588-3619` `session_take_stream_session` (`stream_user == taker` -> `stream_abort_pending = true`) | `stream_mutex` |
@@ -138,7 +138,7 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 ## Findings
 
 - **H1 (pre-fix `session.c:3591-3620`, `session_take_stream_session`)**: when `state_p->stream_user == taker`, the existing code skips the `stream_cond` wait AND immediately removes `stream_session_p` so `session_end_stream_session` / `session_end_tran_streams` calls `abort ()` and `delete` while the outer `stream_receive` / `stream_finish` frame on the same thread still holds `stream_session *session` and later calls `stream_drop_session` (UAF + double-free). Captured by `StreamBoundary.mutant-reentrant-take-frees` (violates `NoUaf`); fixed by `stream_abort_pending` deferred teardown in `session_unuse_stream_session`.
-- **H2 (pre-fix `locator_cl.c:191-199`, `locator_set_sig_interrupt`)**: in `SERVER_MODE`, `adoption.cpp:2108` (`handle_cancel`) sets `tdes->interrupt` directly without setting `lc_Is_siginterrupt`, so `cas_dispatch.c:577` `db_set_interrupt (0)` is a no-op and a late cancel stays armed and kills the next request / new stream. Captured by `StreamBoundary.mutant-sigintr-gate` (violates `NoLateCancelKill`); fixed by calling `log_set_interrupt (set)` unconditionally under `SERVER_MODE`.
+- **H2 (pre-fix `locator_cl.c:191-199`, `locator_set_sig_interrupt`)**: in `SERVER_MODE`, `adoption.cpp:1541` (`handle_cancel`) sets `tdes->interrupt` directly without setting `lc_Is_siginterrupt`, so `cas_dispatch.c:577` `db_set_interrupt (0)` is a no-op and a late cancel stays armed and kills the next request / new stream. Captured by `StreamBoundary.mutant-sigintr-gate` (violates `NoLateCancelKill`); fixed by calling `log_set_interrupt (set)` unconditionally under `SERVER_MODE`.
 
 ## Dead expressions
 
@@ -231,9 +231,15 @@ d1a2577ec455134769cd282478a081850c507f93395704dd6d2c7aebd0b96103  StreamBoundary
   `exit_server ()`, so no step of `StreamBoundary` moves. An execute now leaves a stream open only when the request
   carries `CCI_EXEC_STREAM` (`refuse_stream_client_cannot_carry ()`, `cas_execute.c`); no statement opens a stream
   yet, so no smoke reaches it.
-- **Open: `EnvCancel` at an idle point is not what the code does since B5.** `handle_cancel` forwards a cancel only
-  while the session executes a request (`adoption.cpp:1535`, `binding->executing`; ADR 0075) and answers -1019
-  otherwise, so C7's "a cancel arriving during an open upload" and the witnesses `witness-cancel-hit`,
-  `witness-cancel-abort`, `witness-late-cleared` describe the code before B5. `probe_stream_full.py` case 5 fails with
-  `case5a QC cancel returned -1019` on optdebug; with `SKIP_CASE5=1` the three lanes pass on optdebug, release and
-  under the memory check. Which side moves is workspace #661.
+- **`EnvCancel` and the code since workspace #661 (ADR 0079, `cas-fold-v2` `fce42c80e7`).** Between B5 and #661
+  `handle_cancel` forwarded a cancel only while the session executed a request, so C7's first half and the witnesses
+  `witness-cancel-hit` and `witness-cancel-abort` did not describe the code and `probe_stream_full.py` case 5 failed
+  (`case5a QC cancel returned -1019`). Since #661 a session whose last request left an upload open takes the cancel
+  between its requests (`adoption.cpp:1541`, `binding->executing || binding->upload_open`), which is `EnvCancel` with
+  `clUp`; case 5 runs in the gate chain again (optdebug and memory check; `tools/fold-v2/harness/m661/gate.sh`). With
+  no upload open the fold now accepts the cancel and sets no interrupt at an idle point, so `EnvCancel` with `~clUp`
+  (`lateCancel`) is a step develop CAS takes and the fold no longer does: the model keeps it as the stronger
+  environment, and `NoLateCancelKill` holds for the code a fortiori. The upload-side rule itself (accepted cancel,
+  kept across a too-late request, cleared by `ABORT`) is modeled and trace-validated in
+  `docs/tla/CBRD-27430-B5/ThinCancel` (claims C3, C4; runs `upload-between`, `upload-abort`, `upload-late`). No spec
+  file of this directory changed.

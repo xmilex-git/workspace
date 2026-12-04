@@ -1,6 +1,6 @@
 # CBRD-27430 A7 — the method/SP callback of a folded session terminates in-process
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [A7 TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/628). Until A7 a folded session's stored procedure

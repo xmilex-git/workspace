@@ -1,6 +1,6 @@
 # CBRD-27430 B2 — what a CAS did for its connection, done by the folded server's session
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B2 TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/633). A CAS process read its broker's conf from
@@ -75,7 +75,7 @@ need are B5's.
 | `CSnap` | `config_snapshot (m, config)` in `control_broadcast` | under `config_mutex` |
 | `CSend (d)`, `CReply (d)`, `CTimeout (d)` | `channel_request (SESSION_CONFIG)` (`:1047`) per target, one after another | one request and its reply; a failure marks the push incomplete |
 | `CDone` | `control_broadcast` returns the sessions reached or -1; `admin_session_control` prints the partial-delivery message | the reply on the control socket |
-| `SHandoff (m)` | `handle_handoff` (`adoption.cpp:1180`): under `registry_mutex` the session's conf is the newer of `latest_config[broker]` and the HANDOFF's (`:1294`), then the entry is registered (`:1312`) | under `registry_mutex` |
+| `SHandoff (m)` | `handle_handoff` (`adoption.cpp:1183`): under `registry_mutex` the session's conf is the newer of `latest_config[broker]` and the HANDOFF's (`:1297`), then the entry is registered (`:1315`) | under `registry_mutex` |
 | `SRefuse (m)` | the reject paths of `handle_handoff`, and the undo when HANDOFF_ACK cannot be sent (`:818`) | no entry is left |
 | `SConfigBegin (m)` | `handle_session_config` (`:967`, dispatched at `:1153`) takes `registry_mutex` and raises `latest_config` | under `registry_mutex` |
 | `SWrite (s)` | `if (config.seq <= binding.config.seq) continue; binding.config = config;` (`:988`, `:992`) | under the binding's `control_mutex` |
@@ -90,7 +90,7 @@ need are B5's.
 | Model | Code | One step because |
 |---|---|---|
 | `FEdit (bad)` | the administrator rewrites `cas_access_control_file` or an ip file | outside the server |
-| `LStart (l)` | `cas_server_acl_reload` (`:442`) takes `cas_Acl_load_mutex` (`:446`); callers: `acl_reload` (`adoption.cpp:534`, from `cubrid server acl reload`) and the first check | the mutex |
+| `LStart (l)` | `cas_server_acl_reload` (`:442`) takes `cas_Acl_load_mutex` (`:446`); callers: `acl_reload` (`adoption.cpp:535`, from `cubrid server acl reload`) and the first check | the mutex |
 | `LParse (l)` | `cas_acl_parse (table)` (`:450`) into the loader's own table | no shared state but the file |
 | `LSwap (l)` | `cas_Acl_table.swap (table)` (`:459`), `cas_Acl_load_failed`, `cas_Acl_loaded` | under `cas_Acl_mutex`; then `cas_Acl_load_mutex` is released |
 | `CCheck (c)` | `cas_server_acl_check` (`:471`, called at `driver_session.cpp:727`): the mark and the table | under `cas_Acl_mutex` (`:589`) |
@@ -128,7 +128,7 @@ need are B5's.
 | `BPeeked`, `BPeekTimeout` | `park_complete` (`:790`), `park_drop` (`:838`) | the peek thread owns it |
 | `BDequeue`, `BDial`, `BSlot` | `brd_dispatch_job` (`:1347`): `channel_get_or_dial` (`:1379`), `brd_wait_for_slot` (`:1392`) | B1a's steps; here each one step |
 | `BRequest (sent)` | `channel_request (HANDOFF)` with the descriptor (`:1420`); `fd_transferred` says whether it left | one request |
-| `SHandle (ok)` | `handle_handoff`: registered and HANDOFF_ACK (`adoption.cpp:1337`), or HANDOFF_REJECT | under `registry_mutex` |
+| `SHandle (ok)` | `handle_handoff`: registered and HANDOFF_ACK (`adoption.cpp:1340`), or HANDOFF_REJECT | under `registry_mutex` |
 | `BAck` | HANDOFF_ACK read: the ack to an SSL client (`:1446`), then the broker closes its copy | the dispatch thread owns the broker's copy |
 | `BReject`, `BReplyTimeout`, `SLate` | HANDOFF_REJECT: the error code; no reply (`:1423`): nothing is sent after the descriptor left | as above |
 | after the ack | `cas_init_ssl` in the session thread (`driver_session.cpp:652`) | the session owns the connection |
@@ -216,7 +216,7 @@ witness `partial` (a push that is answered as not delivered).
 1. **A late SESSION_CONFIG could put an older conf back** (found by `ConfigPush`, no seq). The broker gives a channel
    up after a timeout and dials again; the old channel's thread on the server may still handle the message it had.
    Fix in the design: every snapshot carries a seq (`config_seq`, `broker_direct.cpp:1092`); the server keeps the
-   broker's latest and replaces a session's conf only by a larger seq (`adoption.cpp:1294`, `:1672`). Mutants
+   broker's latest and replaces a session's conf only by a larger seq (`adoption.cpp:1297`, `:1679`). Mutants
    `no_seq_order`, `no_latest`, `seq_restart`, `snap_unlocked`.
 2. **Two ACL loads could finish in the wrong order** (found by `AclTable`): the parse runs outside the table's
    mutex, so the load that read the older file could swap last. Fix: `cas_Acl_load_mutex` around a whole load

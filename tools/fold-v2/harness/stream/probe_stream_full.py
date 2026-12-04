@@ -462,8 +462,8 @@ def run_optdebug(port, db, user, pw):
     print("CASE 4 PASS multi-session isolation", flush=True)
 
     # --- Case 5: Cancel during upload + ABORT clears cancel + Late cancel (H2) ---
-    # SKIP_CASE5=1: since B5 a cancel reaches a session only while a request executes (-1019 otherwise), which
-    # this case predates (workspace #661)
+    # SKIP_CASE5=1 skips it (the gates between B5 and workspace #661 ran so: a cancel then reached a session only
+    # while a request executed)
     if os.environ.get("SKIP_CASE5") != "1":
         cc = CasConn(port, db, user, pw)
         # 5a: Cancel during open upload kills next SEND_DATA with ER_INTERRUPTED (-4)

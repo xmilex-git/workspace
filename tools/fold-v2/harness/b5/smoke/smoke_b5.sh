@@ -432,11 +432,11 @@ rmagic, rop, rlen, rreason = struct.unpack("<IIII", read_exact(s_bad, 16))
 s_bad.close()
 assert rmagic == PROTO_MAGIC and rop == 11 and rlen == 4 and rreason == 7, (rmagic, rop, rlen, rreason)
 
-# 7b: Local idle cancel -> CANCEL_REPLY{0}; spoofed sid -> CANCEL_REPLY{0}
+# 7b: Local idle cancel -> CANCEL_REPLY{1} (accepted, nothing interrupted; workspace #661); spoofed sid -> CANCEL_REPLY{0}
 s_loc, tok_loc, sid_loc = direct_connect(2)
 c_idle = send_local_cancel(tok_loc, sid_loc, 1)
 c_spoof = send_local_cancel(tok_loc, sid_loc ^ 0x12345, 1)
-assert c_idle == 0, "expected idle local cancel=0, got %d" % c_idle
+assert c_idle == 1, "expected idle local cancel=1, got %d" % c_idle
 assert c_spoof == 0, "expected spoof local cancel=0, got %d" % c_spoof
 
 # 9a: ;shell on wire must be rejected (DO_CMD_FAILURE = 1, not executed)
@@ -444,12 +444,12 @@ first, status, data = send_session_cmd(s_loc, 0, ";shell echo PWNED_B5")
 assert first == 0 and status == 1 and b"PWNED_B5" not in data, "shell cmd not rejected: first=%d status=%d data=%r" % (first, status, data)
 s_loc.close()
 
-# 7b: Broker idle QC cancel & spoofed sid QC cancel -> non-zero (CAS_ER_QUERY_CANCEL)
+# 7b: Broker idle QC cancel -> 0 (accepted); spoofed sid QC cancel -> non-zero (CAS_ER_QUERY_CANCEL)
 s_brk, tok_brk, sid_brk = broker_connect()
 cport = s_brk.getsockname()[1]
 rc_idle = send_broker_qc(tok_brk, cport, sid_brk, True)
 rc_spoof = send_broker_qc(tok_brk, cport, sid_brk ^ 0x5555, True)
-assert rc_idle < 0, "expected broker idle QC < 0, got %d" % rc_idle
+assert rc_idle == 0, "expected broker idle QC = 0, got %d" % rc_idle
 assert rc_spoof < 0, "expected broker spoof QC < 0, got %d" % rc_spoof
 
 # 9b: Broker DBA session sending CAS_CSQL_FLAG_SYSADM + ;checkpoint must be refused

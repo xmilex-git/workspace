@@ -1,0 +1,10 @@
+OBS A upload+QC+SEND_DATA: qc=9000 send=err(-2,-4) tran=OUT stream_open=0
+OBS A next upload: ok count=5 tran=IN stream_open=0
+OBS B upload+QC+END: qc=9000 end=err(-2,-4) count=None tran=OUT stream_open=0
+OBS C upload+QC+ABORT: qc=9000 abort=ok tran=OUT stream_open=0; next upload ok count=5
+OBS D upload+QC+other+SEND_DATA: qc=9000 other=err(-2,-1220) tran=IN stream_open=1; send=err(-2,-4) tran=OUT stream_open=0
+OBS E download+QC+READ: qc=9000 read=ok n=10 tran=IN stream_open=0
+OBS E release: ok tran=IN stream_open=0
+OBS F in-tran idle+QC+upload: before(tran=IN stream_open=0) qc=9000 next=ok count=17
+OBS G out-tran idle+QC+upload: qc=9000 next=ok count=4
+OBS H upload+forged QC+SEND_DATA: qc=-1019 send=ok tran=IN stream_open=1

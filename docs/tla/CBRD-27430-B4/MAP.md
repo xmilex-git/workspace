@@ -1,6 +1,6 @@
 # CBRD-27430 B4 — one broker in front of several databases; the domain cache of a server that runs many sessions
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B4 TLA+ 검증·이식 — 다중 DB 토큰·브로커 재시작 회계·도메인 캐시 세션 라우팅](https://github.com/xmilex-git/workspace/issues/635).

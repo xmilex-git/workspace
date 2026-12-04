@@ -1,6 +1,6 @@
 # CBRD-27430 B3 — a session is the client type of its broker, on a server of any HA state
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B3 TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/634). A CAS connected to the server as the
@@ -33,7 +33,7 @@ process did (decision put to the user, see `## Result`).
 
 | Model | Code | One step because |
 |---|---|---|
-| `Connect(s, t)` | `broker_direct.cpp:1608` puts `shm->access_mode`, `replica_only_flag` into the handoff body; `adoption.cpp:1229` `synthesize_client_type`, `:1230` `css_increment_num_conn` of that type; `driver_session.cpp:612` `conn->client_type` | the handoff is one message; the type is a value of the session from here |
+| `Connect(s, t)` | `broker_direct.cpp:1608` puts `shm->access_mode`, `replica_only_flag` into the handoff body; `adoption.cpp:1232` `synthesize_client_type`, `:1233` `css_increment_num_conn` of that type; `driver_session.cpp:612` `conn->client_type` | the handoff is one message; the type is a value of the session from here |
 | `Admit(s, d)` | `driver_session.cpp:743` `admission_check (type, css_ha_server_state (), replica, css_is_ha_repl_delayed ())` (`:230`) | one unlocked read of `ha_Server_state` and one of the delay flag, passed by value |
 | `Register(s)` | `driver_session.cpp:822` `db_restart_ex` / `:814` `boot_resume_client`: `boot_cl.c:1618` raises the session's counter (read-only type or read_only), `boot_cl.c:1865` sets it for a resumed context; `boot_sr.c:3517` `css_check_ha_server_state_for_client (FROM_REGISTER)` refuses a normal client on to-be-standby; `logtb_clear_tdes` (`log_tran_table.c:1671-1675`) seeds the gate; `driver_session.cpp:832` turns the refusal into CAS_ER_FREE_SERVER | session-private but for one read of `ha_Server_state` and one of the server's gate; the model reads both in this step |
 | `Begin(s)` | the first request of a transaction (`cas_dispatch.c`: `con_status = CON_STATUS_IN_TRAN`) | session-private |
@@ -97,7 +97,7 @@ No liveness claim: the drain of a to-be-standby server has no bound on develop e
 | HA state change at any point | modeled: `Demote1`, `Demote2`, `Promote1`, `Promote2`, `Maint`, `GateDis`, `GateEn` interleave with every session step; `Admit`, `Register`, `End1`, `End2` each read the shared state once. |
 | the unregistering session's late `logtb_disable_update` | modeled (`pendDis`): a promotion between the transit and the store leaves an active server's gate set. Develop has the same window (`server_support.c:1704-1709`, outside the csect); no property of B3 reads it, and the model keeps no invariant tying `gG` to `ha`. |
 | replication delay | modeled as the input `d` of `Admit` and `End2` on a standby. No run reaches it (it needs a log applier): see Trace validation. |
-| quota seat | not modeled: `css_increment_num_conn` and `css_decrement_num_conn` take the same type on every path (`adoption.cpp:1230`, `:1318`, `:1343`; `driver_session.cpp` exits before a conn entry; `css_free_conn` by `conn->client_type`), read in the code. |
+| quota seat | not modeled: `css_increment_num_conn` and `css_decrement_num_conn` take the same type on every path (`adoption.cpp:1233`, `:1321`, `:1346`; `driver_session.cpp` exits before a conn entry; `css_free_conn` by `conn->client_type`), read in the code. |
 | LOB storage requests | modeled as kind `wire` (map ticket [#648](https://github.com/xmilex-git/workspace/issues/648)): the six `es_posix_*` requests are marked CHECK_DB_MODIFICATION on the wire and have no entry-point check (an RO broker's CAS creates and writes a LOB file on develop), so a session's client half asks the boundary check in their in-process stubs. `READ_FILE` is marked too: a driver's LOB read is refused on a read_only server on develop, and in a session. The server's own callers of `es.c` (the executor, the transient LOB locators, vacuum) ask nothing, as before. Run: `fold-v2/m648/smoke/smoke_m648.sh`, 0 lines differ from develop's CAS; only the refusals of `CREATE_FILE` and `READ_FILE` were reached (a refused write, delete, copy or rename needs the gate to rise between two requests of one LOB: the final gate's ha_shell). |
 
 Environment assumptions: none needed (no liveness). The HA state changer and the drivers get no fairness.

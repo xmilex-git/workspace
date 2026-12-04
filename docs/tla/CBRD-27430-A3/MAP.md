@@ -1,6 +1,6 @@
 # CBRD-27430 A3 — the folded server's in-process boundary refines the CS wire boundary
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [A3 이식](https://github.com/xmilex-git/workspace/issues/624). A folded CAS session's client half runs on a

@@ -1,0 +1,451 @@
+diff --git a/src/broker/cas_csql.cpp b/src/broker/cas_csql.cpp
+index eabb5236e8..858a345b0e 100644
+--- a/src/broker/cas_csql.cpp
++++ b/src/broker/cas_csql.cpp
+@@ -33,6 +33,41 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <stdlib.h>
++#include <stdarg.h>
++
++#include <time.h>
++#include <fcntl.h>
++static void
++b5_tlatrace_emit (const char *env_var, const char *fmt, ...)
++{
++  const char *path = getenv (env_var);
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  long long ns = (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  char buf[512];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", ns);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  if (len >= (int) sizeof (buf) - 1)
++    {
++      len = (int) sizeof (buf) - 2;
++    }
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++
+ 
+ #include <new>
+ #include <string>
+@@ -260,6 +295,7 @@ csql_send_partial (SOCKET fd, csql_chunk_vec &chunks)
+   frame[4] = CAS_INFO_STATUS_ACTIVE;
+   frame[5] = frame[6] = frame[7] = CAS_INFO_RESERVED_DEFAULT;
+   chunks.clear ();
++  b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "SrvPartial");
+   return net_write_stream (fd, frame.data (), (int) frame.size ()) == 0;
+ }
+ 
+@@ -481,6 +517,7 @@ fn_csql_request (SOCKET sock_fd, int argc, void **argv, T_NET_BUF *net_buf, T_RE
+ 	}
+       else if (sub_code == CAS_CSQL_SUB_EXECUTE)
+ 	{
++	  b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "SrvStart");
+ 	  int flags = 0, input_type = 0, line_no = 0, string_width = 0;
+ 	  char *delims = NULL, *column_widths = NULL, *in_file_name = NULL, *text = NULL, *line_map = NULL;
+ 	  int sz = 0;
+@@ -526,6 +563,9 @@ fn_csql_request (SOCKET sock_fd, int argc, void **argv, T_NET_BUF *net_buf, T_RE
+ 	  cas_log_write (0, true, "csql_request execute");
+ 	  csql_hangup_watch watch (sock_fd, LOG_FIND_THREAD_TRAN_INDEX (thread_get_thread_entry_info ()));
+ 	  status = csql_server_execute_request (&csql_arg, &opts, text, out_fp, err_fp);
++	  bool was_int = (er_errid () == ER_INTERRUPTED);
++	  if (!was_int) { for (const auto &c : chunks) { if (c.first == CAS_CSQL_CHUNK_ERR && c.second.find ("interrupted") != std::string::npos) { was_int = true; break; } } }
++	  b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "SrvFinish interrupted=%d", was_int ? 1 : 0);
+ 	}
+       else if (sub_code == CAS_CSQL_SUB_SESSION_CMD)
+ 	{
+diff --git a/src/broker/cas_dispatch.c b/src/broker/cas_dispatch.c
+index ede6d517d7..b24c885467 100644
+--- a/src/broker/cas_dispatch.c
++++ b/src/broker/cas_dispatch.c
+@@ -35,6 +35,41 @@
+ #include <windows.h>
+ #else
+ #include <unistd.h>
++#include <stdarg.h>
++
++#include <time.h>
++#include <fcntl.h>
++static void
++b5_tlatrace_emit (const char *env_var, const char *fmt, ...)
++{
++  const char *path = getenv (env_var);
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  long long ns = (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  char buf[512];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", ns);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  if (len >= (int) sizeof (buf) - 1)
++    {
++      len = (int) sizeof (buf) - 2;
++    }
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++
+ #include <netinet/in.h>
+ #include <netinet/tcp.h>
+ #include <sys/socket.h>
+@@ -749,6 +784,7 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+   set_hang_check_time ();
+ #if defined (SERVER_MODE)
+   cubconn::adoption::registry_request_begin ();
++  b5_tlatrace_emit ("B5_TLATRACE_UPLOAD", "DrvStart fc=%d up=%d", (int) func_code, ux_stream_is_open () ? 1 : 0);
+ #endif
+   fn_ret = (*server_fn) (sock_fd, argc, argv, net_buf, req_info);
+   set_hang_check_time ();
+@@ -879,6 +915,7 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+     }
+ 
+ #if defined (SERVER_MODE)
++  b5_tlatrace_emit ("B5_TLATRACE_UPLOAD", "DrvFinish fc=%d up=%d err=%d", (int) func_code, ux_stream_is_open () ? 1 : 0, (int) err_info.err_number);
+   cubconn::adoption::registry_request_end (tm_Tran_index, ux_stream_is_open ());
+   cubconn::adoption::registry_histogram_processed ();
+ #endif
+diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
+index 0e3686e4d5..4667b7bfd6 100644
+--- a/src/connection/adoption.cpp
++++ b/src/connection/adoption.cpp
+@@ -36,6 +36,41 @@
+ #include <sys/stat.h>
+ #include <sys/un.h>
+ #include <unistd.h>
++#include <stdarg.h>
++
++#include <time.h>
++#include <fcntl.h>
++static void
++b5_tlatrace_emit (const char *env_var, const char *fmt, ...)
++{
++  const char *path = getenv (env_var);
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  long long ns = (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  char buf[512];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", ns);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  if (len >= (int) sizeof (buf) - 1)
++    {
++      len = (int) sizeof (buf) - 2;
++    }
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++
+ 
+ #include <atomic>
+ #include <cassert>
+@@ -1103,6 +1138,10 @@ namespace cubconn
+ 	  }
+       }
+       m->registry_cv.notify_all ();
++      if (found && direct)
++	{
++	  b5_tlatrace_emit ("B5_TLATRACE_FD", "SessUnregister token=%u direct_sess_end=0", token);
++	}
+       if (!found || direct)
+ 	{
+ 	  m->active_finishers.fetch_sub (1);
+@@ -1388,6 +1427,7 @@ namespace cubconn
+       const int client_type = (int) body.client_type;
+       if (!BOOT_CSQL_CLIENT_TYPE (client_type))
+ 	{
++	  b5_tlatrace_emit ("B5_TLATRACE_FD", "DirectRejectEarly ch=%llu fd=%d", (unsigned long long) ch.id, ch.fd);
+ 	  reject.reason = (std::int32_t) reject_reason::NOT_AUTHORIZED;
+ 	  (void) send_message (ch, msg_op::HANDOFF_REJECT, &reject, sizeof (reject));
+ 	  return false;
+@@ -1450,6 +1490,7 @@ namespace cubconn
+ 	start->cv.wait (start_guard, [&start] { return start->tid != 0; });
+ 	token = (std::uint32_t) start->tid;
+       }
++      b5_tlatrace_emit ("B5_TLATRACE_FD", "DirectPrep ch=%llu fd=%d token=%u", (unsigned long long) ch.id, ch.fd, token);
+ 
+       session_params params;
+       params.client_fd = -1;
+@@ -1501,10 +1542,12 @@ namespace cubconn
+ 	    entry.fn_status = FN_STATUS_PROBE_BUSY;
+ 	    entry.direct = true;
+ 	    m.registry.emplace (token, entry);
++	    b5_tlatrace_emit ("B5_TLATRACE_FD", "DirectCommit ch=%llu fd=%d token=%u", (unsigned long long) ch.id, client_fd, token);
+ 	  }
+       }
+       if (refused)
+ 	{
++	  b5_tlatrace_emit ("B5_TLATRACE_FD", "DirectAbortPrep ch=%llu token=%u", (unsigned long long) ch.id, token);
+ 	  session_start_release (start, NULL);
+ 	  css_decrement_num_conn ((BOOT_CLIENT_TYPE) client_type);
+ 	  reject.reason = (std::int32_t) reject_reason::SHUTDOWN;
+@@ -1544,6 +1587,9 @@ namespace cubconn
+ 		}
+ 	      reply.cancelled = 1;
+ 	    }
++	  int b5_hit = (reply.cancelled && binding->tran_index != NULL_TRAN_INDEX && (binding->executing || binding->upload_open)) ? 1 : 0;
++	  b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "SrvHandleCancel token=%u sid_ok=%d exec=%d up=%d cancelled=%d hit=%d", body.token, sid_ok ? 1 : 0, binding->executing ? 1 : 0, binding->upload_open ? 1 : 0, reply.cancelled, b5_hit);
++	  b5_tlatrace_emit ("B5_TLATRACE_UPLOAD", "SrvHandleCancel token=%u sid_ok=%d exec=%d up=%d cancelled=%d hit=%d", body.token, sid_ok ? 1 : 0, binding->executing ? 1 : 0, binding->upload_open ? 1 : 0, reply.cancelled, b5_hit);
+ 	}
+       (void) send_message (ch, msg_op::CANCEL_REPLY, &reply, sizeof (reply));
+     }
+@@ -1891,6 +1937,10 @@ channel_done:
+ 	    close (ch->fd);
+ 	    ch->fd = -1;
+ 	  }
++	else
++	  {
++	    b5_tlatrace_emit ("B5_TLATRACE_FD", "ChannelExitAfterTransfer ch=%llu", (unsigned long long) ch->id);
++	  }
+       }
+       ch->dead.store (true);
+ 
+@@ -1959,6 +2009,7 @@ channel_done:
+ 	      {
+ 		ch->id = m->next_channel_id++;
+ 		m->channels.emplace (ch->id, ch);
++		b5_tlatrace_emit ("B5_TLATRACE_FD", "Accept ch=%llu fd=%d", (unsigned long long) ch->id, fd);
+ 	      }
+ 	  }
+ 	  if (!admitted)
+@@ -2069,6 +2120,7 @@ channel_done:
+ 	  return;
+ 	}
+       m->stopping.store (true);
++      b5_tlatrace_emit ("B5_TLATRACE_FD", "StopBegin");
+ 
+       /* wake the accept thread */
+       shutdown (m->listen_fd, SHUT_RDWR);
+@@ -2091,6 +2143,7 @@ channel_done:
+ 	      }
+ 	  }
+       }
++      b5_tlatrace_emit ("B5_TLATRACE_FD", "StopShutChannels");
+ 
+       /* wake every adopted session (their loops block on the client fd) and
+        * wait for the sign-offs — sessions must unregister their trans while
+@@ -2115,8 +2168,10 @@ channel_done:
+ 		(void) logtb_set_tran_index_interrupt (NULL, pin.tran_index, true);
+ 	      }
+ 	  }
++	b5_tlatrace_emit ("B5_TLATRACE_FD", "StopShutRegistry");
+ 	drained = m->registry_cv.wait_for (lock, std::chrono::seconds (wait_secs),
+ 					   [m] { return m->registry.empty (); });
++	if (drained) b5_tlatrace_emit ("B5_TLATRACE_FD", "StopWaitReg");
+       }
+ 
+       if (!drained)
+@@ -2136,6 +2191,7 @@ channel_done:
+ 	{
+ 	  std::this_thread::sleep_for (std::chrono::milliseconds (10));
+ 	}
++      b5_tlatrace_emit ("B5_TLATRACE_FD", "StopWaitFinishers");
+ 
+       /* join the channel threads outside channels_mutex: a handler that is
+        * still running (HELLO, an undone handoff's sign-off) takes it */
+@@ -2152,6 +2208,7 @@ channel_done:
+ 	    }
+ 	}
+       channels.clear ();
++      b5_tlatrace_emit ("B5_TLATRACE_FD", "StopJoinChannels");
+ 
+       unlink (m->socket_path.c_str ());
+       adoption_Manager = NULL;
+diff --git a/src/connection/driver_session.cpp b/src/connection/driver_session.cpp
+index df07aee014..40d70c0195 100644
+--- a/src/connection/driver_session.cpp
++++ b/src/connection/driver_session.cpp
+@@ -34,6 +34,41 @@
+ #include <sys/eventfd.h>
+ #include <sys/socket.h>
+ #include <unistd.h>
++#include <stdarg.h>
++
++#include <time.h>
++#include <fcntl.h>
++static void
++b5_tlatrace_emit (const char *env_var, const char *fmt, ...)
++{
++  const char *path = getenv (env_var);
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  long long ns = (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  char buf[512];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", ns);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  if (len >= (int) sizeof (buf) - 1)
++    {
++      len = (int) sizeof (buf) - 2;
++    }
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++
+ 
+ #include <cassert>
+ #include <cerrno>
+@@ -1038,6 +1073,7 @@ retire:
+ 	  ssl_client = false;
+ 	}
+       close (params.client_fd);
++      if (params.direct) b5_tlatrace_emit ("B5_TLATRACE_FD", "SessFinishClose token=%u fd=%d", params.token, params.client_fd);
+     }
+   }				/* namespace adoption */
+ }				/* namespace cubconn */
+diff --git a/src/executables/csql_wire.c b/src/executables/csql_wire.c
+index 1006f23407..20061ed279 100644
+--- a/src/executables/csql_wire.c
++++ b/src/executables/csql_wire.c
+@@ -54,6 +54,41 @@
+ #include <semaphore.h>
+ #include <signal.h>
+ #include <sys/time.h>
++#include <stdarg.h>
++
++#include <time.h>
++#include <fcntl.h>
++static void
++b5_tlatrace_emit (const char *env_var, const char *fmt, ...)
++{
++  const char *path = getenv (env_var);
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  long long ns = (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++  char buf[512];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", ns);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  if (len >= (int) sizeof (buf) - 1)
++    {
++      len = (int) sizeof (buf) - 2;
++    }
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++
+ 
+ #define WIRE_ERR_MSG_MAX 2048
+ #define WIRE_DEFAULT_BROKER_PORT 33000
+@@ -1018,6 +1053,8 @@ wire_roundtrip (wire_body * b, bool replay)
+     }
+   wire_Next_gen = (wire_Next_gen <= 0 || wire_Next_gen >= INT_MAX) ? 1 : wire_Next_gen + 1;
+   wire_Active_gen = wire_Next_gen;
++  if (replay && b->len > 5 && b->buf[0] == (char) CAS_FC_CSQL_REQUEST)
++    b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "SendReq token=%u gen=%d", wire_Token, (int) wire_Active_gen);
+   pthread_mutex_unlock (&wire_Cancel_mutex);
+ 
+   if (wire_write_exact (wire_Fd, head, 8) != NO_ERROR || wire_write_exact (wire_Fd, b->buf, b->len) != NO_ERROR)
+@@ -1250,10 +1287,11 @@ next_frame:
+     }
+   if (saw_more && !framing_error)
+     {
+-      /* keep the pager open and the request active: the next frame continues this reply */
++      if (replay) b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "RecvPartial token=%u", wire_Token);
+       free (reply);
+       goto next_frame;
+     }
++  if (replay) b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "RecvFinal token=%u", wire_Token);
+   wire_clear_active_request ();
+   wire_close_output (&output);
+   if (csql_Output_fp != NULL)
+@@ -1555,6 +1593,7 @@ csql_wire_cancel (void)
+   if (wire_Cancel_thread_up && gen != 0)
+     {
+       wire_Cancel_gen = gen;
++      b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "Sigint token=%u gen=%d", wire_Token, (int) gen);
+       (void) sem_post (&wire_Cancel_sem);
+     }
+ }
+@@ -1575,10 +1614,12 @@ wire_cancel_send (void)
+   sig_atomic_t target = wire_Cancel_gen;
+   if (wire_Fd < 0 || wire_Token == 0 || active == 0 || target != active)
+     {
++      b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "CancelWakeDrop token=%u active=%d target=%d", wire_Token, (int) active, (int) target);
+       pthread_mutex_unlock (&wire_Cancel_mutex);
+       return;
+     }
+   wire_Cancel_inflight = true;
++  b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "CancelWakeSend token=%u gen=%d", wire_Token, (int) active);
+   token = wire_Token;
+   session_id = wire_Session_id;
+   local = wire_Local;
+@@ -1625,6 +1666,7 @@ wire_cancel_send (void)
+ 	      body.session_id = session_id;
+ 	      body.client_port = 0;
+ 	      body.has_session_id = 1;
++	      b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "CancelSend token=%u sid=%u", token, session_id);
+ 	      if (wire_write_exact (fd, &header, sizeof (header)) == NO_ERROR
+ 		  && wire_write_exact (fd, &body, sizeof (body)) == NO_ERROR)
+ 		{
+@@ -1682,6 +1724,7 @@ wire_cancel_send (void)
+     }
+ 
+   pthread_mutex_lock (&wire_Cancel_mutex);
++  b5_tlatrace_emit ("B5_TLATRACE_CANCEL", "CancelEof token=%u", token);
+   wire_Cancel_inflight = false;
+   pthread_cond_broadcast (&wire_Cancel_cv);
+   pthread_mutex_unlock (&wire_Cancel_mutex);

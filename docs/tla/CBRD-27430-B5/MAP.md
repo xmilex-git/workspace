@@ -1,14 +1,19 @@
 # CBRD-27430 B5 — thin csql cancel and DIRECT_CONNECT fd ownership
 
-Code coordinates are re-grounded on `cas-fold-v2` `4df8dc8a64` (2026-12-04, map ticket #659); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B5 TLA+ 검증·이식 — thin csql 취소와 DIRECT_CONNECT fd 소유권](https://github.com/xmilex-git/workspace/issues/636).
 Engine commit grounded: `cas-fold-v2` `6a06b1e675` (`libcubrid.so.11.5`: optdebug `06a2bf126b8c`, release `bfe5d608cf5c`).
+`ThinCancel` was extended by ticket
+[요청 사이의 열린 업로드 스트림에 대한 취소](https://github.com/xmilex-git/workspace/issues/661) (ADR 0079) at
+`cas-fold-v2` `fce42c80e7` (optdebug `f82dddf0d07c`, release `70d75b183dd9`): a cancel reaches a session whose upload is
+open between its requests, and a session with nothing to stop accepts a cancel that names it (claims C3, C4,
+`Client = "driver"`).
 
 Two standalone models:
 
-- `ThinCancel` — thin csql SIGINT -> semaphore -> cancel thread -> adoption `CANCEL` / `CANCEL_REPLY` -> server session execution & partial frames (`csql_wire.c`, `adoption.cpp`, `cas_dispatch.c`, `cas_csql.cpp`, `broker_direct.cpp`).
+- `ThinCancel` — thin csql SIGINT -> semaphore -> cancel thread -> adoption `CANCEL` / `CANCEL_REPLY` -> server session execution & partial frames (`csql_wire.c`, `adoption.cpp`, `cas_dispatch.c`, `cas_csql.cpp`, `broker_direct.cpp`). The same server side (`handle_cancel`, the request bracket) serves a driver whose second connection cancels the upload its first connection runs: constant `Client` picks the thin csql (`"thin"`) or that driver (`"driver"`).
 - `DirectConnectFd` — local AF_UNIX `DIRECT_CONNECT` descriptor ownership transfer, registry handoff, `stop()`, and `num_conn` accounting (`adoption.cpp`, `driver_session.cpp`).
 
 ## Claim and sources
@@ -16,6 +21,8 @@ Two standalone models:
 | # | Claim | Source |
 |---|---|---|
 | C1 | A thin csql cancel only aborts the request that was awaiting a reply: a cancel arriving after request end never leaves a pending interrupt on an idle session, a delayed cancel from request r1 never aborts request r2, a cancel with a wrong session id never interrupts the session, and partial frames (`CAS_CSQL_CHUNK_MORE`) keep the client awaiting a reply so Ctrl-C can still cancel streaming results. | ticket #636 C1; old `cdb9da11e` `csql_wire.c:1506` shortcut & `1003` partial-frame bug; ADR 0064 (`session_ref_body`); Q1 (`CANCEL_REPLY`) |
+| C3 | A cancel that names the session (token, client port, session id) is answered accepted whether or not the session has work to stop — a session with no request running and no upload open accepts it and nothing is interrupted; only a cancel that does not name the session is refused (`-1019`). | ticket #661 Q2 (user 2026-12-04, replaces ADR 0075 decision 1's "idle cancel `-1019`"); ADR 0079; develop CAS run `tools/fold-v2/harness/m661/probe-develop.log` cases E, F, G |
+| C4 | A cancel accepted while an upload is open — between the upload's requests, or too late to stop the request that was running — ends the upload: its next `STREAM_SEND_DATA` / `STREAM_END` ends with `ER_INTERRUPTED` and the stream is closed, unless `STREAM_ABORT` ends it first (the abort succeeds and clears the cancel). A request the open upload does not admit (`-1220`) leaves the cancel pending. A session with no request running and no upload open never holds an interrupt. | ticket #661 Q1 (user 2026-12-04); ADR 0079; develop `cas.c` `process_request` (`if (!ux_stream_is_open ()) db_set_interrupt (0)`); develop CAS run cases A–D |
 | C2 | A `DIRECT_CONNECT` descriptor has at most one owner (channel before commit, session after commit), is closed once and never shut down after close or OS reuse, `stop()` never frees `manager` while a registration or finisher can touch it, and a direct session never emits `SESSION_END` or leaks `num_conn`. | ticket #636 C2; old `cdb9da11e` `adoption.cpp:1727-1765` transfer-before-reg window; B1a/B4 `adoption.cpp` lifecycle |
 
 ## Refinement map (model -> code, `cas-fold-v2` `4df8dc8a64`)
@@ -30,10 +37,12 @@ Two standalone models:
 | `RecvPartial` | `src/executables/csql_wire.c:wire_roundtrip` (`1251`) — on `CAS_CSQL_CHUNK_MORE`, leaves `wire_Active_gen` active and loops to `next_frame:` |
 | `RecvFinal` | `src/executables/csql_wire.c:wire_roundtrip` (`1257`) — calls `wire_clear_active_request()` before closing pager / returning |
 | `CancelWakeSend`, `CancelWakeDrop`, `CancelSend`, `CancelEof` | `src/executables/csql_wire.c:wire_cancel_send` (`1563`) — verifies `active != 0 && target == active`, sets `wire_Cancel_inflight = true`, sends `session_ref_body` (local) or 14-byte `"QC"` with `BROKER_SUPPORT_SESSION_CANCEL` + `session_id` (remote), reads `CANCEL_REPLY` / 4-byte broker reply, clears `wire_Cancel_inflight = false` and broadcasts `wire_Cancel_cv` |
-| `SrvStart` | `src/broker/cas_dispatch.c:cas_process_request` (`751`) -> `cubconn::adoption::registry_request_begin()` (`src/connection/adoption.cpp:563`, sets `binding->executing = true` under `binding->mutex`) |
+| `SrvStart` (`SrvStartK(k)`), `srvKind`, `intAtStart` | `src/broker/cas_dispatch.c:cas_process_request` (`751`) -> `cubconn::adoption::registry_request_begin()` (`src/connection/adoption.cpp:564`, sets `binding->executing = true` under `binding->mutex`). The kind is the request's function code against the open upload: `cas_dispatch.c:711-713` runs `fn_stream_refused` (`cas_function.c:2742`) for a request `ux_stream_admits_request ()` refuses (`other`); `data` / `end` are `STREAM_SEND_DATA` / `STREAM_END` (and a FINAL `STREAM_SEND_DATA`), `abort` is `STREAM_ABORT`, `init` is `STREAM_INIT`. One step because the session thread alone starts its requests. |
+| `upOpen` | `binding->upload_open` (`src/connection/adoption.cpp:146`), written only by `registry_request_end ()` under `binding->mutex` from `ux_stream_is_open ()` (`stream_from_is_open ()`, the upload direction; an open download does not count) |
+| `DriverCancel` | a driver's `"QC"` with the session id on a second connection -> `src/broker/broker_direct.cpp:brd_cancel` (`1689`) -> adoption `CANCEL`; sent at any moment, so no client-side guard |
 | `SrvPartial` | `src/broker/cas_csql.cpp:csql_send_partial` (`239`, called from `csql_capture_write` `275`) |
-| `SrvFinishNormal`, `SrvFinishInterrupted` | `src/broker/cas_dispatch.c:cas_process_request` (`882`, `954`) -> `cubconn::adoption::registry_request_end(tm_Tran_index)` (`src/connection/adoption.cpp:573`, sets `binding->executing = false` and clears `logtb_set_tran_index_interrupt(..., false)` under `binding->mutex` before reply write) |
-| `SrvHandleCancel` | `src/connection/adoption.cpp:handle_cancel` (`1451`) — checks `!closing && tran_index != NULL_TRAN_INDEX && executing && port_ok && sid_ok` under `binding->mutex`, replies `CANCEL_REPLY{cancelled}`; broker `src/broker/broker_direct.cpp:brd_cancel` (`1628`, `1780`) maps `cancelled == 0` to `CAS_ER_QUERY_CANCEL` |
+| `SrvFinishNormal` (`SrvFinishNormalU(u)`), `SrvFinishInterrupted` | `src/broker/cas_dispatch.c:cas_process_request` (`882`, `954`) -> `cubconn::adoption::registry_request_end(tm_Tran_index, ux_stream_is_open ())` (`src/connection/adoption.cpp:574`): under `binding->mutex`, before the reply is written, sets `binding->executing = false`, `binding->upload_open = u` (`582`) and clears the interrupt unless the upload stays open (`584`). A `data` / `end` request that found the interrupt at its start cannot end normally: `stream_receive ()` and `stream_finish ()` call `stream_check_interrupt ()` before they take the chunk or finish (`src/communication/network_interface_sr.cpp:14988`, `15018`), and the interrupted request drops the stream session and rolls the transaction back (`upOpen' = FALSE`). `abort` (`xstream_abort`, `15309`) and `other` (`fn_stream_refused`) never check it. |
+| `SrvHandleCancel` (`SrvHandleCancelM(m)`, `CancelAcked`, `CancelHits`) | `src/connection/adoption.cpp:handle_cancel` (`1520`) — under `binding->mutex`: `!closing && port_ok && sid_ok` answers `CANCEL_REPLY{1}` (`CancelAcked`), and inside it `tran_index != NULL_TRAN_INDEX && (executing \|\| upload_open)` sets the transaction interrupt (`1541`, `CancelHits`); broker `src/broker/broker_direct.cpp:brd_cancel` (`1689`) maps `cancelled == 0` to `CAS_ER_QUERY_CANCEL` (`-1019`). One step because reply and interrupt are decided under the mutex the request bracket takes. |
 
 ### DirectConnectFd
 
@@ -45,14 +54,16 @@ Two standalone models:
 | `DirectAbortPrep(c)` | `src/connection/adoption.cpp:handle_direct_connect` (`1436-1443`) — on `m.stopping || ch.fd < 0` recheck failure, releases waiting session thread with `NULL`, calls `css_decrement_num_conn`, sends `HANDOFF_REJECT(SHUTDOWN)`, leaves `ch.fd` for `channel_thread_run` to close |
 | `DirectCommit(c)` | `src/connection/adoption.cpp:handle_direct_connect` (`1410-1435`) — locks `ch.send_mutex -> m.registry_mutex`, re-checks `!m.stopping && ch.fd >= 0`, moves `client_fd = ch.fd; ch.fd = -1`, sets `entry.direct = true`, inserts into `m.registry`, then `session_start_release` |
 | `ChannelExitAfterTransfer(c)` | `src/connection/adoption.cpp:channel_thread_run` (`1750-1756`, `1807-1826`) — exits `channel_done` seeing `ch->fd == -1` (does not close fd), scrubs `private_lru_index = -1` / `m_is_private_lru_enabled = false`, retires entry |
-| `SessUnregister(c)`, `SessFinishClose(c)` | `src/connection/driver_session.cpp:run` (`1003-1038`) — calls `css_prepare_shutdown_conn(conn); css_free_conn(conn)`, scrubs `private_lru_index`, retires entry, calls `registry_session_finished(params.token)` (`src/connection/adoption.cpp:1071`, increments `active_finishers`, erases registry entry, skips `SESSION_END` for `direct`, decrements `active_finishers`), then `close(params.client_fd)` |
+| `SessUnregister(c)`, `SessFinishClose(c)` | `src/connection/driver_session.cpp:run` (`1003-1038`) — calls `css_prepare_shutdown_conn(conn); css_free_conn(conn)`, scrubs `private_lru_index`, retires entry, calls `registry_session_finished(params.token)` (`src/connection/adoption.cpp:1074`, increments `active_finishers`, erases registry entry, skips `SESSION_END` for `direct`, decrements `active_finishers`), then `close(params.client_fd)` |
 | `StopBegin`..`StopJoinChannels` | `src/connection/adoption.cpp:stop` (`1985-2080`) — sets `m->stopping = true`, joins `accept_thread`, shuts down live `ch->fd` under `send_mutex`, shuts down live `registry` fds + interrupts trans under `registry_mutex`, waits `m->registry.empty()`, waits `m->active_finishers == 0`, joins all channel threads, deletes `m` |
 
 ## Properties
 
 | Property | Model | Kind | Claim |
 |---|---|---|---|
-| `NoStaleInterrupt`, `IdleNeverInterrupted`, `NoWrongReqInterrupt`, `NoWrongSidInterrupt`, `PartialStillAwaiting` | ThinCancel | invariant | C1 |
+| `NoStaleInterrupt`, `IdleNeverInterrupted`, `NoWrongReqInterrupt`, `NoWrongSidInterrupt`, `PartialStillAwaiting` | ThinCancel | invariant | C1 (`NoStaleInterrupt` and `IdleNeverInterrupted` except while an upload is open: C4) |
+| `NoValidRefused` | ThinCancel | invariant | C3 |
+| `NoUploadCancelMissed`, `IdleNeverInterrupted` | ThinCancel | invariant | C4 |
 | `SingleFdOwner`, `NoBadFdOp`, `NoManagerUaf`, `NoDirectSessionEnd`, `NoOrphanSessionAtFree`, `NoFdLeakAtFree` | DirectConnectFd | invariant | C2 |
 | `TypeOK`, `IndInv` | both | invariants | — |
 
@@ -64,6 +75,11 @@ Two standalone models:
 | `ThinCancel.mutant-no-clear-on-end` | C1 | server checks `executing` but omits clearing `tran_interrupt` on request end | `NoStaleInterrupt` |
 | `ThinCancel.mutant-no-drain` | C1 | fire-and-forget cancel without draining `CANCEL_REPLY` before next request | `NoWrongReqInterrupt` |
 | `ThinCancel.mutant-no-sid-check` | C1 | `handle_cancel` skips `session_id` check | `NoWrongSidInterrupt` |
+| `ThinCancel.mutant-exec-only` | C3 | `6a06b1e675`: `handle_cancel` accepts a cancel only while a request executes | `NoValidRefused` |
+| `ThinCancel.mutant-ack-no-upload` | C4 | an idle cancel is accepted but `upload_open` is not read: the open upload is not interrupted | `NoUploadCancelMissed` |
+| `ThinCancel.mutant-no-keep` | C4 | `registry_request_end` clears the interrupt although the upload stays open | `NoUploadCancelMissed` |
+| `ThinCancel.mutant-driver-old-shortcut` | C4 | `handle_cancel` interrupts a session with no request and no upload (driver client) | `NoStaleInterrupt` |
+| `ThinCancel.mutant-driver-no-sid-check` | C1 | `handle_cancel` skips the `session_id` check (driver client, open upload) | `NoWrongSidInterrupt` |
 | `ThinCancel.mutant-clear-on-partial` | C1 | old `cdb9da11e:csql_wire.c:1003`: clears `wire_Awaiting_reply` on partial frame | `PartialStillAwaiting` |
 | `DirectConnectFd.mutant-old-transfer` | C2 | old `cdb9da11e:adoption.cpp:1661`: clears `ch.fd` before `registry_mutex` without `stopping` recheck | `NoManagerUaf` |
 | `DirectConnectFd.mutant-no-stop-recheck` | C2 | atomic transfer without `m.stopping` recheck under `registry_mutex` | `NoManagerUaf` |
@@ -72,24 +88,42 @@ Two standalone models:
 | `DirectConnectFd.mutant-direct-session-end` | C2 | `registry_session_finished` sends `SESSION_END` for a `direct` session | `NoDirectSessionEnd` |
 | `DirectConnectFd.mutant-leak-num-conn` | C2 | forgets `css_decrement_num_conn` on reject/spawn failure | `NoOrphanSessionAtFree` |
 
+## Witnesses
+
+| Witness cfg | Outcome reached |
+|---|---|
+| `ThinCancel.witness-good-cancel`, `witness-partial-cancel`, `witness-two-reqs` | a thin csql cancel aborts its own request; after a partial frame; two requests complete |
+| `ThinCancel.witness-upload-hit` | a `data` / `end` request ends interrupted by a cancel that was pending at its start |
+| `ThinCancel.witness-idle-ack` | a session with no request and no upload accepts a cancel |
+| `ThinCancel.witness-late-kept` | a cancel too late for its request stays pending on the open upload |
+| `ThinCancel.witness-abort-clear` | an abort request ends an upload that owed a cancel |
+| `DirectConnectFd.witness-commit-stop`, `witness-fd-reused` | (unchanged) |
+
 ## Trace validation
 
-Recorded from a temporary `TLATRACE`-instrumented `optdebug` build of `cas-fold-v2` `6a06b1e675` (`libcubrid.so.11.5` `8606b98e66c9`, reverted immediately after capture; scripts in `tools/fold-v2/harness/b5/trace/`). Events carry `CLOCK_MONOTONIC` timestamps and are merged into `ThinCancelTraceData.tla` and `DirectConnectFdTraceData.tla` with zero hidden steps.
+Recorded on 2026-12-04 from a temporary `TLATRACE`-instrumented `optdebug` build of `cas-fold-v2` `fce42c80e7` (`libcubrid.so.11.5` `8a25b2b75289`, reverted immediately after capture; scripts `tools/fold-v2/harness/b5/trace/{instrument.py,capture.sh,convert.py}` and `tools/fold-v2/harness/m661/trace/{capture_upload.sh,probe_trace.py}`, patch `m661/trace/instrumented.diff`). Events carry `CLOCK_MONOTONIC` timestamps and are merged into `ThinCancelTraceData.tla` and `DirectConnectFdTraceData.tla` with zero hidden steps. The driver runs record the request bracket in `cas_dispatch.c` (`DrvStart fc up`, `DrvFinish fc up err`), `handle_cancel` (`cancelled`, `hit`) and the probe's own `SendReq` / `RecvFinal` / `DriverCancel` / `SpoofCancel`.
 
 | Run | Model | Raw log | Covers |
 |---|---|---|---|
 | `cancel` | `ThinCancelTrace` | `traces/cancel-real.log` (24 events) | Req 1 `SELECT SLEEP(10)` interrupted by `SIGINT` (`CANCEL` -> `CANCEL_REPLY{1}` -> `CancelEof` -> `SrvFinishInterrupted`); Req 2 `>1 MiB` partial frame (`SrvPartial` -> `RecvPartial`) + `SELECT SLEEP(10)` interrupted by `SIGINT`; Req 3 `SELECT 4242` completes normally with no stale interrupt |
 | `spoof` | `ThinCancelTrace` | `traces/cancel-spoof.log` (10 events) | Req 1 `SELECT SLEEP(2)` receives spoofed `session_id` `CANCEL` -> `SrvHandleCancel(sid_ok=0, cancelled=0)` -> Req 1 and Req 2 complete normally |
+| `upload-between` | `ThinCancelTrace` (`Client = "driver"`) | `traces/upload-between.log` (22 events) | `STREAM_INIT` leaves the upload open; `QC` between the requests -> `SrvHandleCancel(cancelled=1, hit=1)`; `STREAM_SEND_DATA` -> `SrvFinishInterrupted`; a new bundled upload and the commit complete |
+| `upload-abort` | `ThinCancelTrace` (`Client = "driver"`) | `traces/upload-abort.log` (34 events) | open upload + `QC` (`hit=1`); `GET_DB_VERSION` refused, upload and cancel stay; `STREAM_ABORT` ends normally and clears it; `QC` on the idle session -> `cancelled=1, hit=0`; new upload; forged `QC` -> `cancelled=0, hit=0`; FINAL `STREAM_SEND_DATA` completes |
+| `upload-late` | `ThinCancelTrace` (`Client = "driver"`) | `traces/upload-late.log` (22 events) | `QC` while a slow `STREAM_SEND_DATA` runs (`exec=1`, `hit=1`): the request ends normally with the upload open and the interrupt kept; the next `STREAM_SEND_DATA` ends interrupted |
 | `lifecycle` | `DirectConnectFdTrace` | `traces/fd-lifecycle.log` (20 events) | Slot 1 `Accept(fd=182)` -> `DirectRejectEarly` (`client_type=1`); Slot 2 `Accept(fd=181)` -> `DirectPrep` -> `DirectCommit` -> `ChannelExitAfterTransfer` -> `SessUnregister(direct_sess_end=0)` -> `SessFinishClose`; Slot 3 `Accept(fd=182)` (real OS fd reuse) -> `DirectCommit` -> `StopBegin`..`StopShutRegistry` -> `SessUnregister` -> `StopWaitReg` -> `SessFinishClose` -> `StopWaitFinishers` -> `StopJoinChannels` |
 
 Rejected traces (`expect: pass` on `TraceNotDone` — TLC rejects the trace before completion):
 - `ThinCancelTrace.reject-wrong-sid-hit.cfg`: tampered `CancelSpoof` where wrong-`sid` cancel claims `cancelled=1`.
 - `ThinCancelTrace.reject-stale-int.cfg`: tampered `CancelReal` where Req 3 ends with `SrvFinishInterrupted` without a cancel.
+- `ThinCancelTrace.reject-upload-missed.cfg`: tampered `UploadBetween` where the `STREAM_SEND_DATA` after the accepted cancel ends normally.
+- `ThinCancelTrace.reject-idle-hit.cfg`: tampered `UploadAbort` where the idle session's accepted cancel claims `hit=1`.
 - `DirectConnectFdTrace.reject-close-before-unreg.cfg`: tampered `FdLifecycle` swapping `SessFinishClose` ahead of `SessUnregister`.
 - `DirectConnectFdTrace.reject-direct-session-end.cfg`: tampered `FdLifecycle` emitting `direct_sess_end=1`.
 
 ## Dead expressions
 
+- `ThinCancel.tla:256`, `ThinCancel.tla:259`, `ThinCancel.tla:260`, `ThinCancel.tla:261` (`RecvPartial`), `ThinCancel.tla:281`, `ThinCancel.tla:286`, `ThinCancel.tla:287` (`Sigint`), `ThinCancel.tla:294`, `ThinCancel.tla:299`, `ThinCancel.tla:300`, `ThinCancel.tla:301`, `ThinCancel.tla:302` (`CancelWakeSend`), `ThinCancel.tla:308`, `ThinCancel.tla:312`, `ThinCancel.tla:313` (`CancelWakeDrop`), `ThinCancel.tla:322`, `ThinCancel.tla:326`, `ThinCancel.tla:327`, `ThinCancel.tla:328`, `ThinCancel.tla:329`, `ThinCancel.tla:330` (`CancelSend`), `ThinCancel.tla:336`, `ThinCancel.tla:339`, `ThinCancel.tla:340`, `ThinCancel.tla:341`, `ThinCancel.tla:342` (`CancelEof`), `ThinCancel.tla:404`, `ThinCancel.tla:408`, `ThinCancel.tla:409` (`SrvPartial`): the thin csql's actions, dead in the `Client = "driver"` cfgs only (`Sigint` is guarded by `Client = "thin"`, the driver cfgs run `MaxFrames = 1`); the `Client = "thin"` cfgs fire them.
+- `ThinCancel.tla:368`, `ThinCancel.tla:369`, `ThinCancel.tla:370`, `ThinCancel.tla:374` (`DriverCancel`): guarded by `Client = "driver"`, dead in the `Client = "thin"` cfgs only; the driver cfgs fire it.
 - `DirectConnectFd.tla:237`, `DirectConnectFd.tla:238`: mutant-only branch (`Mutant = "double_close"`) in `ChannelExitAfterTransfer`.
 - `DirectConnectFd.tla:280`, `DirectConnectFd.tla:281`, `DirectConnectFd.tla:282`, `DirectConnectFd.tla:283`, `DirectConnectFd.tla:290`, `DirectConnectFd.tla:291`, `DirectConnectFd.tla:292`, `DirectConnectFd.tla:293`, `DirectConnectFd.tla:294`, `DirectConnectFd.tla:295`, `DirectConnectFd.tla:296`: mutant-only actions `SessCloseEarly` and `SessUnregLate` (`Mutant = "close_before_unreg"`).
 
@@ -98,6 +132,8 @@ Rejected traces (`expect: pass` on `TraceNotDone` — TLC rejects the trace befo
 | Fault | Modeled | How / why not |
 |---|---|---|
 | SIGINT at any point (wait, partial, idle) | yes | `Sigint` |
+| a driver's cancel at any point (request running, between an upload's requests, idle session) | yes | `DriverCancel` (`sid = 3`) |
+| session closing (`binding->closing`) | no | `handle_cancel` refuses under the same mutex; the session's requests have ended, so no claim reads it |
 | spoofed / stale-TID cancel | yes | `SpoofCancel` (`sid = 2`) |
 | server shutdown (`stop()`) mid-`DIRECT_CONNECT` | yes | `StopBegin`..`StopJoinChannels` |
 | OS fd reuse after close | yes | `fdGen` incarnation counter in `Accept` |
@@ -112,4 +148,6 @@ Rejected traces (`expect: pass` on `TraceNotDone` — TLC rejects the trace befo
 
 ## Result
 
-`RESULT: OK` — all 29 cfgs pass (2 main, 2 scale-3, 11 mutants, 5 witnesses, 2 Apalache `IndInv`, 3 real runtime trace witnesses, 4 trace rejects).
+2026-12-04 (ticket #661): `RESULT: OK` — `tools/tla/tla-check docs/tla/CBRD-27430-B5`, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B5-20261204-081549-3508317`, 46 cfgs pass: 3 main (`ThinCancel` 8,499 distinct states depth 27, `ThinCancel.driver` 59,673 depth 21, `DirectConnectFd`), 3 scale (`ThinCancel.scale-3` 60,435 depth 35, `ThinCancel.scale-driver-4` 778,163 depth 27, `DirectConnectFd.scale-3`), 16 mutants, 9 witnesses, 3 Apalache `IndInv` (`ThinCancel.apalache-indinv` with `CInit`, `ThinCancel.apalache-indinv-driver` with `CInitDriver`, `DirectConnectFd.apalache-indinv`), 6 runtime trace witnesses, 6 trace rejects. TLAPS 요청 없음. Trace runs: instrumented optdebug build of `cas-fold-v2` `fce42c80e7` (`libcubrid.so.11.5` `8a25b2b75289`); gated builds of the same commit: optdebug `f82dddf0d07c`, release `70d75b183dd9`. Spec sha256: `ThinCancel.tla` `78fb9c7f647c`, `ThinCancelTrace.tla` `c7e3f245bb09`, `ThinCancelTraceData.tla` `2a38a999e3c4`, `DirectConnectFd.tla` `ea6b0bde4445` (unchanged).
+
+Earlier record (2026-12-02, ticket #636, `6a06b1e675`): `RESULT: OK` — 29 cfgs (2 main, 2 scale-3, 11 mutants, 5 witnesses, 2 Apalache `IndInv`, 3 real runtime trace witnesses, 4 trace rejects).

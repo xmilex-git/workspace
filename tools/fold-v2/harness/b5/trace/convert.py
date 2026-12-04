@@ -38,17 +38,56 @@ def convert_cancel(path):
                 if i + 1 < len(raw) and raw[i + 1][1] == "RecvFinal":
                     i += 2
                     continue
+        elif act == "SrvStart":
+            out.append({"a": "SrvStart", "k": "plain"})
         elif act == "SrvFinish":
-            out.append({"a": "SrvFinishInterrupted" if kv["interrupted"] else "SrvFinishNormal"})
+            out.append({"a": "SrvFinishInterrupted"} if kv["interrupted"] else {"a": "SrvFinishNormal", "up": 0})
         elif act == "SrvHandleCancel":
             out.append({
                 "a": "SrvHandleCancel",
                 "sid": 1 if kv["sid_ok"] else 2,
                 "cancelled": kv["cancelled"],
+                "hit": kv["hit"],
             })
         else:
             out.append({"a": act})
         i += 1
+    return out
+
+FC_SEND_DATA, FC_END, FC_INIT, FC_ABORT = 45, 46, 47, 48
+ER_INTERRUPTED = -4
+
+def convert_upload(path):
+    """A driver's upload run: the probe's SendReq/RecvFinal/DriverCancel/SpoofCancel and the server's
+    DrvStart/DrvFinish (cas_dispatch.c request bracket) and SrvHandleCancel."""
+    raw = parse_log(path)
+    out = []
+    for i, (ts, act, kv) in enumerate(raw):
+        if act == "DrvStart":
+            fin = next(k for (_, a, k) in raw[i + 1:] if a == "DrvFinish")
+            assert fin["fc"] == kv["fc"], (kv, fin)
+            fc = kv["fc"]
+            if not kv["up"]:
+                kind = "init" if fc == FC_INIT else "plain"
+            elif fc == FC_SEND_DATA:
+                kind = "end" if (fin["err"] >= 0 and not fin["up"]) else "data"
+            elif fc == FC_END:
+                kind = "end"
+            elif fc == FC_ABORT:
+                kind = "abort"
+            else:
+                kind = "other"
+            out.append({"a": "SrvStart", "k": kind})
+        elif act == "DrvFinish":
+            if kv["err"] == ER_INTERRUPTED:
+                out.append({"a": "SrvFinishInterrupted"})
+            else:
+                out.append({"a": "SrvFinishNormal", "up": kv["up"]})
+        elif act == "SrvHandleCancel":
+            out.append({"a": "SrvHandleCancel", "sid": 3 if kv["sid_ok"] else 2,
+                        "cancelled": kv["cancelled"], "hit": kv["hit"]})
+        else:
+            out.append({"a": act})
     return out
 
 def convert_fd(path):
@@ -112,14 +151,41 @@ for idx in range(len(bad_stale_int) - 1, -1, -1):
         bad_stale_int[idx]["a"] = "SrvFinishInterrupted"
         break
 
+up_between = convert_upload(TRACES / "upload-between.log")
+up_abort = convert_upload(TRACES / "upload-abort.log")
+up_late = convert_upload(TRACES / "upload-late.log")
+nreq = lambda seq: sum(1 for r in seq if r["a"] == "SendReq")
+
+# Rejected upload traces:
+# 3. BadUploadMissed: upload-between mutated so the data request after the accepted cancel ends normally
+bad_up_missed = [dict(r) for r in up_between]
+for idx, r in enumerate(bad_up_missed):
+    if r["a"] == "SrvFinishInterrupted":
+        bad_up_missed[idx] = {"a": "SrvFinishNormal", "up": 1}
+        break
+# 4. BadIdleHit: upload-abort mutated so the cancel an idle session accepted claims an interrupt
+bad_idle_hit = [dict(r) for r in up_abort]
+for r in bad_idle_hit:
+    if r["a"] == "SrvHandleCancel" and r["cancelled"] == 1 and r["hit"] == 0:
+        r["hit"] = 1
+        break
+else:
+    raise SystemExit("upload-abort has no idle accepted cancel")
+
 (TLA_DIR / "ThinCancelTraceData.tla").write_text(
     "-------------------------- MODULE ThinCancelTraceData --------------------------\n"
-    "(* Recorded from instrumented optdebug build of cas-fold-v2 6a06b1e675.\n"
-    "   Sources: traces/cancel-real.log, traces/cancel-spoof.log. *)\n\n"
+    "(* Recorded from the instrumented optdebug build of cas-fold-v2 (MAP.md, Trace validation).\n"
+    "   Sources: traces/cancel-real.log, traces/cancel-spoof.log, traces/upload-between.log,\n"
+    "   traces/upload-abort.log, traces/upload-late.log. *)\n\n"
     + fmt_seq("CancelReal", cancel_real) + "\n\n"
     + fmt_seq("CancelSpoof", cancel_spoof) + "\n\n"
     + fmt_seq("BadWrongSidHit", bad_wrong_sid) + "\n\n"
-    + fmt_seq("BadStaleInt", bad_stale_int) + "\n"
+    + fmt_seq("BadStaleInt", bad_stale_int) + "\n\n"
+    + fmt_seq("UploadBetween", up_between) + "\n\n"
+    + fmt_seq("UploadAbort", up_abort) + "\n\n"
+    + fmt_seq("UploadLate", up_late) + "\n\n"
+    + fmt_seq("BadUploadMissed", bad_up_missed) + "\n\n"
+    + fmt_seq("BadIdleHit", bad_idle_hit) + "\n"
     + "================================================================================\n"
 )
 
@@ -141,7 +207,7 @@ for r in bad_dse:
 
 (TLA_DIR / "DirectConnectFdTraceData.tla").write_text(
     "----------------------- MODULE DirectConnectFdTraceData ------------------------\n"
-    "(* Recorded from instrumented optdebug build of cas-fold-v2 6a06b1e675.\n"
+    "(* Recorded from the instrumented optdebug build of cas-fold-v2 (MAP.md, Trace validation).\n"
     "   Source: traces/fd-lifecycle.log. *)\n\n"
     + fmt_seq("FdLifecycle", fd_lifecycle) + "\n\n"
     + fmt_seq("BadCloseBeforeUnreg", bad_close_early) + "\n\n"
@@ -155,7 +221,7 @@ cfgs = {
         "\\* expect: violation TraceNotDone\n"
         "\\* deadlock-off: trace stops before completion if any recorded event contradicts ThinCancel\n"
         "SPECIFICATION TSpec\n"
-        "CONSTANTS MaxReq = 3  MaxFrames = 2  Mutant = \"none\"\n"
+        "CONSTANTS MaxReq = 3  MaxFrames = 2  Mutant = \"none\"  Client = \"thin\"\n"
         "CONSTANT TraceLog <- CancelReal\n"
         "INVARIANT TraceNotDone\n"
         "CHECK_DEADLOCK FALSE\n"
@@ -164,7 +230,7 @@ cfgs = {
         "\\* expect: violation TraceNotDone\n"
         "\\* deadlock-off: trace stops before completion if any recorded event contradicts ThinCancel\n"
         "SPECIFICATION TSpec\n"
-        "CONSTANTS MaxReq = 2  MaxFrames = 2  Mutant = \"none\"\n"
+        "CONSTANTS MaxReq = 2  MaxFrames = 2  Mutant = \"none\"  Client = \"thin\"\n"
         "CONSTANT TraceLog <- CancelSpoof\n"
         "INVARIANT TraceNotDone\n"
         "CHECK_DEADLOCK FALSE\n"
@@ -173,7 +239,7 @@ cfgs = {
         "\\* expect: pass\n"
         "\\* deadlock-off: tampered trace where spoofed sid claims cancelled=1 must be rejected\n"
         "SPECIFICATION TSpec\n"
-        "CONSTANTS MaxReq = 2  MaxFrames = 2  Mutant = \"none\"\n"
+        "CONSTANTS MaxReq = 2  MaxFrames = 2  Mutant = \"none\"  Client = \"thin\"\n"
         "CONSTANT TraceLog <- BadWrongSidHit\n"
         "INVARIANT TraceNotDone\n"
         "CHECK_DEADLOCK FALSE\n"
@@ -182,7 +248,7 @@ cfgs = {
         "\\* expect: pass\n"
         "\\* deadlock-off: tampered trace where Req 3 is aborted without a cancel must be rejected\n"
         "SPECIFICATION TSpec\n"
-        "CONSTANTS MaxReq = 3  MaxFrames = 2  Mutant = \"none\"\n"
+        "CONSTANTS MaxReq = 3  MaxFrames = 2  Mutant = \"none\"  Client = \"thin\"\n"
         "CONSTANT TraceLog <- BadStaleInt\n"
         "INVARIANT TraceNotDone\n"
         "CHECK_DEADLOCK FALSE\n"
@@ -215,6 +281,17 @@ cfgs = {
         "CHECK_DEADLOCK FALSE\n"
     ),
 }
+def up_cfg(expect, why, n, name):
+    return ("\\* expect: %s\n\\* deadlock-off: %s\nSPECIFICATION TSpec\n"
+            "CONSTANTS MaxReq = %d  MaxFrames = 1  Mutant = \"none\"  Client = \"driver\"\n"
+            "CONSTANT TraceLog <- %s\nINVARIANT TraceNotDone\nCHECK_DEADLOCK FALSE\n" % (expect, why, n, name))
+
+STOP = "trace stops before completion if any recorded event contradicts ThinCancel"
+cfgs["ThinCancelTrace.witness-trace-upload-between.cfg"] = up_cfg("violation TraceNotDone", STOP, nreq(up_between), "UploadBetween")
+cfgs["ThinCancelTrace.witness-trace-upload-abort.cfg"] = up_cfg("violation TraceNotDone", STOP, nreq(up_abort), "UploadAbort")
+cfgs["ThinCancelTrace.witness-trace-upload-late.cfg"] = up_cfg("violation TraceNotDone", STOP, nreq(up_late), "UploadLate")
+cfgs["ThinCancelTrace.reject-upload-missed.cfg"] = up_cfg("pass", "tampered trace where the data request after an accepted cancel ends normally must be rejected", nreq(up_between), "BadUploadMissed")
+cfgs["ThinCancelTrace.reject-idle-hit.cfg"] = up_cfg("pass", "tampered trace where an idle session's accepted cancel claims an interrupt must be rejected", nreq(up_abort), "BadIdleHit")
 for name, content in cfgs.items():
     (TLA_DIR / name).write_text(content)
 print("GENERATED %d cancel_real, %d cancel_spoof, %d fd_lifecycle events and %d cfgs" % (
