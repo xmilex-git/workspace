@@ -106,7 +106,7 @@ before it lets the page go.
 | D1 | C1 is "no wait", not "no deadlock": continuation pages of an overflow tuple are read with READ too | round 1 Q1, 2026-12-03 | `ModeOvf = "R"` in the design cfgs; `mutant-ovf-w-wait`; `opt-ovf-w` is the option not taken |
 | D2 | The latch mode is decided once: a list scan is read-only unless it states that it updates tuples in place (ADR 0077). Not per call site | round 1 Q2 | every `Mode*` is "R"; `mutant-reset-w-*`, `mutant-subq-w-deadlock`, `mutant-main-w-deadlock` are the call sites a per-site fix can miss |
 | D3 | Assumption A1 (no writer while more than one thread reads the list) is accepted; an optdebug assert guards it in the implementation | round 1 Q3 | fault table "concurrent writer of the list"; the model has no writer |
-| D4 | The readers behind `sector_page_iterator::get_next_page` (parallel sort input, parallel hash join probe, GROUP BY split) are in scope and read with READ; the hash join split overwrites its page and keeps WRITE on it (below) | round 2 Q4, 2026-12-03 | not a model action: one page held at a time, the shape of `opt-ovf-w`; C1 covers it as "every read" |
+| D4 | The readers behind `sector_page_iterator::get_next_page` (parallel sort input, GROUP BY split) are in scope and read with READ; the hash join split kept WRITE until the develop merge 6776a8391a removed that path (below) | round 2 Q4, 2026-12-03 | not a model action: one page held at a time, the shape of `opt-ovf-w`; C1 covers it as "every read" |
 | D5 | No environment gate: the change is the latch mode of an existing path, and a gate would leave -72 at the default | round 2 Q5 | — |
 
 In-place updaters found by code-index `callers` of `qfile_set_tuple_column_value` / `qfile_overwrite_tuple`
@@ -118,6 +118,9 @@ into the tuple of its input page (`hjoin_update_tuple_hash_key`; `hjoin_split_ql
 `is_read_only = false`, the split's `sector_page_iterator::get_next_page (..., for_update)` probes with READ and takes
 WRITE only on a tuple page, which no other thread fixes (a sector belongs to one worker), so C1 is not affected; an `rg`
 over `OR_PUT_*` on tuple pointers in `src/query` finds no other writer.
+Superseded 2026-12-04 (develop merge 6776a8391a): CBRD-28345 (PR #8863) deleted `hjoin_update_tuple_hash_key` and
+`px_hash_join_task_manager.cpp`; the new hash join reads its input with `qmgr_get_old_page_read_only` and dirties only
+pages from `qmgr_get_new_page`, so `for_update` and the split's `is_read_only = false` were removed with the merge.
 
 ## Runtime reproduction
 
