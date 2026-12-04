@@ -222,6 +222,10 @@ finish
     `core.*` glob over `$CUBRID`), so the closing `cubrid deletedb` does not report the same crash
     again; one that writes `FATAL ERROR` on purpose sets `export SKIP_CHECK_FATAL_ERROR=TRUE` after
     `init test` (rulebook).
+    CBRD-26965 (2026-12-04, caught by the fix x3 run): the case kept its core lists in `cores_before.log` /
+    `cores_now.log` in the case directory → `-name "core*"` matched them, check 3 counted one new core on
+    fix and dev, and CTP itself reported "found core file" → no file the case writes starts with `core`
+    (`found_before.log`).
 13. **Verdict count**: lines in `<case>.result` = number of `write_ok`/`write_nok` calls that ran.
     Check it after the first CTP run (`CTP_KEEP_COPIES=1`).
 14. **Every exit path** reaches `do_cleanup` then `finish`: an abort path ends `write_nok; do_cleanup;
