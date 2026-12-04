@@ -129,6 +129,8 @@ SA probes run in namespace jobs (`tools/fast-gate/fast-sa.sh`, fresh `en_US.utf8
 | 11.4.7.1995-f39ab8c release | — | the reference answers (`Ref`): census5 80 statements, test.md SQL, JDBC 30 statements |
 | `78a1c7b390` optdebug (11.5.0.3231-78a1c7b) | `4c46f4ed0f25…` / `abdb6f925f02…` | gdb: 0 undecided for p1 and FIRST_VALUE with 1 (function DOUBLE); SA ticket, census 1-6, retyped, sessvar, setbind (1,177 statements): 0 asserts, 0 -1383; CS csql and JDBC: 0 -1383, 0 server asserts; the same with `use_system_malloc=yes`, `MALLOC_CHECK_=3`, `MALLOC_PERTURB_=165`: no output difference |
 | `78a1c7b390` release | `308a563783c8…` / `01f1f6514d9d…` | the same SA probes and JDBC: output identical to the optdebug build |
+| `3803f0e9ba` (rebased on develop `7ec8a510cd`) optdebug (11.5.0.3233-3803f0e) | `c083a1d67c67…` / `098bfd98c3e2…` | SA probes (incl. the test.md SQL), CS csql and JDBC, the memory-check variants: output identical to `78a1c7b390`, 0 asserts, 0 leaks, no core; CTP sql (16 shards, testcases develop `b90027c50691`) 17,981 / 17,982 OK, the NOK `_13_issues/_26_2h/cases/cbrd_28239.sql` fails with the same 45-line diff on the develop `9629301d02` optdebug archive (the case's own merge, 2026-12-04); CTP medium 975 / 975 OK |
+| `3803f0e9ba` release (11.5.0.3233-3803f0e) | `e0e20a9c03ec…` / `ad0b9ef26798…` | CS csql and JDBC: output identical to the optdebug build |
 
 Against the references: census5 (80 executed statements) equals 11.4.7 in all; census6 (750) differs from develop in
 the 9 statements develop refuses, each equal to 11.4.7; census 1-4 differ from develop only in its -1383 statements;
@@ -147,7 +149,7 @@ analytic statement over a bind).
   `reader-takes-operand`). Witnesses: 5 of 5 reached. Apalache `apalache-indinv`: IndInv inductive for every `NComp`
   (297 s). TLAPS 요청 없음.
 - Spec sha256 (`summary.txt`): `ReaderDomain.tla` 8f8d30507b590d78315080017e4c93f08207c6869eb7279eac2599c2fbe7a1d9.
-- Engine: `78a1c7b390` optdebug and release (`## Runtime evidence`); trace-exempt (design spec, see the top).
+- Engine: `78a1c7b390`, rebased as `3803f0e9ba`, optdebug and release (`## Runtime evidence`); trace-exempt (design spec, see the top).
 
 TLA+ 검증: 통과 — docs/tla/CBRD-28629/
 - 속성: C1 safety TLC 통과 (CBRD-28629 Expected Result), C2 safety TLC 통과 (Expected Result, 11.4.7 실측), C3 safety TLC 통과 (develop 실행 문장 유지), C4 safety TLC 통과; IndInv 귀납성: Apalache, TLAPS 요청 없음
