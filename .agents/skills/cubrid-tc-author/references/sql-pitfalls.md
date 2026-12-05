@@ -124,6 +124,15 @@ using 10, 100, 50, 200;`).
   stays parallel with the lookup in key order on develop and on the PR; the check that wants the bitmap
   sets the default 5 in its own session.
 
+- CBRD-27041 (2026-12-05, caught by reviewer on cubrid-testcases#4758): Case 7 ran its own uncommitted
+  changes through a `parallel(4)` query with no `show trace`, compared with a twin grouped by `grp` while
+  the query summed the whole table, and the header said every tested query has a twin while Cases 11 and
+  14 have none → a scan that went serial in such a transaction would still pass, and the blocks could not
+  be compared line by line → each parallel query a case claims gets `recompile`, `show trace` and a
+  `no_parallel_scan` twin with the same select list; one that must also read OOS values keeps the trace on
+  a copy that skips those rows (Rule 4) and an untraced same-shape pair for the full table; the header
+  names the cases without a twin.
+
 ## Rule 2 — The data must change the output when the path is wrong
 
 Rulebook: the rulebook's `sql/rules/test-perspectives.md` "Evidence in the answer file" (data that takes the *bug path*, columns that tell rows apart).
