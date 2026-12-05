@@ -107,6 +107,11 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-10-22, PR #8214, run 39696274206 shard sql 09): the user saw `cbrd_27299_java.sql` "never ends" because its 131,075 PARALLEL_ENABLE refusal lines were the last visible output; it had passed in 15 s. Case 415, `cbrd_27655` (REGEXP empty match), looped forever on an engine without 800d85f48. A hanging case's `Testing` line has no newline yet, so GitHub never shows it.
 - Source: memory:ctp-engine-tc-develop-skew
 
+### P24 — gha-ci runs four suites
+- Rule: gha-ci runs sql, sql_by_cci, medium and shell; `ctp-rerun` on a gha-ci run URL reads each failed shard's own NOK lines (shell `[TESTCASE] … [NOK]`, sql/medium `Testing … [NOK]`, sql_by_cci `Case Name:` then `Test Result: NOK`) and reruns each case in the suite that failed it.
+- Applies at: Reproducing CI failures
+- Case (2026-12-05, PR #8978, run 47481567937): `just ctp-rerun <run URL>` exited 1 right after "reading the failed shard logs". It grepped only the shell `[TESTCASE]` shape; the first failed job was `sql / shard sql 03`, so grep returned 1 and `pipefail` ended the script before the sql and sql_by_cci NOKs (cbrd_28177, cbrd_28239) or the shell one (cdc view03) were listed.
+
 ## Storage and cleanup
 
 ### P14 — provenance before rm

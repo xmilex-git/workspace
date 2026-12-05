@@ -386,15 +386,15 @@ Every run writes, under its `--out` dir:
 
 - **CircleCI** (sql, medium): the public API needs no token; failing case paths
   come straight from `/api/v2/project/gh/CUBRID/cubrid/<job>/tests`.
-- **GitHub Actions** (shell): the run uploads no artifacts, and the `shell / collect`
-  job writes its case table only to the step summary. The failing cases are read
-  from each failed `shard` job's `[TESTCASE] <repo>/<path> ... [NOK]` log lines.
+- **GitHub Actions** (gha-ci): the `collect` jobs write their case tables only to the
+  step summary, so the failing cases come from the failed `shard` jobs' logs.
+  gha-ci runs sql, sql_by_cci, medium and shell; `ctp-rerun` on a gha-ci run URL reads each failed shard's own NOK lines (shell `[TESTCASE] … [NOK]`, sql/medium `Testing … [NOK]`, sql_by_cci `Case Name:` then `Test Result: NOK`) and reruns each case in the suite that failed it. (P24)
 
 It always uses 1 shard and re-runs whole test DIRECTORIES, not single cases: sql
 cases in one directory share state, so a case run without its directory-mates
 fails for reasons that have nothing to do with the change.
 
-For a gha-ci shard that stops printing, read the last `Testing … (n/N) [OK]` line of the job log, take case n+1 from the `tc/pr-N` tree, and check that case's engine pair against the PR head before blaming the last visible case. (P13) Case diffs: `http://192.168.1.48:30080/runs/<run id>/<suite>/shard/<nn>/artifacts/feedback.log`; before classifying a CI NOK, `git log` the case's answer file on TC develop after the PR base (P3).
+For a gha-ci shard that stops printing, read the last `Testing … (n/N) [OK]` line of the job log, take case n+1 from the `tc/pr-N` tree, and check that case's engine pair against the PR head before blaming the last visible case. (P13) Case diffs: `http://192.168.1.48:30080/runs/<run id>/<suite>/shard/<nn>/artifacts/feedback.log` (shell) or `ctp_log.tgz` (sql, sql_by_cci: `.answer` and `.result` per case); before classifying a CI NOK, `git log` the case's answer file on TC develop after the PR base (P3).
 
 ## Diagnosing a bad run
 

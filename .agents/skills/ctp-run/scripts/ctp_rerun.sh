@@ -12,18 +12,16 @@
 #   https://github.com/CUBRID/cubrid/pull/<N>                 every failed suite of that PR
 #   https://app.circleci.com/.../jobs/<job>                   one CircleCI job (sql | medium)
 #   https://circleci.com/gh/CUBRID/cubrid/<job>               same, short form
-#   https://github.com/CUBRID/cubrid/actions/runs/<id>        one gha-ci test_shell run
+#   https://github.com/CUBRID/cubrid/actions/runs/<id>        one gha-ci run (sql, sql_by_cci, medium, shell)
 #   --failed-list <file> --suite <s> [--pr <N>]               a list you supply
 #
 # WHERE THE LIST COMES FROM
 #   CircleCI (sql, medium): the public API needs no token —
 #     /api/v2/project/gh/CUBRID/cubrid/<job>/tests gives every case with its
 #     result, and `name` is already the CTP-relative path.
-#   GitHub Actions (shell): the run uploads NO artifacts; the complete
+#   GitHub Actions (gha-ci: sql, sql_by_cci, medium, shell): the complete
 #     failed.list lives only on the self-hosted runner's shared storage. What is
-#     reachable is the `collect` job's log, whose summary table names the failing
-#     cases — capped at 50 rows upstream. Past that cap this reproduces the first
-#     50 and says so; the rest need CI's own `/run rerun <run_id>`.
+#     reachable is each failed shard job's log; gha_failed() reads its NOK lines.
 #
 # GRANULARITY
 #   CI reports failing CASES; this re-runs their test DIRECTORIES. CTP sql cases
@@ -106,9 +104,11 @@ circle_pr() {
     | jq -r '.branch // empty' | sed -nE 's#^pull/([0-9]+)(/head)?$#\1#p'
 }
 
-# Echo the failing shell cases named in a gha-ci run's failed shard job logs.
-# The collect job (now "shell / collect") writes its case table to the step
-# summary only, so the shards' `[TESTCASE] <repo>/<path> ... [NOK]` lines are read.
+# Echo the failing cases named in a gha-ci run's failed shard job logs.
+# The collect jobs write their case tables to the step summary only, so each
+# failed shard's own NOK lines are read: shell `[TESTCASE] <repo>/<path> ... [NOK]`,
+# sql/medium `Testing /home/<repo>/<path> (n/N) [NOK]`, sql_by_cci `Case Name:/home/<repo>/<path>`
+# followed by `Test Result: NOK` (emitted as `sql_by_cci:<repo>/<path>` so it reruns as sql_by_cci).
 gha_failed() {
   local run="$1" jobs job
   command -v gh >/dev/null 2>&1 || die "gh is required to read a GitHub Actions log"
@@ -117,7 +117,11 @@ gha_failed() {
   [ -n "$jobs" ] || die "run $run has no failed shard job (still running, or the tests were skipped)"
   for job in $jobs; do
     gh api --allow-escape-sequences "repos/${GH_REPO}/actions/jobs/${job}/logs" 2>/dev/null \
-      | grep -oP '\[TESTCASE\]\s+[^/\s]+/\K\S+(?=.*\[NOK\])'
+      | awk '/\[TESTCASE\][ \t]/ && /\[NOK\]/ { sub(/.*\[TESTCASE\][ \t]+/, ""); print $1; next }
+             / Testing \/home\// && /\[NOK\]/ { sub(/.* Testing \/home\//, ""); print $1; next }
+             /Case Name:\/home\// { c = $0; sub(/.*Case Name:\/home\//, "", c); next }
+             /Test Result: NOK/ && c != "" { print "sql_by_cci:" c }
+             /Test Result:/ { c = "" }'
   done | LC_ALL=C sort -u
 }
 
@@ -158,7 +162,7 @@ strip_suite() {
 tc_repo_of_suite() {
   case "$1" in
     # the same checkouts as the justfile's `ctp` recipe
-    sql|medium) printf 'dev/cubrid-tc-worktree/develop' ;;
+    sql|medium|sql_by_cci) printf 'dev/cubrid-tc-worktree/develop' ;;
     shell)      printf 'dev/cubrid-tc-ex-worktree/develop' ;;
     ha_shell)   printf 'dev/cubrid-testcases-private' ;;
   esac
@@ -175,12 +179,13 @@ PR="$ARG_PR"; TCREF=""
 CAP_NOTE=""
 
 add_raw() {  # <suite-hint> ; reads case paths on stdin
-  local hint="$1" line suite
+  local hint="$1" line suite forced
   while IFS= read -r line; do
     [ -n "$line" ] || continue
+    forced=""; case "$line" in sql_by_cci:*) forced=sql_by_cci; line="${line#sql_by_cci:}" ;; esac
     line="${line#cubrid-testcases/}"; line="${line#cubrid-testcases-private-ex/}"
     line="${line#cubrid-testcases-private/}"
-    suite="$(suite_of_case "$line")"
+    suite="${forced:-$(suite_of_case "$line")}"
     [ -n "$suite" ] || suite="$hint"
     [ -n "$suite" ] || { warn "cannot tell which suite this case belongs to: $line"; continue; }
     printf '%s\t%s\n' "$suite" "$(strip_suite "$line")" >>"$RAW"
