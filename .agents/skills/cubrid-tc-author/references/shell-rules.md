@@ -21,7 +21,10 @@ no `-type f` (rule 12). CTP's own guide: `~/cubrid-testtools/doc/shell_guide.md`
 ## Where we differ from the rulebook (user, 2026-10-30)
 
 - **Builds**: pre, fix and dev on optdebug only; no release run, and the PR table names optdebug
-  (rulebook: release and debug). Release hides asserts (verify.md).
+  (rulebook: release and debug). Release hides asserts (verify.md). A reviewer who asks for release
+  on a count or ratio TC gets one develop release row (the gha archive's `release/` beside `debug/`):
+  CBRD-27041 (2026-12-05, private-ex #5486) — optdebug counts each page fix 4 times (744 trace fetch
+  for 185 pages, release 186), so absolute counts differ by build type while ratios do not.
 - **Empty draft TC PR**: kept open (pr-and-jira.md §1); the rulebook closes it and reruns `Check TC PRs`.
 - **`kill -INT`**: allowed only on a pid the TC saved with `$!` from its own `timeout -s INT … &`, with a
   comment saying why (rule 10); `xkill_pid` is `kill -9`, which loses the output `cubrid statdump -i`
@@ -83,7 +86,7 @@ csql_timeout=300
 do_cleanup()
 {
     cubrid server stop ${dbname} > /dev/null 2>&1
-    cubrid deletedb ${dbname} > /dev/null 2>&1
+    cubrid deletedb ${dbname} > /dev/null 2>&1 < /dev/null
     rm -rf ${dbname}
     rm -f *.log *.out *_session_*.err csql.err   # flow TC: also the input files its heredocs wrote, by name
 }
@@ -99,7 +102,7 @@ abort_test()
 # --- Setup phase ----------------------------------------------------------
 change_db_parameter "<param>=<value>"
 cubrid server stop ${dbname} > /dev/null 2>&1
-cubrid deletedb ${dbname} > /dev/null 2>&1
+cubrid deletedb ${dbname} > /dev/null 2>&1 < /dev/null   # rulebook: /dev/null as stdin of deletedb, backupdb
 rm -rf ${dbname}
 mkdir -p ${dbname}
 cd ${dbname}
@@ -170,6 +173,19 @@ finish
    (`abort_test` with the measured values plus `nproc` and the relevant parameter: `write_nok`,
    cleanup, `finish`, `exit 1`) — the remaining checks would pass vacuously otherwise (cbrd_27484
    case 1, cbrd_27486 case 1).
+   The path must still be reached on latest develop, not only on pre and fix: a later engine change can
+   take the statement off the fixed path, and a dev value equal to the reference is the sign. Look at
+   the dev trace under `;plan detail` (develop prints `(batch pages: N (row path: M))` on a heap scan
+   line that the page batch of CBRD-27361 serves) and, when no token shows the path, build develop
+   with the fix turned off (a one-line mutant, never committed) and see the check go NOK there.
+   CBRD-27041 (2026-12-05, caught by soheejung-cs on private-ex #5486): wrote a join whose outer filter
+   `a.grp = 0` matched no row, so the inner scan never ran → pre NOK, fix OK, dev OK at ratio 1.0, but on
+   develop the filter went to the page batch (`batch pages: 185 (row path: 0)`), which fixes its pages
+   itself and never reaches the page copy; both proof builds predated the batch (#8196) → the filter moved
+   to the inner table (`where o.k = 0`), check 1 asserts no `batch pages` on the outer scan line, the
+   checks subtract the inner scan's traced fetch (the fix point has no MEMOIZE, so t_one ran once per
+   outer row), and develop with `copy_to_local_cache` forced off went NOK on the new checks while the old
+   case stayed OK.
 6. **Oracle values are fixed by the data** (`4 x 600 x 8 = 19200`) and written in `Setup:`; never
    measured once and pasted.
 7. **Helpers**: every variable in a function is `local`; never name anything `result_file`,
