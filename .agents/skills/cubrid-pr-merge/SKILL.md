@@ -44,6 +44,8 @@ A failed shell case with a core is judged by the core's stack before by how rare
 
 A case that fails in most but not all runs of other PRs is checked for a sync mismatch before it is called a flake: `git log origin/develop -3 -- <case dir>` in the TC repo names the PR that last touched the case or its answers, and when that key's engine PR is still open (`gh pr list -R CUBRID/cubrid --search "<CBRD key> in:title" --state all`) the case fails on every branch that took the TC commit and passes on the branches that have not, so the run counts alone read as a flake. (P8)
 
+A failure that appears only in a one-shard `/run rerun` (it inherits state from the directories run ahead of it there) is not a flake's second failure and gets no exclusion: post `/run sql sql_by_cci` instead (cubrid-pr-sync P9).
+
 A verdict without its evidence line in the state file is not a verdict.
 
 ### Temporary exclusion
