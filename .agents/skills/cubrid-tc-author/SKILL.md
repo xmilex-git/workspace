@@ -97,6 +97,7 @@ parallel containers, run the fix build 3 times for determinism, then (sql) once 
 and once over the TC's parent directory, and read verdicts from the runner.
 The lead runs the builds and CTP itself (verify.md); nothing there is delegated to a worker.
 To prove a shell case records failures, build a negative control without a worktree — `read-tree` into a temporary `GIT_INDEX_FILE`, `hash-object -w` the changed file, `update-index --cacheinfo`, `write-tree`, `commit-tree` — force one check to fail (its expected value +1), never push the commit, run it with `TC_REF=<that sha>`, then `git worktree remove` the runner's tc-worktree for that sha; and count the `.result` lines against the number of `write_ok`/`write_nok` calls (one line per check). (P5)
+A TC held on the fork (verify.md §6b) copies its judge and coverage list, its results table and its PR and JIRA drafts into the wayfinder ticket before the session ends, because a scratch run dir that waits idle can be pruned. (P12)
 
 Done when `<rundir>/results.md` holds the table (build, sha, OK/NOK per case, cores) and the
 expectation column matches the rule in verify.md §5 for every row. A **latest-develop regression**

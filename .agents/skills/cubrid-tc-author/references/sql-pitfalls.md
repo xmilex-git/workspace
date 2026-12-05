@@ -303,6 +303,11 @@ verify.md §6b.
   equal to a key the key filter drops returns the next key; 11.4 regression) → an R5 answer is also
   checked against a release older than the code area it covers (SA result rows only, plans differ),
   and a shape that hits an unrelated develop defect is changed to avoid it and named in the PR.
+- CBRD-27041 (2026-12-05, caught by the dev run): Case 3 traced parallel scans over a table with three
+  20480-character values → on develop those values are OOS, the record can no longer be an overflow record
+  ("A record must fit in one page"), and the SCAN line gains `(oos time: ?, fetch: ?, ioread: ?)`
+  (CBRD-28011), so dev was NOK on 4 trace lines → the traced queries and their twins skip those rows and an
+  untraced case still reads them in parallel; a traced scan never reads a value large enough to go OOS.
 
 ## Rule 5 — Coverage comes from the code, and new code always has a case
 
@@ -383,3 +388,6 @@ Cases:
 - CBRD-28032 #8808 (2026-11-28): a header line ending in `;` printed two `Error:-493` and swallowed the
   first `drop table`; the same case, committed without an `.answer`, was listed as (2/5) and skipped while
   the run reported 4 of 5 passed.
+- CBRD-27041 (2026-12-05, caught by the first dev run): `drop function if exists f_del;` printed `Error:-493`
+  (CUBRID has no IF EXISTS for functions) → the file creates its functions with `create or replace function`
+  and drops them by name at the end, as the other TCs do.
