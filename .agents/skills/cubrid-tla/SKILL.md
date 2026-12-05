@@ -139,6 +139,7 @@ Run `tools/tla/tla-check <dir>`; iterate until `RESULT: OK`. A pass is suspect u
 5. **Scale.** A property that fails only at N+1 is a finding.
 6. **Liveness.** A liveness counterexample that loops through an unfair lock retake is a fairness assumption to state in MAP.md (and to put to the user when it is a design question), never a reason to weaken the property. (P7)
 - A model extended from another inherits its environment assumptions (the snapshot's objects are never removed); when the extension adds a writer the assumption does not cover (physical deletes of an MVCC-disabled class), restate the assumption for that writer, and read a mutant that passes in under a thousand distinct states as vacuous before reporting it. (P67)
+- In a review, each guard the PR adds also runs as an env-gated code mutant (`CUBRID_TLA_MUTANT`) in the instrumented trace build over the TC and the probes, and the model mutant reproduces the failure that run shows, read from its trace, never an assumed mechanism; a guard whose code mutant changes no result is killed only by a structural claim from the PR's own text, and MAP.md says so. (P90)
 
 ### 6. Inductive invariant
 

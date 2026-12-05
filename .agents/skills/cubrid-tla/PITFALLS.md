@@ -216,6 +216,11 @@ line under "Folded" at the end.
 - Applies at: SKILL.md step 5
 - Case (2026-11-09, PR 8398 review `GcFields`): `mutant-compress-mid` (compress the accumulator between appends) passed in 56,113 distinct states: `db_string_fix_string_size` remakes the value through `qstr_make_typed_string`, and `db_make_db_char` resets `compressed_size` (dbtype_function.i:1109), so a stale cache never reaches the write. With `FixSize` also keeping the cache the mutant fails `NoStaleWrite`.
 
+### P90 — a guard's model mutant follows its code mutant's run
+- Rule: In a review, each guard the PR adds also runs as an env-gated code mutant (`CUBRID_TLA_MUTANT`) in the instrumented trace build over the TC and the probes, and the model mutant reproduces the failure that run shows, read from its trace, never an assumed mechanism; a guard whose code mutant changes no result is killed only by a structural claim from the PR's own text, and MAP.md says so.
+- Applies at: SKILL.md step 5
+- Case (2026-12-05, PR #8891 `BindCopyPosition`): the preset guard (`|| bind_copy` in `pt_preset_hostvar_domain`) was first taken to retype the reduced equality, which would fail every NUMERIC case; as code mutant `presetonly` it left the TC's 8 cases unchanged and failed only the string binds `'1'` with -621, and trace `p14-presetonly` showed why: copies walked before the equality compared their need with the copy-preset INTEGER position and skipped their derived position. The model mutant was written to that mechanism (killed by `CopyReadsWant`). The record guard, the seen guard and the new copyderive branch changed no result as code mutants; claims C2b and C7 from the PR description kill them.
+
 ## Step 6 — inductive invariant
 
 ### P64 — the safety claims are conjuncts of IndInv
