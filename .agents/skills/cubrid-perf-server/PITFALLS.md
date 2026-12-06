@@ -98,3 +98,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Measuring
 - Case (2026-11-29, TPC-H SF10 on perf-node1, runs `20261129-154035-249` and `20261129-180600-249`): six interleaved restarts per build of q1 with `perf stat --per-thread -e task-clock,cycles:u -p <pid>` around each timed run gave the GCC 8.5.0 build 2.63 s and the two GCC 8.3.1 builds 2.82 s and 2.81 s; the same loop without perf gave 2.60 s against 2.55 s and 2.49 s, with the 8.5.0 build at 2.43-2.92 s, and the earlier wall pass without perf had 2.81 s against 2.54 s and 2.50 s. q13 moved the same way (8.5.0 fastest under perf, 8.3.1 here slowest; without perf the CI build fastest by 10%).
 - Source: this session
+
+### P16 — wall time on the perf servers first, the development host only by exception
+- Rule: Performance is judged by wall time on these servers, TPC-H SF10 included: its buffer size and parallelism are cut to fit a node (16 GiB, 8 cores) rather than moved to the development host. The development host measures only what cannot run here, and then by wall time measured twice, each run recorded with the host load at that moment (`uptime` and `vmstat 1 5` beside it); its `perf stat -e instructions:u` counts serve only serial execution.
+- Applies at: choosing where and how to measure
+- Case (2026-12-06, user decision with the orchestration skills, ADR 0081): until then the development host judged speed by `instructions:u` and wall time decided only here. With one work session per issue sharing that host, the user reversed the order: "성능테스트는 성능 테스트서버를 최대한 사용하고 최대한 wall time으로", "TPCH-SF10은 성능서버가 원칙이야. 버퍼크기 및 parallel 정도는 타협. 이 호스트에서 잴때는 그시점의 부하를 기록한 wall time으로 2번재는걸 원칙으로. instruction은 직렬실행인 경우에만 지표로 사용."
+- Source: cubrid-orchestrate grilling session, 2026-12-06

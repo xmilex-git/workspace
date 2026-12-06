@@ -1,14 +1,12 @@
 ---
 name: cubrid-perf-server
-description: "Measure CUBRID performance on the team's two dedicated perf servers (perf-node0/1, 8 cores and 16 GiB each, 13:00-22:00 KST) through one script: reserve a free node in its schedule.txt, push a local install, run the benchmark, pull the results, and leave the node as it was. Use whenever a wall-time, throughput or latency number decides something (A/B of a fix, a regression check, TPC-H timing), when the user says '성능 테스트', '성능 서버', '벤치 돌려', 'wall time 재', 'TPC-H 시간 재', or when this host is too loaded to time anything."
+description: "Measure CUBRID performance on the team's two dedicated perf servers (perf-node0/1, 8 cores and 16 GiB each, 13:00-22:00 KST) through one script: reserve a free node in its schedule.txt, push a local install, run the benchmark, pull the results, and leave the node as it was. Use whenever a performance number decides something (A/B of a fix, a regression check, TPC-H timing), when the user says '성능 테스트', '성능 서버', '벤치 돌려', 'wall time 재', 'TPC-H 시간 재', or when this host is too loaded to time anything."
 argument-hint: "<status|reserve|push|conf|exec|pull|release> ..."
 ---
 
 # CUBRID perf servers
 
-The development host is shared by many sessions and too loaded for wall time; its speed judgments stay on
-`perf stat -e instructions:u`. Every wall-time, throughput or latency number that decides something is
-measured here instead.
+Performance is judged by wall time on these servers, TPC-H SF10 included: its buffer size and parallelism are cut to fit a node (16 GiB, 8 cores) rather than moved to the development host. The development host measures only what cannot run here, and then by wall time measured twice, each run recorded with the host load at that moment (`uptime` and `vmstat 1 5` beside it); its `perf stat -e instructions:u` counts serve only serial execution. (P16)
 
 ## Terms
 

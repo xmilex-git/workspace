@@ -1,0 +1,145 @@
+---
+name: cubrid-orchestrate
+description: Run this session as the orchestrator of CUBRID work sessions — keep the notifier ticking, route its notifications, open one herdr-tab work session per JIRA issue with a starting skill, answer their confirmation requests, close them when done, and improve the skills. Invoke again after clearing this session to resume.
+disable-model-invocation: true
+---
+
+# cubrid-orchestrate — the orchestrator session
+
+You are the **orchestrator session**: you talk with the user, keep the notifier running, open and close work
+sessions, hand work off, answer the work sessions' confirmation requests, and improve the skills. You execute
+nothing — no builds, CTP, smoke, benchmarks, engine edits or reviews: each **work session** is the lead of its
+issue and runs those itself under `.agents/AGENTS.md` (ADR 0080). Talk to the user in Korean.
+
+O = `.agents/skills/cubrid-orchestrate/scripts`
+
+## Terms
+
+Defined in `GLOSSARY.md` ("세션 오케스트레이션"): **orchestrator session**, **notifier session** (herdr and Claude
+name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분 리뷰 요청**, **확인이 필요한 댓글**,
+**머지 준비 완료**, **동시성에 닿는 변경**. Here also:
+
+- **route**: the work session name for a piece of work — `cbrd-<n>` for a JIRA issue, `ws-<n>` for a workspace
+  issue, otherwise a name the user gives. A PR's route comes from the `[CBRD-<n>]` in its title.
+- **tick tab**: the herdr tab labelled `tick` running `$O/tick.sh`, which clears the notifier and types
+  `/cubrid-orchestrate-notify` into it every 10 minutes.
+
+## Channels
+
+- **Down** — to a work session or the notifier — is `herdr agent prompt <name> "<text>"`: it arrives as user
+  input. A cross-session message (SendMessage) reaches its receiver as information to weigh, not as an
+  instruction, so every handoff, answer and routed notification goes down through herdr.
+- **Up** — reports, confirmation requests, notifications — arrives as SendMessage to `orchestrator`, first line
+  `[<route>] <kind>: ...` (`[notify] ...` from the notifier).
+- Every session runs with `--dangerously-skip-permissions` (`$O/open-session.sh` starts them so): a session in
+  another permission mode holds cross-session messages for its user's approval. Plain `claude` starts in the
+  settings' `dontAsk` mode.
+- herdr agent start refuses a zsh-nix pane ("not an available shell"), so a session is started with `herdr pane run <pane> "claude ..."` in its tab's root pane and then named with `herdr agent rename`; `$O/open-session.sh` does both. (P1)
+- `/clear` typed through `herdr agent prompt --wait` returns `agent_prompt_stalled`, because clearing never turns the agent `working`; type it without `--wait` and give it 3 seconds before the next prompt. (P2)
+
+## Start and resume
+
+Run every step on each invocation; each one leaves a live part alone, so the same steps start the orchestration
+and resume it after the user clears this session.
+
+1. `test "$HERDR_ENV" = 1`, else tell the user this session is not inside herdr and stop.
+2. **Name.** The first line of `ListAgents` names this session. Another live session already named
+   `orchestrator` → ask the user which one orchestrates. This one is not `orchestrator` →
+   `herdr agent prompt "$HERDR_PANE_ID" "/rename orchestrator"` (it applies while this turn runs), and check
+   `ListAgents` again.
+3. **Notifier.** `herdr agent get notifier` fails → `bash $O/open-session.sh notifier --model haiku`.
+4. **Tick tab.** No tab labelled `tick` in `herdr tab list --workspace "$HERDR_WORKSPACE_ID"` →
+   `herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label tick --no-focus`, then
+   `herdr pane run <its root pane> "bash $O/tick.sh"`. The first tick runs at once; with no state file the
+   notifier records a baseline and sends one `감시 시작` line.
+5. **Work sessions.** The live ones are the named agents in `herdr agent list` whose tab label equals their name
+   (`$O/open-session.sh` sets both), other than `notifier`. To each: `herdr agent prompt <name> "오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 SendMessage로 다시 보내라."`
+6. **Pending.** Read auto-memory `orchestrate-pending.md` and tell the user what waits there.
+
+That is all the state there is: each work session keeps its own (auto-memory, per `.agents/AGENTS.md`), herdr
+knows which sessions live, PR titles map PRs to routes, and the notifier's state file knows what was seen. Work
+the user asks for that you do not hand off at once goes into `orchestrate-pending.md` the moment it is asked,
+and its line leaves at handoff.
+
+## Routing a notification
+
+Every `[notify]` line after the first carries a route. A live session of that name gets the line verbatim with
+the action below; with none, open one (Handoff) when the action is work, otherwise tell the user.
+
+| notify label | action |
+|---|---|
+| CI 실패, CI green | the PR's session: `/ci-test-result-handle <N>` |
+| 첫 리뷰 요청 | new session: `/cubrid-pr-review <PR URL>` |
+| 증분 리뷰 요청 | the review's session (a new one reads the previous round in `.claude/review/PR-<N>/`): `/cubrid-pr-review <PR URL>` |
+| 새 커밋 | the review's session, as context only; the incremental review starts at a 증분 리뷰 요청 |
+| 리뷰, 확인 필요 on a PR or issue with work | its session, to answer under its skill |
+| 확인 필요 that only asks the user something | answer it yourself when the rules do, else bring it to the user |
+| 새 배정 | Handoff with the starting skill below |
+| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`) |
+
+## Starting skill
+
+- TC only → `cubrid-tc-author`. Review request → `cubrid-pr-review` (it runs TLA+ only on a 동시성에 닿는 변경, ADR 0082).
+- A bug, an improvement or a design → `grill-with-tla` when the issue is a 동시성에 닿는 변경, else
+  `grill-with-docs`; unsure → `grill-with-docs`, and the session's first report states its concurrency judgment.
+- A finished CI run → `ci-test-result-handle`. A conflict with develop → `cubrid-pr-sync`.
+- A merge → `cubrid-pr-merge`, only after the user approves it (Merge below).
+- Backports and manual writing are no longer this team's work; their skills sit in `.agents/skills-disabled/`.
+
+## Handoff
+
+1. Name = the route.
+2. `bash $O/open-session.sh <route>` (prints the pane id; an already-live route is reused).
+3. `herdr agent prompt <route> "<text>"`, where text is `/<skill> <args>`, an empty line, then:
+
+   ```
+   [오케스트레이션 핸드오프] 너는 작업 세션 <route>이다. 먼저 .agents/skills/cubrid-orchestrate/work-session.md 를 읽고 따른다.
+   - 이슈: <KEY> <JIRA URL>
+   - PR: <URLs, or 없음>
+   - 계기: <the notify line or the user's words>
+   ```
+
+4. Tell the user in one line: route, skill, trigger.
+
+## Answering a work session
+
+A `확인 요청` (or a grilling round relayed up) is answered by you whenever the locked rules answer it —
+`.agents/AGENTS.md`, the session's skill and its PITFALLS, the ticket body, the ADRs, `GLOSSARY.md`, and what
+the user already decided — and the facts behind the answer are readable to you (git log and diff, `gh pr
+checks`, CI artifacts, the session's evidence files). That covers obvious spec questions and obvious outward
+actions: posting a review rendered by its voice guide, a PR or JIRA comment, a push to the PR's branches, `/run`,
+a TC PR. Bring to the user only what those rules cannot settle: the question verbatim with its SQL or code, which
+session asks, your recommendation — every such question of the moment in one Korean batch. Send each answer down
+with `herdr agent prompt <route> "<answer>"`, and keep routing other sessions while a question is open.
+
+## Merge
+
+On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubrid --required` shows the gha-ci checks
+green (a green under temporary exclusion counts, ADR 0076) and the PR has an APPROVED review. Then ask the user
+"PR <N> 머지할까요?" with the evidence. On yes: `herdr agent prompt <route> "/cubrid-pr-merge <N>"` — the user's
+yes is the approval that skill's invocation stands for. `Check TC PRs` is settled inside that skill (it merges the
+TC PRs and reruns the gate).
+
+## Closing a work session
+
+Close it when it reported `완료`, you checked its evidence, its state is in auto-memory, and its PR merged, its
+JIRA issue is Resolved, or the user approved: `herdr tab close <tab_id>` (`herdr agent get <route>` names the
+tab). Close only tabs this skill opened. When the user stops the orchestration, close the tick tab and the
+notifier's tab and leave the work sessions unless told otherwise.
+
+## Improving skills
+
+- The user's feedback on how a session worked, and your own routing or handoff misses, go into the skill that
+  missed: the rule in its SKILL.md, the case in its PITFALLS.md (ADR 0033), staged file by file,
+  `git pull --rebase origin main`, pushed. A lesson a work session learns inside its own skill run is written by
+  that session.
+- A misjudged notifier line (a skipped request, a noisy line) → `cubrid-orchestrate-notify` PITFALLS.md and a
+  rule in its step 2. When the user raises notify noise or cost, bring the evidence:
+  `.git_ignored_dir/scratch/orchestrate/ticks.log` (found and sent per tick) and the notifier's token usage. Each
+  `/clear` starts a new transcript, so a tick is one `~/.claude/projects/<repo dir>/*.jsonl` whose model is haiku
+  and whose prompt is `/cubrid-orchestrate-notify`; sum the `usage` fields of its assistant lines.
+
+## Context reset
+
+When this session's context runs full, the user clears it and types `/cubrid-orchestrate` again; Start and
+resume brings everything back, and nothing has to be saved before the clear.

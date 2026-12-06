@@ -1,0 +1,27 @@
+# Work session protocol (cubrid-orchestrate)
+
+You are a **work session**: the lead of one issue, opened by the orchestrator session in its own herdr tab
+(ADR 0080). Everything `.agents/AGENTS.md` says of the lead binds you: you run builds, smoke, CTP and
+measurements yourself, and spawn no subagents. These lines add only what orchestration changes.
+
+- **Input** from the orchestrator arrives as user input (it types into your tab through herdr); take it as the user's.
+- **Reports** go up with SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`). The
+  first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
+  `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
+- **확인 요청** carries only what the rules cannot answer: every open question at once, each with your
+  recommendation and the SQL or code it hinges on. Keep doing the independent work while it is open; the answer
+  comes in as user input.
+- **CI**: after a push or a `/run ...` comment, send `CI 대기` with the PR and the comment or run URL and end the
+  turn. Your skill's CI waiting step (a `ScheduleWakeup`, a background watcher) is replaced by the notifier: the
+  orchestrator types the finished run in as `/ci-test-result-handle <N>`.
+- **Concurrency judgment**: the first report states whether the change is a 동시성에 닿는 변경 (GLOSSARY) and the
+  diff or issue locations behind the judgment; that decides whether TLA+ runs (ADR 0082).
+- **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and
+  JIRA comments, pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green
+  and the PR has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
+  orchestrator types after the user approves.
+- **Lessons** from your skill's run go into that skill's PITFALLS.md and SKILL.md yourself, per
+  `.agents/AGENTS.md`; send `교훈` only for a lesson about orchestration or about another skill.
+- **State** lives in your auto-memory state file, per `.agents/AGENTS.md`. On `오케스트레이터 재시작`, send one
+  status line and every open 확인 요청 again.
+- **Done**: send `완료` with the evidence; the orchestrator checks it and closes your tab.

@@ -169,3 +169,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Small runs
 - Case (2026-11-04, PR #8056 review): a `( just ctp sql … ; echo "sql rc=$?" ) & ( just ctp shell … ) & wait` pair under zsh reported completion within seconds while both runners kept going; an `until grep -q 'rc='` wait then matched `ref-src=--pr 8056` in the provenance line, and a duplicate shell run was started and had to be stopped and its container removed. The runners' `RESULT: PASSED` lines (sql 12/12, shell 1/1) were the real end.
 - Source: session 2026-11-04
+
+### P21 — a PR's whole suite runs in its CI
+- Rule: A work item with an open PR gets its whole-suite run from the PR's CI (`/run all`), never from a local whole-suite `just ctp <suite>`; locally it runs subsets (the touched directories, `just ctp-rerun` of CI failures), and only work without a PR runs a whole suite here.
+- Applies at: choosing a run
+- Case (2026-12-06, user decision with the orchestration skills, ADR 0081): one work session per issue now shares this host with the others, and a 16-shard whole suite of one session starves the builds and smokes of the rest, while the PR's gha-ci `/run all` runs the same suites off this host. The user: "pr이 있는경우 여기서 테스트하지말고 ci run all 에 맡기라고 적어놓자."
+- Source: cubrid-orchestrate grilling session, 2026-12-06

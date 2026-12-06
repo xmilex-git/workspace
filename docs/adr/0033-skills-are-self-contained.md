@@ -26,3 +26,4 @@ date: 2026-10-28
 - 같은 계약 문장이 `.agents/AGENTS.md`와 여러 스킬에 있다. 계약을 바꿀 때는 `rg '(source: .agents/AGENTS.md)'`로 복제본을 모두 찾아 함께 고친다.
 - SKILL.md가 35KB를 넘으면 긴 템플릿·예시 출력을 같은 폴더의 참조 파일로 "잘라서 옮기기"만 한다.
 - 스킬이 메모리 없이 돌아가는지는 메모리를 못 보는 Sonnet Workflow 에이전트에게 스킬 폴더와 과업만 주어 드라이런시키고, 흡수된 규칙의 적용 여부를 리드가 채점해 확인한다.
+- 예외(2026-12-06): `cubrid-pr-merge`와 `cubrid-pr-sync`는 CI 결과 처리(판정, temporary exclusion, rerun)를 `ci-test-result-handle`에 맡기고 그 스킬을 참조한다. 같은 절차를 두 스킬에 복제하면 서로 어긋나기 때문에, 사용자 결정으로 공유 스킬 하나에 둔다.

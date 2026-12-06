@@ -1662,3 +1662,37 @@ _Avoid_: 기본 병렬, 파라미터 병렬(`parallelism`이 힌트 병렬의 �
 **본질의 힌트 (main query hint)**:
 최상위 질의 블록에 쓴 `PARALLEL` 힌트다. 부질의 병렬 실행을 할지는 본질의 힌트와 `parallelism`만 정하고, 부질의 블록 안에 쓴 `PARALLEL` 힌트는 그 블록의 스캔과 정렬의 병렬 수준만 정한다(CBRD-28201). 최상위가 UNION 같은 집합 연산이면 힌트를 쓸 자리가 없어 본질의 힌트가 없는 것으로 본다.
 _Avoid_: 문장 힌트(어느 블록의 힌트인지 불명), 부질의 힌트(부질의 블록 안의 힌트와 혼동)
+
+### 세션 오케스트레이션 (cubrid-orchestrate 그릴링 2026-12-06, ADR 0080)
+
+**오케스트레이터 세션 (orchestrator session)**:
+사용자와 대화하면서 작업 세션을 열고 닫고, 일을 넘기고, 작업 세션의 확인 요청에 답하고, 스킬을 고치는 Claude 세션이다. 빌드, CTP, 스모크 같은 실행은 하지 않는다.
+_Avoid_: 메인 세션, 리드(lead, 실행을 직접 하는 쪽), 수퍼바이저
+
+**알림 세션 (notifier session)**:
+GitHub PR과 JIRA의 변동을 주기적으로 점검해서, 변동이 있을 때만 오케스트레이터 세션에 알리는 저가 모델 세션이다. 점검할 때마다 문맥을 비우고, 일은 하지 않는다.
+_Avoid_: 감시 봇, 폴러, 알림 워커
+
+**작업 세션 (work session)**:
+JIRA 이슈 하나를 맡아 그 이슈의 구현, 리뷰, 검증을 직접 실행하는 세션으로, 그 이슈의 lead다. 오케스트레이터 세션이 열고, 일이 끝나면 닫는다.
+_Avoid_: 워커(병렬 쿼리 워커와 혼동), 서브에이전트, 담당 세션
+
+**첫 리뷰 요청 (initial review request)**:
+내가 아직 리뷰하지 않은 PR에 리뷰어로 지정되는 것이다.
+_Avoid_: 리뷰 요청(첫 요청과 증분 요청을 가리지 못함)
+
+**증분 리뷰 요청 (incremental review request)**:
+이미 리뷰한 PR의 작성자가, 리뷰를 다시 요청하거나 지적에 대한 대응을 마쳤다고 코멘트로 알리는 것이다. 다시 읽을 범위는 직전 리뷰 이후의 변경이다.
+_Avoid_: 재리뷰 요청(GitHub의 재요청 버튼만 뜻하는 것으로 읽힘)
+
+**확인이 필요한 댓글 (comment needing my check)**:
+나에게 답이나 행동을 요구하는 JIRA 댓글이다. 나에게 하는 질문이나 요청, 실패했거나 판단이 필요한 QA·리뷰 결과가 해당한다. 성공만 알리는 QA 결과와 단순 공유는 해당하지 않는다.
+_Avoid_: 새 댓글(전부 알리는 것으로 읽힘)
+
+**머지 준비 완료 (ready to merge)**:
+엔진 PR의 required gha-ci 검사가 모두 green이고 APPROVED 리뷰가 하나 이상 있는 상태다. temporary exclusion 아래의 green도 해당한다(ADR 0076). `Check TC PRs`는 머지 절차 안에서 TC PR을 머지한 뒤에야 통과하므로 조건에 넣지 않는다.
+_Avoid_: CI 통과(승인 조건이 빠짐), 머지 가능(GitHub의 mergeable 상태와 혼동)
+
+**동시성에 닿는 변경 (concurrency-touching change)**:
+둘 이상의 스레드, 프로세스, 트랜잭션이 함께 보는 상태나, 그들이 그 상태에 손대는 순서를 바꾸는 변경이다. latch, lock, mutex와 atomic, MVCC와 vacuum, 병렬 쿼리 워커가 리더와 함께 쓰는 자료, page buffer, WAL·recovery·crash 경로, 스레드 사이의 상태 기계, 공유 캐시가 해당한다. 한 스레드 안의 쿼리 의미, parser와 optimizer, 타입과 도메인 결정, 에러 메시지는 해당하지 않는다. TLA+ 검증은 이런 변경에만 쓴다(ADR 0082).
+_Avoid_: 동시성 PR(판정 근거가 diff가 아닌 인상으로 읽힘), stateful 변경

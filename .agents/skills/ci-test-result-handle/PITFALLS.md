@@ -1,0 +1,67 @@
+# ci-test-result-handle — pitfalls
+
+Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-12-06 from the skills that handled CI results before this one; each keeps its old number in a `Moved from` line.
+
+### P1 — N of N unrelated runs proves an always-failing case
+- Rule: the case is in `failed.list` of every finished full shell/sql run of unrelated PRs since it appeared (at least 5 runs, N of N) and its engine commit is an ancestor of this head
+- Applies at: Triage
+- Case (2026-12-03, #8867): shell cbrd_28270 and cbrd_27494, added to TC develop on 12-02 and 12-03, failed in all 7 finished full shell runs of other PRs; a local develop-build reproduction would have added an hour and no information.
+- Source: first run of the skill, PR #8867
+- Moved from: cubrid-pr-merge P2 (2026-12-06)
+
+### P2 — a lone failure the diff cannot reach gets one plain rerun
+- Rule: the case fails in no other run, and it exercises nothing the PR's diff can reach (a broker parameter case against a parallel scan fix) — read the failing check in the shard's `feedback.log`
+- Applies at: Triage
+- Case (2026-12-03, #8867): shell cbrd_25369 (broker NET_BUF_SIZE, one fetch count read 0) failed only in this PR's run out of the last 120; the first table defaulted it to engine-caused and would have stopped a parallel scan PR. The rerun on the same head passed.
+- Source: first run of the skill, PR #8867
+- Moved from: cubrid-pr-merge P3 (2026-12-06)
+
+### P3 — a rerun's green is read from its own run
+- Rule: a `/run rerun` reports under a new run id (the URL in `gh pr checks`), and its `<suite>/plan/split.meta` must show this head's `sha`, the bot branch tip in `tc_sha`, and `rerun_failed=` the earlier failure count; `plan/cases.list` names the cases it ran.
+- Applies at: Read the run, step 4
+- Case (2026-12-03, #8867): `/run rerun 47037272552` reported as run 47060167211 with `total=1` (the two excluded cases were gone from the bot branch), `rerun_failed=3`, `tc_sha=4019c708b`.
+- Source: first run of the skill, PR #8867
+- Moved from: cubrid-pr-merge P4 (2026-12-06)
+
+### P4 — a core's stack decides before the failure rate
+- Rule: A failed shell case with a core is judged by the core's stack before by how rarely it fails: the `CORE ANALYZER` block of `<suite>/shard/<nn>/artifacts/feedback.log` carries its `SUMMARY` line and frames, and a frame in a function the PR changed makes it engine-caused even when the case failed in 1 of 50 runs.
+- Applies at: Triage
+- Case (2026-12-03, #8887): five shell cases failed only in this PR's run out of the last 50 full shell runs, which reads like five suspected flakes. Each had a csql core in `parser_generate_xasl_pre ()`, a function the head commit changed: a use-after-free that crashes only when the freed block was reused. A plain rerun would have passed some of them and merged the crash.
+- Source: second run of the skill, PR #8887
+- Moved from: cubrid-pr-merge P6 (2026-12-06)
+
+### P5 — a wake-up due after the idle compaction does not fire
+- Rule: A wait on CI is a `ScheduleWakeup` of 2700 s, never 3600 s, plus a `run_in_background` script that polls `gh pr checks` and exits when no `gha-ci: test_*` check is pending: the harness compacts an idle session about 55 minutes after its last turn, and a wake-up due after that compaction did not fire.
+- Applies at: Waiting
+- Case (2026-12-04, #8887): a 3600 s wake-up was scheduled at 23:03:11 for 00:02:00. The session was idle from 23:04:56; the harness compacted it at 23:59:16 (`Compacted while idle, before the prompt cache expired`) and the transcript's `session_cron_carry` record of that moment still held the wake-up, while the next one at 00:01:17 held none. No `scheduled_task_fire` came at 00:02:00; the user noticed at 00:02:54. The earlier 3600 s wake-up of the same session (19:42:00) fired one second late, with no idle compaction before it.
+- Source: second run of the skill, PR #8887
+- Moved from: cubrid-pr-merge P7 (2026-12-06)
+
+### P6 — a TC merged ahead of its open engine PR reads as a flake in the run counts
+- Rule: A case that fails in most but not all runs of other PRs is checked for a sync mismatch before it is called a flake: `git log origin/develop -3 -- <case dir>` in the TC repo names the PR that last touched the case or its answers, and when that key's engine PR is still open (`gh pr list -R CUBRID/cubrid --search "<CBRD key> in:title" --state all`) the case fails on every branch that took the TC commit and passes on the branches that have not, so the run counts alone read as a flake.
+- Applies at: Triage
+- Case (2026-12-04, #8887): shell `cbrd_27240` failed in 17 of 24 and `cbrd_26111` in 18 of 28 full shell runs of other PRs, and both were first recorded as flakes for a plain rerun. `git log origin/develop -- <dir>` showed private-ex #5352 (54c519247, merged 2026-12-03) adding the cbrd_27240 case and a `max_prepared_transactions` line to five cbrd_26111 answers, while its engine PR #8886 (CBRD-27240) was open and the parameter was on no engine develop commit. Both failed on the develop archive 4f8ad702f2 with TC develop as well. They were excluded before the rerun was posted; a plain rerun would have failed them again and cost one more pass.
+- Source: second run of the skill, PR #8887
+- Moved from: cubrid-pr-merge P8 (2026-12-06)
+
+### P7 — a watcher started right after `/run rerun` sees the old run's finished checks
+- Rule: After a `/run rerun`, the background watcher waits for the `gha-ci: test_*` checks to point at a run id other than the one just rerun and then for none to be pending: the checks keep the old run's result until the rerun's plan reports, so a watcher that only waits for "none pending" exits at once.
+- Applies at: Waiting
+- Case (2026-12-04, #8887): the first watcher's condition was "4 test checks, none pending". At 02:27:29, 23 s after `/run rerun 47122424038`, the four checks still showed that run's results (2 fail, 2 pass, 0 pending); they turned to pending under run 47162740439 by 02:32. The watcher for the rerun therefore counted the test_sql and test_shell checks still pointing at the old run id and exited only when that count was 0 with nothing pending.
+- Source: second run of the skill, PR #8887
+- Moved from: cubrid-pr-merge P9 (2026-12-06)
+
+### P8 — another PR's early TC is reverted on the TC branch, temporarily
+- Rule: When a PR's CI fails only on cases another PR's TC put on TC develop before its engine PR merged, push a commit titled "[TEMP, revert before merge]" to `tc/pr-<N>` that removes those cases (or takes the answers an open TC PR already fixed for them), post `/run rerun <run id>`, record the commit sha in the PR's state, and undo it with a `git revert` commit (no force-push) before the TC PR is merged or closed — never a three-repo develop sync for this.
+- Applies at: Temporary exclusion
+- Case (2026-11-15, #8509, CMS cases of CBRD-27601): a develop sync of all three repos was proposed; the user: "tc쪽에 해당건들 revert하는 커밋 넣어서 테스트 run rerun으로 통과시키고 머지전에 해당 커밋빼고 머지하면됨."
+- Case (2026-12-05, #8960 / #8938 / #8978): `_13_issues/_26_2h/cbrd_28239` failed on every head since CBRD-28345 because its TC develop answer predates the hash join trace; cubrid-testcases#4755 (draft) fixes the answer, and the CI results of all three PRs matched it with 0 diff lines. The TEMP commits took that answer instead of deleting the case (6e6984126 / 3bb3a8d1c / 12f99a707, one file each, made with a scratch index and `git commit-tree` so no peer worktree was touched), each proven by `just ctp sql _13_issues/_26_2h` on the PR's optdebug install with `TC_REF=<TEMP sha>` before the fast-forward push.
+- Source: memory:ci-cross-pr-tc-nok-temp-revert
+- Moved from: cubrid-pr-sync P7 (2026-12-06)
+
+### P9 — a case that fails only in a one-shard rerun gets a full sql run
+- Rule: A `/run rerun` runs every failed case's whole top-level directory in one shard (`par=1`, directories in name order), so a case that fails only there — it inherits session variables or server state from the directories ahead of it — is cleared by `/run sql sql_by_cci` (ten shards split by top-level directory), never by another rerun; read the rerun's `plan/cases.list` and the case in `failed.list` of recent full runs before calling it the PR's.
+- Applies at: Triage
+- Case (2026-12-05, #8937 / #8960): `_36_guava/cbrd_27510/cases/01_fetch_gate_probes` (`set @p = 0.5` → -1071 ER_SES_TOO_MANY_VARIABLES: the session already held the variables earlier cases set without DROP VARIABLE) and `_36_guava/cbrd_27379/cases/02_hash_join_mode` (spill `reversed: true`, RUNTIME FILTER without `off after`; cci too) failed in the four reruns whose one shard ran all ~2,010 `_13_issues` cases first (#8948 47468623816, #8960 47495176740, #8937 47499532362, #8878 47500858425), passed in the five reruns holding 0 or ~600 `_13_issues` cases, and in none of 207 finished full runs (`_13_issues` = shard 03, `_36_guava` = shard 09) showed these diffs; one failed `_13_issues` case alone made a 2,017-case rerun (47496842610). The 27379/02 NOKs of three full runs (47316871421, 47340609604, 47465847937) were other diffs of those PRs (predicate order 32 lines, pre-CBRD-28345 trace 938 lines), first misread as reruns.
+- Case (2026-12-05, the same two PRs): `/run sql sql_by_cci` on the unchanged heads (#8960 run 47507039019 on TC 6e6984126, #8937 run 47507045914 on TC d6caf4fef) passed sql and sql_by_cci with 0 NOK over 17,994 / 17,990 cases each, `_36_guava` in shard 09.
+- Moved from: cubrid-pr-sync P9 (2026-12-06)

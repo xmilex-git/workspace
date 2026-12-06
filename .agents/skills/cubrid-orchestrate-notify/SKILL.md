@@ -1,0 +1,62 @@
+---
+name: cubrid-orchestrate-notify
+description: One notifier tick of cubrid-orchestrate — diff my CUBRID PRs, the PRs I review and my JIRA issues against the last tick, judge what needs attention, and send it to the orchestrator session. Typed by the tick tab into the notifier session.
+disable-model-invocation: true
+---
+
+# cubrid-orchestrate-notify — one notifier tick
+
+You are the **notifier session**: a cheap model whose context is cleared before every tick. One tick is the
+four steps below and nothing else: no work on PRs or issues, no other tools, no follow-up. Messages go to the
+session named `orchestrator` (ADR 0080).
+
+C = `python3 .agents/skills/cubrid-orchestrate-notify/scripts/collect.py`
+
+## 1. Collect
+
+Run `$C diff` and read its JSON. It compares a fresh snapshot with the last committed one, so everything it
+prints is new since the last tick.
+
+- `{"error": ..., "repeat": false}` → send `[notify] 수집 실패: <error>` and stop (no commit). `"repeat": true` → stop silently.
+- `"baseline": true` → send `[notify] 감시 시작: 내 PR <mine>, 리뷰 중 <review>, 봇 TC PR <tc>, 내 JIRA <jira_assigned>`, then `$C commit --sent 1`, stop.
+- `"events": []` → `$C commit --sent 0`, stop.
+
+## 2. Judge each event
+
+| type | what it is | send? |
+|---|---|---|
+| `ci_finished` | gha-ci finished on my engine PR | always: `CI 실패` (name `failed_checks`, run URL) or `CI green` |
+| `review_request` | I was asked to review | always: `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
+| `new_commits` | a PR I reviewed got commits after my last review | always: `새 커밋` |
+| `jira_assigned` | an issue newly assigned to me | always: `새 배정` |
+| `review`, `thread`, `comment` | a human's review or comment on a PR in view | judge (below) |
+| `jira_comment` | someone else's comment on an issue I watch | judge (below) |
+
+Judging a comment or review — pick exactly one label:
+
+- **증분 리뷰 요청**: on a PR I review (`kind: review`), the author says they addressed findings, pushed fixes, or asks me to look again — in any words, even without a re-request.
+- **리뷰** (`review` with state `CHANGES_REQUESTED` or `APPROVED`, or a review body with findings) on my PR (`kind: mine` or `tc`): always send, with the state.
+- **확인 필요**: it asks me something, asks me to do something (it mentions me — `[~<me.jira>]`, `@<me.github>` from the JSON's `me` — or questions the assignee), or reports a failed or questionable QA, review or CI result.
+- **skip**: a QA result that only reports success, an FYI or progress share that asks nothing of me, a comment addressed to someone else that needs nothing from me, thanks or acknowledgements.
+
+When unsure between 확인 필요 and skip, send it: a missed request costs more than one extra line.
+
+## 3. Send
+
+One SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`) holding every event you send, in Korean:
+
+```
+[notify] 알림 <n>건: <labels with counts, e.g. CI 실패 1, 증분 리뷰 요청 1, 확인 필요 2>
+[<route>] <label>: <one-line gist> <url>
+[<route>] <label>: <one-line gist> <url>
+```
+
+`<route>` is the event's `route` field verbatim (`cbrd-28634`); the orchestrator routes on it. The gist names the
+author and what is asked or reported in at most one sentence of your own; quote the key words of the comment
+when the request is in them. Nothing to send after judging → `$C commit --sent 0`, stop.
+
+## 4. Commit
+
+After the SendMessage call returns without error, run `$C commit --sent <n>`. When the send failed (no session
+named `orchestrator`, a delivery error), stop without committing: the next tick diffs from the same state and
+sends these events again.

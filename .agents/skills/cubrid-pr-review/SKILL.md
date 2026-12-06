@@ -13,7 +13,7 @@ Review a CUBRID engine pull request as one unit with what it answers to, and pro
 - its JIRA ticket (the body, the attachments `design.md` / `test.md` / `test_result.md`, and linked issues),
 - its two **TC PRs**: the bot-created `tc/pr-<N>` branches in `CUBRID/cubrid-testcases` and `CUBRID/cubrid-testcases-private-ex`.
 
-The report gives four verdicts: findings on the engine PR, the JIRA -> engine PR approval, the TC approval, and the TLA+ verification of the change. CUBRID is a multi-threaded, open-source RDBMS with a large C/C++ codebase, so reviews focus on correctness, memory safety, and concurrency.
+The report gives four verdicts: findings on the engine PR, the JIRA -> engine PR approval, the TC approval, and the TLA+ verification of a change that touches concurrency (`해당 없음` otherwise). CUBRID is a multi-threaded, open-source RDBMS with a large C/C++ codebase, so reviews focus on correctness, memory safety, and concurrency.
 
 ## Terms
 
@@ -242,16 +242,17 @@ How a run becomes evidence:
 
 Completion: every Expected Result row and every TC scenario row has evidence (CI, the author's attached result, or a run), and the Runtime Verification section names each source with its build sha, build type and testcase ref.
 
-### Step 3d: TLA+ Verification (mandatory)
+### Step 3d: TLA+ Verification (concurrency-touching PRs)
 
-Every engine PR is verified in TLA+ with the `cubrid-tla` skill (invoke it with the Skill tool) before the report is written. The model lives in `.claude/review/PR-<NUMBER>/tla/<slug>/` and is built from the PR head the review reads, not from the PR description.
+TLA+ verification covers only an engine PR whose diff changes state that two or more threads, processes or transactions share, or the order in which they act on it — latches, locks, mutexes and atomics, MVCC and vacuum, parallel query workers and what they share with the leader, the page buffer, WAL, recovery and crash paths, cross-thread state machines, shared caches; every other engine PR (single-thread query semantics, parser and optimizer, type and domain decisions, error messages) skips Step 3d, and its TLA+ section reads `해당 없음` with the diff fact that places it outside. (P39)
+
+A covered PR is verified in TLA+ with the `cubrid-tla` skill (invoke it with the Skill tool) before the report is written. The model lives in `.claude/review/PR-<NUMBER>/tla/<slug>/` and is built from the PR head the review reads, not from the PR description.
 
 - **Claims** come from the JIRA body and attachments, every linked issue that specifies the same behavior, and every coverage claim of the PR description; the change's own correctness conditions (no leak, no lost error, latch and lock order, deadlock freedom) are claims too.
 - **Fail-before / pass-after in the model.** For a fix, the merge-base behavior is a mutant: the JIRA defect must appear as a violation on it and not on the head variant. For a feature, each guard, ordering and check the PR adds gets a mutant.
 - **Gate.** The step passes when `tools/tla/tla-check <dir>` prints `RESULT: OK`, its trace cfgs included (`cubrid-tla` TRACE.md).
-- Step 3d passes only with trace validation, for every engine PR: an instrumented build of the PR head records runs the model accepts and a corrupted run it refuses (`cubrid-tla` P50); a change that touches no latch or lock is no exemption. (P28)
+- Step 3d passes only with trace validation, for every PR it covers: an instrumented build of the PR head records runs the model accepts and a corrupted run it refuses (`cubrid-tla` P50). (P28)
 - **Findings.** A head-variant counterexample whose every step maps to the PR head's code is a Blocking finding once a runtime run reproduces it (Step 3c), and a Question finding carrying the mapped trace until then. A mutant the head's properties do not reject — a guard the PR adds whose removal breaks nothing — is a Question finding ("이 조건이 없으면 어떤 경우가 깨지나요?") unless a claim the model lacks explains it, in which case the claim is added. A JIRA claim the head variant violates is `미충족` in the JIRA -> Engine PR table.
-- **Exempt** only when the engine diff changes no executable statement: comments, documentation, TC files, CI or build scripts, message text. The report states the exemption and the diff fact that grants it; size, urgency, or "obviously correct" never exempts.
 
 The report's TL;DR label is `Blocking` or `작성자 확인 필요` while TLA+ verification is 실패 or 미완, and the engine PR's review event is never Approve then.
 
@@ -269,7 +270,7 @@ Drop findings that are:
 - **On unmodified lines**
 - **Out of the PR's stated scope** — don't critique the design of code the PR didn't intend to change, even if the diff exposed it
 - On a PR that undoes what an earlier change broke, a finding is compared first against develop's answer on the equivalent plan; the same answer on develop is "pre-existing, out of scope" — unless the PR's own change adds a new way into that defect, or the fix the user asked for is not real without it, in which case it is fixed in the PR at the root. (P12)
-- A PR that turns off a develop optimization (the statistics/index aggregate evaluation, a count-only scan, the parallel scan, the page batch) to give a shape a value it already lacked before the regressing commit is a Blocking finding: measure develop against the head on that shape (`perf stat -e instructions:u`, release build) and ask to keep develop's path, with the value left to its own issue; only the exclusion that undoes the regression itself stays. (P29)
+- A PR that turns off a develop optimization (the statistics/index aggregate evaluation, a count-only scan, the parallel scan, the page batch) to give a shape a value it already lacked before the regressing commit is a Blocking finding: measure develop against the head on that shape (release build, wall time on the perf servers, `perf stat -e instructions:u` only for a serial shape) and ask to keep develop's path, with the value left to its own issue; only the exclusion that undoes the regression itself stays. (P29)
 - Before calling a changed row order a defect, cite what the SQL standard, vendor docs and the CUBRID manual guarantee (for CONNECT BY: parent-then-children only; root and sibling order is not), confirm the guaranteed part still holds, and downgrade to a request that the JIRA spec record the order change and the TC answers follow. (P11)
 - CUBRID builds no Windows target from guava (11.5; CBRD-26051 removed the CircleCI and Jenkins Windows jobs), so a Windows link or API limit is a finding only for a backport to a pre-11.5 branch — check the target branch first. (P7)
 
@@ -282,7 +283,7 @@ Every surviving finding needs a code snippet or diagnostic as evidence.
 3. **Fill JIRA -> Engine PR, TC PRs, TLA+ Verification and Runtime Verification** per Approval Criteria, Step 3d and Step 3c. Omit JIRA -> Engine PR only when there is no JIRA ticket; add Existing Comments only if useful.
 4. **Check section skeleton.** Before saving PR-<NUMBER>-report.md, check its ## headings in exact report-template.md order (## Summary, ## Findings, ## JIRA -> Engine PR, ## TC PRs, ## TLA+ Verification, ## Runtime Verification, ## Existing Comments — omitting only ## JIRA -> Engine PR when there is no ticket and ## Existing Comments when none are unresolved) so long reviews or context compaction never drop or rename a required section. (P36)
 5. **Save** to `PR-<NUMBER>-report.md` in the repo root (or cwd).
-6. **Print** five things so the user can sanity-check the call at a glance: (1) the saved file path, (2) the verdict label extracted from the TL;DR (`Blocking` / `Non-blocking` / `작성자 확인 필요`), (3) the TL;DR sentence(s) without the label prefix, (4) the JIRA and TC verdicts, (5) the TLA+ verdict with its `RESULT:` line.
+6. **Print** five things so the user can sanity-check the call at a glance: (1) the saved file path, (2) the verdict label extracted from the TL;DR (`Blocking` / `Non-blocking` / `작성자 확인 필요`), (3) the TL;DR sentence(s) without the label prefix, (4) the JIRA and TC verdicts, (5) the TLA+ verdict with its `RESULT:` line, or `해당 없음` with its diff fact.
 
 ## Example Output
 
@@ -308,7 +309,7 @@ Run it by invoking two skills with the Skill tool: `grilling` (the interview loo
   - nothing pre-existing, CI-caught or out of scope leaked in,
   - the TL;DR label matches the findings,
   - both approval tables have evidence in every row,
-  - the TLA+ section names its spec directory, bounds and final `RESULT:` line, every claim has a killing mutant, and no counterexample is unclassified,
+  - the TLA+ section names its spec directory, bounds and final `RESULT:` line, every claim has a killing mutant, and no counterexample is unclassified (or reads `해당 없음` with the diff fact that places the PR outside Step 3d),
   - the length budget holds,
   - no emoji or non-BMP characters,
   - every CUBRID-internal term is glossed on first use,

@@ -166,12 +166,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-11-06, rule review): the user took TLAPS out of the default gate ("내가 명확히 검증해줘 라고 하지 않는 이상 TLAPS는 빼자"); a review proves only when the user's own message asks for it (`cubrid-tla` P48, ADR 0046).
 
 ### P28 — every engine PR's model carries a trace
-- Rule: Step 3d passes only with trace validation, for every engine PR: an instrumented build of the PR head records runs the model accepts and a corrupted run it refuses (`cubrid-tla` P50); a change that touches no latch or lock is no exemption.
+- Rule: Step 3d passes only with trace validation, for every PR it covers: an instrumented build of the PR head records runs the model accepts and a corrupted run it refuses (`cubrid-tla` P50).
 - Applies at: Step 3d
 - Case (2026-11-06, PR #8356 CBRD-27866): the per-row partition walk touched a lock only through a re-granted IS_LOCK, yet the four recorded runs of the instrumented 60058202c build found three model errors (a re-executed subquery builds a new memo, ANTI is entered again after its row goes through, the first outer row is rewound twice) and one behavior the PR text did not state (an out-of-range range key walks every partition), posted as Q2. The user: "trace validation은 필수로 해서 커밋+푸쉬좀".
 
 ### P29 — an optimization is not turned off to fill a value develop never had
-- Rule: A PR that turns off a develop optimization (the statistics/index aggregate evaluation, a count-only scan, the parallel scan, the page batch) to give a shape a value it already lacked before the regressing commit is a Blocking finding: measure develop against the head on that shape (`perf stat -e instructions:u`, release build) and ask to keep develop's path, with the value left to its own issue; only the exclusion that undoes the regression itself stays.
+- Rule: A PR that turns off a develop optimization (the statistics/index aggregate evaluation, a count-only scan, the parallel scan, the page batch) to give a shape a value it already lacked before the regressing commit is a Blocking finding: measure develop against the head on that shape (release build, wall time on the perf servers, `perf stat -e instructions:u` only for a serial shape) and ask to keep develop's path, with the value left to its own issue; only the exclusion that undoes the regression itself stays.
 - Applies at: Step 4 (Filter), Step 3c (Runtime Verification)
 - Case (2026-11-06, PR #8364 CBRD-27870 r3): to put a value into the hidden ODKU column, the head cleared `agg_optimized` at generation, skipped the count-only scan and set `CANNOT_PARALLEL_SCAN` for the flagged BUILDVALUE; the r3 draft called it Non-blocking and only asked for a JIRA line. The user: "AGL이나 MINMAX 최적화안되는거자나", then "C로가야돼 다막으면 그 기능 deprecate한다고하던가". Release, 1,000,000 rows, `insert into tt (id) select max(s.g) + 1 from big s on duplicate key update c = s.c`: develop 1.31G instructions:u with `c` NULL, head 4.0G with `c` = 'v999739' (the last scan row, not the MAX row). Posted REQUEST_CHANGES 5794917472: fast path and parallel stay develop, only the page-batch decline (the #8196 regression) and the per-row copy stay.
 
@@ -250,3 +250,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c
 - Case (2026-12-02, PR 8873 CBRD-28503): `just ctp shell shell/_06_issues/_26_2h/cbrd_28503` stopped with `--only path not in the scenario` for both the merge-base and head runs; the same run with `_06_issues/_26_2h/cbrd_28503` went through. The review-only shell cases for the TLA+ trace recording then stopped with `exclusion list unreadable: <tc-adhoc>/shell/config/daily_regression_test_excluded_list_linux.conf` until `EXCLUDE=''` was added.
 - Source: this review
+
+### P39 — TLA+ only for a change that touches concurrency
+- Rule: TLA+ verification covers only an engine PR whose diff changes state that two or more threads, processes or transactions share, or the order in which they act on it — latches, locks, mutexes and atomics, MVCC and vacuum, parallel query workers and what they share with the leader, the page buffer, WAL, recovery and crash paths, cross-thread state machines, shared caches; every other engine PR (single-thread query semantics, parser and optimizer, type and domain decisions, error messages) skips Step 3d, and its TLA+ section reads `해당 없음` with the diff fact that places it outside.
+- Applies at: Step 3d
+- Case (2026-12-06, user decision with the orchestration skills, ADR 0082 superseding ADR 0044): Step 3d had covered every engine PR that changes an executable statement and took most of a review's time. The user: "리뷰도 동시성 관련있는 경우만 pr-review skill에서 tla 쓰게해줘. tla가 너무 오래걸려." The boundary is a diff fact so the step does not shrink to reviewer discretion, the concern ADR 0044 had recorded.
+- Source: cubrid-orchestrate grilling session, 2026-12-06
