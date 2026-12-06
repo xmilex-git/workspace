@@ -16,6 +16,8 @@ Every skill is a markdown prompt under `.agents/skills/<name>/SKILL.md`. Harness
 skills via `.claude/skills/`, where each entry is a **relative symlink** back into
 `.agents/skills/`.
 
+Skills the team no longer uses sit in `.agents/skills-disabled/` with no `.claude/skills/` link, so no harness finds them.
+
 `.agents/skills/` is the single source of truth; never edit a skill "through" the symlink as
 if it were a separate copy. To add a skill, create it under `.agents/skills/` and add the
 matching relative symlink under `.claude/skills/`.
