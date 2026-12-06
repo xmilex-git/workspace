@@ -43,7 +43,9 @@ run)
   cp -a "$R/pristine/." "$DBD/" || { echo "ABORT: restore"; exit 2; }
   up $T
   yc $Y/workloads/workloadc -t $THREADS -p operationcount=$WARM > "$O/$T.warm" 2>&1
+  [ -n "${HOOK:-}" ] && { bash "$HOOK" $T > "$O/$T.hook" 2>&1 & }   # e.g. m665/node-probe.sh, sent to <run>/ beside this script
   yc $WF -t $THREADS -p operationcount=2000000000 -p maxexecutiontime=$SECS > "$O/$T.out" 2>&1
+  wait
   cas=$(pgrep -c cub_cas); srv=$(ps -o nlwp= -C cub_server | tr -d ' ')
   down $T
   g() { grep -E "^\[$1\], $2" "$O/$T.out" | awk -F', ' '{printf "%.1f", $3}'; }
