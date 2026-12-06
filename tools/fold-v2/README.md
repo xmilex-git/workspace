@@ -92,3 +92,14 @@ from `~/optdebug/CUBRID-develop-7ccb5bc867-gha`; it needs `LD_LIBRARY_PATH`) and
 additions as scripts (a record, not to be rerun on the merged tree). `m662/` holds the final gate's helpers:
 `memhdr.sh <worktree>` (the memory-monitor header check of CI), `build.sh` (both builds with the CI toolchain).
 The MAPs are re-grounded on `7d3b5d5b5a` (old rev `fce42c80e7`): the next reground uses `7d3b5d5b5a` for all.
+
+Map ticket #666 (U0, thin command tools for lockdb, tranlist, killtran, plandump, paramdump, statdump, acldb,
+spacedb, memmon, changemode, rkcheck) adds `u0/gate.sh`: `u0/smoke/smoke_u0.sh <install> <dbdir> u0666` on both
+builds and under the memory check (every moved utility with its options, a DBA password, a full `max_clients`, a
+killed tool, a stopped server, a remote host, `/proc/<pid>/maps` of a running tool), its OBS lines through
+`u0/obs.py` against `u0/smoke/base-<mode>.log` (the same script on the build before the move, `8450e07685`; those
+installs were overwritten, so the logs are the baseline), the diff required to equal `u0/smoke/expected-diff.txt`
+(38 lines: paramdump's client section, 6 parameters in 3 cases, and the remote host's error), then
+`u0/smoke/other_user.sh` (a `DIRECT_CONNECT` as this user, as `nobody` and as root; the server runs with
+`CUBRID_TMP=/data/ws666sock` because the home directory is 0700) and `m664/gate.sh` (`SKIP_CHAIN=1` leaves it out).
+`u0/syntax.py <worktree> <optdebug|release>` compiles the changed translation units with each build's flags.

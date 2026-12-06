@@ -1,0 +1,3277 @@
+OBS lock1 out: *** Lock Table Dump ***
+OBS lock1 out:  Lock Escalation at = N, Run Deadlock interval = N
+OBS lock1 out: Transaction (index N, , @|N)
+OBS lock1 out: Isolation COMMITTED READ
+OBS lock1 out: State TRAN_ACTIVE
+OBS lock1 out: Timeout_period : Infinite wait
+OBS lock1 out: Transaction (index N, driver_session, DBA@ilhansong_dataN|N)
+OBS lock1 out: Isolation COMMITTED READ
+OBS lock1 out: State TRAN_ACTIVE
+OBS lock1 out: Timeout_period : Infinite wait
+OBS lock1 out: Transaction (index N, lockdb, DBA@ilhansong_dataN|N)
+OBS lock1 out: Isolation COMMITTED READ
+OBS lock1 out: State TRAN_ACTIVE
+OBS lock1 out: Timeout_period : No wait
+OBS lock1 out: Object Lock Table:
+OBS lock1 out:  Current number of objects which are locked = N
+OBS lock1 out:  Current number of objects which are allocated = N
+OBS lock1 out:  Current size of objects which are allocated = NK
+OBS lock1 out: Object type: Transaction lock (MVCCID = N).
+OBS lock1 out: Total mode of holders = X_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock1 out: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock1 out: LOCK HOLDERS:
+OBS lock1 out:  Tran_index = N, Granted_mode = X_LOCK, Count = N, Nsubgranules = N
+OBS lock1 out: OID = N| N| N
+OBS lock1 out: Object type: Root class.
+OBS lock1 out: Total mode of holders = IX_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock1 out: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock1 out: LOCK HOLDERS:
+OBS lock1 out:  Tran_index = N, Granted_mode = IX_LOCK, Count = N, Nsubgranules = N
+OBS lock1 out: OID = N| N| N
+OBS lock1 out: Object type: Class = dba.uNt.
+OBS lock1 out: Total mode of holders = IX_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock1 out: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock1 out: LOCK HOLDERS:
+OBS lock1 out:  Tran_index = N, Granted_mode = IX_LOCK, Count = N, Nsubgranules = N
+OBS lock1 out: OID = N| N| N
+OBS lock1 out: Object type: Class = _db_synonym.
+OBS lock1 out: Total mode of holders = IS_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock1 out: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock1 out: LOCK HOLDERS:
+OBS lock1 out:  Tran_index = N, Granted_mode = IS_LOCK, Count = N, Nsubgranules = N
+OBS lock1 rc: 0
+OBS lock2 out: *** Lock Table Dump ***
+OBS lock2 out:  Lock Escalation at = N, Run Deadlock interval = N
+OBS lock2 out: Transaction (index N, , @|N)
+OBS lock2 out: Isolation COMMITTED READ
+OBS lock2 out: State TRAN_ACTIVE
+OBS lock2 out: Timeout_period : Infinite wait
+OBS lock2 out: Transaction (index N, driver_session, DBA@ilhansong_dataN|N)
+OBS lock2 out: Isolation COMMITTED READ
+OBS lock2 out: State TRAN_ACTIVE
+OBS lock2 out: Timeout_period : Infinite wait
+OBS lock2 out: Transaction (index N, lockdb, DBA@ilhansong_dataN|N)
+OBS lock2 out: Isolation COMMITTED READ
+OBS lock2 out: State TRAN_ACTIVE
+OBS lock2 out: Timeout_period : No wait
+OBS lock2 out: Object Lock Table:
+OBS lock2 out:  Current number of objects which are locked = N
+OBS lock2 out:  Current number of objects which are allocated = N
+OBS lock2 out:  Current size of objects which are allocated = NK
+OBS lock2 rc: 0
+OBS lock3 rc: 0
+OBS lock3 file: *** Lock Table Dump ***
+OBS lock3 file:  Lock Escalation at = N, Run Deadlock interval = N
+OBS lock3 file: Transaction (index N, , @|N)
+OBS lock3 file: Isolation COMMITTED READ
+OBS lock3 file: State TRAN_ACTIVE
+OBS lock3 file: Timeout_period : Infinite wait
+OBS lock3 file: Transaction (index N, driver_session, DBA@ilhansong_dataN|N)
+OBS lock3 file: Isolation COMMITTED READ
+OBS lock3 file: State TRAN_ACTIVE
+OBS lock3 file: Timeout_period : Infinite wait
+OBS lock3 file: Transaction (index N, lockdb, DBA@ilhansong_dataN|N)
+OBS lock3 file: Isolation COMMITTED READ
+OBS lock3 file: State TRAN_ACTIVE
+OBS lock3 file: Timeout_period : No wait
+OBS lock3 file: Object Lock Table:
+OBS lock3 file:  Current number of objects which are locked = N
+OBS lock3 file:  Current number of objects which are allocated = N
+OBS lock3 file:  Current size of objects which are allocated = NK
+OBS lock3 file: Object type: Transaction lock (MVCCID = N).
+OBS lock3 file: Total mode of holders = X_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock3 file: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock3 file: LOCK HOLDERS:
+OBS lock3 file:  Tran_index = N, Granted_mode = X_LOCK, Count = N, Nsubgranules = N
+OBS lock3 file: OID = N| N| N
+OBS lock3 file: Object type: Root class.
+OBS lock3 file: Total mode of holders = IX_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock3 file: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock3 file: LOCK HOLDERS:
+OBS lock3 file:  Tran_index = N, Granted_mode = IX_LOCK, Count = N, Nsubgranules = N
+OBS lock3 file: OID = N| N| N
+OBS lock3 file: Object type: Class = dba.uNt.
+OBS lock3 file: Total mode of holders = IX_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock3 file: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock3 file: LOCK HOLDERS:
+OBS lock3 file:  Tran_index = N, Granted_mode = IX_LOCK, Count = N, Nsubgranules = N
+OBS lock3 file: OID = N| N| N
+OBS lock3 file: Object type: Class = _db_synonym.
+OBS lock3 file: Total mode of holders = IS_LOCK, Total mode of waiters = NULL_LOCK.
+OBS lock3 file: Num holders= N, Num blocked-holders= N, Num waiters= N
+OBS lock3 file: LOCK HOLDERS:
+OBS lock3 file:  Tran_index = N, Granted_mode = IS_LOCK, Count = N, Nsubgranules = N
+OBS tran1 out: Tran index User name Host name Process id Program name Query time Tran time Wait for lock holder SQL_ID SQL Text
+OBS tran1 out: ---
+OBS tran1 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session N N -N *** empty *** 
+OBS tran1 out: ---
+OBS tran1 rc: 0
+OBS tran2 out: Tran index User name Host name Process id Program name
+OBS tran2 out: ---
+OBS tran2 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS tran2 out: ---
+OBS tran2 rc: 0
+OBS tran3 out: Tran index User name Host name Process id Program name Query time Tran time Wait for lock holder SQL_ID SQL Text
+OBS tran3 out: ---
+OBS tran3 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session N N -N *** empty *** 
+OBS tran3 out: ---
+OBS tran3 rc: 0
+OBS tran4 err: sort-key column number(N) is invalid.
+OBS tran4 rc: 1
+OBS tran5 out: Tran index User name Host name Process id Program name Query time Tran time Wait for lock holder SQL_ID SQL Text
+OBS tran5 out: ---
+OBS tran5 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session N N -N *** empty *** 
+OBS tran5 out: ---
+OBS tran5 rc: 0
+OBS kill1 out: Tran index User name Host name Process id Program name
+OBS kill1 out: ---
+OBS kill1 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS kill1 out: ---
+OBS kill1 rc: 0
+OBS kill2 out: Tran index Process id Program name Query time Tran time Wait for lock holder SQL_ID SQL Text
+OBS kill2 out: ---
+OBS kill2 out:  N(ACTIVE) N driver_session N N -N *** empty *** 
+OBS kill2 out: ---
+OBS kill2 rc: 0
+OBS kill3 err: There is not a transaction with the specified argument values.
+OBS kill3 rc: 1
+OBS kill4 err: Invalid tranindex(abc).
+OBS kill4 rc: 1
+OBS kill5 err: There is not a transaction with the specified argument values.
+OBS kill5 rc: 1
+OBS kill9 err: Only one argument must be given among: tran-index, user, host, progname
+OBS kill9 rc: 1
+OBS kill10 err: killtran: Manage transactions of the database.
+OBS kill10 err: usage: cubrid killtran [OPTION] database-name
+OBS kill10 err: valid options:
+OBS kill10 err:  -i, --kill-transaction-index=INDEX kill transaction with transaction INDEX
+OBS kill10 err:  --kill-user-name=ID kill all transactions with user ID
+OBS kill10 err:  --kill-host-name=HOST kill all transactions with client HOST
+OBS kill10 err:  --kill-program-name=NAME kill all transactions with client program NAME
+OBS kill10 err:  --kill-sql-id=SQL_ID kill all transactions with SQL_ID
+OBS kill10 err:  -p, --dba-password=PASS password of the DBA user; will prompt if don't specify
+OBS kill10 err:  (only work with -i or --kill options. Otherwise, gets error)
+OBS kill10 err:  -d, --display-information display information about active transactions
+OBS kill10 err:  -q, --query-exec-info display information about query execution information of active transactions
+OBS kill10 err:  -f, --force kill the transaction without a prompt for verification
+OBS kill10 rc: 1
+INFO kill target index: 1
+OBS kill6 out: Ready to kill the following transactions:
+OBS kill6 out: Tran index User name Host name Process id Program name
+OBS kill6 out: ---
+OBS kill6 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS kill6 out: ---
+OBS kill6 out: Do you wish to proceed ? (Y/N)
+OBS kill6 rc: 1
+OBS kill6-after out: Tran index User name Host name Process id Program name
+OBS kill6-after out: ---
+OBS kill6-after out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS kill6-after out: ---
+OBS kill6-after rc: 0
+OBS kill7 out: Ready to kill the following transactions:
+OBS kill7 out: Tran index User name Host name Process id Program name
+OBS kill7 out: ---
+OBS kill7 out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS kill7 out: ---
+OBS kill7 out: Do you wish to proceed ? (Y/N)Killing transaction associated with transaction index N
+OBS kill7 rc: 0
+OBS kill7-after out: There are no transactions
+OBS kill7-after rc: 0
+OBS kill8 out: Killing transaction associated with transaction index N
+OBS kill8 rc: 0
+OBS kill8-after out: There are no transactions
+OBS kill8-after rc: 0
+OBS plan1 out: XASL cache
+OBS plan1 out: Stats: 
+OBS plan1 out: Current entry count: N
+OBS plan1 out: Lookups: N
+OBS plan1 out: Hits: N
+OBS plan1 out: Miss: N
+OBS plan1 out: Inserts: N
+OBS plan1 out: Found at insert: N
+OBS plan1 out: Recompiles: N
+OBS plan1 out: Failed recompiles: N
+OBS plan1 out: Deletes: N
+OBS plan1 out: Fix: N
+OBS plan1 out: Unfix: N
+OBS plan1 out: Cache cleanups: N
+OBS plan1 out: Deletes at cleanup: N
+OBS plan1 out: XASL Cache Memory Info:
+OBS plan1 out:  Memory Hard Limit: N MB
+OBS plan1 out:  Current Memory (cache): N KB
+OBS plan1 out:  Current Memory (clone): N KB
+OBS plan1 out:  Total Memory: N KB
+OBS plan1 out:  Max Plan Size: N MB
+OBS plan1 out:  Usage Percent: N%
+OBS plan1 out: Entries:
+OBS plan1 out: ---
+OBS plan1 out:  XASL_ID = { 
+OBS plan1 out:  shaN = { NdbNfN babNdN NeabNb cNecNaN NcNdN }, 
+OBS plan1 out:  time_stored = N sec, N usec 
+OBS plan1 out:  } 
+OBS plan1 out:  Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  fix_count = N 
+OBS plan1 out:  cache flags = N 
+OBS plan1 out:  reference count = N 
+OBS plan1 out:  time second last used = N 
+OBS plan1 out:  clone count = N 
+OBS plan1 out:  sql info: 
+OBS plan1 out:  SQL_ID = NabNdNdfN 
+OBS plan1 out:  sql user text = SELECT COUNT(*) FROM uNt WHERE a > N 
+OBS plan1 out:  sql hash text = select count(*) from [dba.uNt] [dba.uNt] where ([dba.uNt].[a]> ?:N:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan1 out:  sql plan text = 
+OBS plan1 out:  Sequential scan(dba.uNt dba.uNt) 
+OBS plan1 out:  OID_LIST (count = N): 
+OBS plan1 out:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan1 out: ---
+OBS plan1 out: ---
+OBS plan1 out:  XASL_ID = { 
+OBS plan1 out:  shaN = { NafN edNfNbNf NaNeN cNfbN NeNfNc }, 
+OBS plan1 out:  time_stored = N sec, N usec 
+OBS plan1 out:  } 
+OBS plan1 out:  Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  fix_count = N 
+OBS plan1 out:  cache flags = N 
+OBS plan1 out:  reference count = N 
+OBS plan1 out:  time second last used = N 
+OBS plan1 out:  clone count = N 
+OBS plan1 out:  sql info: 
+OBS plan1 out:  SQL_ID = ffNfNfNfNd 
+OBS plan1 out:  sql user text = DELETE FROM [_db_auth] [au] WHERE [au].[object_of] IN (SELECT [cl].[class_of] FROM _db_class[cl] WHERE [unique_name] = ?) 
+OBS plan1 out:  sql hash text = delete [au] from [_db_auth] [au] where [au].[object_of] in (select distinct [cl].[class_of] from [_db_class] [cl] where [cl].[unique_name]= ?:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan1 out:  sql plan text = 
+OBS plan1 out:  Nested loops
+OBS plan1 out:  Sort(distinct)
+OBS plan1 out:  Index scan(_db_class cl, i__db_class_unique_name, cl.unique_name= ?:N )
+OBS plan1 out:  Index scan(_db_auth au, i__db_auth_object_of, au.object_of=cl.class_of (covers)) 
+OBS plan1 out:  OID_LIST (count = N): 
+OBS plan1 out:  OID = N|N|N, LOCK = IX_LOCK, TCARD = N 
+OBS plan1 out:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan1 out: ---
+OBS plan1 out: ---
+OBS plan1 out:  XASL_ID = { 
+OBS plan1 out:  shaN = { NeNbNaN NebNacN eNcNaNeN NdN dNbeNbN }, 
+OBS plan1 out:  time_stored = N sec, N usec 
+OBS plan1 out:  } 
+OBS plan1 out:  Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  fix_count = N 
+OBS plan1 out:  cache flags = N 
+OBS plan1 out:  reference count = N 
+OBS plan1 out:  time second last used = N 
+OBS plan1 out:  clone count = N 
+OBS plan1 out:  sql info: 
+OBS plan1 out:  SQL_ID = NeNaN 
+OBS plan1 out:  sql user text = INSERT INTO uNt VALUES (N) 
+OBS plan1 out:  sql hash text = insert into [dba.uNt] [dba.uNt] ([dba.uNt].[a]) values ( ?:N:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan1 out:  sql plan text = (NONE) 
+OBS plan1 out:  OID_LIST (count = N): 
+OBS plan1 out:  OID = N|N|N, LOCK = IX_LOCK, TCARD = -N 
+OBS plan1 out: ---
+OBS plan1 out: ---
+OBS plan1 out:  XASL_ID = { 
+OBS plan1 out:  shaN = { NeN cNaNb NbNeNba NabNbe NbfdN }, 
+OBS plan1 out:  time_stored = N sec, N usec 
+OBS plan1 out:  } 
+OBS plan1 out:  Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  fix_count = N 
+OBS plan1 out:  cache flags = N 
+OBS plan1 out:  reference count = N 
+OBS plan1 out:  time second last used = N 
+OBS plan1 out:  clone count = N 
+OBS plan1 out:  sql info: 
+OBS plan1 out:  SQL_ID = NdNceNedebeN 
+OBS plan1 out:  sql user text = DELETE FROM [_db_sensitivity_label] WHERE [class_of] IN (SELECT [class_of] FROM [_db_class] WHERE [unique_name] = ?) 
+OBS plan1 out:  sql hash text = delete [_db_sensitivity_label] from [_db_sensitivity_label] [_db_sensitivity_label] where [_db_sensitivity_label].[class_of] in (select distinct [_db_class].[class_of] from [_db_class] [_db_class] where [_db_class].[unique_name]= ?:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan1 out:  sql plan text = 
+OBS plan1 out:  Nested loops
+OBS plan1 out:  Sequential scan(_db_sensitivity_label _db_sensitivity_label)
+OBS plan1 out:  Index scan(_db_class _db_class, i__db_class_class_of, [_db_sensitivity_label].class_of=[_db_class].class_of) 
+OBS plan1 out:  OID_LIST (count = N): 
+OBS plan1 out:  OID = N|N|N, LOCK = IX_LOCK, TCARD = N 
+OBS plan1 out:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan1 out: ---
+OBS plan1 out: ---
+OBS plan1 out:  XASL_ID = { 
+OBS plan1 out:  shaN = { NbNeNd NcNf NbcNe NcbNeN NcNc }, 
+OBS plan1 out:  time_stored = N sec, N usec 
+OBS plan1 out:  } 
+OBS plan1 out:  Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan1 out:  fix_count = N 
+OBS plan1 out:  cache flags = N 
+OBS plan1 out:  reference count = N 
+OBS plan1 out:  time second last used = N 
+OBS plan1 out:  clone count = N 
+OBS plan1 out:  sql info: 
+OBS plan1 out:  SQL_ID = eNbNcddaNebNd 
+OBS plan1 out:  sql user text = SELECT [au].grantee, [au].object_of, [au].auth_type FROM [_db_auth] [au] WHERE [au].[grantor].[name] = ? AND [au].[object_of] = (SELECT [cl].[class_of] FROM _db_class[cl] WHERE [unique_name] = ?) 
+OBS plan1 out:  sql hash text = select [au].[grantee], [au].[object_of], [au].[auth_type] from [_db_auth] [au] where [au].[object_of]=(select [cl].[class_of] from [_db_class] [cl] where [cl].[unique_name]= ?:N ) and [au].[grantor].[name]= ?:N ?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan1 out:  sql plan text = 
+OBS plan1 out:  Index scan(_db_class cl, i__db_class_unique_name, cl.unique_name= ?:N )
+OBS plan1 out:  Object fetch(au.grantor=[_db_user])
+OBS plan1 out:  Index scan(_db_auth au, i__db_auth_object_of, au.object_of=(select cl.class_of from [_db_class] cl where cl.unique_name= ?:N )) 
+OBS plan1 out:  OID_LIST (count = N): 
+OBS plan1 out:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan1 out:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan1 out: ---
+OBS plan1 out: Filter predicate cache
+OBS plan1 out: Stats: 
+OBS plan1 out: Max size: N
+OBS plan1 out: Current entry count: N
+OBS plan1 out: Current clone count: N
+OBS plan1 out: Lookups: N
+OBS plan1 out: Entry Hits: N
+OBS plan1 out: Entry Miss: N
+OBS plan1 out: Entry discards: N
+OBS plan1 out: Clone Hits: N
+OBS plan1 out: Clone Miss: N
+OBS plan1 out: Clone discards: N
+OBS plan1 out: Adds: N
+OBS plan1 out: Clone adds: N
+OBS plan1 out: Cleanups: N
+OBS plan1 out: Cleaned entries: N
+OBS plan1 out: Entries:
+OBS plan1 rc: 0
+OBS plan3 rc: 0
+OBS plan3 file: XASL cache
+OBS plan3 file: Stats: 
+OBS plan3 file: Current entry count: N
+OBS plan3 file: Lookups: N
+OBS plan3 file: Hits: N
+OBS plan3 file: Miss: N
+OBS plan3 file: Inserts: N
+OBS plan3 file: Found at insert: N
+OBS plan3 file: Recompiles: N
+OBS plan3 file: Failed recompiles: N
+OBS plan3 file: Deletes: N
+OBS plan3 file: Fix: N
+OBS plan3 file: Unfix: N
+OBS plan3 file: Cache cleanups: N
+OBS plan3 file: Deletes at cleanup: N
+OBS plan3 file: XASL Cache Memory Info:
+OBS plan3 file:  Memory Hard Limit: N MB
+OBS plan3 file:  Current Memory (cache): N KB
+OBS plan3 file:  Current Memory (clone): N KB
+OBS plan3 file:  Total Memory: N KB
+OBS plan3 file:  Max Plan Size: N MB
+OBS plan3 file:  Usage Percent: N%
+OBS plan3 file: Entries:
+OBS plan3 file: ---
+OBS plan3 file:  XASL_ID = { 
+OBS plan3 file:  shaN = { NdbNfN babNdN NeabNb cNecNaN NcNdN }, 
+OBS plan3 file:  time_stored = N sec, N usec 
+OBS plan3 file:  } 
+OBS plan3 file:  Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  fix_count = N 
+OBS plan3 file:  cache flags = N 
+OBS plan3 file:  reference count = N 
+OBS plan3 file:  time second last used = N 
+OBS plan3 file:  clone count = N 
+OBS plan3 file:  sql info: 
+OBS plan3 file:  SQL_ID = NabNdNdfN 
+OBS plan3 file:  sql user text = SELECT COUNT(*) FROM uNt WHERE a > N 
+OBS plan3 file:  sql hash text = select count(*) from [dba.uNt] [dba.uNt] where ([dba.uNt].[a]> ?:N:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan3 file:  sql plan text = 
+OBS plan3 file:  Sequential scan(dba.uNt dba.uNt) 
+OBS plan3 file:  OID_LIST (count = N): 
+OBS plan3 file:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan3 file: ---
+OBS plan3 file: ---
+OBS plan3 file:  XASL_ID = { 
+OBS plan3 file:  shaN = { NafN edNfNbNf NaNeN cNfbN NeNfNc }, 
+OBS plan3 file:  time_stored = N sec, N usec 
+OBS plan3 file:  } 
+OBS plan3 file:  Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  fix_count = N 
+OBS plan3 file:  cache flags = N 
+OBS plan3 file:  reference count = N 
+OBS plan3 file:  time second last used = N 
+OBS plan3 file:  clone count = N 
+OBS plan3 file:  sql info: 
+OBS plan3 file:  SQL_ID = ffNfNfNfNd 
+OBS plan3 file:  sql user text = DELETE FROM [_db_auth] [au] WHERE [au].[object_of] IN (SELECT [cl].[class_of] FROM _db_class[cl] WHERE [unique_name] = ?) 
+OBS plan3 file:  sql hash text = delete [au] from [_db_auth] [au] where [au].[object_of] in (select distinct [cl].[class_of] from [_db_class] [cl] where [cl].[unique_name]= ?:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan3 file:  sql plan text = 
+OBS plan3 file:  Nested loops
+OBS plan3 file:  Sort(distinct)
+OBS plan3 file:  Index scan(_db_class cl, i__db_class_unique_name, cl.unique_name= ?:N )
+OBS plan3 file:  Index scan(_db_auth au, i__db_auth_object_of, au.object_of=cl.class_of (covers)) 
+OBS plan3 file:  OID_LIST (count = N): 
+OBS plan3 file:  OID = N|N|N, LOCK = IX_LOCK, TCARD = N 
+OBS plan3 file:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan3 file: ---
+OBS plan3 file: ---
+OBS plan3 file:  XASL_ID = { 
+OBS plan3 file:  shaN = { NeNbNaN NebNacN eNcNaNeN NdN dNbeNbN }, 
+OBS plan3 file:  time_stored = N sec, N usec 
+OBS plan3 file:  } 
+OBS plan3 file:  Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  fix_count = N 
+OBS plan3 file:  cache flags = N 
+OBS plan3 file:  reference count = N 
+OBS plan3 file:  time second last used = N 
+OBS plan3 file:  clone count = N 
+OBS plan3 file:  sql info: 
+OBS plan3 file:  SQL_ID = NeNaN 
+OBS plan3 file:  sql user text = INSERT INTO uNt VALUES (N) 
+OBS plan3 file:  sql hash text = insert into [dba.uNt] [dba.uNt] ([dba.uNt].[a]) values ( ?:N:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan3 file:  sql plan text = (NONE) 
+OBS plan3 file:  OID_LIST (count = N): 
+OBS plan3 file:  OID = N|N|N, LOCK = IX_LOCK, TCARD = -N 
+OBS plan3 file: ---
+OBS plan3 file: ---
+OBS plan3 file:  XASL_ID = { 
+OBS plan3 file:  shaN = { NeN cNaNb NbNeNba NabNbe NbfdN }, 
+OBS plan3 file:  time_stored = N sec, N usec 
+OBS plan3 file:  } 
+OBS plan3 file:  Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  fix_count = N 
+OBS plan3 file:  cache flags = N 
+OBS plan3 file:  reference count = N 
+OBS plan3 file:  time second last used = N 
+OBS plan3 file:  clone count = N 
+OBS plan3 file:  sql info: 
+OBS plan3 file:  SQL_ID = NdNceNedebeN 
+OBS plan3 file:  sql user text = DELETE FROM [_db_sensitivity_label] WHERE [class_of] IN (SELECT [class_of] FROM [_db_class] WHERE [unique_name] = ?) 
+OBS plan3 file:  sql hash text = delete [_db_sensitivity_label] from [_db_sensitivity_label] [_db_sensitivity_label] where [_db_sensitivity_label].[class_of] in (select distinct [_db_class].[class_of] from [_db_class] [_db_class] where [_db_class].[unique_name]= ?:N )?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan3 file:  sql plan text = 
+OBS plan3 file:  Nested loops
+OBS plan3 file:  Sequential scan(_db_sensitivity_label _db_sensitivity_label)
+OBS plan3 file:  Index scan(_db_class _db_class, i__db_class_class_of, [_db_sensitivity_label].class_of=[_db_class].class_of) 
+OBS plan3 file:  OID_LIST (count = N): 
+OBS plan3 file:  OID = N|N|N, LOCK = IX_LOCK, TCARD = N 
+OBS plan3 file:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan3 file: ---
+OBS plan3 file: ---
+OBS plan3 file:  XASL_ID = { 
+OBS plan3 file:  shaN = { NbNeNd NcNf NbcNe NcbNeN NcNc }, 
+OBS plan3 file:  time_stored = N sec, N usec 
+OBS plan3 file:  } 
+OBS plan3 file:  Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  Clone Memory Usage: N Bytes (N% of total cache)
+OBS plan3 file:  fix_count = N 
+OBS plan3 file:  cache flags = N 
+OBS plan3 file:  reference count = N 
+OBS plan3 file:  time second last used = N 
+OBS plan3 file:  clone count = N 
+OBS plan3 file:  sql info: 
+OBS plan3 file:  SQL_ID = eNbNcddaNebNd 
+OBS plan3 file:  sql user text = SELECT [au].grantee, [au].object_of, [au].auth_type FROM [_db_auth] [au] WHERE [au].[grantor].[name] = ? AND [au].[object_of] = (SELECT [cl].[class_of] FROM _db_class[cl] WHERE [unique_name] = ?) 
+OBS plan3 file:  sql hash text = select [au].[grantee], [au].[object_of], [au].[auth_type] from [_db_auth] [au] where [au].[object_of]=(select [cl].[class_of] from [_db_class] [cl] where [cl].[unique_name]= ?:N ) and [au].[grantor].[name]= ?:N ?N=y;N=n;N="en_US";N="en_US";N="Asia/Seoul";N=n;user=N|N|N;bind_var_cnt=N 
+OBS plan3 file:  sql plan text = 
+OBS plan3 file:  Index scan(_db_class cl, i__db_class_unique_name, cl.unique_name= ?:N )
+OBS plan3 file:  Object fetch(au.grantor=[_db_user])
+OBS plan3 file:  Index scan(_db_auth au, i__db_auth_object_of, au.object_of=(select cl.class_of from [_db_class] cl where cl.unique_name= ?:N )) 
+OBS plan3 file:  OID_LIST (count = N): 
+OBS plan3 file:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan3 file:  OID = N|N|N, LOCK = IS_LOCK, TCARD = N 
+OBS plan3 file: ---
+OBS plan3 file: Filter predicate cache
+OBS plan3 file: Stats: 
+OBS plan3 file: Max size: N
+OBS plan3 file: Current entry count: N
+OBS plan3 file: Current clone count: N
+OBS plan3 file: Lookups: N
+OBS plan3 file: Entry Hits: N
+OBS plan3 file: Entry Miss: N
+OBS plan3 file: Entry discards: N
+OBS plan3 file: Clone Hits: N
+OBS plan3 file: Clone Miss: N
+OBS plan3 file: Clone discards: N
+OBS plan3 file: Adds: N
+OBS plan3 file: Clone adds: N
+OBS plan3 file: Cleanups: N
+OBS plan3 file: Cleaned entries: N
+OBS plan3 file: Entries:
+OBS plan2 out: XASL cache
+OBS plan2 out: Stats: 
+OBS plan2 out: Current entry count: N
+OBS plan2 out: Lookups: N
+OBS plan2 out: Hits: N
+OBS plan2 out: Miss: N
+OBS plan2 out: Inserts: N
+OBS plan2 out: Found at insert: N
+OBS plan2 out: Recompiles: N
+OBS plan2 out: Failed recompiles: N
+OBS plan2 out: Deletes: N
+OBS plan2 out: Fix: N
+OBS plan2 out: Unfix: N
+OBS plan2 out: Cache cleanups: N
+OBS plan2 out: Deletes at cleanup: N
+OBS plan2 out: XASL Cache Memory Info:
+OBS plan2 out:  Memory Hard Limit: N MB
+OBS plan2 out:  Current Memory (cache): N KB
+OBS plan2 out:  Current Memory (clone): N KB
+OBS plan2 out:  Total Memory: N KB
+OBS plan2 out:  Max Plan Size: N MB
+OBS plan2 out:  Usage Percent: N%
+OBS plan2 out: Entries:
+OBS plan2 out: Filter predicate cache
+OBS plan2 out: Stats: 
+OBS plan2 out: Max size: N
+OBS plan2 out: Current entry count: N
+OBS plan2 out: Current clone count: N
+OBS plan2 out: Lookups: N
+OBS plan2 out: Entry Hits: N
+OBS plan2 out: Entry Miss: N
+OBS plan2 out: Entry discards: N
+OBS plan2 out: Clone Hits: N
+OBS plan2 out: Clone Miss: N
+OBS plan2 out: Clone discards: N
+OBS plan2 out: Adds: N
+OBS plan2 out: Clone adds: N
+OBS plan2 out: Cleanups: N
+OBS plan2 out: Cleaned entries: N
+OBS plan2 out: Entries:
+OBS plan2 rc: 0
+OBS param1 out: System parameters to be used by the client program.
+OBS param1 out: #
+OBS param1 out: # cubrid.conf
+OBS param1 out: #
+OBS param1 out: # system parameters were loaded from the files ([@section])
+OBS param1 out: # INST/conf/cubrid.conf [@uN]
+OBS param1 out: # system parameters
+OBS param1 out: [C ] error_log_level="notification" ("notification")
+OBS param1 out: [C ] error_log_warning=n (n)
+OBS param1 out: [C ] error_log_size=N (N)
+OBS param1 out: [C ] error_log="cub_client.err" ("cub_client.err")
+OBS param1 out: [C ] index_scan_in_oid_order=n (n)
+OBS param1 out: [C ] lock_timeout_in_secs=-N (-N)
+OBS param1 out: [C ] lock_timeout=-N (-N)
+OBS param1 out: [C ] isolation_level="tran_rep_class_commit_instance" ("tran_rep_class_commit_instance")
+OBS param1 out: [C ] commit_on_shutdown=n (n)
+OBS param1 out: [C ] csql_auto_commit=y (y)
+OBS param1 out: [C ] garbage_collection=n (n)
+OBS param1 out: [C*] cubrid_port_id=N (N)
+OBS param1 out: [C ] connection_timeout=N (N)
+OBS param1 out: [C ] optimization_level=N (N)
+OBS param1 out: [C ] db_hosts="" ("")
+OBS param1 out: [C ] communication_histogram=n (n)
+OBS param1 out: [C ] ansi_quotes=y (y)
+OBS param1 out: [C ] default_week_format=N (N)
+OBS param1 out: [C ] only_full_group_by=n (n)
+OBS param1 out: [C ] pipes_as_concat=y (y)
+OBS param1 out: [C ] mysql_trigger_correlation_names=n (n)
+OBS param1 out: [C ] require_like_escape_character=n (n)
+OBS param1 out: [C ] no_backslash_escapes=y (y)
+OBS param1 out: [C ] string_max_size_bytes=NM (NM)
+OBS param1 out: [C ] add_column_update_hard_default=n (n)
+OBS param1 out: [C ] return_null_on_function_errors=n (n)
+OBS param1 out: [C ] alter_table_change_type_strict=y (y)
+OBS param1 out: [C ] plus_as_concat=y (y)
+OBS param1 out: [C ] oracle_style_empty_string=n (n)
+OBS param1 out: [C ] call_stack_dump_on_error=n (n)
+OBS param1 out: [C ] call_stack_dump_activation_list= ()
+OBS param1 out: [C ] call_stack_dump_deactivation_list= ()
+OBS param1 out: [C ] auto_restart_server=y (y)
+OBS param1 out: [C ] max_plan_cache_entries=N (N)
+OBS param1 out: [C ] max_filter_pred_cache_entries=N (N)
+OBS param1 out: [C ] ha_mode="off" ("off")
+OBS param1 out: [C*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS param1 out: [C ] ha_replica_list="" ("")
+OBS param1 out: [C ] ha_db_list="" ("")
+OBS param1 out: [C ] ha_copy_log_base="" ("")
+OBS param1 out: [C ] ha_copy_sync_mode="" ("")
+OBS param1 out: [C ] ha_apply_max_mem_size=N (N)
+OBS param1 out: [C ] ha_port_id=N (N)
+OBS param1 out: [C ] ha_unacceptable_proc_restart_timediff=N sec (N sec)
+OBS param1 out: [C ] ha_ping_hosts="" ("")
+OBS param1 out: [C ] ha_applylogdb_retry_error_list= ()
+OBS param1 out: [C ] ha_applylogdb_ignore_error_list= ()
+OBS param1 out: [C ] ha_enable_sql_logging=n (n)
+OBS param1 out: [C ] ha_sql_log_max_size_in_mbytes=N (N)
+OBS param1 out: [C ] ha_copy_log_max_archives=N (N)
+OBS param1 out: [C ] ha_replica_delay=N msec (N msec)
+OBS param1 out: [C ] ha_replica_time_bound="" ("")
+OBS param1 out: [C ] ha_applylogdb_max_commit_interval_in_msecs=N (N)
+OBS param1 out: [C ] ha_applylogdb_max_commit_interval=N msec (N msec)
+OBS param1 out: [C ] ha_check_disk_failure_interval=N sec (N sec)
+OBS param1 out: [C ] compat_primary_key=n (n)
+OBS param1 out: [C ] intl_mbs_support=n (n)
+OBS param1 out: [C ] block_nowhere_statement=n (n)
+OBS param1 out: [C ] block_ddl_statement=n (n)
+OBS param1 out: [C ] csql_history_num=N (N)
+OBS param1 out: [C ] error_log_production_mode=y (y)
+OBS param1 out: [C ] tcp_keepalive=y (y)
+OBS param1 out: [C ] csql_single_line_mode=n (n)
+OBS param1 out: [C ] event_handler="" ("")
+OBS param1 out: [C ] event_activation_list= ()
+OBS param1 out: [C ] multi_range_optimization_limit=N (N)
+OBS param1 out: [C*] intl_number_lang="en_US" ("")
+OBS param1 out: [C*] intl_date_lang="en_US" ("")
+OBS param1 out: [C ] compat_mode="cubrid" ("cubrid")
+OBS param1 out: [C ] db_volume_size=NM (NM)
+OBS param1 out: [C ] log_volume_size=NM (NM)
+OBS param1 out: [C ] unicode_input_normalization=n (n)
+OBS param1 out: [C ] unicode_output_normalization=n (n)
+OBS param1 out: [C ] intl_check_input_string=n (n)
+OBS param1 out: [C ] check_peer_alive="both" ("both")
+OBS param1 out: [C*] intl_collation="utfN_bin" ("")
+OBS param1 out: [C ] sort_limit_max_count=N (N)
+OBS param1 out: [C ] query_trace=n (n)
+OBS param1 out: [C ] query_trace_format="text" ("text")
+OBS param1 out: [C ] update_use_attribute_references=n (n)
+OBS param1 out: [C ] max_hash_list_scan_size=NM (NM)
+OBS param1 out: [C ] max_connect_by_dfs_size=NM (NM)
+OBS param1 out: [C*] timezone="Asia/Seoul" ("")
+OBS param1 out: [C*] server_timezone="Asia/Seoul" ("")
+OBS param1 out: [C ] tz_leap_second_support=n (n)
+OBS param1 out: [C ] ha_repl_filter_type="none" ("none")
+OBS param1 out: [C ] ha_repl_filter_file="" ("")
+OBS param1 out: [C ] extended_statistics_activation=N (N)
+OBS param1 out: [C ] enable_string_compression=y (y)
+OBS param1 out: [C ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS param1 out: [C ] cte_max_recursions=N (N)
+OBS param1 out: [C ] tde_keys_file_path="" ("")
+OBS param1 out: [C ] tde_default_algorithm="aes" ("aes")
+OBS param1 out: [C ] allow_truncated_string=n (n)
+OBS param1 out: [C ] create_table_reuseoid=y (y)
+OBS param1 out: [C ] ddl_audit_log=n (n)
+OBS param1 out: [C ] ddl_audit_log_size=NM (NM)
+OBS param1 out: [C ] supplemental_log=N (N)
+OBS param1 out: [C ] flashback_timeout=N (N)
+OBS param1 out: [C ] use_user_hosts=n (n)
+OBS param1 out: [C ] regexp_engine="reN" ("reN")
+OBS param1 out: [C ] oracle_compat_number_behavior=n (n)
+OBS param1 out: [C ] ha_tcp_ping_hosts="" ("")
+OBS param1 out: [C ] pl_transaction_control=n (n)
+OBS param1 out: [C ] ha_sql_log_path="" ("")
+OBS param1 out: [C ] deduplicate_key_level=-N (-N)
+OBS param1 out: [C ] ha_sql_log_max_count=N (N)
+OBS param1 out: [C*] enable_memory_monitoring=y (n)
+OBS param1 out: [C ] stored_procedure_dump_icode=n (n)
+OBS param1 out: [C ] dblink_auto_commit=y (y)
+OBS param1 out: [C*] parallelism=N (N)
+OBS param1 out: [C ] index_sort_method="compare" ("compare")
+OBS param1 out: [C ] memoize_memory_limit=NM (NM)
+OBS param1 out: [C ] default_histogram_bucket_count=N (N)
+OBS param1 out: [C ] update_statistics_update_histogram=y (y)
+OBS param1 out: [C ] auto_increment_cache_size=N (N)
+OBS param1 out: [C ] plan_cache_bind_sensitivity=n (n)
+OBS param1 out: [C ] cost_seq_page=N (N)
+OBS param1 out: [C ] cost_random_page=N (N)
+OBS param1 out: [C ] cost_cpu_tuples_per_page=N (N)
+OBS param1 out: [C ] cost_effective_cache_pages=N (N)
+OBS param1 out: [C ] cost_heap_fetch_per_oid=N (N)
+OBS param1 out: [C ] plan_cache_bind_variants=N (N)
+OBS param1 out: [C ] row_snapshot_max_rows=N (N)
+OBS param1 out: [C ] mvcc_reevaluate_at_force=y (y)
+OBS param1 out: [C ] enable_account_policy=n (n)
+OBS param1 out: System parameters loaded by the server 'uN'
+OBS param1 out: #
+OBS param1 out: # cubrid.conf
+OBS param1 out: #
+OBS param1 out: # system parameters were loaded from the files ([@section])
+OBS param1 out: # INST/conf/cubrid.conf [@uN]
+OBS param1 out: # system parameters
+OBS param1 out: [S ] error_log_level="notification" ("notification")
+OBS param1 out: [S ] error_log_warning=n (n)
+OBS param1 out: [S ] error_log_size=N (N)
+OBS param1 out: [S*] error_log="server/uN_N_N.err" ("cub_server.err")
+OBS param1 out: [S ] access_ip_control=n (n)
+OBS param1 out: [S ] access_ip_control_file="" ("")
+OBS param1 out: [S ] sort_buffer_pages=N (N)
+OBS param1 out: [S ] sort_buffer_size=NM (NM)
+OBS param1 out: [S ] data_buffer_pages=N (N)
+OBS param1 out: [S ] data_buffer_size=NM (NM)
+OBS param1 out: [S ] unfill_factor=N (N)
+OBS param1 out: [S ] index_unfill_factor=N (N)
+OBS param1 out: [S ] index_scan_oid_buffer_pages=N (N)
+OBS param1 out: [S ] index_scan_oid_buffer_size=NK (NK)
+OBS param1 out: [S ] temp_file_max_size_in_pages=-N (-N)
+OBS param1 out: [S ] lock_escalation=N (N)
+OBS param1 out: [S ] rollback_on_lock_escalation=n (n)
+OBS param1 out: [S ] deadlock_detection_interval_in_secs=N (N)
+OBS param1 out: [S ] log_buffer_pages=N (N)
+OBS param1 out: [S ] log_buffer_size=NM (NM)
+OBS param1 out: [S ] checkpoint_every_npages=N (N)
+OBS param1 out: [S ] checkpoint_every_size=NG (NG)
+OBS param1 out: [S ] checkpoint_interval_in_mins=N (N)
+OBS param1 out: [S ] checkpoint_interval=N sec (N sec)
+OBS param1 out: [S ] background_archiving=y (y)
+OBS param1 out: [S*] cubrid_port_id=N (N)
+OBS param1 out: [S*] max_clients=N (N)
+OBS param1 out: [S ] thread_stacksize=NM (NM)
+OBS param1 out: [S ] backup_volume_max_size_bytes=NB (NB)
+OBS param1 out: [S ] pthread_scope_process=y (y)
+OBS param1 out: [S ] temp_file_memory_size_in_pages=N (N)
+OBS param1 out: [S ] index_scan_key_buffer_pages=N (N)
+OBS param1 out: [S ] index_scan_key_buffer_size=NK (NK)
+OBS param1 out: [S ] dont_reuse_heap_file=n (n)
+OBS param1 out: [S ] page_flush_interval_in_msecs=N (N)
+OBS param1 out: [S ] page_flush_interval=N sec (N sec)
+OBS param1 out: [S ] adaptive_flush_control=y (y)
+OBS param1 out: [S ] max_flush_pages_per_second=N (N)
+OBS param1 out: [S ] max_flush_size_per_second=NM (NM)
+OBS param1 out: [S ] sync_on_nflush=N (N)
+OBS param1 out: [S ] sync_on_flush_size=NM (NM)
+OBS param1 out: [S ] default_week_format=N (N)
+OBS param1 out: [S ] no_backslash_escapes=y (y)
+OBS param1 out: [S ] group_concat_max_len=NK (NK)
+OBS param1 out: [S ] string_max_size_bytes=NM (NM)
+OBS param1 out: [S ] add_column_update_hard_default=n (n)
+OBS param1 out: [S ] return_null_on_function_errors=n (n)
+OBS param1 out: [S ] alter_table_change_type_strict=y (y)
+OBS param1 out: [S ] compactdb_page_reclaim_only=N (N)
+OBS param1 out: [S ] plus_as_concat=y (y)
+OBS param1 out: [S ] oracle_style_empty_string=n (n)
+OBS param1 out: [S ] call_stack_dump_on_error=n (n)
+OBS param1 out: [S*] call_stack_dump_activation_list=-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N ()
+OBS param1 out: [S ] call_stack_dump_deactivation_list= ()
+OBS param1 out: [S ] max_plan_cache_entries=N (N)
+OBS param1 out: [S ] max_plan_cache_clones=N (N)
+OBS param1 out: [S ] plan_cache_timeout=-N (-N)
+OBS param1 out: [S ] plan_cache_logging=n (n)
+OBS param1 out: [S ] max_filter_pred_cache_entries=N (N)
+OBS param1 out: [S ] max_query_cache_entries=N (N)
+OBS param1 out: [S ] query_cache_size_in_pages=N (N)
+OBS param1 out: [S ] use_orderby_sort_limit=y (y)
+OBS param1 out: [S ] ha_mode="off" ("off")
+OBS param1 out: [S*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS param1 out: [S ] ha_copy_log_timeout=N (N)
+OBS param1 out: [S ] ha_delay_limit=N msec (N msec)
+OBS param1 out: [S ] ha_delay_limit_delta=N msec (N msec)
+OBS param1 out: [S ] async_commit=n (n)
+OBS param1 out: [S ] group_commit_interval_in_msecs=N (N)
+OBS param1 out: [S ] log_compress=y (y)
+OBS param1 out: [S ] error_log_production_mode=y (y)
+OBS param1 out: [S ] tcp_keepalive=y (y)
+OBS param1 out: [S*] log_max_archives=N (N)
+OBS param1 out: [S ] force_remove_log_archives=y (y)
+OBS param1 out: [S ] temp_volume_path="" ("")
+OBS param1 out: [S ] volume_extension_path="" ("")
+OBS param1 out: [S ] event_handler="" ("")
+OBS param1 out: [S ] event_activation_list= ()
+OBS param1 out: [S ] monitor_waiting_thread=N (N)
+OBS param1 out: [S*] service::service="server,broker,manager" ("")
+OBS param1 out: [S*] service::server="demodb" ("")
+OBS param1 out: [S ] session_state_timeout=N (N)
+OBS param1 out: [S ] compat_mode="cubrid" ("cubrid")
+OBS param1 out: [S ] db_volume_size=NM (NM)
+OBS param1 out: [S ] log_volume_size=NM (NM)
+OBS param1 out: [S ] intl_check_input_string=n (n)
+OBS param1 out: [S ] check_peer_alive="both" ("both")
+OBS param1 out: [S ] sql_trace_slow_msecs=-N (-N)
+OBS param1 out: [S ] sql_trace_slow=-N (-N)
+OBS param1 out: [S ] sql_trace_execution_plan=N (N)
+OBS param1 out: [S ] log_trace_flush_time=N msec (N msec)
+OBS param1 out: [S ] sql_trace_ioread_pages=N (N)
+OBS param1 out: [S ] data_aout_ratio=N (N)
+OBS param1 out: [S ] max_agg_hash_size=NM (NM)
+OBS param1 out: [S ] agg_hash_respect_order=y (y)
+OBS param1 out: [S ] max_hash_list_scan_size=NM (NM)
+OBS param1 out: [S ] max_connect_by_dfs_size=NM (NM)
+OBS param1 out: [S ] lru_hot_ratio=N (N)
+OBS param1 out: [S ] lru_buffer_ratio=N (N)
+OBS param1 out: [S ] vacuum_master_interval_in_msecs=N (N)
+OBS param1 out: [S ] vacuum_log_block_pages=N (N)
+OBS param1 out: [S ] vacuum_worker_count=N (N)
+OBS param1 out: [S ] timezone="" ("")
+OBS param1 out: [S*] server_timezone="Asia/Seoul" ("")
+OBS param1 out: [S ] tz_leap_second_support=n (n)
+OBS param1 out: [S ] data_buffer_neighbor_flush_nondirty=n (n)
+OBS param1 out: [S ] data_buffer_neighbor_flush_pages=N (N)
+OBS param1 out: [S ] extended_statistics_activation=N (N)
+OBS param1 out: [S ] enable_string_compression=y (y)
+OBS param1 out: [S ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS param1 out: [S ] num_private_chains=-N (-N)
+OBS param1 out: [S ] cte_max_recursions=N (N)
+OBS param1 out: [S ] json_max_array_idx=N (N)
+OBS param1 out: [S ] thread_connection_pooling=y (y)
+OBS param1 out: [S ] thread_connection_timeout_seconds=N (N)
+OBS param1 out: [S ] thread_worker_pooling=y (y)
+OBS param1 out: [S*] thread_worker_timeout_seconds=N (N)
+OBS param1 out: [S*] double_write_buffer_size=N (N)
+OBS param1 out: [S ] data_file_os_advise=N (N)
+OBS param1 out: [S ] loaddb_worker_count=N (N)
+OBS param1 out: [S ] tde_keys_file_path="" ("")
+OBS param1 out: [S ] tde_default_algorithm="aes" ("aes")
+OBS param1 out: [S ] allow_truncated_string=n (n)
+OBS param1 out: [S ] use_stat_estimation=n (n)
+OBS param1 out: [S ] ddl_audit_log=n (n)
+OBS param1 out: [S ] ddl_audit_log_size=NM (NM)
+OBS param1 out: [S ] supplemental_log=N (N)
+OBS param1 out: [S ] recovery_progress_logging_interval=N (N)
+OBS param1 out: [S ] use_user_hosts=n (n)
+OBS param1 out: [S ] max_query_per_tran=N (N)
+OBS param1 out: [S ] regexp_engine="reN" ("reN")
+OBS param1 out: [S ] oracle_compat_number_behavior=n (n)
+OBS param1 out: [S ] pl_transaction_control=n (n)
+OBS param1 out: [S ] vacuum_ovfp_check_duration=N (N)
+OBS param1 out: [S ] vacuum_ovfp_check_threshold=N (N)
+OBS param1 out: [S ] deduplicate_key_level=-N (-N)
+OBS param1 out: [S*] enable_memory_monitoring=y (n)
+OBS param1 out: [S ] max_subquery_cache_size=NM (NM)
+OBS param1 out: [S ] stored_procedure=y (y)
+OBS param1 out: [S ] stored_procedure_port=N (N)
+OBS param1 out: [S ] stored_procedure_vm_options="" ("")
+OBS param1 out: [S ] stored_procedure_uds=y (y)
+OBS param1 out: [S ] stored_procedure_dump_icode=n (n)
+OBS param1 out: [S ] dblink_auto_commit=y (y)
+OBS param1 out: [S*] parallelism=N (N)
+OBS param1 out: [S ] max_parallel_workers=N (N)
+OBS param1 out: [S ] index_build_buffer_size=NM (NM)
+OBS param1 out: [S ] index_build_parallelism=-N (-N)
+OBS param1 out: [S ] index_sort_method="compare" ("compare")
+OBS param1 out: [S ] tcp_keepalive_idle=N (N)
+OBS param1 out: [S ] tcp_keepalive_interval=N (N)
+OBS param1 out: [S ] tcp_keepalive_count=N (N)
+OBS param1 out: [S ] max_request_worker=N (N)
+OBS param1 out: [S*] max_request_concurrency=N (N)
+OBS param1 out: [S ] max_connection_worker=N (N)
+OBS param1 out: [S ] recv_budget_per_connection=N (N)
+OBS param1 out: [S ] send_budget_per_connection=N (N)
+OBS param1 out: [S ] memoize_memory_limit=NM (NM)
+OBS param1 out: [S ] update_statistics_update_histogram=y (y)
+OBS param1 out: [S ] hardware_affinity=n (n)
+OBS param1 out: [S ] bestspace_shard_count=N (N)
+OBS param1 out: [S ] auto_increment_cache_size=N (N)
+OBS param1 out: [S ] statistics_sampling_threshold_pages=N (N)
+OBS param1 out: [S ] statistics_sample_pages=N (N)
+OBS param1 out: [S ] mvcc_reevaluate_at_force=y (y)
+OBS param1 out: [S ] enable_account_policy=n (n)
+OBS param1 out: [S ] oos_trigger_threshold=N (N)
+OBS param1 out: [S ] eager_receive_window_in_msecs=N (N)
+OBS param1 out: [S ] cas_access_control=n (n)
+OBS param1 out: [S ] cas_access_control_file="" ("")
+OBS param1 out: [S ] cas_access_control_default_allow=n (n)
+OBS param1 rc: 0
+OBS param2 out: System parameters to be used by the client program.
+OBS param2 out: #
+OBS param2 out: # cubrid.conf
+OBS param2 out: #
+OBS param2 out: # system parameters were loaded from the files ([@section])
+OBS param2 out: # INST/conf/cubrid.conf [@uN]
+OBS param2 out: # system parameters
+OBS param2 out: [C ] error_log_level="notification" ("notification")
+OBS param2 out: [C ] error_log_warning=n (n)
+OBS param2 out: [C ] error_log_size=N (N)
+OBS param2 out: [C ] error_log="cub_client.err" ("cub_client.err")
+OBS param2 out: [C ] index_scan_in_oid_order=n (n)
+OBS param2 out: [C ] lock_timeout_in_secs=-N (-N)
+OBS param2 out: [C ] lock_timeout=-N (-N)
+OBS param2 out: [C ] isolation_level="tran_rep_class_commit_instance" ("tran_rep_class_commit_instance")
+OBS param2 out: [C ] commit_on_shutdown=n (n)
+OBS param2 out: [C ] csql_auto_commit=y (y)
+OBS param2 out: [C ] garbage_collection=n (n)
+OBS param2 out: [C*] cubrid_port_id=N (N)
+OBS param2 out: [C ] connection_timeout=N (N)
+OBS param2 out: [C ] optimization_level=N (N)
+OBS param2 out: [C ] db_hosts="" ("")
+OBS param2 out: [C ] communication_histogram=n (n)
+OBS param2 out: [C ] ansi_quotes=y (y)
+OBS param2 out: [C ] default_week_format=N (N)
+OBS param2 out: [C ] only_full_group_by=n (n)
+OBS param2 out: [C ] pipes_as_concat=y (y)
+OBS param2 out: [C ] mysql_trigger_correlation_names=n (n)
+OBS param2 out: [C ] require_like_escape_character=n (n)
+OBS param2 out: [C ] no_backslash_escapes=y (y)
+OBS param2 out: [C ] string_max_size_bytes=NM (NM)
+OBS param2 out: [C ] add_column_update_hard_default=n (n)
+OBS param2 out: [C ] return_null_on_function_errors=n (n)
+OBS param2 out: [C ] alter_table_change_type_strict=y (y)
+OBS param2 out: [C ] plus_as_concat=y (y)
+OBS param2 out: [C ] oracle_style_empty_string=n (n)
+OBS param2 out: [C ] call_stack_dump_on_error=n (n)
+OBS param2 out: [C ] call_stack_dump_activation_list= ()
+OBS param2 out: [C ] call_stack_dump_deactivation_list= ()
+OBS param2 out: [C ] auto_restart_server=y (y)
+OBS param2 out: [C ] max_plan_cache_entries=N (N)
+OBS param2 out: [C ] max_filter_pred_cache_entries=N (N)
+OBS param2 out: [C ] ha_mode="off" ("off")
+OBS param2 out: [C*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS param2 out: [C ] ha_replica_list="" ("")
+OBS param2 out: [C ] ha_db_list="" ("")
+OBS param2 out: [C ] ha_copy_log_base="" ("")
+OBS param2 out: [C ] ha_copy_sync_mode="" ("")
+OBS param2 out: [C ] ha_apply_max_mem_size=N (N)
+OBS param2 out: [C ] ha_port_id=N (N)
+OBS param2 out: [C ] ha_unacceptable_proc_restart_timediff=N sec (N sec)
+OBS param2 out: [C ] ha_ping_hosts="" ("")
+OBS param2 out: [C ] ha_applylogdb_retry_error_list= ()
+OBS param2 out: [C ] ha_applylogdb_ignore_error_list= ()
+OBS param2 out: [C ] ha_enable_sql_logging=n (n)
+OBS param2 out: [C ] ha_sql_log_max_size_in_mbytes=N (N)
+OBS param2 out: [C ] ha_copy_log_max_archives=N (N)
+OBS param2 out: [C ] ha_replica_delay=N msec (N msec)
+OBS param2 out: [C ] ha_replica_time_bound="" ("")
+OBS param2 out: [C ] ha_applylogdb_max_commit_interval_in_msecs=N (N)
+OBS param2 out: [C ] ha_applylogdb_max_commit_interval=N msec (N msec)
+OBS param2 out: [C ] ha_check_disk_failure_interval=N sec (N sec)
+OBS param2 out: [C ] compat_primary_key=n (n)
+OBS param2 out: [C ] intl_mbs_support=n (n)
+OBS param2 out: [C ] block_nowhere_statement=n (n)
+OBS param2 out: [C ] block_ddl_statement=n (n)
+OBS param2 out: [C ] csql_history_num=N (N)
+OBS param2 out: [C ] error_log_production_mode=y (y)
+OBS param2 out: [C ] tcp_keepalive=y (y)
+OBS param2 out: [C ] csql_single_line_mode=n (n)
+OBS param2 out: [C ] event_handler="" ("")
+OBS param2 out: [C ] event_activation_list= ()
+OBS param2 out: [C ] multi_range_optimization_limit=N (N)
+OBS param2 out: [C*] intl_number_lang="en_US" ("")
+OBS param2 out: [C*] intl_date_lang="en_US" ("")
+OBS param2 out: [C ] compat_mode="cubrid" ("cubrid")
+OBS param2 out: [C ] db_volume_size=NM (NM)
+OBS param2 out: [C ] log_volume_size=NM (NM)
+OBS param2 out: [C ] unicode_input_normalization=n (n)
+OBS param2 out: [C ] unicode_output_normalization=n (n)
+OBS param2 out: [C ] intl_check_input_string=n (n)
+OBS param2 out: [C ] check_peer_alive="both" ("both")
+OBS param2 out: [C*] intl_collation="utfN_bin" ("")
+OBS param2 out: [C ] sort_limit_max_count=N (N)
+OBS param2 out: [C ] query_trace=n (n)
+OBS param2 out: [C ] query_trace_format="text" ("text")
+OBS param2 out: [C ] update_use_attribute_references=n (n)
+OBS param2 out: [C ] max_hash_list_scan_size=NM (NM)
+OBS param2 out: [C ] max_connect_by_dfs_size=NM (NM)
+OBS param2 out: [C*] timezone="Asia/Seoul" ("")
+OBS param2 out: [C*] server_timezone="Asia/Seoul" ("")
+OBS param2 out: [C ] tz_leap_second_support=n (n)
+OBS param2 out: [C ] ha_repl_filter_type="none" ("none")
+OBS param2 out: [C ] ha_repl_filter_file="" ("")
+OBS param2 out: [C ] extended_statistics_activation=N (N)
+OBS param2 out: [C ] enable_string_compression=y (y)
+OBS param2 out: [C ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS param2 out: [C ] cte_max_recursions=N (N)
+OBS param2 out: [C ] tde_keys_file_path="" ("")
+OBS param2 out: [C ] tde_default_algorithm="aes" ("aes")
+OBS param2 out: [C ] allow_truncated_string=n (n)
+OBS param2 out: [C ] create_table_reuseoid=y (y)
+OBS param2 out: [C ] ddl_audit_log=n (n)
+OBS param2 out: [C ] ddl_audit_log_size=NM (NM)
+OBS param2 out: [C ] supplemental_log=N (N)
+OBS param2 out: [C ] flashback_timeout=N (N)
+OBS param2 out: [C ] use_user_hosts=n (n)
+OBS param2 out: [C ] regexp_engine="reN" ("reN")
+OBS param2 out: [C ] oracle_compat_number_behavior=n (n)
+OBS param2 out: [C ] ha_tcp_ping_hosts="" ("")
+OBS param2 out: [C ] pl_transaction_control=n (n)
+OBS param2 out: [C ] ha_sql_log_path="" ("")
+OBS param2 out: [C ] deduplicate_key_level=-N (-N)
+OBS param2 out: [C ] ha_sql_log_max_count=N (N)
+OBS param2 out: [C*] enable_memory_monitoring=y (n)
+OBS param2 out: [C ] stored_procedure_dump_icode=n (n)
+OBS param2 out: [C ] dblink_auto_commit=y (y)
+OBS param2 out: [C*] parallelism=N (N)
+OBS param2 out: [C ] index_sort_method="compare" ("compare")
+OBS param2 out: [C ] memoize_memory_limit=NM (NM)
+OBS param2 out: [C ] default_histogram_bucket_count=N (N)
+OBS param2 out: [C ] update_statistics_update_histogram=y (y)
+OBS param2 out: [C ] auto_increment_cache_size=N (N)
+OBS param2 out: [C ] plan_cache_bind_sensitivity=n (n)
+OBS param2 out: [C ] cost_seq_page=N (N)
+OBS param2 out: [C ] cost_random_page=N (N)
+OBS param2 out: [C ] cost_cpu_tuples_per_page=N (N)
+OBS param2 out: [C ] cost_effective_cache_pages=N (N)
+OBS param2 out: [C ] cost_heap_fetch_per_oid=N (N)
+OBS param2 out: [C ] plan_cache_bind_variants=N (N)
+OBS param2 out: [C ] row_snapshot_max_rows=N (N)
+OBS param2 out: [C ] mvcc_reevaluate_at_force=y (y)
+OBS param2 out: [C ] enable_account_policy=n (n)
+OBS param2 out: System parameters loaded by the server 'uN'
+OBS param2 out: #
+OBS param2 out: # cubrid.conf
+OBS param2 out: #
+OBS param2 out: # system parameters were loaded from the files ([@section])
+OBS param2 out: # INST/conf/cubrid.conf [@uN]
+OBS param2 out: # system parameters
+OBS param2 out: [S ] error_log_level="notification" ("notification")
+OBS param2 out: [S ] error_log_warning=n (n)
+OBS param2 out: [S ] error_log_size=N (N)
+OBS param2 out: [S*] error_log="server/uN_N_N.err" ("cub_server.err")
+OBS param2 out: [S ] access_ip_control=n (n)
+OBS param2 out: [S ] access_ip_control_file="" ("")
+OBS param2 out: [S ] sort_buffer_pages=N (N)
+OBS param2 out: [S ] sort_buffer_size=NM (NM)
+OBS param2 out: [S ] data_buffer_pages=N (N)
+OBS param2 out: [S ] data_buffer_size=NM (NM)
+OBS param2 out: [S ] unfill_factor=N (N)
+OBS param2 out: [S ] index_unfill_factor=N (N)
+OBS param2 out: [S ] index_scan_oid_buffer_pages=N (N)
+OBS param2 out: [S ] index_scan_oid_buffer_size=NK (NK)
+OBS param2 out: [S ] temp_file_max_size_in_pages=-N (-N)
+OBS param2 out: [S ] lock_escalation=N (N)
+OBS param2 out: [S ] rollback_on_lock_escalation=n (n)
+OBS param2 out: [S ] deadlock_detection_interval_in_secs=N (N)
+OBS param2 out: [S ] log_buffer_pages=N (N)
+OBS param2 out: [S ] log_buffer_size=NM (NM)
+OBS param2 out: [S ] checkpoint_every_npages=N (N)
+OBS param2 out: [S ] checkpoint_every_size=NG (NG)
+OBS param2 out: [S ] checkpoint_interval_in_mins=N (N)
+OBS param2 out: [S ] checkpoint_interval=N sec (N sec)
+OBS param2 out: [S ] background_archiving=y (y)
+OBS param2 out: [S*] cubrid_port_id=N (N)
+OBS param2 out: [S*] max_clients=N (N)
+OBS param2 out: [S ] thread_stacksize=NM (NM)
+OBS param2 out: [S ] backup_volume_max_size_bytes=NB (NB)
+OBS param2 out: [S ] pthread_scope_process=y (y)
+OBS param2 out: [S ] temp_file_memory_size_in_pages=N (N)
+OBS param2 out: [S ] index_scan_key_buffer_pages=N (N)
+OBS param2 out: [S ] index_scan_key_buffer_size=NK (NK)
+OBS param2 out: [S ] dont_reuse_heap_file=n (n)
+OBS param2 out: [S ] page_flush_interval_in_msecs=N (N)
+OBS param2 out: [S ] page_flush_interval=N sec (N sec)
+OBS param2 out: [S ] adaptive_flush_control=y (y)
+OBS param2 out: [S ] max_flush_pages_per_second=N (N)
+OBS param2 out: [S ] max_flush_size_per_second=NM (NM)
+OBS param2 out: [S ] sync_on_nflush=N (N)
+OBS param2 out: [S ] sync_on_flush_size=NM (NM)
+OBS param2 out: [S ] default_week_format=N (N)
+OBS param2 out: [S ] no_backslash_escapes=y (y)
+OBS param2 out: [S ] group_concat_max_len=NK (NK)
+OBS param2 out: [S ] string_max_size_bytes=NM (NM)
+OBS param2 out: [S ] add_column_update_hard_default=n (n)
+OBS param2 out: [S ] return_null_on_function_errors=n (n)
+OBS param2 out: [S ] alter_table_change_type_strict=y (y)
+OBS param2 out: [S ] compactdb_page_reclaim_only=N (N)
+OBS param2 out: [S ] plus_as_concat=y (y)
+OBS param2 out: [S ] oracle_style_empty_string=n (n)
+OBS param2 out: [S ] call_stack_dump_on_error=n (n)
+OBS param2 out: [S*] call_stack_dump_activation_list=-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N ()
+OBS param2 out: [S ] call_stack_dump_deactivation_list= ()
+OBS param2 out: [S ] max_plan_cache_entries=N (N)
+OBS param2 out: [S ] max_plan_cache_clones=N (N)
+OBS param2 out: [S ] plan_cache_timeout=-N (-N)
+OBS param2 out: [S ] plan_cache_logging=n (n)
+OBS param2 out: [S ] max_filter_pred_cache_entries=N (N)
+OBS param2 out: [S ] max_query_cache_entries=N (N)
+OBS param2 out: [S ] query_cache_size_in_pages=N (N)
+OBS param2 out: [S ] use_orderby_sort_limit=y (y)
+OBS param2 out: [S ] ha_mode="off" ("off")
+OBS param2 out: [S*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS param2 out: [S ] ha_copy_log_timeout=N (N)
+OBS param2 out: [S ] ha_delay_limit=N msec (N msec)
+OBS param2 out: [S ] ha_delay_limit_delta=N msec (N msec)
+OBS param2 out: [S ] async_commit=n (n)
+OBS param2 out: [S ] group_commit_interval_in_msecs=N (N)
+OBS param2 out: [S ] log_compress=y (y)
+OBS param2 out: [S ] error_log_production_mode=y (y)
+OBS param2 out: [S ] tcp_keepalive=y (y)
+OBS param2 out: [S*] log_max_archives=N (N)
+OBS param2 out: [S ] force_remove_log_archives=y (y)
+OBS param2 out: [S ] temp_volume_path="" ("")
+OBS param2 out: [S ] volume_extension_path="" ("")
+OBS param2 out: [S ] event_handler="" ("")
+OBS param2 out: [S ] event_activation_list= ()
+OBS param2 out: [S ] monitor_waiting_thread=N (N)
+OBS param2 out: [S*] service::service="server,broker,manager" ("")
+OBS param2 out: [S*] service::server="demodb" ("")
+OBS param2 out: [S ] session_state_timeout=N (N)
+OBS param2 out: [S ] compat_mode="cubrid" ("cubrid")
+OBS param2 out: [S ] db_volume_size=NM (NM)
+OBS param2 out: [S ] log_volume_size=NM (NM)
+OBS param2 out: [S ] intl_check_input_string=n (n)
+OBS param2 out: [S ] check_peer_alive="both" ("both")
+OBS param2 out: [S ] sql_trace_slow_msecs=-N (-N)
+OBS param2 out: [S ] sql_trace_slow=-N (-N)
+OBS param2 out: [S ] sql_trace_execution_plan=N (N)
+OBS param2 out: [S ] log_trace_flush_time=N msec (N msec)
+OBS param2 out: [S ] sql_trace_ioread_pages=N (N)
+OBS param2 out: [S ] data_aout_ratio=N (N)
+OBS param2 out: [S ] max_agg_hash_size=NM (NM)
+OBS param2 out: [S ] agg_hash_respect_order=y (y)
+OBS param2 out: [S ] max_hash_list_scan_size=NM (NM)
+OBS param2 out: [S ] max_connect_by_dfs_size=NM (NM)
+OBS param2 out: [S ] lru_hot_ratio=N (N)
+OBS param2 out: [S ] lru_buffer_ratio=N (N)
+OBS param2 out: [S ] vacuum_master_interval_in_msecs=N (N)
+OBS param2 out: [S ] vacuum_log_block_pages=N (N)
+OBS param2 out: [S ] vacuum_worker_count=N (N)
+OBS param2 out: [S ] timezone="" ("")
+OBS param2 out: [S*] server_timezone="Asia/Seoul" ("")
+OBS param2 out: [S ] tz_leap_second_support=n (n)
+OBS param2 out: [S ] data_buffer_neighbor_flush_nondirty=n (n)
+OBS param2 out: [S ] data_buffer_neighbor_flush_pages=N (N)
+OBS param2 out: [S ] extended_statistics_activation=N (N)
+OBS param2 out: [S ] enable_string_compression=y (y)
+OBS param2 out: [S ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS param2 out: [S ] num_private_chains=-N (-N)
+OBS param2 out: [S ] cte_max_recursions=N (N)
+OBS param2 out: [S ] json_max_array_idx=N (N)
+OBS param2 out: [S ] thread_connection_pooling=y (y)
+OBS param2 out: [S ] thread_connection_timeout_seconds=N (N)
+OBS param2 out: [S ] thread_worker_pooling=y (y)
+OBS param2 out: [S*] thread_worker_timeout_seconds=N (N)
+OBS param2 out: [S*] double_write_buffer_size=N (N)
+OBS param2 out: [S ] data_file_os_advise=N (N)
+OBS param2 out: [S ] loaddb_worker_count=N (N)
+OBS param2 out: [S ] tde_keys_file_path="" ("")
+OBS param2 out: [S ] tde_default_algorithm="aes" ("aes")
+OBS param2 out: [S ] allow_truncated_string=n (n)
+OBS param2 out: [S ] use_stat_estimation=n (n)
+OBS param2 out: [S ] ddl_audit_log=n (n)
+OBS param2 out: [S ] ddl_audit_log_size=NM (NM)
+OBS param2 out: [S ] supplemental_log=N (N)
+OBS param2 out: [S ] recovery_progress_logging_interval=N (N)
+OBS param2 out: [S ] use_user_hosts=n (n)
+OBS param2 out: [S ] max_query_per_tran=N (N)
+OBS param2 out: [S ] regexp_engine="reN" ("reN")
+OBS param2 out: [S ] oracle_compat_number_behavior=n (n)
+OBS param2 out: [S ] pl_transaction_control=n (n)
+OBS param2 out: [S ] vacuum_ovfp_check_duration=N (N)
+OBS param2 out: [S ] vacuum_ovfp_check_threshold=N (N)
+OBS param2 out: [S ] deduplicate_key_level=-N (-N)
+OBS param2 out: [S*] enable_memory_monitoring=y (n)
+OBS param2 out: [S ] max_subquery_cache_size=NM (NM)
+OBS param2 out: [S ] stored_procedure=y (y)
+OBS param2 out: [S ] stored_procedure_port=N (N)
+OBS param2 out: [S ] stored_procedure_vm_options="" ("")
+OBS param2 out: [S ] stored_procedure_uds=y (y)
+OBS param2 out: [S ] stored_procedure_dump_icode=n (n)
+OBS param2 out: [S ] dblink_auto_commit=y (y)
+OBS param2 out: [S*] parallelism=N (N)
+OBS param2 out: [S ] max_parallel_workers=N (N)
+OBS param2 out: [S ] index_build_buffer_size=NM (NM)
+OBS param2 out: [S ] index_build_parallelism=-N (-N)
+OBS param2 out: [S ] index_sort_method="compare" ("compare")
+OBS param2 out: [S ] tcp_keepalive_idle=N (N)
+OBS param2 out: [S ] tcp_keepalive_interval=N (N)
+OBS param2 out: [S ] tcp_keepalive_count=N (N)
+OBS param2 out: [S ] max_request_worker=N (N)
+OBS param2 out: [S*] max_request_concurrency=N (N)
+OBS param2 out: [S ] max_connection_worker=N (N)
+OBS param2 out: [S ] recv_budget_per_connection=N (N)
+OBS param2 out: [S ] send_budget_per_connection=N (N)
+OBS param2 out: [S ] memoize_memory_limit=NM (NM)
+OBS param2 out: [S ] update_statistics_update_histogram=y (y)
+OBS param2 out: [S ] hardware_affinity=n (n)
+OBS param2 out: [S ] bestspace_shard_count=N (N)
+OBS param2 out: [S ] auto_increment_cache_size=N (N)
+OBS param2 out: [S ] statistics_sampling_threshold_pages=N (N)
+OBS param2 out: [S ] statistics_sample_pages=N (N)
+OBS param2 out: [S ] mvcc_reevaluate_at_force=y (y)
+OBS param2 out: [S ] enable_account_policy=n (n)
+OBS param2 out: [S ] oos_trigger_threshold=N (N)
+OBS param2 out: [S ] eager_receive_window_in_msecs=N (N)
+OBS param2 out: [S ] cas_access_control=n (n)
+OBS param2 out: [S ] cas_access_control_file="" ("")
+OBS param2 out: [S ] cas_access_control_default_allow=n (n)
+OBS param2 rc: 0
+OBS param3 rc: 0
+OBS param3 file: System parameters to be used by the client program.
+OBS param3 file: #
+OBS param3 file: # cubrid.conf
+OBS param3 file: #
+OBS param3 file: # system parameters were loaded from the files ([@section])
+OBS param3 file: # INST/conf/cubrid.conf [@uN]
+OBS param3 file: # system parameters
+OBS param3 file: [C ] error_log_level="notification" ("notification")
+OBS param3 file: [C ] error_log_warning=n (n)
+OBS param3 file: [C ] error_log_size=N (N)
+OBS param3 file: [C ] error_log="cub_client.err" ("cub_client.err")
+OBS param3 file: [C ] index_scan_in_oid_order=n (n)
+OBS param3 file: [C ] lock_timeout_in_secs=-N (-N)
+OBS param3 file: [C ] lock_timeout=-N (-N)
+OBS param3 file: [C ] isolation_level="tran_rep_class_commit_instance" ("tran_rep_class_commit_instance")
+OBS param3 file: [C ] commit_on_shutdown=n (n)
+OBS param3 file: [C ] csql_auto_commit=y (y)
+OBS param3 file: [C ] garbage_collection=n (n)
+OBS param3 file: [C*] cubrid_port_id=N (N)
+OBS param3 file: [C ] connection_timeout=N (N)
+OBS param3 file: [C ] optimization_level=N (N)
+OBS param3 file: [C ] db_hosts="" ("")
+OBS param3 file: [C ] communication_histogram=n (n)
+OBS param3 file: [C ] ansi_quotes=y (y)
+OBS param3 file: [C ] default_week_format=N (N)
+OBS param3 file: [C ] only_full_group_by=n (n)
+OBS param3 file: [C ] pipes_as_concat=y (y)
+OBS param3 file: [C ] mysql_trigger_correlation_names=n (n)
+OBS param3 file: [C ] require_like_escape_character=n (n)
+OBS param3 file: [C ] no_backslash_escapes=y (y)
+OBS param3 file: [C ] string_max_size_bytes=NM (NM)
+OBS param3 file: [C ] add_column_update_hard_default=n (n)
+OBS param3 file: [C ] return_null_on_function_errors=n (n)
+OBS param3 file: [C ] alter_table_change_type_strict=y (y)
+OBS param3 file: [C ] plus_as_concat=y (y)
+OBS param3 file: [C ] oracle_style_empty_string=n (n)
+OBS param3 file: [C ] call_stack_dump_on_error=n (n)
+OBS param3 file: [C ] call_stack_dump_activation_list= ()
+OBS param3 file: [C ] call_stack_dump_deactivation_list= ()
+OBS param3 file: [C ] auto_restart_server=y (y)
+OBS param3 file: [C ] max_plan_cache_entries=N (N)
+OBS param3 file: [C ] max_filter_pred_cache_entries=N (N)
+OBS param3 file: [C ] ha_mode="off" ("off")
+OBS param3 file: [C*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS param3 file: [C ] ha_replica_list="" ("")
+OBS param3 file: [C ] ha_db_list="" ("")
+OBS param3 file: [C ] ha_copy_log_base="" ("")
+OBS param3 file: [C ] ha_copy_sync_mode="" ("")
+OBS param3 file: [C ] ha_apply_max_mem_size=N (N)
+OBS param3 file: [C ] ha_port_id=N (N)
+OBS param3 file: [C ] ha_unacceptable_proc_restart_timediff=N sec (N sec)
+OBS param3 file: [C ] ha_ping_hosts="" ("")
+OBS param3 file: [C ] ha_applylogdb_retry_error_list= ()
+OBS param3 file: [C ] ha_applylogdb_ignore_error_list= ()
+OBS param3 file: [C ] ha_enable_sql_logging=n (n)
+OBS param3 file: [C ] ha_sql_log_max_size_in_mbytes=N (N)
+OBS param3 file: [C ] ha_copy_log_max_archives=N (N)
+OBS param3 file: [C ] ha_replica_delay=N msec (N msec)
+OBS param3 file: [C ] ha_replica_time_bound="" ("")
+OBS param3 file: [C ] ha_applylogdb_max_commit_interval_in_msecs=N (N)
+OBS param3 file: [C ] ha_applylogdb_max_commit_interval=N msec (N msec)
+OBS param3 file: [C ] ha_check_disk_failure_interval=N sec (N sec)
+OBS param3 file: [C ] compat_primary_key=n (n)
+OBS param3 file: [C ] intl_mbs_support=n (n)
+OBS param3 file: [C ] block_nowhere_statement=n (n)
+OBS param3 file: [C ] block_ddl_statement=n (n)
+OBS param3 file: [C ] csql_history_num=N (N)
+OBS param3 file: [C ] error_log_production_mode=y (y)
+OBS param3 file: [C ] tcp_keepalive=y (y)
+OBS param3 file: [C ] csql_single_line_mode=n (n)
+OBS param3 file: [C ] event_handler="" ("")
+OBS param3 file: [C ] event_activation_list= ()
+OBS param3 file: [C ] multi_range_optimization_limit=N (N)
+OBS param3 file: [C*] intl_number_lang="en_US" ("")
+OBS param3 file: [C*] intl_date_lang="en_US" ("")
+OBS param3 file: [C ] compat_mode="cubrid" ("cubrid")
+OBS param3 file: [C ] db_volume_size=NM (NM)
+OBS param3 file: [C ] log_volume_size=NM (NM)
+OBS param3 file: [C ] unicode_input_normalization=n (n)
+OBS param3 file: [C ] unicode_output_normalization=n (n)
+OBS param3 file: [C ] intl_check_input_string=n (n)
+OBS param3 file: [C ] check_peer_alive="both" ("both")
+OBS param3 file: [C*] intl_collation="utfN_bin" ("")
+OBS param3 file: [C ] sort_limit_max_count=N (N)
+OBS param3 file: [C ] query_trace=n (n)
+OBS param3 file: [C ] query_trace_format="text" ("text")
+OBS param3 file: [C ] update_use_attribute_references=n (n)
+OBS param3 file: [C ] max_hash_list_scan_size=NM (NM)
+OBS param3 file: [C ] max_connect_by_dfs_size=NM (NM)
+OBS param3 file: [C*] timezone="Asia/Seoul" ("")
+OBS param3 file: [C*] server_timezone="Asia/Seoul" ("")
+OBS param3 file: [C ] tz_leap_second_support=n (n)
+OBS param3 file: [C ] ha_repl_filter_type="none" ("none")
+OBS param3 file: [C ] ha_repl_filter_file="" ("")
+OBS param3 file: [C ] extended_statistics_activation=N (N)
+OBS param3 file: [C ] enable_string_compression=y (y)
+OBS param3 file: [C ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS param3 file: [C ] cte_max_recursions=N (N)
+OBS param3 file: [C ] tde_keys_file_path="" ("")
+OBS param3 file: [C ] tde_default_algorithm="aes" ("aes")
+OBS param3 file: [C ] allow_truncated_string=n (n)
+OBS param3 file: [C ] create_table_reuseoid=y (y)
+OBS param3 file: [C ] ddl_audit_log=n (n)
+OBS param3 file: [C ] ddl_audit_log_size=NM (NM)
+OBS param3 file: [C ] supplemental_log=N (N)
+OBS param3 file: [C ] flashback_timeout=N (N)
+OBS param3 file: [C ] use_user_hosts=n (n)
+OBS param3 file: [C ] regexp_engine="reN" ("reN")
+OBS param3 file: [C ] oracle_compat_number_behavior=n (n)
+OBS param3 file: [C ] ha_tcp_ping_hosts="" ("")
+OBS param3 file: [C ] pl_transaction_control=n (n)
+OBS param3 file: [C ] ha_sql_log_path="" ("")
+OBS param3 file: [C ] deduplicate_key_level=-N (-N)
+OBS param3 file: [C ] ha_sql_log_max_count=N (N)
+OBS param3 file: [C*] enable_memory_monitoring=y (n)
+OBS param3 file: [C ] stored_procedure_dump_icode=n (n)
+OBS param3 file: [C ] dblink_auto_commit=y (y)
+OBS param3 file: [C*] parallelism=N (N)
+OBS param3 file: [C ] index_sort_method="compare" ("compare")
+OBS param3 file: [C ] memoize_memory_limit=NM (NM)
+OBS param3 file: [C ] default_histogram_bucket_count=N (N)
+OBS param3 file: [C ] update_statistics_update_histogram=y (y)
+OBS param3 file: [C ] auto_increment_cache_size=N (N)
+OBS param3 file: [C ] plan_cache_bind_sensitivity=n (n)
+OBS param3 file: [C ] cost_seq_page=N (N)
+OBS param3 file: [C ] cost_random_page=N (N)
+OBS param3 file: [C ] cost_cpu_tuples_per_page=N (N)
+OBS param3 file: [C ] cost_effective_cache_pages=N (N)
+OBS param3 file: [C ] cost_heap_fetch_per_oid=N (N)
+OBS param3 file: [C ] plan_cache_bind_variants=N (N)
+OBS param3 file: [C ] row_snapshot_max_rows=N (N)
+OBS param3 file: [C ] mvcc_reevaluate_at_force=y (y)
+OBS param3 file: [C ] enable_account_policy=n (n)
+OBS param3 file: System parameters loaded by the server 'uN'
+OBS param3 file: #
+OBS param3 file: # cubrid.conf
+OBS param3 file: #
+OBS param3 file: # system parameters were loaded from the files ([@section])
+OBS param3 file: # INST/conf/cubrid.conf [@uN]
+OBS param3 file: # system parameters
+OBS param3 file: [S ] error_log_level="notification" ("notification")
+OBS param3 file: [S ] error_log_warning=n (n)
+OBS param3 file: [S ] error_log_size=N (N)
+OBS param3 file: [S*] error_log="server/uN_N_N.err" ("cub_server.err")
+OBS param3 file: [S ] access_ip_control=n (n)
+OBS param3 file: [S ] access_ip_control_file="" ("")
+OBS param3 file: [S ] sort_buffer_pages=N (N)
+OBS param3 file: [S ] sort_buffer_size=NM (NM)
+OBS param3 file: [S ] data_buffer_pages=N (N)
+OBS param3 file: [S ] data_buffer_size=NM (NM)
+OBS param3 file: [S ] unfill_factor=N (N)
+OBS param3 file: [S ] index_unfill_factor=N (N)
+OBS param3 file: [S ] index_scan_oid_buffer_pages=N (N)
+OBS param3 file: [S ] index_scan_oid_buffer_size=NK (NK)
+OBS param3 file: [S ] temp_file_max_size_in_pages=-N (-N)
+OBS param3 file: [S ] lock_escalation=N (N)
+OBS param3 file: [S ] rollback_on_lock_escalation=n (n)
+OBS param3 file: [S ] deadlock_detection_interval_in_secs=N (N)
+OBS param3 file: [S ] log_buffer_pages=N (N)
+OBS param3 file: [S ] log_buffer_size=NM (NM)
+OBS param3 file: [S ] checkpoint_every_npages=N (N)
+OBS param3 file: [S ] checkpoint_every_size=NG (NG)
+OBS param3 file: [S ] checkpoint_interval_in_mins=N (N)
+OBS param3 file: [S ] checkpoint_interval=N sec (N sec)
+OBS param3 file: [S ] background_archiving=y (y)
+OBS param3 file: [S*] cubrid_port_id=N (N)
+OBS param3 file: [S*] max_clients=N (N)
+OBS param3 file: [S ] thread_stacksize=NM (NM)
+OBS param3 file: [S ] backup_volume_max_size_bytes=NB (NB)
+OBS param3 file: [S ] pthread_scope_process=y (y)
+OBS param3 file: [S ] temp_file_memory_size_in_pages=N (N)
+OBS param3 file: [S ] index_scan_key_buffer_pages=N (N)
+OBS param3 file: [S ] index_scan_key_buffer_size=NK (NK)
+OBS param3 file: [S ] dont_reuse_heap_file=n (n)
+OBS param3 file: [S ] page_flush_interval_in_msecs=N (N)
+OBS param3 file: [S ] page_flush_interval=N sec (N sec)
+OBS param3 file: [S ] adaptive_flush_control=y (y)
+OBS param3 file: [S ] max_flush_pages_per_second=N (N)
+OBS param3 file: [S ] max_flush_size_per_second=NM (NM)
+OBS param3 file: [S ] sync_on_nflush=N (N)
+OBS param3 file: [S ] sync_on_flush_size=NM (NM)
+OBS param3 file: [S ] default_week_format=N (N)
+OBS param3 file: [S ] no_backslash_escapes=y (y)
+OBS param3 file: [S ] group_concat_max_len=NK (NK)
+OBS param3 file: [S ] string_max_size_bytes=NM (NM)
+OBS param3 file: [S ] add_column_update_hard_default=n (n)
+OBS param3 file: [S ] return_null_on_function_errors=n (n)
+OBS param3 file: [S ] alter_table_change_type_strict=y (y)
+OBS param3 file: [S ] compactdb_page_reclaim_only=N (N)
+OBS param3 file: [S ] plus_as_concat=y (y)
+OBS param3 file: [S ] oracle_style_empty_string=n (n)
+OBS param3 file: [S ] call_stack_dump_on_error=n (n)
+OBS param3 file: [S*] call_stack_dump_activation_list=-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N ()
+OBS param3 file: [S ] call_stack_dump_deactivation_list= ()
+OBS param3 file: [S ] max_plan_cache_entries=N (N)
+OBS param3 file: [S ] max_plan_cache_clones=N (N)
+OBS param3 file: [S ] plan_cache_timeout=-N (-N)
+OBS param3 file: [S ] plan_cache_logging=n (n)
+OBS param3 file: [S ] max_filter_pred_cache_entries=N (N)
+OBS param3 file: [S ] max_query_cache_entries=N (N)
+OBS param3 file: [S ] query_cache_size_in_pages=N (N)
+OBS param3 file: [S ] use_orderby_sort_limit=y (y)
+OBS param3 file: [S ] ha_mode="off" ("off")
+OBS param3 file: [S*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS param3 file: [S ] ha_copy_log_timeout=N (N)
+OBS param3 file: [S ] ha_delay_limit=N msec (N msec)
+OBS param3 file: [S ] ha_delay_limit_delta=N msec (N msec)
+OBS param3 file: [S ] async_commit=n (n)
+OBS param3 file: [S ] group_commit_interval_in_msecs=N (N)
+OBS param3 file: [S ] log_compress=y (y)
+OBS param3 file: [S ] error_log_production_mode=y (y)
+OBS param3 file: [S ] tcp_keepalive=y (y)
+OBS param3 file: [S*] log_max_archives=N (N)
+OBS param3 file: [S ] force_remove_log_archives=y (y)
+OBS param3 file: [S ] temp_volume_path="" ("")
+OBS param3 file: [S ] volume_extension_path="" ("")
+OBS param3 file: [S ] event_handler="" ("")
+OBS param3 file: [S ] event_activation_list= ()
+OBS param3 file: [S ] monitor_waiting_thread=N (N)
+OBS param3 file: [S*] service::service="server,broker,manager" ("")
+OBS param3 file: [S*] service::server="demodb" ("")
+OBS param3 file: [S ] session_state_timeout=N (N)
+OBS param3 file: [S ] compat_mode="cubrid" ("cubrid")
+OBS param3 file: [S ] db_volume_size=NM (NM)
+OBS param3 file: [S ] log_volume_size=NM (NM)
+OBS param3 file: [S ] intl_check_input_string=n (n)
+OBS param3 file: [S ] check_peer_alive="both" ("both")
+OBS param3 file: [S ] sql_trace_slow_msecs=-N (-N)
+OBS param3 file: [S ] sql_trace_slow=-N (-N)
+OBS param3 file: [S ] sql_trace_execution_plan=N (N)
+OBS param3 file: [S ] log_trace_flush_time=N msec (N msec)
+OBS param3 file: [S ] sql_trace_ioread_pages=N (N)
+OBS param3 file: [S ] data_aout_ratio=N (N)
+OBS param3 file: [S ] max_agg_hash_size=NM (NM)
+OBS param3 file: [S ] agg_hash_respect_order=y (y)
+OBS param3 file: [S ] max_hash_list_scan_size=NM (NM)
+OBS param3 file: [S ] max_connect_by_dfs_size=NM (NM)
+OBS param3 file: [S ] lru_hot_ratio=N (N)
+OBS param3 file: [S ] lru_buffer_ratio=N (N)
+OBS param3 file: [S ] vacuum_master_interval_in_msecs=N (N)
+OBS param3 file: [S ] vacuum_log_block_pages=N (N)
+OBS param3 file: [S ] vacuum_worker_count=N (N)
+OBS param3 file: [S ] timezone="" ("")
+OBS param3 file: [S*] server_timezone="Asia/Seoul" ("")
+OBS param3 file: [S ] tz_leap_second_support=n (n)
+OBS param3 file: [S ] data_buffer_neighbor_flush_nondirty=n (n)
+OBS param3 file: [S ] data_buffer_neighbor_flush_pages=N (N)
+OBS param3 file: [S ] extended_statistics_activation=N (N)
+OBS param3 file: [S ] enable_string_compression=y (y)
+OBS param3 file: [S ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS param3 file: [S ] num_private_chains=-N (-N)
+OBS param3 file: [S ] cte_max_recursions=N (N)
+OBS param3 file: [S ] json_max_array_idx=N (N)
+OBS param3 file: [S ] thread_connection_pooling=y (y)
+OBS param3 file: [S ] thread_connection_timeout_seconds=N (N)
+OBS param3 file: [S ] thread_worker_pooling=y (y)
+OBS param3 file: [S*] thread_worker_timeout_seconds=N (N)
+OBS param3 file: [S*] double_write_buffer_size=N (N)
+OBS param3 file: [S ] data_file_os_advise=N (N)
+OBS param3 file: [S ] loaddb_worker_count=N (N)
+OBS param3 file: [S ] tde_keys_file_path="" ("")
+OBS param3 file: [S ] tde_default_algorithm="aes" ("aes")
+OBS param3 file: [S ] allow_truncated_string=n (n)
+OBS param3 file: [S ] use_stat_estimation=n (n)
+OBS param3 file: [S ] ddl_audit_log=n (n)
+OBS param3 file: [S ] ddl_audit_log_size=NM (NM)
+OBS param3 file: [S ] supplemental_log=N (N)
+OBS param3 file: [S ] recovery_progress_logging_interval=N (N)
+OBS param3 file: [S ] use_user_hosts=n (n)
+OBS param3 file: [S ] max_query_per_tran=N (N)
+OBS param3 file: [S ] regexp_engine="reN" ("reN")
+OBS param3 file: [S ] oracle_compat_number_behavior=n (n)
+OBS param3 file: [S ] pl_transaction_control=n (n)
+OBS param3 file: [S ] vacuum_ovfp_check_duration=N (N)
+OBS param3 file: [S ] vacuum_ovfp_check_threshold=N (N)
+OBS param3 file: [S ] deduplicate_key_level=-N (-N)
+OBS param3 file: [S*] enable_memory_monitoring=y (n)
+OBS param3 file: [S ] max_subquery_cache_size=NM (NM)
+OBS param3 file: [S ] stored_procedure=y (y)
+OBS param3 file: [S ] stored_procedure_port=N (N)
+OBS param3 file: [S ] stored_procedure_vm_options="" ("")
+OBS param3 file: [S ] stored_procedure_uds=y (y)
+OBS param3 file: [S ] stored_procedure_dump_icode=n (n)
+OBS param3 file: [S ] dblink_auto_commit=y (y)
+OBS param3 file: [S*] parallelism=N (N)
+OBS param3 file: [S ] max_parallel_workers=N (N)
+OBS param3 file: [S ] index_build_buffer_size=NM (NM)
+OBS param3 file: [S ] index_build_parallelism=-N (-N)
+OBS param3 file: [S ] index_sort_method="compare" ("compare")
+OBS param3 file: [S ] tcp_keepalive_idle=N (N)
+OBS param3 file: [S ] tcp_keepalive_interval=N (N)
+OBS param3 file: [S ] tcp_keepalive_count=N (N)
+OBS param3 file: [S ] max_request_worker=N (N)
+OBS param3 file: [S*] max_request_concurrency=N (N)
+OBS param3 file: [S ] max_connection_worker=N (N)
+OBS param3 file: [S ] recv_budget_per_connection=N (N)
+OBS param3 file: [S ] send_budget_per_connection=N (N)
+OBS param3 file: [S ] memoize_memory_limit=NM (NM)
+OBS param3 file: [S ] update_statistics_update_histogram=y (y)
+OBS param3 file: [S ] hardware_affinity=n (n)
+OBS param3 file: [S ] bestspace_shard_count=N (N)
+OBS param3 file: [S ] auto_increment_cache_size=N (N)
+OBS param3 file: [S ] statistics_sampling_threshold_pages=N (N)
+OBS param3 file: [S ] statistics_sample_pages=N (N)
+OBS param3 file: [S ] mvcc_reevaluate_at_force=y (y)
+OBS param3 file: [S ] enable_account_policy=n (n)
+OBS param3 file: [S ] oos_trigger_threshold=N (N)
+OBS param3 file: [S ] eager_receive_window_in_msecs=N (N)
+OBS param3 file: [S ] cas_access_control=n (n)
+OBS param3 file: [S ] cas_access_control_file="" ("")
+OBS param3 file: [S ] cas_access_control_default_allow=n (n)
+OBS stat1 out:  TIMESTAMP
+OBS stat1 out:  *** SERVER EXECUTION STATISTICS *** 
+OBS stat1 out: Num_file_creates = N
+OBS stat1 out: Num_file_removes = N
+OBS stat1 out: Num_file_ioreads = N
+OBS stat1 out: Num_file_iowrites = N
+OBS stat1 out: Num_file_iosynches = N
+OBS stat1 out: The timer values for file_iosync_all are:
+OBS stat1 out: Num_file_iosync_all = N
+OBS stat1 out: Total_time_file_iosync_all = N
+OBS stat1 out: Max_time_file_iosync_all = N
+OBS stat1 out: Avg_time_file_iosync_all = N
+OBS stat1 out: Num_file_page_allocs = N
+OBS stat1 out: Num_file_page_deallocs = N
+OBS stat1 out: Num_data_page_fetches = N
+OBS stat1 out: Num_data_page_dirties = N
+OBS stat1 out: Num_data_page_ioreads = N
+OBS stat1 out: Num_data_page_iowrites = N
+OBS stat1 out: Num_data_page_flushed = N
+OBS stat1 out: Num_data_page_read_ahead = N
+OBS stat1 out: Num_data_page_private_quota = N
+OBS stat1 out: Num_data_page_private_count = N
+OBS stat1 out: Num_data_page_fixed = N
+OBS stat1 out: Num_data_page_dirty = N
+OBS stat1 out: Num_data_page_lruN = N
+OBS stat1 out: Num_data_page_lruN = N
+OBS stat1 out: Num_data_page_lruN = N
+OBS stat1 out: Num_data_page_victim_candidate = N
+OBS stat1 out: Num_log_page_fetches = N
+OBS stat1 out: Num_log_page_ioreads = N
+OBS stat1 out: Num_log_page_iowrites = N
+OBS stat1 out: Num_log_append_records = N
+OBS stat1 out: Num_log_archives = N
+OBS stat1 out: Num_log_start_checkpoints = N
+OBS stat1 out: Num_log_end_checkpoints = N
+OBS stat1 out: Num_log_wals = N
+OBS stat1 out: Num_log_page_iowrites_for_replacement = N
+OBS stat1 out: Num_log_page_replacements = N
+OBS stat1 out: Num_page_locks_acquired = N
+OBS stat1 out: Num_object_locks_acquired = N
+OBS stat1 out: Num_page_locks_converted = N
+OBS stat1 out: Num_object_locks_converted = N
+OBS stat1 out: Num_page_locks_re-requested = N
+OBS stat1 out: Num_object_locks_re-requested = N
+OBS stat1 out: Num_page_locks_waits = N
+OBS stat1 out: Num_object_locks_waits = N
+OBS stat1 out: Num_object_locks_time_waited_usec = N
+OBS stat1 out: Num_tran_commits = N
+OBS stat1 out: Num_tran_rollbacks = N
+OBS stat1 out: Num_tran_savepoints = N
+OBS stat1 out: Num_tran_start_topops = N
+OBS stat1 out: Num_tran_end_topops = N
+OBS stat1 out: Num_tran_interrupts = N
+OBS stat1 out: Num_tran_postpone_cache_hits = N
+OBS stat1 out: Num_tran_postpone_cache_miss = N
+OBS stat1 out: Num_tran_topop_postpone_cache_hits = N
+OBS stat1 out: Num_tran_topop_postpone_cache_miss = N
+OBS stat1 out: Num_btree_inserts = N
+OBS stat1 out: Num_btree_deletes = N
+OBS stat1 out: Num_btree_updates = N
+OBS stat1 out: Num_btree_covered = N
+OBS stat1 out: Num_btree_noncovered = N
+OBS stat1 out: Num_btree_resumes = N
+OBS stat1 out: Num_btree_multirange_optimization = N
+OBS stat1 out: Num_btree_splits = N
+OBS stat1 out: Num_btree_merges = N
+OBS stat1 out: Num_btree_get_stats = N
+OBS stat1 out: The timer values for btree_online_load are:
+OBS stat1 out: Num_btree_online_load = N
+OBS stat1 out: Total_time_btree_online_load = N
+OBS stat1 out: Max_time_btree_online_load = N
+OBS stat1 out: Avg_time_btree_online_load = N
+OBS stat1 out: The timer values for btree_online_insert_task are:
+OBS stat1 out: Num_btree_online_insert_task = N
+OBS stat1 out: Total_time_btree_online_insert_task = N
+OBS stat1 out: Max_time_btree_online_insert_task = N
+OBS stat1 out: Avg_time_btree_online_insert_task = N
+OBS stat1 out: The timer values for btree_online_prepare_task are:
+OBS stat1 out: Num_btree_online_prepare_task = N
+OBS stat1 out: Total_time_btree_online_prepare_task = N
+OBS stat1 out: Max_time_btree_online_prepare_task = N
+OBS stat1 out: Avg_time_btree_online_prepare_task = N
+OBS stat1 out: The timer values for btree_online_insert_leaf are:
+OBS stat1 out: Num_btree_online_insert_leaf = N
+OBS stat1 out: Total_time_btree_online_insert_leaf = N
+OBS stat1 out: Max_time_btree_online_insert_leaf = N
+OBS stat1 out: Avg_time_btree_online_insert_leaf = N
+OBS stat1 out: Num_btree_online_inserts = N
+OBS stat1 out: Num_btree_online_inserts_same_page_hold = N
+OBS stat1 out: Num_btree_online_inserts_retry = N
+OBS stat1 out: Num_btree_online_inserts_retry_nice = N
+OBS stat1 out: Num_query_selects = N
+OBS stat1 out: Num_query_inserts = N
+OBS stat1 out: Num_query_deletes = N
+OBS stat1 out: Num_query_updates = N
+OBS stat1 out: Num_query_sscans = N
+OBS stat1 out: Num_query_iscans = N
+OBS stat1 out: Num_query_lscans = N
+OBS stat1 out: Num_query_setscans = N
+OBS stat1 out: Num_query_methscans = N
+OBS stat1 out: Num_query_nljoins = N
+OBS stat1 out: Num_query_mjoins = N
+OBS stat1 out: Num_query_hashjoins = N
+OBS stat1 out: Num_query_hashjoins_partitioned = N
+OBS stat1 out: Num_query_hashjoins_parallel = N
+OBS stat1 out: Num_query_objfetches = N
+OBS stat1 out: Num_query_holdable_cursors = N
+OBS stat1 out: Num_sort_io_pages = N
+OBS stat1 out: Num_sort_data_pages = N
+OBS stat1 out: Num_network_requests = N
+OBS stat1 out: Num_eager_receive_requests = N
+OBS stat1 out: Num_eager_receive_timeouts = N
+OBS stat1 out: Num_eager_receive_budget_stops = N
+OBS stat1 out: Num_adaptive_flush_pages = N
+OBS stat1 out: Num_adaptive_flush_log_pages = N
+OBS stat1 out: Num_adaptive_flush_max_pages = N
+OBS stat1 out: Num_prior_lsa_list_size = N
+OBS stat1 out: Num_prior_lsa_list_maxed = N
+OBS stat1 out: Num_prior_lsa_list_removed = N
+OBS stat1 out: The timer values for prior_drain_flush are:
+OBS stat1 out: Num_prior_drain_flush = N
+OBS stat1 out: Total_time_prior_drain_flush = N
+OBS stat1 out: Max_time_prior_drain_flush = N
+OBS stat1 out: Avg_time_prior_drain_flush = N
+OBS stat1 out: The timer values for prior_drain_reader_guard are:
+OBS stat1 out: Num_prior_drain_reader_guard = N
+OBS stat1 out: Total_time_prior_drain_reader_guard = N
+OBS stat1 out: Max_time_prior_drain_reader_guard = N
+OBS stat1 out: Avg_time_prior_drain_reader_guard = N
+OBS stat1 out: Num_prior_inflight_window_hit = N
+OBS stat1 out: Num_prior_inflight_window_miss = N
+OBS stat1 out: Num_log_page_fetches_skipped = N
+OBS stat1 out: Time_ha_replication_delay = N
+OBS stat1 out: Num_plan_cache_add = N
+OBS stat1 out: Num_plan_cache_lookup = N
+OBS stat1 out: Num_plan_cache_hit = N
+OBS stat1 out: Num_plan_cache_miss = N
+OBS stat1 out: Num_plan_cache_full = N
+OBS stat1 out: Num_plan_cache_delete = N
+OBS stat1 out: Num_plan_cache_invalid_xasl_id = N
+OBS stat1 out: Num_plan_cache_entries = N
+OBS stat1 out: Num_vacuum_log_pages_vacuumed = N
+OBS stat1 out: Num_vacuum_log_pages_to_vacuum = N
+OBS stat1 out: Num_vacuum_prefetch_requests_log_pages = N
+OBS stat1 out: Num_vacuum_prefetch_hits_log_pages = N
+OBS stat1 out: Num_heap_home_inserts = N
+OBS stat1 out: Num_heap_big_inserts = N
+OBS stat1 out: Num_heap_assign_inserts = N
+OBS stat1 out: Num_heap_home_deletes = N
+OBS stat1 out: Num_heap_home_mvcc_deletes = N
+OBS stat1 out: Num_heap_home_to_rel_deletes = N
+OBS stat1 out: Num_heap_home_to_big_deletes = N
+OBS stat1 out: Num_heap_rel_deletes = N
+OBS stat1 out: Num_heap_rel_mvcc_deletes = N
+OBS stat1 out: Num_heap_rel_to_home_deletes = N
+OBS stat1 out: Num_heap_rel_to_big_deletes = N
+OBS stat1 out: Num_heap_rel_to_rel_deletes = N
+OBS stat1 out: Num_heap_big_deletes = N
+OBS stat1 out: Num_heap_big_mvcc_deletes = N
+OBS stat1 out: Num_heap_home_updates = N
+OBS stat1 out: Num_heap_home_to_rel_updates = N
+OBS stat1 out: Num_heap_home_to_big_updates = N
+OBS stat1 out: Num_heap_rel_updates = N
+OBS stat1 out: Num_heap_rel_to_home_updates = N
+OBS stat1 out: Num_heap_rel_to_rel_updates = N
+OBS stat1 out: Num_heap_rel_to_big_updates = N
+OBS stat1 out: Num_heap_big_updates = N
+OBS stat1 out: Num_heap_home_vacuums = N
+OBS stat1 out: Num_heap_big_vacuums = N
+OBS stat1 out: Num_heap_rel_vacuums = N
+OBS stat1 out: Num_heap_insid_vacuums = N
+OBS stat1 out: Num_heap_remove_vacuums = N
+OBS stat1 out: The timer values for heap_insert_prepare are:
+OBS stat1 out: Num_heap_insert_prepare = N
+OBS stat1 out: Total_time_heap_insert_prepare = N
+OBS stat1 out: Max_time_heap_insert_prepare = N
+OBS stat1 out: Avg_time_heap_insert_prepare = N
+OBS stat1 out: The timer values for heap_insert_execute are:
+OBS stat1 out: Num_heap_insert_execute = N
+OBS stat1 out: Total_time_heap_insert_execute = N
+OBS stat1 out: Max_time_heap_insert_execute = N
+OBS stat1 out: Avg_time_heap_insert_execute = N
+OBS stat1 out: The timer values for heap_insert_log are:
+OBS stat1 out: Num_heap_insert_log = N
+OBS stat1 out: Total_time_heap_insert_log = N
+OBS stat1 out: Max_time_heap_insert_log = N
+OBS stat1 out: Avg_time_heap_insert_log = N
+OBS stat1 out: The timer values for heap_delete_prepare are:
+OBS stat1 out: Num_heap_delete_prepare = N
+OBS stat1 out: Total_time_heap_delete_prepare = N
+OBS stat1 out: Max_time_heap_delete_prepare = N
+OBS stat1 out: Avg_time_heap_delete_prepare = N
+OBS stat1 out: The timer values for heap_delete_execute are:
+OBS stat1 out: Num_heap_delete_execute = N
+OBS stat1 out: Total_time_heap_delete_execute = N
+OBS stat1 out: Max_time_heap_delete_execute = N
+OBS stat1 out: Avg_time_heap_delete_execute = N
+OBS stat1 out: The timer values for heap_delete_log are:
+OBS stat1 out: Num_heap_delete_log = N
+OBS stat1 out: Total_time_heap_delete_log = N
+OBS stat1 out: Max_time_heap_delete_log = N
+OBS stat1 out: Avg_time_heap_delete_log = N
+OBS stat1 out: The timer values for heap_update_prepare are:
+OBS stat1 out: Num_heap_update_prepare = N
+OBS stat1 out: Total_time_heap_update_prepare = N
+OBS stat1 out: Max_time_heap_update_prepare = N
+OBS stat1 out: Avg_time_heap_update_prepare = N
+OBS stat1 out: The timer values for heap_update_execute are:
+OBS stat1 out: Num_heap_update_execute = N
+OBS stat1 out: Total_time_heap_update_execute = N
+OBS stat1 out: Max_time_heap_update_execute = N
+OBS stat1 out: Avg_time_heap_update_execute = N
+OBS stat1 out: The timer values for heap_update_log are:
+OBS stat1 out: Num_heap_update_log = N
+OBS stat1 out: Total_time_heap_update_log = N
+OBS stat1 out: Max_time_heap_update_log = N
+OBS stat1 out: Avg_time_heap_update_log = N
+OBS stat1 out: The timer values for heap_vacuum_prepare are:
+OBS stat1 out: Num_heap_vacuum_prepare = N
+OBS stat1 out: Total_time_heap_vacuum_prepare = N
+OBS stat1 out: Max_time_heap_vacuum_prepare = N
+OBS stat1 out: Avg_time_heap_vacuum_prepare = N
+OBS stat1 out: The timer values for heap_vacuum_execute are:
+OBS stat1 out: Num_heap_vacuum_execute = N
+OBS stat1 out: Total_time_heap_vacuum_execute = N
+OBS stat1 out: Max_time_heap_vacuum_execute = N
+OBS stat1 out: Avg_time_heap_vacuum_execute = N
+OBS stat1 out: The timer values for heap_vacuum_log are:
+OBS stat1 out: Num_heap_vacuum_log = N
+OBS stat1 out: Total_time_heap_vacuum_log = N
+OBS stat1 out: Max_time_heap_vacuum_log = N
+OBS stat1 out: Avg_time_heap_vacuum_log = N
+OBS stat1 out: The timer values for bt_fix_ovf_oids are:
+OBS stat1 out: Num_bt_fix_ovf_oids = N
+OBS stat1 out: Total_time_bt_fix_ovf_oids = N
+OBS stat1 out: Max_time_bt_fix_ovf_oids = N
+OBS stat1 out: Avg_time_bt_fix_ovf_oids = N
+OBS stat1 out: The timer values for bt_unique_rlocks are:
+OBS stat1 out: Num_bt_unique_rlocks = N
+OBS stat1 out: Total_time_bt_unique_rlocks = N
+OBS stat1 out: Max_time_bt_unique_rlocks = N
+OBS stat1 out: Avg_time_bt_unique_rlocks = N
+OBS stat1 out: The timer values for bt_unique_wlocks are:
+OBS stat1 out: Num_bt_unique_wlocks = N
+OBS stat1 out: Total_time_bt_unique_wlocks = N
+OBS stat1 out: Max_time_bt_unique_wlocks = N
+OBS stat1 out: Avg_time_bt_unique_wlocks = N
+OBS stat1 out: The timer values for bt_leaf are:
+OBS stat1 out: Num_bt_leaf = N
+OBS stat1 out: Total_time_bt_leaf = N
+OBS stat1 out: Max_time_bt_leaf = N
+OBS stat1 out: Avg_time_bt_leaf = N
+OBS stat1 out: The timer values for bt_traverse are:
+OBS stat1 out: Num_bt_traverse = N
+OBS stat1 out: Total_time_bt_traverse = N
+OBS stat1 out: Max_time_bt_traverse = N
+OBS stat1 out: Avg_time_bt_traverse = N
+OBS stat1 out: The timer values for bt_find_unique are:
+OBS stat1 out: Num_bt_find_unique = N
+OBS stat1 out: Total_time_bt_find_unique = N
+OBS stat1 out: Max_time_bt_find_unique = N
+OBS stat1 out: Avg_time_bt_find_unique = N
+OBS stat1 out: The timer values for bt_find_unique_traverse are:
+OBS stat1 out: Num_bt_find_unique_traverse = N
+OBS stat1 out: Total_time_bt_find_unique_traverse = N
+OBS stat1 out: Max_time_bt_find_unique_traverse = N
+OBS stat1 out: Avg_time_bt_find_unique_traverse = N
+OBS stat1 out: The timer values for bt_range_search are:
+OBS stat1 out: Num_bt_range_search = N
+OBS stat1 out: Total_time_bt_range_search = N
+OBS stat1 out: Max_time_bt_range_search = N
+OBS stat1 out: Avg_time_bt_range_search = N
+OBS stat1 out: The timer values for bt_range_search_traverse are:
+OBS stat1 out: Num_bt_range_search_traverse = N
+OBS stat1 out: Total_time_bt_range_search_traverse = N
+OBS stat1 out: Max_time_bt_range_search_traverse = N
+OBS stat1 out: Avg_time_bt_range_search_traverse = N
+OBS stat1 out: The timer values for bt_insert are:
+OBS stat1 out: Num_bt_insert = N
+OBS stat1 out: Total_time_bt_insert = N
+OBS stat1 out: Max_time_bt_insert = N
+OBS stat1 out: Avg_time_bt_insert = N
+OBS stat1 out: The timer values for bt_insert_traverse are:
+OBS stat1 out: Num_bt_insert_traverse = N
+OBS stat1 out: Total_time_bt_insert_traverse = N
+OBS stat1 out: Max_time_bt_insert_traverse = N
+OBS stat1 out: Avg_time_bt_insert_traverse = N
+OBS stat1 out: The timer values for bt_delete_obj are:
+OBS stat1 out: Num_bt_delete_obj = N
+OBS stat1 out: Total_time_bt_delete_obj = N
+OBS stat1 out: Max_time_bt_delete_obj = N
+OBS stat1 out: Avg_time_bt_delete_obj = N
+OBS stat1 out: The timer values for bt_delete_obj_traverse are:
+OBS stat1 out: Num_bt_delete_obj_traverse = N
+OBS stat1 out: Total_time_bt_delete_obj_traverse = N
+OBS stat1 out: Max_time_bt_delete_obj_traverse = N
+OBS stat1 out: Avg_time_bt_delete_obj_traverse = N
+OBS stat1 out: The timer values for bt_mvcc_delete are:
+OBS stat1 out: Num_bt_mvcc_delete = N
+OBS stat1 out: Total_time_bt_mvcc_delete = N
+OBS stat1 out: Max_time_bt_mvcc_delete = N
+OBS stat1 out: Avg_time_bt_mvcc_delete = N
+OBS stat1 out: The timer values for bt_mvcc_delete_traverse are:
+OBS stat1 out: Num_bt_mvcc_delete_traverse = N
+OBS stat1 out: Total_time_bt_mvcc_delete_traverse = N
+OBS stat1 out: Max_time_bt_mvcc_delete_traverse = N
+OBS stat1 out: Avg_time_bt_mvcc_delete_traverse = N
+OBS stat1 out: The timer values for bt_mark_delete are:
+OBS stat1 out: Num_bt_mark_delete = N
+OBS stat1 out: Total_time_bt_mark_delete = N
+OBS stat1 out: Max_time_bt_mark_delete = N
+OBS stat1 out: Avg_time_bt_mark_delete = N
+OBS stat1 out: The timer values for bt_mark_delete_traverse are:
+OBS stat1 out: Num_bt_mark_delete_traverse = N
+OBS stat1 out: Total_time_bt_mark_delete_traverse = N
+OBS stat1 out: Max_time_bt_mark_delete_traverse = N
+OBS stat1 out: Avg_time_bt_mark_delete_traverse = N
+OBS stat1 out: The timer values for bt_undo_insert are:
+OBS stat1 out: Num_bt_undo_insert = N
+OBS stat1 out: Total_time_bt_undo_insert = N
+OBS stat1 out: Max_time_bt_undo_insert = N
+OBS stat1 out: Avg_time_bt_undo_insert = N
+OBS stat1 out: The timer values for bt_undo_insert_traverse are:
+OBS stat1 out: Num_bt_undo_insert_traverse = N
+OBS stat1 out: Total_time_bt_undo_insert_traverse = N
+OBS stat1 out: Max_time_bt_undo_insert_traverse = N
+OBS stat1 out: Avg_time_bt_undo_insert_traverse = N
+OBS stat1 out: The timer values for bt_undo_delete are:
+OBS stat1 out: Num_bt_undo_delete = N
+OBS stat1 out: Total_time_bt_undo_delete = N
+OBS stat1 out: Max_time_bt_undo_delete = N
+OBS stat1 out: Avg_time_bt_undo_delete = N
+OBS stat1 out: The timer values for bt_undo_delete_traverse are:
+OBS stat1 out: Num_bt_undo_delete_traverse = N
+OBS stat1 out: Total_time_bt_undo_delete_traverse = N
+OBS stat1 out: Max_time_bt_undo_delete_traverse = N
+OBS stat1 out: Avg_time_bt_undo_delete_traverse = N
+OBS stat1 out: The timer values for bt_undo_mvcc_delete are:
+OBS stat1 out: Num_bt_undo_mvcc_delete = N
+OBS stat1 out: Total_time_bt_undo_mvcc_delete = N
+OBS stat1 out: Max_time_bt_undo_mvcc_delete = N
+OBS stat1 out: Avg_time_bt_undo_mvcc_delete = N
+OBS stat1 out: The timer values for bt_undo_mvcc_delete_traverse are:
+OBS stat1 out: Num_bt_undo_mvcc_delete_traverse = N
+OBS stat1 out: Total_time_bt_undo_mvcc_delete_traverse = N
+OBS stat1 out: Max_time_bt_undo_mvcc_delete_traverse = N
+OBS stat1 out: Avg_time_bt_undo_mvcc_delete_traverse = N
+OBS stat1 out: The timer values for bt_vacuum are:
+OBS stat1 out: Num_bt_vacuum = N
+OBS stat1 out: Total_time_bt_vacuum = N
+OBS stat1 out: Max_time_bt_vacuum = N
+OBS stat1 out: Avg_time_bt_vacuum = N
+OBS stat1 out: The timer values for bt_vacuum_traverse are:
+OBS stat1 out: Num_bt_vacuum_traverse = N
+OBS stat1 out: Total_time_bt_vacuum_traverse = N
+OBS stat1 out: Max_time_bt_vacuum_traverse = N
+OBS stat1 out: Avg_time_bt_vacuum_traverse = N
+OBS stat1 out: The timer values for bt_vacuum_insid are:
+OBS stat1 out: Num_bt_vacuum_insid = N
+OBS stat1 out: Total_time_bt_vacuum_insid = N
+OBS stat1 out: Max_time_bt_vacuum_insid = N
+OBS stat1 out: Avg_time_bt_vacuum_insid = N
+OBS stat1 out: The timer values for bt_vacuum_insid_traverse are:
+OBS stat1 out: Num_bt_vacuum_insid_traverse = N
+OBS stat1 out: Total_time_bt_vacuum_insid_traverse = N
+OBS stat1 out: Max_time_bt_vacuum_insid_traverse = N
+OBS stat1 out: Avg_time_bt_vacuum_insid_traverse = N
+OBS stat1 out: The timer values for vacuum_master are:
+OBS stat1 out: Num_vacuum_master = N
+OBS stat1 out: Total_time_vacuum_master = N
+OBS stat1 out: Max_time_vacuum_master = N
+OBS stat1 out: Avg_time_vacuum_master = N
+OBS stat1 out: The timer values for vacuum_job are:
+OBS stat1 out: Num_vacuum_job = N
+OBS stat1 out: Total_time_vacuum_job = N
+OBS stat1 out: Max_time_vacuum_job = N
+OBS stat1 out: Avg_time_vacuum_job = N
+OBS stat1 out: The timer values for vacuum_worker_process_log are:
+OBS stat1 out: Num_vacuum_worker_process_log = N
+OBS stat1 out: Total_time_vacuum_worker_process_log = N
+OBS stat1 out: Max_time_vacuum_worker_process_log = N
+OBS stat1 out: Avg_time_vacuum_worker_process_log = N
+OBS stat1 out: The timer values for vacuum_worker_execute are:
+OBS stat1 out: Num_vacuum_worker_execute = N
+OBS stat1 out: Total_time_vacuum_worker_execute = N
+OBS stat1 out: Max_time_vacuum_worker_execute = N
+OBS stat1 out: Avg_time_vacuum_worker_execute = N
+OBS stat1 out: Time_get_snapshot_acquire_time = N
+OBS stat1 out: Count_get_snapshot_retry = N
+OBS stat1 out: Time_tran_complete_time = N
+OBS stat1 out: The timer values for compute_oldest_visible are:
+OBS stat1 out: Num_compute_oldest_visible = N
+OBS stat1 out: Total_time_compute_oldest_visible = N
+OBS stat1 out: Max_time_compute_oldest_visible = N
+OBS stat1 out: Avg_time_compute_oldest_visible = N
+OBS stat1 out: Count_get_oldest_mvcc_retry = N
+OBS stat1 out: Data_page_buffer_hit_ratio = N
+OBS stat1 out: Log_page_buffer_hit_ratio = N
+OBS stat1 out: Vacuum_data_page_buffer_hit_ratio = N
+OBS stat1 out: Vacuum_page_efficiency_ratio = N
+OBS stat1 out: Vacuum_page_fetch_ratio = N
+OBS stat1 out: Data_page_fix_lock_acquire_time_msec = N
+OBS stat1 out: Data_page_fix_hold_acquire_time_msec = N
+OBS stat1 out: Data_page_fix_acquire_time_msec = N
+OBS stat1 out: Data_page_allocate_time_ratio = N
+OBS stat1 out: Data_page_total_promote_success = N
+OBS stat1 out: Data_page_total_promote_fail = N
+OBS stat1 out: Data_page_total_promote_time_msec = N
+OBS stat1 out: Num_unfix_void_to_private_top = N
+OBS stat1 out: Num_unfix_void_to_private_mid = N
+OBS stat1 out: Num_unfix_void_to_shared_mid = N
+OBS stat1 out: Num_unfix_lruN_private_to_shared_mid = N
+OBS stat1 out: Num_unfix_lruN_private_to_shared_mid = N
+OBS stat1 out: Num_unfix_lruN_private_to_shared_mid = N
+OBS stat1 out: Num_unfix_lruN_private_keep = N
+OBS stat1 out: Num_unfix_lruN_shared_keep = N
+OBS stat1 out: Num_unfix_lruN_private_to_top = N
+OBS stat1 out: Num_unfix_lruN_shared_to_top = N
+OBS stat1 out: Num_unfix_lruN_private_to_top = N
+OBS stat1 out: Num_unfix_lruN_shared_to_top = N
+OBS stat1 out: Num_unfix_lruN_private_keep = N
+OBS stat1 out: Num_unfix_lruN_shared_keep = N
+OBS stat1 out: Num_unfix_void_to_private_mid_vacuum = N
+OBS stat1 out: Num_unfix_lruN_any_keep_vacuum = N
+OBS stat1 out: Num_unfix_lruN_any_keep_vacuum = N
+OBS stat1 out: Num_unfix_lruN_any_keep_vacuum = N
+OBS stat1 out: Num_unfix_void_aout_found = N
+OBS stat1 out: Num_unfix_void_aout_not_found = N
+OBS stat1 out: Num_unfix_void_aout_found_vacuum = N
+OBS stat1 out: Num_unfix_void_aout_not_found_vacuum = N
+OBS stat1 out: Num_data_page_hash_anchor_waits = N
+OBS stat1 out: Time_data_page_hash_anchor_wait = N
+OBS stat1 out: The timer values for flush_collect are:
+OBS stat1 out: Num_flush_collect = N
+OBS stat1 out: Total_time_flush_collect = N
+OBS stat1 out: Max_time_flush_collect = N
+OBS stat1 out: Avg_time_flush_collect = N
+OBS stat1 out: The timer values for flush_flush are:
+OBS stat1 out: Num_flush_flush = N
+OBS stat1 out: Total_time_flush_flush = N
+OBS stat1 out: Max_time_flush_flush = N
+OBS stat1 out: Avg_time_flush_flush = N
+OBS stat1 out: The timer values for flush_sleep are:
+OBS stat1 out: Num_flush_sleep = N
+OBS stat1 out: Total_time_flush_sleep = N
+OBS stat1 out: Max_time_flush_sleep = N
+OBS stat1 out: Avg_time_flush_sleep = N
+OBS stat1 out: The timer values for flush_collect_per_page are:
+OBS stat1 out: Num_flush_collect_per_page = N
+OBS stat1 out: Total_time_flush_collect_per_page = N
+OBS stat1 out: Max_time_flush_collect_per_page = N
+OBS stat1 out: Avg_time_flush_collect_per_page = N
+OBS stat1 out: The timer values for flush_flush_per_page are:
+OBS stat1 out: Num_flush_flush_per_page = N
+OBS stat1 out: Total_time_flush_flush_per_page = N
+OBS stat1 out: Max_time_flush_flush_per_page = N
+OBS stat1 out: Avg_time_flush_flush_per_page = N
+OBS stat1 out: Num_data_page_writes = N
+OBS stat1 out: Num_data_page_dirty_to_post_flush = N
+OBS stat1 out: Num_data_page_skipped_flush = N
+OBS stat1 out: Num_data_page_skipped_flush_need_wal = N
+OBS stat1 out: Num_data_page_skipped_flush_already_flushed = N
+OBS stat1 out: Num_data_page_skipped_flush_fixed_or_hot = N
+OBS stat1 out: The timer values for compensate_flush are:
+OBS stat1 out: Num_compensate_flush = N
+OBS stat1 out: Total_time_compensate_flush = N
+OBS stat1 out: Max_time_compensate_flush = N
+OBS stat1 out: Avg_time_compensate_flush = N
+OBS stat1 out: The timer values for assign_direct_bcb are:
+OBS stat1 out: Num_assign_direct_bcb = N
+OBS stat1 out: Total_time_assign_direct_bcb = N
+OBS stat1 out: Max_time_assign_direct_bcb = N
+OBS stat1 out: Avg_time_assign_direct_bcb = N
+OBS stat1 out: The timer values for wake_flush_waiter are:
+OBS stat1 out: Num_wake_flush_waiter = N
+OBS stat1 out: Total_time_wake_flush_waiter = N
+OBS stat1 out: Max_time_wake_flush_waiter = N
+OBS stat1 out: Avg_time_wake_flush_waiter = N
+OBS stat1 out: The timer values for alloc_bcb are:
+OBS stat1 out: Num_alloc_bcb = N
+OBS stat1 out: Total_time_alloc_bcb = N
+OBS stat1 out: Max_time_alloc_bcb = N
+OBS stat1 out: Avg_time_alloc_bcb = N
+OBS stat1 out: The timer values for alloc_bcb_search_victim are:
+OBS stat1 out: Num_alloc_bcb_search_victim = N
+OBS stat1 out: Total_time_alloc_bcb_search_victim = N
+OBS stat1 out: Max_time_alloc_bcb_search_victim = N
+OBS stat1 out: Avg_time_alloc_bcb_search_victim = N
+OBS stat1 out: The timer values for alloc_bcb_cond_wait_high_prio are:
+OBS stat1 out: Num_alloc_bcb_cond_wait_high_prio = N
+OBS stat1 out: Total_time_alloc_bcb_cond_wait_high_prio = N
+OBS stat1 out: Max_time_alloc_bcb_cond_wait_high_prio = N
+OBS stat1 out: Avg_time_alloc_bcb_cond_wait_high_prio = N
+OBS stat1 out: The timer values for alloc_bcb_cond_wait_low_prio are:
+OBS stat1 out: Num_alloc_bcb_cond_wait_low_prio = N
+OBS stat1 out: Total_time_alloc_bcb_cond_wait_low_prio = N
+OBS stat1 out: Max_time_alloc_bcb_cond_wait_low_prio = N
+OBS stat1 out: Avg_time_alloc_bcb_cond_wait_low_prio = N
+OBS stat1 out: Num_alloc_bcb_prioritize_vacuum = N
+OBS stat1 out: Num_victim_use_invalid_bcb = N
+OBS stat1 out: The timer values for alloc_bcb_get_victim_search_own_private_list are:
+OBS stat1 out: Num_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat1 out: Total_time_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat1 out: Max_time_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat1 out: Avg_time_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat1 out: The timer values for alloc_bcb_get_victim_search_others_private_list are:
+OBS stat1 out: Num_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat1 out: Total_time_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat1 out: Max_time_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat1 out: Avg_time_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat1 out: The timer values for alloc_bcb_get_victim_search_shared_list are:
+OBS stat1 out: Num_alloc_bcb_get_victim_search_shared_list = N
+OBS stat1 out: Total_time_alloc_bcb_get_victim_search_shared_list = N
+OBS stat1 out: Max_time_alloc_bcb_get_victim_search_shared_list = N
+OBS stat1 out: Avg_time_alloc_bcb_get_victim_search_shared_list = N
+OBS stat1 out: Num_victim_assign_direct_vacuum_void = N
+OBS stat1 out: Num_victim_assign_direct_vacuum_lru = N
+OBS stat1 out: Num_victim_assign_direct_flush = N
+OBS stat1 out: Num_victim_assign_direct_panic = N
+OBS stat1 out: Num_victim_assign_direct_adjust_lru = N
+OBS stat1 out: Num_victim_assign_direct_adjust_lru_to_vacuum = N
+OBS stat1 out: Num_victim_assign_direct_search_for_flush = N
+OBS stat1 out: Num_victim_shared_lru_success = N
+OBS stat1 out: Num_victim_own_private_lru_success = N
+OBS stat1 out: Num_victim_other_private_lru_success = N
+OBS stat1 out: Num_victim_shared_lru_fail = N
+OBS stat1 out: Num_victim_own_private_lru_fail = N
+OBS stat1 out: Num_victim_other_private_lru_fail = N
+OBS stat1 out: Num_victim_all_lru_fail = N
+OBS stat1 out: Num_victim_get_from_lru = N
+OBS stat1 out: Num_victim_get_from_lru_was_empty = N
+OBS stat1 out: Num_victim_get_from_lru_fail = N
+OBS stat1 out: Num_victim_get_from_lru_bad_hint = N
+OBS stat1 out: Num_lfcq_prv_get_total_calls = N
+OBS stat1 out: Num_lfcq_prv_get_empty = N
+OBS stat1 out: Num_lfcq_prv_get_big = N
+OBS stat1 out: Num_lfcq_shr_get_total_calls = N
+OBS stat1 out: Num_lfcq_shr_get_empty = N
+OBS stat1 out: The timer values for DWB_flush_block are:
+OBS stat1 out: Num_DWB_flush_block = N
+OBS stat1 out: Total_time_DWB_flush_block = N
+OBS stat1 out: Max_time_DWB_flush_block = N
+OBS stat1 out: Avg_time_DWB_flush_block = N
+OBS stat1 out: The timer values for DWB_file_sync_helper are:
+OBS stat1 out: Num_DWB_file_sync_helper = N
+OBS stat1 out: Total_time_DWB_file_sync_helper = N
+OBS stat1 out: Max_time_DWB_file_sync_helper = N
+OBS stat1 out: Avg_time_DWB_file_sync_helper = N
+OBS stat1 out: The timer values for DWB_flush_block_cond_wait are:
+OBS stat1 out: Num_DWB_flush_block_cond_wait = N
+OBS stat1 out: Total_time_DWB_flush_block_cond_wait = N
+OBS stat1 out: Max_time_DWB_flush_block_cond_wait = N
+OBS stat1 out: Avg_time_DWB_flush_block_cond_wait = N
+OBS stat1 out: The timer values for DWB_flush_block_sort are:
+OBS stat1 out: Num_DWB_flush_block_sort = N
+OBS stat1 out: Total_time_DWB_flush_block_sort = N
+OBS stat1 out: Max_time_DWB_flush_block_sort = N
+OBS stat1 out: Avg_time_DWB_flush_block_sort = N
+OBS stat1 out: The timer values for DWB_decache_pages_after_write are:
+OBS stat1 out: Num_DWB_decache_pages_after_write = N
+OBS stat1 out: Total_time_DWB_decache_pages_after_write = N
+OBS stat1 out: Max_time_DWB_decache_pages_after_write = N
+OBS stat1 out: Avg_time_DWB_decache_pages_after_write = N
+OBS stat1 out: The timer values for DWB_wait_flush_block are:
+OBS stat1 out: Num_DWB_wait_flush_block = N
+OBS stat1 out: Total_time_DWB_wait_flush_block = N
+OBS stat1 out: Max_time_DWB_wait_flush_block = N
+OBS stat1 out: Avg_time_DWB_wait_flush_block = N
+OBS stat1 out: The timer values for DWB_wait_file_sync_helper are:
+OBS stat1 out: Num_DWB_wait_file_sync_helper = N
+OBS stat1 out: Total_time_DWB_wait_file_sync_helper = N
+OBS stat1 out: Max_time_DWB_wait_file_sync_helper = N
+OBS stat1 out: Avg_time_DWB_wait_file_sync_helper = N
+OBS stat1 out: The timer values for DWB_flush_force are:
+OBS stat1 out: Num_DWB_flush_force = N
+OBS stat1 out: Total_time_DWB_flush_force = N
+OBS stat1 out: Max_time_DWB_flush_force = N
+OBS stat1 out: Avg_time_DWB_flush_force = N
+OBS stat1 out: The timer values for Log_LZN_compress are:
+OBS stat1 out: Num_Log_LZN_compress = N
+OBS stat1 out: Total_time_Log_LZN_compress = N
+OBS stat1 out: Max_time_Log_LZN_compress = N
+OBS stat1 out: Avg_time_Log_LZN_compress = N
+OBS stat1 out: The timer values for Log_LZN_decompress are:
+OBS stat1 out: Num_Log_LZN_decompress = N
+OBS stat1 out: Total_time_Log_LZN_decompress = N
+OBS stat1 out: Max_time_Log_LZN_decompress = N
+OBS stat1 out: Avg_time_Log_LZN_decompress = N
+OBS stat1 out: Num_alloc_bcb_wait_threads_high_priority = N
+OBS stat1 out: Num_alloc_bcb_wait_threads_low_priority = N
+OBS stat1 out: Num_flushed_bcbs_wait_for_direct_victim = N
+OBS stat1 out: Num_lfcq_big_private_lists = N
+OBS stat1 out: Num_lfcq_private_lists = N
+OBS stat1 out: Num_lfcq_shared_lists = N
+OBS stat1 out: Num_data_page_avoid_dealloc = N
+OBS stat1 out: Num_data_page_avoid_victim = N
+OBS stat1 out: Num_request_concurrency_total = N
+OBS stat1 out: Num_request_concurrency_target = N
+OBS stat1 out: Num_request_concurrency_busy = N
+OBS stat1 out: Num_request_worker_total = N
+OBS stat1 out: Num_request_worker_target = N
+OBS stat1 out: Num_request_worker_busy = N
+OBS stat1 out: The timer values for Log_redo_async are:
+OBS stat1 out: Num_Log_redo_async = N
+OBS stat1 out: Total_time_Log_redo_async = N
+OBS stat1 out: Max_time_Log_redo_async = N
+OBS stat1 out: Avg_time_Log_redo_async = N
+OBS stat1 out: The timer values for Log_redo_func_exec are:
+OBS stat1 out: Num_Log_redo_func_exec = N
+OBS stat1 out: Total_time_Log_redo_func_exec = N
+OBS stat1 out: Max_time_Log_redo_func_exec = N
+OBS stat1 out: Avg_time_Log_redo_func_exec = N
+OBS stat1 out: The timer values for Regu_regu_eval_time_msec are:
+OBS stat1 out: Num_Regu_regu_eval_time_msec = N
+OBS stat1 out: Total_time_Regu_regu_eval_time_msec = N
+OBS stat1 out: Max_time_Regu_regu_eval_time_msec = N
+OBS stat1 out: Avg_time_Regu_regu_eval_time_msec = N
+OBS stat1 out: Num_regu_fetches = N
+OBS stat1 out: Num_regu_ioreads = N
+OBS stat1 out: Num_regu_call_evals = N
+OBS stat1 out: Num_data_page_fix_ext:
+OBS stat1 out: Num_data_page_promote_ext:
+OBS stat1 out: Num_data_page_promote_time_ext:
+OBS stat1 out: Num_data_page_unfix_ext:
+OBS stat1 out: Time_data_page_lock_acquire_time:
+OBS stat1 out: Time_data_page_hold_acquire_time:
+OBS stat1 out: Time_data_page_fix_acquire_time:
+OBS stat1 out: Num_mvcc_snapshot_ext:
+OBS stat1 out: Time_obj_lock_acquire_time:
+OBS stat1 out: Thread_stats_counters_timers:
+OBS stat1 out: Thread_pgbuf_daemon_stats_counters_timers:
+OBS stat1 out: Num_dwb_flushed_block_volumes:
+OBS stat1 out: Thread_loaddb_stats_counters_timers:
+OBS stat1 rc: 0
+OBS stat2 out:  TIMESTAMP
+OBS stat2 out:  *** SERVER EXECUTION STATISTICS *** 
+OBS stat2 out: Num_page_locks_acquired = N
+OBS stat2 out: Num_object_locks_acquired = N
+OBS stat2 out: Num_page_locks_converted = N
+OBS stat2 out: Num_object_locks_converted = N
+OBS stat2 out: Num_page_locks_re-requested = N
+OBS stat2 out: Num_object_locks_re-requested = N
+OBS stat2 out: Num_page_locks_waits = N
+OBS stat2 out: Num_object_locks_waits = N
+OBS stat2 out: Num_object_locks_time_waited_usec = N
+OBS stat2 out: The timer values for bt_unique_rlocks are:
+OBS stat2 out: Num_bt_unique_rlocks = N
+OBS stat2 out: Total_time_bt_unique_rlocks = N
+OBS stat2 out: Max_time_bt_unique_rlocks = N
+OBS stat2 out: Avg_time_bt_unique_rlocks = N
+OBS stat2 out: The timer values for bt_unique_wlocks are:
+OBS stat2 out: Num_bt_unique_wlocks = N
+OBS stat2 out: Total_time_bt_unique_wlocks = N
+OBS stat2 out: Max_time_bt_unique_wlocks = N
+OBS stat2 out: Avg_time_bt_unique_wlocks = N
+OBS stat2 out: Data_page_fix_lock_acquire_time_msec = N
+OBS stat2 out: The timer values for DWB_flush_block are:
+OBS stat2 out: Num_DWB_flush_block = N
+OBS stat2 out: Total_time_DWB_flush_block = N
+OBS stat2 out: Max_time_DWB_flush_block = N
+OBS stat2 out: Avg_time_DWB_flush_block = N
+OBS stat2 out: The timer values for DWB_flush_block_cond_wait are:
+OBS stat2 out: Num_DWB_flush_block_cond_wait = N
+OBS stat2 out: Total_time_DWB_flush_block_cond_wait = N
+OBS stat2 out: Max_time_DWB_flush_block_cond_wait = N
+OBS stat2 out: Avg_time_DWB_flush_block_cond_wait = N
+OBS stat2 out: The timer values for DWB_flush_block_sort are:
+OBS stat2 out: Num_DWB_flush_block_sort = N
+OBS stat2 out: Total_time_DWB_flush_block_sort = N
+OBS stat2 out: Max_time_DWB_flush_block_sort = N
+OBS stat2 out: Avg_time_DWB_flush_block_sort = N
+OBS stat2 out: The timer values for DWB_wait_flush_block are:
+OBS stat2 out: Num_DWB_wait_flush_block = N
+OBS stat2 out: Total_time_DWB_wait_flush_block = N
+OBS stat2 out: Max_time_DWB_wait_flush_block = N
+OBS stat2 out: Avg_time_DWB_wait_flush_block = N
+OBS stat2 out: Time_data_page_lock_acquire_time:
+OBS stat2 out: Time_obj_lock_acquire_time:
+OBS stat2 out: Num_dwb_flushed_block_volumes:
+OBS stat2 rc: 0
+OBS stat3 rc: 0
+OBS stat3 file:  TIMESTAMP
+OBS stat3 file:  *** SERVER EXECUTION STATISTICS *** 
+OBS stat3 file: Num_file_creates = N
+OBS stat3 file: Num_file_removes = N
+OBS stat3 file: Num_file_ioreads = N
+OBS stat3 file: Num_file_iowrites = N
+OBS stat3 file: Num_file_iosynches = N
+OBS stat3 file: The timer values for file_iosync_all are:
+OBS stat3 file: Num_file_iosync_all = N
+OBS stat3 file: Total_time_file_iosync_all = N
+OBS stat3 file: Max_time_file_iosync_all = N
+OBS stat3 file: Avg_time_file_iosync_all = N
+OBS stat3 file: Num_file_page_allocs = N
+OBS stat3 file: Num_file_page_deallocs = N
+OBS stat3 file: Num_data_page_fetches = N
+OBS stat3 file: Num_data_page_dirties = N
+OBS stat3 file: Num_data_page_ioreads = N
+OBS stat3 file: Num_data_page_iowrites = N
+OBS stat3 file: Num_data_page_flushed = N
+OBS stat3 file: Num_data_page_read_ahead = N
+OBS stat3 file: Num_data_page_private_quota = N
+OBS stat3 file: Num_data_page_private_count = N
+OBS stat3 file: Num_data_page_fixed = N
+OBS stat3 file: Num_data_page_dirty = N
+OBS stat3 file: Num_data_page_lruN = N
+OBS stat3 file: Num_data_page_lruN = N
+OBS stat3 file: Num_data_page_lruN = N
+OBS stat3 file: Num_data_page_victim_candidate = N
+OBS stat3 file: Num_log_page_fetches = N
+OBS stat3 file: Num_log_page_ioreads = N
+OBS stat3 file: Num_log_page_iowrites = N
+OBS stat3 file: Num_log_append_records = N
+OBS stat3 file: Num_log_archives = N
+OBS stat3 file: Num_log_start_checkpoints = N
+OBS stat3 file: Num_log_end_checkpoints = N
+OBS stat3 file: Num_log_wals = N
+OBS stat3 file: Num_log_page_iowrites_for_replacement = N
+OBS stat3 file: Num_log_page_replacements = N
+OBS stat3 file: Num_page_locks_acquired = N
+OBS stat3 file: Num_object_locks_acquired = N
+OBS stat3 file: Num_page_locks_converted = N
+OBS stat3 file: Num_object_locks_converted = N
+OBS stat3 file: Num_page_locks_re-requested = N
+OBS stat3 file: Num_object_locks_re-requested = N
+OBS stat3 file: Num_page_locks_waits = N
+OBS stat3 file: Num_object_locks_waits = N
+OBS stat3 file: Num_object_locks_time_waited_usec = N
+OBS stat3 file: Num_tran_commits = N
+OBS stat3 file: Num_tran_rollbacks = N
+OBS stat3 file: Num_tran_savepoints = N
+OBS stat3 file: Num_tran_start_topops = N
+OBS stat3 file: Num_tran_end_topops = N
+OBS stat3 file: Num_tran_interrupts = N
+OBS stat3 file: Num_tran_postpone_cache_hits = N
+OBS stat3 file: Num_tran_postpone_cache_miss = N
+OBS stat3 file: Num_tran_topop_postpone_cache_hits = N
+OBS stat3 file: Num_tran_topop_postpone_cache_miss = N
+OBS stat3 file: Num_btree_inserts = N
+OBS stat3 file: Num_btree_deletes = N
+OBS stat3 file: Num_btree_updates = N
+OBS stat3 file: Num_btree_covered = N
+OBS stat3 file: Num_btree_noncovered = N
+OBS stat3 file: Num_btree_resumes = N
+OBS stat3 file: Num_btree_multirange_optimization = N
+OBS stat3 file: Num_btree_splits = N
+OBS stat3 file: Num_btree_merges = N
+OBS stat3 file: Num_btree_get_stats = N
+OBS stat3 file: The timer values for btree_online_load are:
+OBS stat3 file: Num_btree_online_load = N
+OBS stat3 file: Total_time_btree_online_load = N
+OBS stat3 file: Max_time_btree_online_load = N
+OBS stat3 file: Avg_time_btree_online_load = N
+OBS stat3 file: The timer values for btree_online_insert_task are:
+OBS stat3 file: Num_btree_online_insert_task = N
+OBS stat3 file: Total_time_btree_online_insert_task = N
+OBS stat3 file: Max_time_btree_online_insert_task = N
+OBS stat3 file: Avg_time_btree_online_insert_task = N
+OBS stat3 file: The timer values for btree_online_prepare_task are:
+OBS stat3 file: Num_btree_online_prepare_task = N
+OBS stat3 file: Total_time_btree_online_prepare_task = N
+OBS stat3 file: Max_time_btree_online_prepare_task = N
+OBS stat3 file: Avg_time_btree_online_prepare_task = N
+OBS stat3 file: The timer values for btree_online_insert_leaf are:
+OBS stat3 file: Num_btree_online_insert_leaf = N
+OBS stat3 file: Total_time_btree_online_insert_leaf = N
+OBS stat3 file: Max_time_btree_online_insert_leaf = N
+OBS stat3 file: Avg_time_btree_online_insert_leaf = N
+OBS stat3 file: Num_btree_online_inserts = N
+OBS stat3 file: Num_btree_online_inserts_same_page_hold = N
+OBS stat3 file: Num_btree_online_inserts_retry = N
+OBS stat3 file: Num_btree_online_inserts_retry_nice = N
+OBS stat3 file: Num_query_selects = N
+OBS stat3 file: Num_query_inserts = N
+OBS stat3 file: Num_query_deletes = N
+OBS stat3 file: Num_query_updates = N
+OBS stat3 file: Num_query_sscans = N
+OBS stat3 file: Num_query_iscans = N
+OBS stat3 file: Num_query_lscans = N
+OBS stat3 file: Num_query_setscans = N
+OBS stat3 file: Num_query_methscans = N
+OBS stat3 file: Num_query_nljoins = N
+OBS stat3 file: Num_query_mjoins = N
+OBS stat3 file: Num_query_hashjoins = N
+OBS stat3 file: Num_query_hashjoins_partitioned = N
+OBS stat3 file: Num_query_hashjoins_parallel = N
+OBS stat3 file: Num_query_objfetches = N
+OBS stat3 file: Num_query_holdable_cursors = N
+OBS stat3 file: Num_sort_io_pages = N
+OBS stat3 file: Num_sort_data_pages = N
+OBS stat3 file: Num_network_requests = N
+OBS stat3 file: Num_eager_receive_requests = N
+OBS stat3 file: Num_eager_receive_timeouts = N
+OBS stat3 file: Num_eager_receive_budget_stops = N
+OBS stat3 file: Num_adaptive_flush_pages = N
+OBS stat3 file: Num_adaptive_flush_log_pages = N
+OBS stat3 file: Num_adaptive_flush_max_pages = N
+OBS stat3 file: Num_prior_lsa_list_size = N
+OBS stat3 file: Num_prior_lsa_list_maxed = N
+OBS stat3 file: Num_prior_lsa_list_removed = N
+OBS stat3 file: The timer values for prior_drain_flush are:
+OBS stat3 file: Num_prior_drain_flush = N
+OBS stat3 file: Total_time_prior_drain_flush = N
+OBS stat3 file: Max_time_prior_drain_flush = N
+OBS stat3 file: Avg_time_prior_drain_flush = N
+OBS stat3 file: The timer values for prior_drain_reader_guard are:
+OBS stat3 file: Num_prior_drain_reader_guard = N
+OBS stat3 file: Total_time_prior_drain_reader_guard = N
+OBS stat3 file: Max_time_prior_drain_reader_guard = N
+OBS stat3 file: Avg_time_prior_drain_reader_guard = N
+OBS stat3 file: Num_prior_inflight_window_hit = N
+OBS stat3 file: Num_prior_inflight_window_miss = N
+OBS stat3 file: Num_log_page_fetches_skipped = N
+OBS stat3 file: Time_ha_replication_delay = N
+OBS stat3 file: Num_plan_cache_add = N
+OBS stat3 file: Num_plan_cache_lookup = N
+OBS stat3 file: Num_plan_cache_hit = N
+OBS stat3 file: Num_plan_cache_miss = N
+OBS stat3 file: Num_plan_cache_full = N
+OBS stat3 file: Num_plan_cache_delete = N
+OBS stat3 file: Num_plan_cache_invalid_xasl_id = N
+OBS stat3 file: Num_plan_cache_entries = N
+OBS stat3 file: Num_vacuum_log_pages_vacuumed = N
+OBS stat3 file: Num_vacuum_log_pages_to_vacuum = N
+OBS stat3 file: Num_vacuum_prefetch_requests_log_pages = N
+OBS stat3 file: Num_vacuum_prefetch_hits_log_pages = N
+OBS stat3 file: Num_heap_home_inserts = N
+OBS stat3 file: Num_heap_big_inserts = N
+OBS stat3 file: Num_heap_assign_inserts = N
+OBS stat3 file: Num_heap_home_deletes = N
+OBS stat3 file: Num_heap_home_mvcc_deletes = N
+OBS stat3 file: Num_heap_home_to_rel_deletes = N
+OBS stat3 file: Num_heap_home_to_big_deletes = N
+OBS stat3 file: Num_heap_rel_deletes = N
+OBS stat3 file: Num_heap_rel_mvcc_deletes = N
+OBS stat3 file: Num_heap_rel_to_home_deletes = N
+OBS stat3 file: Num_heap_rel_to_big_deletes = N
+OBS stat3 file: Num_heap_rel_to_rel_deletes = N
+OBS stat3 file: Num_heap_big_deletes = N
+OBS stat3 file: Num_heap_big_mvcc_deletes = N
+OBS stat3 file: Num_heap_home_updates = N
+OBS stat3 file: Num_heap_home_to_rel_updates = N
+OBS stat3 file: Num_heap_home_to_big_updates = N
+OBS stat3 file: Num_heap_rel_updates = N
+OBS stat3 file: Num_heap_rel_to_home_updates = N
+OBS stat3 file: Num_heap_rel_to_rel_updates = N
+OBS stat3 file: Num_heap_rel_to_big_updates = N
+OBS stat3 file: Num_heap_big_updates = N
+OBS stat3 file: Num_heap_home_vacuums = N
+OBS stat3 file: Num_heap_big_vacuums = N
+OBS stat3 file: Num_heap_rel_vacuums = N
+OBS stat3 file: Num_heap_insid_vacuums = N
+OBS stat3 file: Num_heap_remove_vacuums = N
+OBS stat3 file: The timer values for heap_insert_prepare are:
+OBS stat3 file: Num_heap_insert_prepare = N
+OBS stat3 file: Total_time_heap_insert_prepare = N
+OBS stat3 file: Max_time_heap_insert_prepare = N
+OBS stat3 file: Avg_time_heap_insert_prepare = N
+OBS stat3 file: The timer values for heap_insert_execute are:
+OBS stat3 file: Num_heap_insert_execute = N
+OBS stat3 file: Total_time_heap_insert_execute = N
+OBS stat3 file: Max_time_heap_insert_execute = N
+OBS stat3 file: Avg_time_heap_insert_execute = N
+OBS stat3 file: The timer values for heap_insert_log are:
+OBS stat3 file: Num_heap_insert_log = N
+OBS stat3 file: Total_time_heap_insert_log = N
+OBS stat3 file: Max_time_heap_insert_log = N
+OBS stat3 file: Avg_time_heap_insert_log = N
+OBS stat3 file: The timer values for heap_delete_prepare are:
+OBS stat3 file: Num_heap_delete_prepare = N
+OBS stat3 file: Total_time_heap_delete_prepare = N
+OBS stat3 file: Max_time_heap_delete_prepare = N
+OBS stat3 file: Avg_time_heap_delete_prepare = N
+OBS stat3 file: The timer values for heap_delete_execute are:
+OBS stat3 file: Num_heap_delete_execute = N
+OBS stat3 file: Total_time_heap_delete_execute = N
+OBS stat3 file: Max_time_heap_delete_execute = N
+OBS stat3 file: Avg_time_heap_delete_execute = N
+OBS stat3 file: The timer values for heap_delete_log are:
+OBS stat3 file: Num_heap_delete_log = N
+OBS stat3 file: Total_time_heap_delete_log = N
+OBS stat3 file: Max_time_heap_delete_log = N
+OBS stat3 file: Avg_time_heap_delete_log = N
+OBS stat3 file: The timer values for heap_update_prepare are:
+OBS stat3 file: Num_heap_update_prepare = N
+OBS stat3 file: Total_time_heap_update_prepare = N
+OBS stat3 file: Max_time_heap_update_prepare = N
+OBS stat3 file: Avg_time_heap_update_prepare = N
+OBS stat3 file: The timer values for heap_update_execute are:
+OBS stat3 file: Num_heap_update_execute = N
+OBS stat3 file: Total_time_heap_update_execute = N
+OBS stat3 file: Max_time_heap_update_execute = N
+OBS stat3 file: Avg_time_heap_update_execute = N
+OBS stat3 file: The timer values for heap_update_log are:
+OBS stat3 file: Num_heap_update_log = N
+OBS stat3 file: Total_time_heap_update_log = N
+OBS stat3 file: Max_time_heap_update_log = N
+OBS stat3 file: Avg_time_heap_update_log = N
+OBS stat3 file: The timer values for heap_vacuum_prepare are:
+OBS stat3 file: Num_heap_vacuum_prepare = N
+OBS stat3 file: Total_time_heap_vacuum_prepare = N
+OBS stat3 file: Max_time_heap_vacuum_prepare = N
+OBS stat3 file: Avg_time_heap_vacuum_prepare = N
+OBS stat3 file: The timer values for heap_vacuum_execute are:
+OBS stat3 file: Num_heap_vacuum_execute = N
+OBS stat3 file: Total_time_heap_vacuum_execute = N
+OBS stat3 file: Max_time_heap_vacuum_execute = N
+OBS stat3 file: Avg_time_heap_vacuum_execute = N
+OBS stat3 file: The timer values for heap_vacuum_log are:
+OBS stat3 file: Num_heap_vacuum_log = N
+OBS stat3 file: Total_time_heap_vacuum_log = N
+OBS stat3 file: Max_time_heap_vacuum_log = N
+OBS stat3 file: Avg_time_heap_vacuum_log = N
+OBS stat3 file: The timer values for bt_fix_ovf_oids are:
+OBS stat3 file: Num_bt_fix_ovf_oids = N
+OBS stat3 file: Total_time_bt_fix_ovf_oids = N
+OBS stat3 file: Max_time_bt_fix_ovf_oids = N
+OBS stat3 file: Avg_time_bt_fix_ovf_oids = N
+OBS stat3 file: The timer values for bt_unique_rlocks are:
+OBS stat3 file: Num_bt_unique_rlocks = N
+OBS stat3 file: Total_time_bt_unique_rlocks = N
+OBS stat3 file: Max_time_bt_unique_rlocks = N
+OBS stat3 file: Avg_time_bt_unique_rlocks = N
+OBS stat3 file: The timer values for bt_unique_wlocks are:
+OBS stat3 file: Num_bt_unique_wlocks = N
+OBS stat3 file: Total_time_bt_unique_wlocks = N
+OBS stat3 file: Max_time_bt_unique_wlocks = N
+OBS stat3 file: Avg_time_bt_unique_wlocks = N
+OBS stat3 file: The timer values for bt_leaf are:
+OBS stat3 file: Num_bt_leaf = N
+OBS stat3 file: Total_time_bt_leaf = N
+OBS stat3 file: Max_time_bt_leaf = N
+OBS stat3 file: Avg_time_bt_leaf = N
+OBS stat3 file: The timer values for bt_traverse are:
+OBS stat3 file: Num_bt_traverse = N
+OBS stat3 file: Total_time_bt_traverse = N
+OBS stat3 file: Max_time_bt_traverse = N
+OBS stat3 file: Avg_time_bt_traverse = N
+OBS stat3 file: The timer values for bt_find_unique are:
+OBS stat3 file: Num_bt_find_unique = N
+OBS stat3 file: Total_time_bt_find_unique = N
+OBS stat3 file: Max_time_bt_find_unique = N
+OBS stat3 file: Avg_time_bt_find_unique = N
+OBS stat3 file: The timer values for bt_find_unique_traverse are:
+OBS stat3 file: Num_bt_find_unique_traverse = N
+OBS stat3 file: Total_time_bt_find_unique_traverse = N
+OBS stat3 file: Max_time_bt_find_unique_traverse = N
+OBS stat3 file: Avg_time_bt_find_unique_traverse = N
+OBS stat3 file: The timer values for bt_range_search are:
+OBS stat3 file: Num_bt_range_search = N
+OBS stat3 file: Total_time_bt_range_search = N
+OBS stat3 file: Max_time_bt_range_search = N
+OBS stat3 file: Avg_time_bt_range_search = N
+OBS stat3 file: The timer values for bt_range_search_traverse are:
+OBS stat3 file: Num_bt_range_search_traverse = N
+OBS stat3 file: Total_time_bt_range_search_traverse = N
+OBS stat3 file: Max_time_bt_range_search_traverse = N
+OBS stat3 file: Avg_time_bt_range_search_traverse = N
+OBS stat3 file: The timer values for bt_insert are:
+OBS stat3 file: Num_bt_insert = N
+OBS stat3 file: Total_time_bt_insert = N
+OBS stat3 file: Max_time_bt_insert = N
+OBS stat3 file: Avg_time_bt_insert = N
+OBS stat3 file: The timer values for bt_insert_traverse are:
+OBS stat3 file: Num_bt_insert_traverse = N
+OBS stat3 file: Total_time_bt_insert_traverse = N
+OBS stat3 file: Max_time_bt_insert_traverse = N
+OBS stat3 file: Avg_time_bt_insert_traverse = N
+OBS stat3 file: The timer values for bt_delete_obj are:
+OBS stat3 file: Num_bt_delete_obj = N
+OBS stat3 file: Total_time_bt_delete_obj = N
+OBS stat3 file: Max_time_bt_delete_obj = N
+OBS stat3 file: Avg_time_bt_delete_obj = N
+OBS stat3 file: The timer values for bt_delete_obj_traverse are:
+OBS stat3 file: Num_bt_delete_obj_traverse = N
+OBS stat3 file: Total_time_bt_delete_obj_traverse = N
+OBS stat3 file: Max_time_bt_delete_obj_traverse = N
+OBS stat3 file: Avg_time_bt_delete_obj_traverse = N
+OBS stat3 file: The timer values for bt_mvcc_delete are:
+OBS stat3 file: Num_bt_mvcc_delete = N
+OBS stat3 file: Total_time_bt_mvcc_delete = N
+OBS stat3 file: Max_time_bt_mvcc_delete = N
+OBS stat3 file: Avg_time_bt_mvcc_delete = N
+OBS stat3 file: The timer values for bt_mvcc_delete_traverse are:
+OBS stat3 file: Num_bt_mvcc_delete_traverse = N
+OBS stat3 file: Total_time_bt_mvcc_delete_traverse = N
+OBS stat3 file: Max_time_bt_mvcc_delete_traverse = N
+OBS stat3 file: Avg_time_bt_mvcc_delete_traverse = N
+OBS stat3 file: The timer values for bt_mark_delete are:
+OBS stat3 file: Num_bt_mark_delete = N
+OBS stat3 file: Total_time_bt_mark_delete = N
+OBS stat3 file: Max_time_bt_mark_delete = N
+OBS stat3 file: Avg_time_bt_mark_delete = N
+OBS stat3 file: The timer values for bt_mark_delete_traverse are:
+OBS stat3 file: Num_bt_mark_delete_traverse = N
+OBS stat3 file: Total_time_bt_mark_delete_traverse = N
+OBS stat3 file: Max_time_bt_mark_delete_traverse = N
+OBS stat3 file: Avg_time_bt_mark_delete_traverse = N
+OBS stat3 file: The timer values for bt_undo_insert are:
+OBS stat3 file: Num_bt_undo_insert = N
+OBS stat3 file: Total_time_bt_undo_insert = N
+OBS stat3 file: Max_time_bt_undo_insert = N
+OBS stat3 file: Avg_time_bt_undo_insert = N
+OBS stat3 file: The timer values for bt_undo_insert_traverse are:
+OBS stat3 file: Num_bt_undo_insert_traverse = N
+OBS stat3 file: Total_time_bt_undo_insert_traverse = N
+OBS stat3 file: Max_time_bt_undo_insert_traverse = N
+OBS stat3 file: Avg_time_bt_undo_insert_traverse = N
+OBS stat3 file: The timer values for bt_undo_delete are:
+OBS stat3 file: Num_bt_undo_delete = N
+OBS stat3 file: Total_time_bt_undo_delete = N
+OBS stat3 file: Max_time_bt_undo_delete = N
+OBS stat3 file: Avg_time_bt_undo_delete = N
+OBS stat3 file: The timer values for bt_undo_delete_traverse are:
+OBS stat3 file: Num_bt_undo_delete_traverse = N
+OBS stat3 file: Total_time_bt_undo_delete_traverse = N
+OBS stat3 file: Max_time_bt_undo_delete_traverse = N
+OBS stat3 file: Avg_time_bt_undo_delete_traverse = N
+OBS stat3 file: The timer values for bt_undo_mvcc_delete are:
+OBS stat3 file: Num_bt_undo_mvcc_delete = N
+OBS stat3 file: Total_time_bt_undo_mvcc_delete = N
+OBS stat3 file: Max_time_bt_undo_mvcc_delete = N
+OBS stat3 file: Avg_time_bt_undo_mvcc_delete = N
+OBS stat3 file: The timer values for bt_undo_mvcc_delete_traverse are:
+OBS stat3 file: Num_bt_undo_mvcc_delete_traverse = N
+OBS stat3 file: Total_time_bt_undo_mvcc_delete_traverse = N
+OBS stat3 file: Max_time_bt_undo_mvcc_delete_traverse = N
+OBS stat3 file: Avg_time_bt_undo_mvcc_delete_traverse = N
+OBS stat3 file: The timer values for bt_vacuum are:
+OBS stat3 file: Num_bt_vacuum = N
+OBS stat3 file: Total_time_bt_vacuum = N
+OBS stat3 file: Max_time_bt_vacuum = N
+OBS stat3 file: Avg_time_bt_vacuum = N
+OBS stat3 file: The timer values for bt_vacuum_traverse are:
+OBS stat3 file: Num_bt_vacuum_traverse = N
+OBS stat3 file: Total_time_bt_vacuum_traverse = N
+OBS stat3 file: Max_time_bt_vacuum_traverse = N
+OBS stat3 file: Avg_time_bt_vacuum_traverse = N
+OBS stat3 file: The timer values for bt_vacuum_insid are:
+OBS stat3 file: Num_bt_vacuum_insid = N
+OBS stat3 file: Total_time_bt_vacuum_insid = N
+OBS stat3 file: Max_time_bt_vacuum_insid = N
+OBS stat3 file: Avg_time_bt_vacuum_insid = N
+OBS stat3 file: The timer values for bt_vacuum_insid_traverse are:
+OBS stat3 file: Num_bt_vacuum_insid_traverse = N
+OBS stat3 file: Total_time_bt_vacuum_insid_traverse = N
+OBS stat3 file: Max_time_bt_vacuum_insid_traverse = N
+OBS stat3 file: Avg_time_bt_vacuum_insid_traverse = N
+OBS stat3 file: The timer values for vacuum_master are:
+OBS stat3 file: Num_vacuum_master = N
+OBS stat3 file: Total_time_vacuum_master = N
+OBS stat3 file: Max_time_vacuum_master = N
+OBS stat3 file: Avg_time_vacuum_master = N
+OBS stat3 file: The timer values for vacuum_job are:
+OBS stat3 file: Num_vacuum_job = N
+OBS stat3 file: Total_time_vacuum_job = N
+OBS stat3 file: Max_time_vacuum_job = N
+OBS stat3 file: Avg_time_vacuum_job = N
+OBS stat3 file: The timer values for vacuum_worker_process_log are:
+OBS stat3 file: Num_vacuum_worker_process_log = N
+OBS stat3 file: Total_time_vacuum_worker_process_log = N
+OBS stat3 file: Max_time_vacuum_worker_process_log = N
+OBS stat3 file: Avg_time_vacuum_worker_process_log = N
+OBS stat3 file: The timer values for vacuum_worker_execute are:
+OBS stat3 file: Num_vacuum_worker_execute = N
+OBS stat3 file: Total_time_vacuum_worker_execute = N
+OBS stat3 file: Max_time_vacuum_worker_execute = N
+OBS stat3 file: Avg_time_vacuum_worker_execute = N
+OBS stat3 file: Time_get_snapshot_acquire_time = N
+OBS stat3 file: Count_get_snapshot_retry = N
+OBS stat3 file: Time_tran_complete_time = N
+OBS stat3 file: The timer values for compute_oldest_visible are:
+OBS stat3 file: Num_compute_oldest_visible = N
+OBS stat3 file: Total_time_compute_oldest_visible = N
+OBS stat3 file: Max_time_compute_oldest_visible = N
+OBS stat3 file: Avg_time_compute_oldest_visible = N
+OBS stat3 file: Count_get_oldest_mvcc_retry = N
+OBS stat3 file: Data_page_buffer_hit_ratio = N
+OBS stat3 file: Log_page_buffer_hit_ratio = N
+OBS stat3 file: Vacuum_data_page_buffer_hit_ratio = N
+OBS stat3 file: Vacuum_page_efficiency_ratio = N
+OBS stat3 file: Vacuum_page_fetch_ratio = N
+OBS stat3 file: Data_page_fix_lock_acquire_time_msec = N
+OBS stat3 file: Data_page_fix_hold_acquire_time_msec = N
+OBS stat3 file: Data_page_fix_acquire_time_msec = N
+OBS stat3 file: Data_page_allocate_time_ratio = N
+OBS stat3 file: Data_page_total_promote_success = N
+OBS stat3 file: Data_page_total_promote_fail = N
+OBS stat3 file: Data_page_total_promote_time_msec = N
+OBS stat3 file: Num_unfix_void_to_private_top = N
+OBS stat3 file: Num_unfix_void_to_private_mid = N
+OBS stat3 file: Num_unfix_void_to_shared_mid = N
+OBS stat3 file: Num_unfix_lruN_private_to_shared_mid = N
+OBS stat3 file: Num_unfix_lruN_private_to_shared_mid = N
+OBS stat3 file: Num_unfix_lruN_private_to_shared_mid = N
+OBS stat3 file: Num_unfix_lruN_private_keep = N
+OBS stat3 file: Num_unfix_lruN_shared_keep = N
+OBS stat3 file: Num_unfix_lruN_private_to_top = N
+OBS stat3 file: Num_unfix_lruN_shared_to_top = N
+OBS stat3 file: Num_unfix_lruN_private_to_top = N
+OBS stat3 file: Num_unfix_lruN_shared_to_top = N
+OBS stat3 file: Num_unfix_lruN_private_keep = N
+OBS stat3 file: Num_unfix_lruN_shared_keep = N
+OBS stat3 file: Num_unfix_void_to_private_mid_vacuum = N
+OBS stat3 file: Num_unfix_lruN_any_keep_vacuum = N
+OBS stat3 file: Num_unfix_lruN_any_keep_vacuum = N
+OBS stat3 file: Num_unfix_lruN_any_keep_vacuum = N
+OBS stat3 file: Num_unfix_void_aout_found = N
+OBS stat3 file: Num_unfix_void_aout_not_found = N
+OBS stat3 file: Num_unfix_void_aout_found_vacuum = N
+OBS stat3 file: Num_unfix_void_aout_not_found_vacuum = N
+OBS stat3 file: Num_data_page_hash_anchor_waits = N
+OBS stat3 file: Time_data_page_hash_anchor_wait = N
+OBS stat3 file: The timer values for flush_collect are:
+OBS stat3 file: Num_flush_collect = N
+OBS stat3 file: Total_time_flush_collect = N
+OBS stat3 file: Max_time_flush_collect = N
+OBS stat3 file: Avg_time_flush_collect = N
+OBS stat3 file: The timer values for flush_flush are:
+OBS stat3 file: Num_flush_flush = N
+OBS stat3 file: Total_time_flush_flush = N
+OBS stat3 file: Max_time_flush_flush = N
+OBS stat3 file: Avg_time_flush_flush = N
+OBS stat3 file: The timer values for flush_sleep are:
+OBS stat3 file: Num_flush_sleep = N
+OBS stat3 file: Total_time_flush_sleep = N
+OBS stat3 file: Max_time_flush_sleep = N
+OBS stat3 file: Avg_time_flush_sleep = N
+OBS stat3 file: The timer values for flush_collect_per_page are:
+OBS stat3 file: Num_flush_collect_per_page = N
+OBS stat3 file: Total_time_flush_collect_per_page = N
+OBS stat3 file: Max_time_flush_collect_per_page = N
+OBS stat3 file: Avg_time_flush_collect_per_page = N
+OBS stat3 file: The timer values for flush_flush_per_page are:
+OBS stat3 file: Num_flush_flush_per_page = N
+OBS stat3 file: Total_time_flush_flush_per_page = N
+OBS stat3 file: Max_time_flush_flush_per_page = N
+OBS stat3 file: Avg_time_flush_flush_per_page = N
+OBS stat3 file: Num_data_page_writes = N
+OBS stat3 file: Num_data_page_dirty_to_post_flush = N
+OBS stat3 file: Num_data_page_skipped_flush = N
+OBS stat3 file: Num_data_page_skipped_flush_need_wal = N
+OBS stat3 file: Num_data_page_skipped_flush_already_flushed = N
+OBS stat3 file: Num_data_page_skipped_flush_fixed_or_hot = N
+OBS stat3 file: The timer values for compensate_flush are:
+OBS stat3 file: Num_compensate_flush = N
+OBS stat3 file: Total_time_compensate_flush = N
+OBS stat3 file: Max_time_compensate_flush = N
+OBS stat3 file: Avg_time_compensate_flush = N
+OBS stat3 file: The timer values for assign_direct_bcb are:
+OBS stat3 file: Num_assign_direct_bcb = N
+OBS stat3 file: Total_time_assign_direct_bcb = N
+OBS stat3 file: Max_time_assign_direct_bcb = N
+OBS stat3 file: Avg_time_assign_direct_bcb = N
+OBS stat3 file: The timer values for wake_flush_waiter are:
+OBS stat3 file: Num_wake_flush_waiter = N
+OBS stat3 file: Total_time_wake_flush_waiter = N
+OBS stat3 file: Max_time_wake_flush_waiter = N
+OBS stat3 file: Avg_time_wake_flush_waiter = N
+OBS stat3 file: The timer values for alloc_bcb are:
+OBS stat3 file: Num_alloc_bcb = N
+OBS stat3 file: Total_time_alloc_bcb = N
+OBS stat3 file: Max_time_alloc_bcb = N
+OBS stat3 file: Avg_time_alloc_bcb = N
+OBS stat3 file: The timer values for alloc_bcb_search_victim are:
+OBS stat3 file: Num_alloc_bcb_search_victim = N
+OBS stat3 file: Total_time_alloc_bcb_search_victim = N
+OBS stat3 file: Max_time_alloc_bcb_search_victim = N
+OBS stat3 file: Avg_time_alloc_bcb_search_victim = N
+OBS stat3 file: The timer values for alloc_bcb_cond_wait_high_prio are:
+OBS stat3 file: Num_alloc_bcb_cond_wait_high_prio = N
+OBS stat3 file: Total_time_alloc_bcb_cond_wait_high_prio = N
+OBS stat3 file: Max_time_alloc_bcb_cond_wait_high_prio = N
+OBS stat3 file: Avg_time_alloc_bcb_cond_wait_high_prio = N
+OBS stat3 file: The timer values for alloc_bcb_cond_wait_low_prio are:
+OBS stat3 file: Num_alloc_bcb_cond_wait_low_prio = N
+OBS stat3 file: Total_time_alloc_bcb_cond_wait_low_prio = N
+OBS stat3 file: Max_time_alloc_bcb_cond_wait_low_prio = N
+OBS stat3 file: Avg_time_alloc_bcb_cond_wait_low_prio = N
+OBS stat3 file: Num_alloc_bcb_prioritize_vacuum = N
+OBS stat3 file: Num_victim_use_invalid_bcb = N
+OBS stat3 file: The timer values for alloc_bcb_get_victim_search_own_private_list are:
+OBS stat3 file: Num_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat3 file: Total_time_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat3 file: Max_time_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat3 file: Avg_time_alloc_bcb_get_victim_search_own_private_list = N
+OBS stat3 file: The timer values for alloc_bcb_get_victim_search_others_private_list are:
+OBS stat3 file: Num_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat3 file: Total_time_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat3 file: Max_time_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat3 file: Avg_time_alloc_bcb_get_victim_search_others_private_list = N
+OBS stat3 file: The timer values for alloc_bcb_get_victim_search_shared_list are:
+OBS stat3 file: Num_alloc_bcb_get_victim_search_shared_list = N
+OBS stat3 file: Total_time_alloc_bcb_get_victim_search_shared_list = N
+OBS stat3 file: Max_time_alloc_bcb_get_victim_search_shared_list = N
+OBS stat3 file: Avg_time_alloc_bcb_get_victim_search_shared_list = N
+OBS stat3 file: Num_victim_assign_direct_vacuum_void = N
+OBS stat3 file: Num_victim_assign_direct_vacuum_lru = N
+OBS stat3 file: Num_victim_assign_direct_flush = N
+OBS stat3 file: Num_victim_assign_direct_panic = N
+OBS stat3 file: Num_victim_assign_direct_adjust_lru = N
+OBS stat3 file: Num_victim_assign_direct_adjust_lru_to_vacuum = N
+OBS stat3 file: Num_victim_assign_direct_search_for_flush = N
+OBS stat3 file: Num_victim_shared_lru_success = N
+OBS stat3 file: Num_victim_own_private_lru_success = N
+OBS stat3 file: Num_victim_other_private_lru_success = N
+OBS stat3 file: Num_victim_shared_lru_fail = N
+OBS stat3 file: Num_victim_own_private_lru_fail = N
+OBS stat3 file: Num_victim_other_private_lru_fail = N
+OBS stat3 file: Num_victim_all_lru_fail = N
+OBS stat3 file: Num_victim_get_from_lru = N
+OBS stat3 file: Num_victim_get_from_lru_was_empty = N
+OBS stat3 file: Num_victim_get_from_lru_fail = N
+OBS stat3 file: Num_victim_get_from_lru_bad_hint = N
+OBS stat3 file: Num_lfcq_prv_get_total_calls = N
+OBS stat3 file: Num_lfcq_prv_get_empty = N
+OBS stat3 file: Num_lfcq_prv_get_big = N
+OBS stat3 file: Num_lfcq_shr_get_total_calls = N
+OBS stat3 file: Num_lfcq_shr_get_empty = N
+OBS stat3 file: The timer values for DWB_flush_block are:
+OBS stat3 file: Num_DWB_flush_block = N
+OBS stat3 file: Total_time_DWB_flush_block = N
+OBS stat3 file: Max_time_DWB_flush_block = N
+OBS stat3 file: Avg_time_DWB_flush_block = N
+OBS stat3 file: The timer values for DWB_file_sync_helper are:
+OBS stat3 file: Num_DWB_file_sync_helper = N
+OBS stat3 file: Total_time_DWB_file_sync_helper = N
+OBS stat3 file: Max_time_DWB_file_sync_helper = N
+OBS stat3 file: Avg_time_DWB_file_sync_helper = N
+OBS stat3 file: The timer values for DWB_flush_block_cond_wait are:
+OBS stat3 file: Num_DWB_flush_block_cond_wait = N
+OBS stat3 file: Total_time_DWB_flush_block_cond_wait = N
+OBS stat3 file: Max_time_DWB_flush_block_cond_wait = N
+OBS stat3 file: Avg_time_DWB_flush_block_cond_wait = N
+OBS stat3 file: The timer values for DWB_flush_block_sort are:
+OBS stat3 file: Num_DWB_flush_block_sort = N
+OBS stat3 file: Total_time_DWB_flush_block_sort = N
+OBS stat3 file: Max_time_DWB_flush_block_sort = N
+OBS stat3 file: Avg_time_DWB_flush_block_sort = N
+OBS stat3 file: The timer values for DWB_decache_pages_after_write are:
+OBS stat3 file: Num_DWB_decache_pages_after_write = N
+OBS stat3 file: Total_time_DWB_decache_pages_after_write = N
+OBS stat3 file: Max_time_DWB_decache_pages_after_write = N
+OBS stat3 file: Avg_time_DWB_decache_pages_after_write = N
+OBS stat3 file: The timer values for DWB_wait_flush_block are:
+OBS stat3 file: Num_DWB_wait_flush_block = N
+OBS stat3 file: Total_time_DWB_wait_flush_block = N
+OBS stat3 file: Max_time_DWB_wait_flush_block = N
+OBS stat3 file: Avg_time_DWB_wait_flush_block = N
+OBS stat3 file: The timer values for DWB_wait_file_sync_helper are:
+OBS stat3 file: Num_DWB_wait_file_sync_helper = N
+OBS stat3 file: Total_time_DWB_wait_file_sync_helper = N
+OBS stat3 file: Max_time_DWB_wait_file_sync_helper = N
+OBS stat3 file: Avg_time_DWB_wait_file_sync_helper = N
+OBS stat3 file: The timer values for DWB_flush_force are:
+OBS stat3 file: Num_DWB_flush_force = N
+OBS stat3 file: Total_time_DWB_flush_force = N
+OBS stat3 file: Max_time_DWB_flush_force = N
+OBS stat3 file: Avg_time_DWB_flush_force = N
+OBS stat3 file: The timer values for Log_LZN_compress are:
+OBS stat3 file: Num_Log_LZN_compress = N
+OBS stat3 file: Total_time_Log_LZN_compress = N
+OBS stat3 file: Max_time_Log_LZN_compress = N
+OBS stat3 file: Avg_time_Log_LZN_compress = N
+OBS stat3 file: The timer values for Log_LZN_decompress are:
+OBS stat3 file: Num_Log_LZN_decompress = N
+OBS stat3 file: Total_time_Log_LZN_decompress = N
+OBS stat3 file: Max_time_Log_LZN_decompress = N
+OBS stat3 file: Avg_time_Log_LZN_decompress = N
+OBS stat3 file: Num_alloc_bcb_wait_threads_high_priority = N
+OBS stat3 file: Num_alloc_bcb_wait_threads_low_priority = N
+OBS stat3 file: Num_flushed_bcbs_wait_for_direct_victim = N
+OBS stat3 file: Num_lfcq_big_private_lists = N
+OBS stat3 file: Num_lfcq_private_lists = N
+OBS stat3 file: Num_lfcq_shared_lists = N
+OBS stat3 file: Num_data_page_avoid_dealloc = N
+OBS stat3 file: Num_data_page_avoid_victim = N
+OBS stat3 file: Num_request_concurrency_total = N
+OBS stat3 file: Num_request_concurrency_target = N
+OBS stat3 file: Num_request_concurrency_busy = N
+OBS stat3 file: Num_request_worker_total = N
+OBS stat3 file: Num_request_worker_target = N
+OBS stat3 file: Num_request_worker_busy = N
+OBS stat3 file: The timer values for Log_redo_async are:
+OBS stat3 file: Num_Log_redo_async = N
+OBS stat3 file: Total_time_Log_redo_async = N
+OBS stat3 file: Max_time_Log_redo_async = N
+OBS stat3 file: Avg_time_Log_redo_async = N
+OBS stat3 file: The timer values for Log_redo_func_exec are:
+OBS stat3 file: Num_Log_redo_func_exec = N
+OBS stat3 file: Total_time_Log_redo_func_exec = N
+OBS stat3 file: Max_time_Log_redo_func_exec = N
+OBS stat3 file: Avg_time_Log_redo_func_exec = N
+OBS stat3 file: The timer values for Regu_regu_eval_time_msec are:
+OBS stat3 file: Num_Regu_regu_eval_time_msec = N
+OBS stat3 file: Total_time_Regu_regu_eval_time_msec = N
+OBS stat3 file: Max_time_Regu_regu_eval_time_msec = N
+OBS stat3 file: Avg_time_Regu_regu_eval_time_msec = N
+OBS stat3 file: Num_regu_fetches = N
+OBS stat3 file: Num_regu_ioreads = N
+OBS stat3 file: Num_regu_call_evals = N
+OBS stat3 file: Num_data_page_fix_ext:
+OBS stat3 file: Num_data_page_promote_ext:
+OBS stat3 file: Num_data_page_promote_time_ext:
+OBS stat3 file: Num_data_page_unfix_ext:
+OBS stat3 file: Time_data_page_lock_acquire_time:
+OBS stat3 file: Time_data_page_hold_acquire_time:
+OBS stat3 file: Time_data_page_fix_acquire_time:
+OBS stat3 file: Num_mvcc_snapshot_ext:
+OBS stat3 file: Time_obj_lock_acquire_time:
+OBS stat3 file: Thread_stats_counters_timers:
+OBS stat3 file: Thread_pgbuf_daemon_stats_counters_timers:
+OBS stat3 file: Num_dwb_flushed_block_volumes:
+OBS stat3 file: Thread_loaddb_stats_counters_timers:
+OBS stat4 timestamps: 3+
+OBS stat4 rc: 0
+OBS acl1 out: access_ip_control=no
+OBS acl1 out: access_ip_control_file=NULL
+OBS acl1 rc: 0
+OBS acl2 rc: 0
+OBS space1 out: Space description for database 'uN' with pagesize NK. (log pagesize: NK)
+OBS space1 out: type purpose volume_count used_size free_size total_size
+OBS space1 out: PERMANENT PERMANENT DATA N N M N M N M
+OBS space1 out: PERMANENT TEMPORARY DATA N N M N M N M
+OBS space1 out: TEMPORARY TEMPORARY DATA N N M N M N M
+OBS space1 out: - - N N M N M N M
+OBS space1 out: Space description for all volumes:
+OBS space1 out: volid type purpose used_size free_size total_size volume_name
+OBS space1 out:  N PERMANENT PERMANENT DATA N M N M N M /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN
+OBS space1 out: N TEMPORARY TEMPORARY DATA N M N M N M /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN_tN
+OBS space1 out: LOB space description file:/home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/lob 
+OBS space1 rc: 0
+OBS space2 out: Space description for database 'uN' with pagesize NK. (log pagesize: NK)
+OBS space2 out: type purpose volume_count used_size free_size total_size
+OBS space2 out: PERMANENT PERMANENT DATA N N M N M N M
+OBS space2 out: PERMANENT TEMPORARY DATA N N M N M N M
+OBS space2 out: TEMPORARY TEMPORARY DATA N N M N M N M
+OBS space2 out: - - N N M N M N M
+OBS space2 out: Detailed space description for files:
+OBS space2 out: data_type file_count used_size file_table_size reserved_size total_size
+OBS space2 out: INDEX N N M N M N M N M
+OBS space2 out: HEAP N N M N M N M N M
+OBS space2 out: SYSTEM N N M N M N M N M
+OBS space2 out: TEMP N N M N M N M N M
+OBS space2 out: - N N M N M N M N M
+OBS space2 rc: 0
+OBS space3 out: Space description for database 'uN' with pagesize NK. (log pagesize: NK)
+OBS space3 out: type purpose volume_count used_pages free_pages total_pages
+OBS space3 out: PERMANENT PERMANENT DATA N N N N
+OBS space3 out: PERMANENT TEMPORARY DATA N N N N
+OBS space3 out: TEMPORARY TEMPORARY DATA N N N N
+OBS space3 out: - - N N N N
+OBS space3 out: Space description for all volumes:
+OBS space3 out: volid type purpose used_pages free_pages total_pages volume_name
+OBS space3 out:  N PERMANENT PERMANENT DATA N N N /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN
+OBS space3 out: N TEMPORARY TEMPORARY DATA N N N /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN_tN
+OBS space3 out: LOB space description file:/home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/lob 
+OBS space3 rc: 0
+OBS space4 rc: 0
+OBS space4 file: Space description for database 'uN' with pagesize NK. (log pagesize: NK)
+OBS space4 file: type purpose volume_count used_size free_size total_size
+OBS space4 file: PERMANENT PERMANENT DATA N N M N M N M
+OBS space4 file: PERMANENT TEMPORARY DATA N N M N M N M
+OBS space4 file: TEMPORARY TEMPORARY DATA N N M N M N M
+OBS space4 file: - - N N M N M N M
+OBS space4 file: Space description for all volumes:
+OBS space4 file: volid type purpose used_size free_size total_size volume_name
+OBS space4 file:  N PERMANENT PERMANENT DATA N M N M N M /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN
+OBS space4 file: N TEMPORARY TEMPORARY DATA N M N M N M /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN_tN
+OBS space4 file: LOB space description file:/home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/lob 
+OBS space5 err: spacedb: Display usage/free space of the database.
+OBS space5 err: usage: cubrid spacedb [OPTION] database-name
+OBS space5 err: valid options:
+OBS space5 err:  -o, --output-file=FILE redirect output messages to FILE; default: none
+OBS space5 err:  -S, --SA-mode stand-alone mode execution
+OBS space5 err:  -C, --CS-mode client-server mode execution
+OBS space5 err:  --size-unit={PAGE|M|G|T|H}
+OBS space5 err:  set the display unit (page, mega, giga, tera, human readable); default: H
+OBS space5 err:  -s, --summarize display only a summary for each volume purpose
+OBS space5 err:  -p, --purpose display the used size of each purpose(data/index/temp) of each volume
+OBS space5 err:  --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS space5 rc: 1
+OBS mem1 out: ===cubrid memmon===
+OBS mem1 out: Server Name: uN
+OBS mem1 out: Total Memory Usage: N Bytes (for meta info: N Bytes)
+OBS mem1 out: ---
+OBS mem1 out:  File Name | Memory Usage(Ratio)
+OBS mem1 out:  storage/page_buffer.c:N | N Bytes( N%)
+OBS mem1 out:  heaplayers/lea_heap.c:N | N Bytes( N%)
+OBS mem1 out:  transaction/log_page_buffer.c:N | N Bytes( N%)
+OBS mem1 rc: 0 lines: many
+OBS mem2 rc: 0
+OBS mem2 file: many
+OBS chg1 err: The server was not configured for HA.
+OBS chg1 rc: 1
+OBS chg2 err: Wrong value "badmode" for the server's HA running mode.
+OBS chg2 rc: 1
+OBS rk1 rc: 0
+OBS rk2 rc: 0
+OBS rk list file: no
+OBS err1 err: Failed to connect to database server, 'nodb_uN', on the following host(s): localhost
+OBS err1 rc: 1
+OBS err2 err: lockdb: Display lock-status of the database.
+OBS err2 err: usage: cubrid lockdb [OPTION] database-name
+OBS err2 err: valid options:
+OBS err2 err:  -o, --output-file=FILE redirect output messages to FILE; default: none
+OBS err2 err:  -c, --contention display only lock information which has contention
+OBS err2 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS err2 rc: 1
+OBS err3 out: *** Lock Table Dump ***
+OBS err3 out:  Lock Escalation at = N, Run Deadlock interval = N
+OBS err3 out: Transaction (index N, , @|N)
+OBS err3 out: Isolation COMMITTED READ
+OBS err3 out: State TRAN_ACTIVE
+OBS err3 out: Timeout_period : Infinite wait
+OBS err3 out: Transaction (index N, lockdb, DBA@ilhansong_dataN|N)
+OBS err3 out: Isolation COMMITTED READ
+OBS err3 out: State TRAN_ACTIVE
+OBS err3 out: Timeout_period : No wait
+OBS err3 out: Object Lock Table:
+OBS err3 out:  Current number of objects which are locked = N
+OBS err3 out:  Current number of objects which are allocated = N
+OBS err3 out:  Current size of objects which are allocated = NK
+OBS err3 rc: 0
+OBS err4 out: *** Lock Table Dump ***
+OBS err4 out:  Lock Escalation at = N, Run Deadlock interval = N
+OBS err4 out: Transaction (index N, , @|N)
+OBS err4 out: Isolation COMMITTED READ
+OBS err4 out: State TRAN_ACTIVE
+OBS err4 out: Timeout_period : Infinite wait
+OBS err4 out: Transaction (index N, lockdb, DBA@ilhansong_dataN|N)
+OBS err4 out: Isolation COMMITTED READ
+OBS err4 out: State TRAN_ACTIVE
+OBS err4 out: Timeout_period : No wait
+OBS err4 out: Object Lock Table:
+OBS err4 out:  Current number of objects which are locked = N
+OBS err4 out:  Current number of objects which are allocated = N
+OBS err4 out:  Current size of objects which are allocated = NK
+OBS err4 rc: 0
+OBS remote1 err: Failed to connect to database server, 'uN', on the following host(s): N.N
+OBS remote1 rc: 1
+INFO maps: libcubridcs=4 libcubridsa=0
+OBS admin2 rc: 0
+OBS die-after out: There are no transactions
+OBS die-after rc: 0
+OBS full-csql err: ERROR: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS full-csql rc: 1
+OBS full-lock rc: 0
+OBS full-tran out: Tran index User name Host name Process id Program name
+OBS full-tran out: ---
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out:  N(ACTIVE) DBA ilhansong_dataN N driver_session
+OBS full-tran out: ---
+OBS full-tran rc: 0
+OBS pw-lock1 rc: 0
+OBS pw-lock2 rc: 0
+OBS pw-lock3 err: Invalid username or password.
+OBS pw-lock3 rc: 1
+OBS pw-tran3 err: tranlist: Invalid username or password.. 
+OBS pw-tran3 rc: 1
+OBS pw-kill1 out: There are no transactions
+OBS pw-kill1 rc: 0
+OBS pw-kill2 err: Enter DBA password:Invalid username or password.
+OBS pw-kill2 rc: 1
+OBS pw-kill3 err: There is not a transaction with the specified argument values.
+OBS pw-kill3 rc: 1
+OBS pw-kill4 err: Invalid username or password.
+OBS pw-kill4 rc: 1
+OBS pw-rk rc: 0
+OBS down1 err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down1 rc: 1
+OBS down2 err: tranlist: Failed to connect to database server, 'uN', on the following host(s): localhost. 
+OBS down2 rc: 1
+OBS sa1 out: Space description for database 'uN' with pagesize NK. (log pagesize: NK)
+OBS sa1 out: type purpose volume_count used_size free_size total_size
+OBS sa1 out: PERMANENT PERMANENT DATA N N M N M N M
+OBS sa1 out: PERMANENT TEMPORARY DATA N N M N M N M
+OBS sa1 out: TEMPORARY TEMPORARY DATA N N M N M N M
+OBS sa1 out: - - N N M N M N M
+OBS sa1 out: Space description for all volumes:
+OBS sa1 out: volid type purpose used_size free_size total_size volume_name
+OBS sa1 out:  N PERMANENT PERMANENT DATA N M N M N M /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/uN
+OBS sa1 out: LOB space description file:/home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-vN/uN/db/uN/lob 
+OBS sa1 rc: 0
+OBS sa2 out: System parameters to be used by the client program.
+OBS sa2 out: #
+OBS sa2 out: # cubrid.conf
+OBS sa2 out: #
+OBS sa2 out: # system parameters were loaded from the files ([@section])
+OBS sa2 out: # INST/conf/cubrid.conf [@uN]
+OBS sa2 out: # system parameters
+OBS sa2 out: [C ] error_log_level="notification" ("notification")
+OBS sa2 out: [C ] error_log_warning=n (n)
+OBS sa2 out: [C ] error_log_size=N (N)
+OBS sa2 out: [C*] error_log="server/uN_N_N.err" ("cub_server.err")
+OBS sa2 out: [C ] index_scan_in_oid_order=n (n)
+OBS sa2 out: [C ] lock_timeout_in_secs=-N (-N)
+OBS sa2 out: [C ] lock_timeout=-N (-N)
+OBS sa2 out: [C ] isolation_level="tran_rep_class_commit_instance" ("tran_rep_class_commit_instance")
+OBS sa2 out: [C ] commit_on_shutdown=n (n)
+OBS sa2 out: [C ] csql_auto_commit=y (y)
+OBS sa2 out: [C ] garbage_collection=n (n)
+OBS sa2 out: [C*] cubrid_port_id=N (N)
+OBS sa2 out: [C ] connection_timeout=N (N)
+OBS sa2 out: [C ] optimization_level=N (N)
+OBS sa2 out: [C ] db_hosts="" ("")
+OBS sa2 out: [C ] communication_histogram=n (n)
+OBS sa2 out: [C ] ansi_quotes=y (y)
+OBS sa2 out: [C ] default_week_format=N (N)
+OBS sa2 out: [C ] only_full_group_by=n (n)
+OBS sa2 out: [C ] pipes_as_concat=y (y)
+OBS sa2 out: [C ] mysql_trigger_correlation_names=n (n)
+OBS sa2 out: [C ] require_like_escape_character=n (n)
+OBS sa2 out: [C ] no_backslash_escapes=y (y)
+OBS sa2 out: [C ] string_max_size_bytes=NM (NM)
+OBS sa2 out: [C ] add_column_update_hard_default=n (n)
+OBS sa2 out: [C ] return_null_on_function_errors=n (n)
+OBS sa2 out: [C ] alter_table_change_type_strict=y (y)
+OBS sa2 out: [C ] plus_as_concat=y (y)
+OBS sa2 out: [C ] oracle_style_empty_string=n (n)
+OBS sa2 out: [C ] call_stack_dump_on_error=n (n)
+OBS sa2 out: [C*] call_stack_dump_activation_list=-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N ()
+OBS sa2 out: [C ] call_stack_dump_deactivation_list= ()
+OBS sa2 out: [C ] auto_restart_server=y (y)
+OBS sa2 out: [C ] max_plan_cache_entries=N (N)
+OBS sa2 out: [C ] max_filter_pred_cache_entries=N (N)
+OBS sa2 out: [C ] ha_mode="off" ("off")
+OBS sa2 out: [C*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS sa2 out: [C ] ha_replica_list="" ("")
+OBS sa2 out: [C ] ha_db_list="" ("")
+OBS sa2 out: [C ] ha_copy_log_base="" ("")
+OBS sa2 out: [C ] ha_copy_sync_mode="" ("")
+OBS sa2 out: [C ] ha_apply_max_mem_size=N (N)
+OBS sa2 out: [C ] ha_port_id=N (N)
+OBS sa2 out: [C ] ha_unacceptable_proc_restart_timediff=N sec (N sec)
+OBS sa2 out: [C ] ha_ping_hosts="" ("")
+OBS sa2 out: [C ] ha_applylogdb_retry_error_list= ()
+OBS sa2 out: [C ] ha_applylogdb_ignore_error_list= ()
+OBS sa2 out: [C ] ha_enable_sql_logging=n (n)
+OBS sa2 out: [C ] ha_sql_log_max_size_in_mbytes=N (N)
+OBS sa2 out: [C ] ha_copy_log_max_archives=N (N)
+OBS sa2 out: [C ] ha_replica_delay=N msec (N msec)
+OBS sa2 out: [C ] ha_replica_time_bound="" ("")
+OBS sa2 out: [C ] ha_applylogdb_max_commit_interval_in_msecs=N (N)
+OBS sa2 out: [C ] ha_applylogdb_max_commit_interval=N msec (N msec)
+OBS sa2 out: [C ] ha_check_disk_failure_interval=N sec (N sec)
+OBS sa2 out: [C ] compat_primary_key=n (n)
+OBS sa2 out: [C ] intl_mbs_support=n (n)
+OBS sa2 out: [C ] block_nowhere_statement=n (n)
+OBS sa2 out: [C ] block_ddl_statement=n (n)
+OBS sa2 out: [C ] csql_history_num=N (N)
+OBS sa2 out: [C ] error_log_production_mode=y (y)
+OBS sa2 out: [C ] tcp_keepalive=y (y)
+OBS sa2 out: [C ] csql_single_line_mode=n (n)
+OBS sa2 out: [C ] event_handler="" ("")
+OBS sa2 out: [C ] event_activation_list= ()
+OBS sa2 out: [C ] multi_range_optimization_limit=N (N)
+OBS sa2 out: [C*] intl_number_lang="en_US" ("")
+OBS sa2 out: [C*] intl_date_lang="en_US" ("")
+OBS sa2 out: [C ] compat_mode="cubrid" ("cubrid")
+OBS sa2 out: [C ] db_volume_size=NM (NM)
+OBS sa2 out: [C ] log_volume_size=NM (NM)
+OBS sa2 out: [C ] unicode_input_normalization=n (n)
+OBS sa2 out: [C ] unicode_output_normalization=n (n)
+OBS sa2 out: [C ] intl_check_input_string=n (n)
+OBS sa2 out: [C ] check_peer_alive="both" ("both")
+OBS sa2 out: [C*] intl_collation="utfN_bin" ("")
+OBS sa2 out: [C ] sort_limit_max_count=N (N)
+OBS sa2 out: [C ] query_trace=n (n)
+OBS sa2 out: [C ] query_trace_format="text" ("text")
+OBS sa2 out: [C ] update_use_attribute_references=n (n)
+OBS sa2 out: [C ] max_hash_list_scan_size=NM (NM)
+OBS sa2 out: [C ] max_connect_by_dfs_size=NM (NM)
+OBS sa2 out: [C*] timezone="Asia/Seoul" ("")
+OBS sa2 out: [C*] server_timezone="Asia/Seoul" ("")
+OBS sa2 out: [C ] tz_leap_second_support=n (n)
+OBS sa2 out: [C ] ha_repl_filter_type="none" ("none")
+OBS sa2 out: [C ] ha_repl_filter_file="" ("")
+OBS sa2 out: [C ] extended_statistics_activation=N (N)
+OBS sa2 out: [C ] enable_string_compression=y (y)
+OBS sa2 out: [C ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS sa2 out: [C ] cte_max_recursions=N (N)
+OBS sa2 out: [C ] tde_keys_file_path="" ("")
+OBS sa2 out: [C ] tde_default_algorithm="aes" ("aes")
+OBS sa2 out: [C ] allow_truncated_string=n (n)
+OBS sa2 out: [C ] create_table_reuseoid=y (y)
+OBS sa2 out: [C ] ddl_audit_log=n (n)
+OBS sa2 out: [C ] ddl_audit_log_size=NM (NM)
+OBS sa2 out: [C ] supplemental_log=N (N)
+OBS sa2 out: [C ] flashback_timeout=N (N)
+OBS sa2 out: [C ] use_user_hosts=n (n)
+OBS sa2 out: [C ] regexp_engine="reN" ("reN")
+OBS sa2 out: [C ] oracle_compat_number_behavior=n (n)
+OBS sa2 out: [C ] ha_tcp_ping_hosts="" ("")
+OBS sa2 out: [C ] pl_transaction_control=n (n)
+OBS sa2 out: [C ] ha_sql_log_path="" ("")
+OBS sa2 out: [C ] deduplicate_key_level=-N (-N)
+OBS sa2 out: [C ] ha_sql_log_max_count=N (N)
+OBS sa2 out: [C*] enable_memory_monitoring=y (n)
+OBS sa2 out: [C ] stored_procedure_dump_icode=n (n)
+OBS sa2 out: [C ] dblink_auto_commit=y (y)
+OBS sa2 out: [C*] parallelism=N (N)
+OBS sa2 out: [C ] index_sort_method="compare" ("compare")
+OBS sa2 out: [C ] memoize_memory_limit=NM (NM)
+OBS sa2 out: [C ] default_histogram_bucket_count=N (N)
+OBS sa2 out: [C ] update_statistics_update_histogram=y (y)
+OBS sa2 out: [C ] auto_increment_cache_size=N (N)
+OBS sa2 out: [C ] plan_cache_bind_sensitivity=n (n)
+OBS sa2 out: [C ] cost_seq_page=N (N)
+OBS sa2 out: [C ] cost_random_page=N (N)
+OBS sa2 out: [C ] cost_cpu_tuples_per_page=N (N)
+OBS sa2 out: [C ] cost_effective_cache_pages=N (N)
+OBS sa2 out: [C ] cost_heap_fetch_per_oid=N (N)
+OBS sa2 out: [C ] plan_cache_bind_variants=N (N)
+OBS sa2 out: [C ] row_snapshot_max_rows=N (N)
+OBS sa2 out: [C ] mvcc_reevaluate_at_force=y (y)
+OBS sa2 out: [C ] enable_account_policy=n (n)
+OBS sa2 out: System parameters loaded by the server 'uN'
+OBS sa2 out: #
+OBS sa2 out: # cubrid.conf
+OBS sa2 out: #
+OBS sa2 out: # system parameters were loaded from the files ([@section])
+OBS sa2 out: # INST/conf/cubrid.conf [@uN]
+OBS sa2 out: # system parameters
+OBS sa2 out: [S ] error_log_level="notification" ("notification")
+OBS sa2 out: [S ] error_log_warning=n (n)
+OBS sa2 out: [S ] error_log_size=N (N)
+OBS sa2 out: [S*] error_log="server/uN_N_N.err" ("cub_server.err")
+OBS sa2 out: [S ] access_ip_control=n (n)
+OBS sa2 out: [S ] access_ip_control_file="" ("")
+OBS sa2 out: [S ] sort_buffer_pages=N (N)
+OBS sa2 out: [S ] sort_buffer_size=NM (NM)
+OBS sa2 out: [S ] data_buffer_pages=N (N)
+OBS sa2 out: [S ] data_buffer_size=NM (NM)
+OBS sa2 out: [S ] unfill_factor=N (N)
+OBS sa2 out: [S ] index_unfill_factor=N (N)
+OBS sa2 out: [S ] index_scan_oid_buffer_pages=N (N)
+OBS sa2 out: [S ] index_scan_oid_buffer_size=NK (NK)
+OBS sa2 out: [S ] temp_file_max_size_in_pages=-N (-N)
+OBS sa2 out: [S ] lock_escalation=N (N)
+OBS sa2 out: [S ] rollback_on_lock_escalation=n (n)
+OBS sa2 out: [S ] deadlock_detection_interval_in_secs=N (N)
+OBS sa2 out: [S ] log_buffer_pages=N (N)
+OBS sa2 out: [S ] log_buffer_size=NM (NM)
+OBS sa2 out: [S ] checkpoint_every_npages=N (N)
+OBS sa2 out: [S ] checkpoint_every_size=NG (NG)
+OBS sa2 out: [S ] checkpoint_interval_in_mins=N (N)
+OBS sa2 out: [S ] checkpoint_interval=N sec (N sec)
+OBS sa2 out: [S ] background_archiving=y (y)
+OBS sa2 out: [S*] cubrid_port_id=N (N)
+OBS sa2 out: [S*] max_clients=N (N)
+OBS sa2 out: [S ] thread_stacksize=NM (NM)
+OBS sa2 out: [S ] backup_volume_max_size_bytes=NB (NB)
+OBS sa2 out: [S ] pthread_scope_process=y (y)
+OBS sa2 out: [S ] temp_file_memory_size_in_pages=N (N)
+OBS sa2 out: [S ] index_scan_key_buffer_pages=N (N)
+OBS sa2 out: [S ] index_scan_key_buffer_size=NK (NK)
+OBS sa2 out: [S ] dont_reuse_heap_file=n (n)
+OBS sa2 out: [S ] page_flush_interval_in_msecs=N (N)
+OBS sa2 out: [S ] page_flush_interval=N sec (N sec)
+OBS sa2 out: [S ] adaptive_flush_control=y (y)
+OBS sa2 out: [S ] max_flush_pages_per_second=N (N)
+OBS sa2 out: [S ] max_flush_size_per_second=NM (NM)
+OBS sa2 out: [S ] sync_on_nflush=N (N)
+OBS sa2 out: [S ] sync_on_flush_size=NM (NM)
+OBS sa2 out: [S ] default_week_format=N (N)
+OBS sa2 out: [S ] no_backslash_escapes=y (y)
+OBS sa2 out: [S ] group_concat_max_len=NK (NK)
+OBS sa2 out: [S ] string_max_size_bytes=NM (NM)
+OBS sa2 out: [S ] add_column_update_hard_default=n (n)
+OBS sa2 out: [S ] return_null_on_function_errors=n (n)
+OBS sa2 out: [S ] alter_table_change_type_strict=y (y)
+OBS sa2 out: [S ] compactdb_page_reclaim_only=N (N)
+OBS sa2 out: [S ] plus_as_concat=y (y)
+OBS sa2 out: [S ] oracle_style_empty_string=n (n)
+OBS sa2 out: [S ] call_stack_dump_on_error=n (n)
+OBS sa2 out: [S*] call_stack_dump_activation_list=-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N,-N ()
+OBS sa2 out: [S ] call_stack_dump_deactivation_list= ()
+OBS sa2 out: [S ] max_plan_cache_entries=N (N)
+OBS sa2 out: [S ] max_plan_cache_clones=N (N)
+OBS sa2 out: [S ] plan_cache_timeout=-N (-N)
+OBS sa2 out: [S ] plan_cache_logging=n (n)
+OBS sa2 out: [S ] max_filter_pred_cache_entries=N (N)
+OBS sa2 out: [S ] max_query_cache_entries=N (N)
+OBS sa2 out: [S ] query_cache_size_in_pages=N (N)
+OBS sa2 out: [S ] use_orderby_sort_limit=y (y)
+OBS sa2 out: [S ] ha_mode="off" ("off")
+OBS sa2 out: [S*] ha_node_list="ilhansong_dataN@ilhansong_dataN" ("")
+OBS sa2 out: [S ] ha_copy_log_timeout=N (N)
+OBS sa2 out: [S ] ha_delay_limit=N msec (N msec)
+OBS sa2 out: [S ] ha_delay_limit_delta=N msec (N msec)
+OBS sa2 out: [S ] async_commit=n (n)
+OBS sa2 out: [S ] group_commit_interval_in_msecs=N (N)
+OBS sa2 out: [S ] log_compress=y (y)
+OBS sa2 out: [S ] error_log_production_mode=y (y)
+OBS sa2 out: [S ] tcp_keepalive=y (y)
+OBS sa2 out: [S*] log_max_archives=N (N)
+OBS sa2 out: [S ] force_remove_log_archives=y (y)
+OBS sa2 out: [S ] temp_volume_path="" ("")
+OBS sa2 out: [S ] volume_extension_path="" ("")
+OBS sa2 out: [S ] event_handler="" ("")
+OBS sa2 out: [S ] event_activation_list= ()
+OBS sa2 out: [S ] monitor_waiting_thread=N (N)
+OBS sa2 out: [S*] service::service="server,broker,manager" ("")
+OBS sa2 out: [S*] service::server="demodb" ("")
+OBS sa2 out: [S ] session_state_timeout=N (N)
+OBS sa2 out: [S ] compat_mode="cubrid" ("cubrid")
+OBS sa2 out: [S ] db_volume_size=NM (NM)
+OBS sa2 out: [S ] log_volume_size=NM (NM)
+OBS sa2 out: [S ] intl_check_input_string=n (n)
+OBS sa2 out: [S ] check_peer_alive="both" ("both")
+OBS sa2 out: [S ] sql_trace_slow_msecs=-N (-N)
+OBS sa2 out: [S ] sql_trace_slow=-N (-N)
+OBS sa2 out: [S ] sql_trace_execution_plan=N (N)
+OBS sa2 out: [S ] log_trace_flush_time=N msec (N msec)
+OBS sa2 out: [S ] sql_trace_ioread_pages=N (N)
+OBS sa2 out: [S ] data_aout_ratio=N (N)
+OBS sa2 out: [S ] max_agg_hash_size=NM (NM)
+OBS sa2 out: [S ] agg_hash_respect_order=y (y)
+OBS sa2 out: [S ] max_hash_list_scan_size=NM (NM)
+OBS sa2 out: [S ] max_connect_by_dfs_size=NM (NM)
+OBS sa2 out: [S ] lru_hot_ratio=N (N)
+OBS sa2 out: [S ] lru_buffer_ratio=N (N)
+OBS sa2 out: [S ] vacuum_master_interval_in_msecs=N (N)
+OBS sa2 out: [S ] vacuum_log_block_pages=N (N)
+OBS sa2 out: [S ] vacuum_worker_count=N (N)
+OBS sa2 out: [S*] timezone="Asia/Seoul" ("")
+OBS sa2 out: [S*] server_timezone="Asia/Seoul" ("")
+OBS sa2 out: [S ] tz_leap_second_support=n (n)
+OBS sa2 out: [S ] data_buffer_neighbor_flush_nondirty=n (n)
+OBS sa2 out: [S ] data_buffer_neighbor_flush_pages=N (N)
+OBS sa2 out: [S ] extended_statistics_activation=N (N)
+OBS sa2 out: [S ] enable_string_compression=y (y)
+OBS sa2 out: [S ] xasl_cache_time_threshold_in_minutes=N (N)
+OBS sa2 out: [S ] num_private_chains=-N (-N)
+OBS sa2 out: [S ] cte_max_recursions=N (N)
+OBS sa2 out: [S ] json_max_array_idx=N (N)
+OBS sa2 out: [S ] thread_connection_pooling=y (y)
+OBS sa2 out: [S ] thread_connection_timeout_seconds=N (N)
+OBS sa2 out: [S ] thread_worker_pooling=y (y)
+OBS sa2 out: [S*] thread_worker_timeout_seconds=N (N)
+OBS sa2 out: [S*] double_write_buffer_size=N (N)
+OBS sa2 out: [S ] data_file_os_advise=N (N)
+OBS sa2 out: [S ] loaddb_worker_count=N (N)
+OBS sa2 out: [S ] tde_keys_file_path="" ("")
+OBS sa2 out: [S ] tde_default_algorithm="aes" ("aes")
+OBS sa2 out: [S ] allow_truncated_string=n (n)
+OBS sa2 out: [S ] use_stat_estimation=n (n)
+OBS sa2 out: [S ] ddl_audit_log=n (n)
+OBS sa2 out: [S ] ddl_audit_log_size=NM (NM)
+OBS sa2 out: [S ] supplemental_log=N (N)
+OBS sa2 out: [S ] recovery_progress_logging_interval=N (N)
+OBS sa2 out: [S ] use_user_hosts=n (n)
+OBS sa2 out: [S ] max_query_per_tran=N (N)
+OBS sa2 out: [S ] regexp_engine="reN" ("reN")
+OBS sa2 out: [S ] oracle_compat_number_behavior=n (n)
+OBS sa2 out: [S ] pl_transaction_control=n (n)
+OBS sa2 out: [S ] vacuum_ovfp_check_duration=N (N)
+OBS sa2 out: [S ] vacuum_ovfp_check_threshold=N (N)
+OBS sa2 out: [S ] deduplicate_key_level=-N (-N)
+OBS sa2 out: [S*] enable_memory_monitoring=y (n)
+OBS sa2 out: [S ] max_subquery_cache_size=NM (NM)
+OBS sa2 out: [S ] stored_procedure=y (y)
+OBS sa2 out: [S ] stored_procedure_port=N (N)
+OBS sa2 out: [S ] stored_procedure_vm_options="" ("")
+OBS sa2 out: [S ] stored_procedure_uds=y (y)
+OBS sa2 out: [S ] stored_procedure_dump_icode=n (n)
+OBS sa2 out: [S ] dblink_auto_commit=y (y)
+OBS sa2 out: [S*] parallelism=N (N)
+OBS sa2 out: [S ] max_parallel_workers=N (N)
+OBS sa2 out: [S ] index_build_buffer_size=NM (NM)
+OBS sa2 out: [S ] index_build_parallelism=-N (-N)
+OBS sa2 out: [S ] index_sort_method="compare" ("compare")
+OBS sa2 out: [S ] tcp_keepalive_idle=N (N)
+OBS sa2 out: [S ] tcp_keepalive_interval=N (N)
+OBS sa2 out: [S ] tcp_keepalive_count=N (N)
+OBS sa2 out: [S ] max_request_worker=N (N)
+OBS sa2 out: [S ] max_request_concurrency=N (N)
+OBS sa2 out: [S ] max_connection_worker=N (N)
+OBS sa2 out: [S ] recv_budget_per_connection=N (N)
+OBS sa2 out: [S ] send_budget_per_connection=N (N)
+OBS sa2 out: [S ] memoize_memory_limit=NM (NM)
+OBS sa2 out: [S ] update_statistics_update_histogram=y (y)
+OBS sa2 out: [S ] hardware_affinity=n (n)
+OBS sa2 out: [S ] bestspace_shard_count=N (N)
+OBS sa2 out: [S ] auto_increment_cache_size=N (N)
+OBS sa2 out: [S ] statistics_sampling_threshold_pages=N (N)
+OBS sa2 out: [S ] statistics_sample_pages=N (N)
+OBS sa2 out: [S ] mvcc_reevaluate_at_force=y (y)
+OBS sa2 out: [S ] enable_account_policy=n (n)
+OBS sa2 out: [S ] oos_trigger_threshold=N (N)
+OBS sa2 out: [S ] eager_receive_window_in_msecs=N (N)
+OBS sa2 out: [S ] cas_access_control=n (n)
+OBS sa2 out: [S ] cas_access_control_file="" ("")
+OBS sa2 out: [S ] cas_access_control_default_allow=n (n)
+OBS sa2 rc: 0
+INFO cores: 1 -> 1
+INFO fingerprint: 099cb94ffd4c sa d4583967e53b
+INFO out: /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/u0/smoke/out-base-rel-1796587220
