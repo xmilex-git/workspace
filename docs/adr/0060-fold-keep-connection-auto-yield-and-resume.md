@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (결정 3 "executor 재사용은 이식하지 않는다"는 ADR 0084 로 대체, 2026-12-07)
 date: 2026-11-17
 ---
 

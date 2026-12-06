@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0084 (2026-12-07: 토큰은 추측할 수 없는 값; 포트·세션 id 재비교는 유지)
 date: 2026-11-18
 ---
 

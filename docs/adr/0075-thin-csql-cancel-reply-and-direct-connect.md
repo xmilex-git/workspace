@@ -1,7 +1,7 @@
 # ADR 0075: Thin csql Cancel Synchronization (`CANCEL_REPLY`) and Local `DIRECT_CONNECT` Policy
 
 Date: 2026-12-02
-Status: Accepted; decision 1's "an idle cancel is refused with `-1019`, matching develop CAS" is superseded by ADR 0079 (2026-12-04): a cancel that names the session is accepted, an open upload takes it between its requests, and develop CAS was measured to accept an idle cancel
+Status: Accepted; decision 1's "an idle cancel is refused with `-1019`, matching develop CAS" is superseded by ADR 0079 (2026-12-04): a cancel that names the session is accepted, an open upload takes it between its requests, and develop CAS was measured to accept an idle cancel; decision 3 (startup error when `SSL=ON` and `DIRECT_HANDOFF_SSL_DB` is empty) is superseded by ADR 0084 (2026-12-07): SSL connections reach several databases
 Ticket: [workspace#636](https://github.com/xmilex-git/workspace/issues/636) (Part of [workspace#618](https://github.com/xmilex-git/workspace/issues/618))
 Engine commit: `cas-fold-v2` `6a06b1e675`
 TLA+ spec: `docs/tla/CBRD-27430-B5/` (`ThinCancel`, `DirectConnectFd`, `RESULT: OK`)
