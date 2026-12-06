@@ -125,7 +125,7 @@ TC PRs and reruns the gate).
 
 Close it when it reported `완료`, you checked its evidence, its state is in auto-memory, and its PR merged, its
 JIRA issue is Resolved, or the user approved: `herdr tab close <tab_id>` (`herdr agent get <route>` names the
-tab). A session that only reviews the user's own PR (a self-review: nothing posted, the report under `.claude/review/PR-<N>/`) is closed as soon as it reports `완료` and its report file is there; the merge, Resolved and approval conditions are for sessions that own work on the PR. (P4) Close only tabs this skill opened. When the user stops the orchestration, close the tick tab and the
+tab). A session that only reviews the user's own PR (a self-review: nothing posted, the report under `.claude/review/PR-<N>/`) is closed as soon as it reports `완료` and its report file is there; the merge, Resolved and approval conditions are for sessions that own work on the PR. (P4) A session whose work is done and whose PR only waits for a reviewer's approval (`완료` with CI green and no APPROVED review) is closed at once, without asking the user: the approval has no date, its state is in auto-memory, and the notifier's next line for that route opens a new session. (P6) Close only tabs this skill opened. When the user stops the orchestration, close the tick tab and the
 notifier's tab and leave the work sessions unless told otherwise.
 
 ## Improving skills

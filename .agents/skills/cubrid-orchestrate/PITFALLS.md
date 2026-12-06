@@ -31,3 +31,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Routing a notification
 - Case (2026-12-06, PR #8938 run 47629059345): the orchestrator sent `[notify 전달] [cbrd-28629] CI 실패: ... test_shell 실패` to work session cbrd-28629 and, 4 seconds later, `/ci-test-result-handle 8938` as a second prompt (P3's two-prompt shape, applied where no handoff block was needed). The session triaged the run from the first prompt (suspected flake, `/run rerun` posted) while the command sat queued, then ran the command on the already-handled run and sent a second `CI 대기` report with nothing new. The user: "input이 두번들어간거같은데".
 - Source: the user's feedback in the orchestrator session
+
+### P6 — asked the user before closing a session that only waited for approval
+- Rule: A session whose work is done and whose PR only waits for a reviewer's approval (`완료` with CI green and no APPROVED review) is closed at once, without asking the user: the approval has no date, its state is in auto-memory, and the notifier's next line for that route opens a new session.
+- Applies at: Closing a work session
+- Case (2026-12-06, PR #8938): work session cbrd-28629 reported `완료` (review fix `51750a8255`, all gha-ci green on rerun 47634100348, 0 approvals, reviewers beyondykk9 and shparkcubrid requested). The orchestrator asked the user whether to close the tab, because the PR was neither merged nor Resolved. The user: "왜 물어봐? 바로 닫아야지. 승인은 기약이 없어서, approve를 기다리는 경우엔 바로닫도록".
+- Source: the user's feedback in the orchestrator session
