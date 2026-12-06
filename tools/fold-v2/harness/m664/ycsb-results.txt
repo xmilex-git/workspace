@@ -1,0 +1,12 @@
+RESULT develop C round=1 tput=29181.6 read_ops=3502784.0 read_avg_us=3414.9 read_p95_us=10855.0 read_p99_us=19311.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=100 server_threads=72
+RESULT fold C round=1 tput=45532.5 read_ops=5465357.0 read_avg_us=2184.8 read_p95_us=1417.0 read_p99_us=67775.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT develop A round=1 tput=24551.9 read_ops=1473636.0 read_avg_us=2454.5 read_p95_us=5199.0 read_p99_us=6987.0 upd_ops=1473427.0 upd_avg_us=5670.0 upd_p99_us=11711.0 errors=[] cas=100 server_threads=78
+RESULT fold A round=1 tput=33916.3 read_ops=2033654.0 read_avg_us=564.7 read_p95_us=1887.0 read_p99_us=3929.0 upd_ops=2037186.0 upd_avg_us=5307.9 upd_p99_us=12183.0 errors=[] cas=0 server_threads=76
+RESULT develop C round=2 tput=29190.4 read_ops=3503635.0 read_avg_us=3412.3 read_p95_us=10623.0 read_p99_us=17951.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=100 server_threads=72
+RESULT fold C round=2 tput=46054.9 read_ops=5527699.0 read_avg_us=2159.6 read_p95_us=2215.0 read_p99_us=66623.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT develop A round=2 tput=24640.5 read_ops=1479242.0 read_avg_us=2440.2 read_p95_us=5175.0 read_p99_us=7007.0 upd_ops=1478356.0 upd_avg_us=5655.5 upd_p99_us=11727.0 errors=[] cas=100 server_threads=78
+RESULT fold A round=2 tput=33761.8 read_ops=2025216.0 read_avg_us=566.9 read_p95_us=1877.0 read_p99_us=3923.0 upd_ops=2027518.0 upd_avg_us=5335.6 upd_p99_us=12263.0 errors=[] cas=0 server_threads=75
+RESULT develop C round=3 tput=29204.3 read_ops=3505396.0 read_avg_us=3404.6 read_p95_us=10663.0 read_p99_us=17999.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=100 server_threads=72
+RESULT fold C round=3 tput=45847.9 read_ops=5503256.0 read_avg_us=2171.1 read_p95_us=2961.0 read_p99_us=66751.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT develop A round=3 tput=24656.5 read_ops=1479629.0 read_avg_us=2396.5 read_p95_us=5207.0 read_p99_us=7051.0 upd_ops=1479941.0 upd_avg_us=5692.5 upd_p99_us=11927.0 errors=[] cas=100 server_threads=81
+RESULT fold A round=3 tput=33734.9 read_ops=2023078.0 read_avg_us=570.2 read_p95_us=1897.0 read_p99_us=3961.0 upd_ops=2026058.0 upd_avg_us=5334.3 upd_p99_us=12255.0 errors=[] cas=0 server_threads=76

@@ -47,6 +47,6 @@ run)
   cas=$(pgrep -c cub_cas); srv=$(ps -o nlwp= -C cub_server | tr -d ' ')
   down $T
   g() { grep -E "^\[$1\], $2" "$O/$T.out" | awk -F', ' '{printf "%.1f", $3}'; }
-  echo "RESULT $L $W round=$N tput=$(g OVERALL Throughput) read_ops=$(g READ Operations) read_avg_us=$(g READ AverageLatency) read_p95_ms=$(g READ 95th) read_p99_ms=$(g READ 99th) upd_ops=$(g UPDATE Operations) upd_avg_us=$(g UPDATE AverageLatency) upd_p99_ms=$(g UPDATE 99th) errors=[$(grep -E 'Return=[^0]' "$O/$T.out" | tr '\n' ' ')] cas=$cas server_threads=$srv"
+  echo "RESULT $L $W round=$N tput=$(g OVERALL Throughput) read_ops=$(g READ Operations) read_avg_us=$(g READ AverageLatency) read_p95_us=$(g READ 95th) read_p99_us=$(g READ 99th) upd_ops=$(g UPDATE Operations) upd_avg_us=$(g UPDATE AverageLatency) upd_p99_us=$(g UPDATE 99th) errors=[$(grep -E 'Return=[^0]' "$O/$T.out" | tr '\n' ' ')] cas=$cas server_threads=$srv"
   ;;
 esac
