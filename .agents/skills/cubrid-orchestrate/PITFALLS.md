@@ -19,3 +19,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Handoff step 3, Merge
 - Case (2026-12-06, first handoff of the first orchestration): `herdr agent prompt cbrd-28426 "/cubrid-pr-merge https://github.com/CUBRID/cubrid-testcases/pull/4679` + empty line + handoff block`"` reached the session as pasted text; the Skill tool refused `cubrid-pr-merge` ("Ask the user to run /cubrid-pr-merge themselves"), the session changed nothing and reported `막힘`. A second prompt holding only the `/cubrid-pr-merge <URL>` line started the skill (status `working`, reviews and checks being read).
 - Source: work session cbrd-28426's `막힘` report
+
+### P4 — a finished self-review tab was left open
+- Rule: A session that only reviews the user's own PR (a self-review: nothing posted, the report under `.claude/review/PR-<N>/`) is closed as soon as it reports `완료` and its report file is there; the merge, Resolved and approval conditions are for sessions that own work on the PR.
+- Applies at: Closing a work session
+- Case (2026-12-06): the user had the four open engine PRs (#8978, #8960, #8938, #8937) self-reviewed in one agy session each. `agy-review-8937` and `agy-review-8978` reported `완료` with their reports written, and the orchestrator left both tabs open because the PRs were neither merged nor Resolved and the user had not approved a close. The user asked why finished tabs were still there; nothing was left for those sessions to do.
+- Source: the user's feedback in the orchestrator session
