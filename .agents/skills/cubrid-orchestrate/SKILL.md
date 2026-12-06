@@ -63,8 +63,8 @@ and its line leaves at handoff.
 
 ## Routing a notification
 
-Every `[notify]` line after the first carries a route. A live session of that name gets the line verbatim with
-the action below; with none, open one (Handoff) when the action is work, otherwise tell the user.
+Every `[notify]` line after the first carries a route. A live session of that name gets the action below; with
+none, open one (Handoff) when the action is work, otherwise tell the user. A notify line and its slash command are never sent to a live session as two prompts: the session acts on the line, then runs the command over the same event. When the action is a slash command, send only the one-line command (`/ci-test-result-handle <N>` reads the run itself); send the line verbatim only when the action has no command. (P5)
 
 | notify label | action |
 |---|---|

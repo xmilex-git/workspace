@@ -25,3 +25,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Closing a work session
 - Case (2026-12-06): the user had the four open engine PRs (#8978, #8960, #8938, #8937) self-reviewed in one agy session each. `agy-review-8937` and `agy-review-8978` reported `완료` with their reports written, and the orchestrator left both tabs open because the PRs were neither merged nor Resolved and the user had not approved a close. The user asked why finished tabs were still there; nothing was left for those sessions to do.
 - Source: the user's feedback in the orchestrator session
+
+### P5 — a notify line plus its command made the session handle one CI run twice
+- Rule: A notify line and its slash command are never sent to a live session as two prompts: the session acts on the line, then runs the command over the same event. When the action is a slash command, send only the one-line command (`/ci-test-result-handle <N>` reads the run itself); send the line verbatim only when the action has no command.
+- Applies at: Routing a notification
+- Case (2026-12-06, PR #8938 run 47629059345): the orchestrator sent `[notify 전달] [cbrd-28629] CI 실패: ... test_shell 실패` to work session cbrd-28629 and, 4 seconds later, `/ci-test-result-handle 8938` as a second prompt (P3's two-prompt shape, applied where no handoff block was needed). The session triaged the run from the first prompt (suspected flake, `/run rerun` posted) while the command sat queued, then ran the command on the already-handled run and sent a second `CI 대기` report with nothing new. The user: "input이 두번들어간거같은데".
+- Source: the user's feedback in the orchestrator session
