@@ -365,6 +365,16 @@ line under "Folded" at the end.
 - Applies at: TRACE.md
 - Case (2026-11-28, PR #8808 `NlRowpathEntryTrace`): the instrumentation computed a scan's level by walking `nl_batch->outer` up the chain. At the end of an execution the batches are freed from the first scan down, so every `BatchFree` was logged `lvl=1`; the trace spec kept level 2 armed and refused the three-scan run at the next execution's `Arm` (event 688 of 1,309) and the other at event 245 of 635. With the level stored in the batch when it is armed the same runs were accepted. (The same runs logged `state=-4`: `tools/tla/trace2tla` now writes `EXTENDS Integers` into a data module that holds a negative number.)
 
+### P91 — a key-order walker run avoids the bitmap heap scan
+- Rule: A trace of a parallel index scan's key-order walker is recorded from a statement the bitmap heap scan cannot take, a GROUP BY the index order skips (`parallel(N)` with `... group by k using index t.ik(+)`), and the worker line of its trace shows `(lookup` and no `heap time ... pages:` line: a key range alone gets the bitmap heap step, whose `lookup_heap_row ()` keeps its page by design, and a forced index with no key range becomes a parallel heap scan.
+- Applies at: TRACE.md
+- Case (2026-12-06, PR #8960 fix `a8e4ab7302`, `InnerLookupKeepPageTrace`): the walker run `select /*+ parallel(4) */ count(pad) from w where k > 0 using index w.iw_k(+)` logged 20,000 `WRow keep=1 held=<page>`, which C7 refuses; its trace had a second worker line `heap time ..., pages: ...`, the bitmap heap step (CBRD-28032), which keeps its page outside the leaf by design. `where c > 0` with the forced index became a parallel heap scan (no WRow), `order by k` a serial scan (`skip order by: true`). `select k, count(c) from w where k > 0 group by k using index w.iw_k(+)` gave 4 workers with `(lookup` and 20,000 `keep=0 held=0`, accepted.
+
+### P92 — an event that logs an assigned value comes after the assignment
+- Rule: An event that logs a value its step assigns is emitted after the assignment; when the trace check refuses an event, the events after it are read before the spec or the code is blamed: an event placed in front of the assignment logs the old value, and the next events contradict it.
+- Applies at: TRACE.md
+- Case (2026-12-06, PR #8960 fix): the patch script inserted the `from=s_before` PassStart event in front of the `cache_last_fix_page` assignment it records, so every first pass logged `keep=1 cache=0`; `witness-trace-keep` and `-multiset` failed at that event, while the next ILookup kept the page (`now_pg=5505`) and the next ISet already showed `cache=1`. Moved after the assignment, all accepted.
+
 ## Step 10 — report
 
 ### P45 — verified means run, not written

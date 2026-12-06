@@ -32,6 +32,8 @@ Run until every action of the refinement map appears in at least one accepted tr
 included (inject the error, the interrupt, the concurrent DML or vacuum the fault table models). An
 action no run reaches is listed in MAP.md with the reason (crash, for example).
 
+- A trace of a parallel index scan's key-order walker is recorded from a statement the bitmap heap scan cannot take, a GROUP BY the index order skips (`parallel(N)` with `... group by k using index t.ik(+)`), and the worker line of its trace shows `(lookup` and no `heap time ... pages:` line: a key range alone gets the bitmap heap step, whose `lookup_heap_row ()` keeps its page by design, and a forced index with no key range becomes a parallel heap scan. (P91)
+- An event that logs a value its step assigns is emitted after the assignment; when the trace check refuses an event, the events after it are read before the spec or the code is blamed: an event placed in front of the assignment logs the old value, and the next events contradict it. (P92)
 - A trace file the server holds open is truncated (`: > trace.log`), never deleted, and a per-key dump switch (`CUBRID_TLA_DUMP_KEY`) is off on a server that a checkdb or another whole-index pass reads: a deleted file keeps taking the events unseen, and a dump per scanned key fills the disk. (P75)
 
 ## 3. Check
