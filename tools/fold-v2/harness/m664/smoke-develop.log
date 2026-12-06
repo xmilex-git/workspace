@@ -1,0 +1,9 @@
+OBS c1: on: LOOP sum=1600 | off: LOOP sum=1600
+OBS c1 lookups: cache on 603, MAX_CACHED_STMT_COUNT=0 1803 (N=600)
+CASE 1 PASS on=603 off=1803
+OBS c2: DDL cols=1,2,1 sums=1600,1600,1600
+CASE 2 PASS DDL cols=1,2,1 sums=1600,1600,1600
+OBS c3: TWO sum=1602 | sum=1602
+CASE 3 PASS TWO sum=1602 | sum=1602
+FINGERPRINT: 2036fefc74a1
+SMOKE_M664: 3 passed, 0 failed

@@ -31,3 +31,14 @@ CAS 폴드(CBRD-27430, PR 7837)에서 CAS가 자기 연결을 위해 하던 일(
 - 로그 잠금 파일은 지우지 않는다(지우면 쥐고 있는 잠금 옆에 새 inode가 생긴다).
 - 접근 제어 파일을 읽지 못하면 loopback 외에는 아무도 허용하지 않는다. 다시 읽기는 `cubrid server acl reload`다.
 - KEEP_CONNECTION=ON 세션은 트랜잭션 밖 SESSION_TIMEOUT이 없다(연결이 곧 세션). 이 동작은 사용자 확인 대기 중이다(B2 해결 코멘트의 D-1).
+
+## 추가 (2026-12-06, develop `7ccb5bc867` 머지, [develop 머지 티켓](https://github.com/xmilex-git/workspace/issues/664))
+
+develop의 CAS statement cache(CBRD-28482: 닫힌 문장의 컴파일을 같은 연결의 다음 PREPARE가 다시 쓴다)를 세션이 그대로 갖는다.
+
+- 브로커의 `MAX_CACHED_STMT_COUNT`는 `session_config`의 필드로 핸드오프와 함께 온다(`max_cached_stmt_count`). 로컬 thin csql의 기본 설정은 0(끔)이다 — develop의 csql에도 이 캐시는 없다.
+- 캐시 저장소(`stmt_cache::store`)는 세션 스레드의 것(`CAS_TLS`)이고 세션의 핸들 테이블과 함께 해제한다(`hm_srv_handle_table_final`). 양보한 세션은 저장소를 비우고 끝나며, 재개한 스레드는 빈 저장소에서 시작한다 — CAS가 CHANGE CLIENT 때 캐시를 비우는 것과 같다.
+- 컴파일 환경 버전(`db_compile_environment_version ()`)은 세션의 값이다(`csc_db ()->compile_env_version`). 서버 프로세스 전역으로 두면 한 세션의 SET·DDL이 다른 세션의 캐시까지 비우고, 증가가 스레드 사이에 경합한다.
+- `restart_is_near ()`는 세션에서 항상 0이다. CAS는 프로세스가 재시작 크기의 80%를 넘으면 새 컴파일을 캐시에 넣지 않는데, 세션은 크기 때문에 재시작하지 않고 서버 프로세스의 크기는 한 세션의 캐시와 무관하다. 세션 하나의 캐시는 `MAX_CACHED_STMT_COUNT`개로만 묶인다(리드 판단, 사용자 확인 없음).
+
+실측(`tools/fold-v2/harness/m664/smoke/smoke_m664.sh`, 같은 문장 600번 PREPARE·실행·닫기): 서버의 plan cache 조회가 캐시를 켠 브로커에서 603번, `MAX_CACHED_STMT_COUNT=0` 브로커에서 1803번 — develop `7ccb5bc867`의 CAS와 폴드 세션이 같다.

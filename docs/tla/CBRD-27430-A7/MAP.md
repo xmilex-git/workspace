@@ -1,6 +1,6 @@
 # CBRD-27430 A7 — the method/SP callback of a folded session terminates in-process
 
-Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `7d3b5d5b5a` (2026-12-06, map ticket #664, develop `7ccb5bc867` merge); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [A7 TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/628). Until A7 a folded session's stored procedure
@@ -98,7 +98,7 @@ the single exit block of `method_dispatch`.
 | the session ended from inside its bracket, then a routine | yes | `TCall` with `sst # "live"`: `session_get_pl_session` finds no session and the call fails |
 | a parallel-query worker reaching the seam | no (code fact) | `execution_stack::send_data_to_client*` refuses with `ER_SP_PARALLEL_ENABLE_NO_SQL` on a px worker before `xs_callback_send` (`pl_execution_stack_context.cpp:54`); a px worker holds no bracket |
 | `METHOD_CALLBACK_CHANGE_RIGHTS` at the depth limit | no | exempt from the depth check (`method_is_change_rights`); a notification with no reply, no state |
-| `ddl_log.c` statics reached through `callback_handler::prepare`/`execute` | no (code fact) | `ddl_logging_enabled` is written only by `logddl_check_ddl_audit_param`, whose callers are CAS, csql and loaddb (`cas_common_main.c:1081`, `csql.c:3806`, `load_db.c:649`), none in the server: the callbacks read a `false` nobody writes (B1 handover) |
+| `ddl_log.c` statics reached through `callback_handler::prepare`/`execute` | no (code fact) | `ddl_logging_enabled` is written only by `logddl_check_ddl_audit_param`, whose callers are CAS, csql and loaddb (`cas_common_main.c:1074`, `csql.c:3806`, `load_db.c:649`), none in the server: the callbacks read a `false` nobody writes (B1 handover) |
 | `db_make_method_error` / `db_get_method_error_msg` empty under SERVER_MODE | no (code fact) | no caller in the engine: only a user's native C method calls them, and the folded server refuses those before linking (`sm_dynamic_link_class`) |
 | `dl_*`, `db_static_links` | no (code fact) | written by `dl_initiate_module` / `db_install_static_methods` at server boot only (A5); with native methods refused no session links |
 | server shutdown | not as a step | `session_states_finalize` retires every context (A4) |

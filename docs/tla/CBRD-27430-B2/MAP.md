@@ -1,6 +1,6 @@
 # CBRD-27430 B2 — what a CAS did for its connection, done by the folded server's session
 
-Code coordinates are re-grounded on `cas-fold-v2` `fce42c80e7` (2026-12-04, map ticket #661); a coordinate that carries its own revision stays at that revision.
+Code coordinates are re-grounded on `cas-fold-v2` `7d3b5d5b5a` (2026-12-06, map ticket #664, develop `7ccb5bc867` merge); a coordinate that carries its own revision stays at that revision.
 
 Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618), ticket
 [B2 TLA+ 검증·이식](https://github.com/xmilex-git/workspace/issues/633). A CAS process read its broker's conf from
@@ -34,7 +34,7 @@ What this stage took from the old implementation and what it did not:
 - **The log index is a lock file of the host**, not an allocator of the server: one broker hands sessions to several
   servers and its sessions outlive its restart.
 - **No shared `SSL_CTX`.** The old code kept one context and reloaded it (the ticket's claim candidate C3). develop's
-  `cas_init_ssl` (`cas_ssl.c:97`) makes a context per connection and frees it with the connection; the port keeps
+  `cas_init_ssl` (`cas_ssl.c:99`) makes a context per connection and frees it with the connection; the port keeps
   that, so there is no reload and no claim (`rg shared_ctx src` finds nothing).
 - **A reader of SHOW SESSION STATUS never reads a session's slot** (user decision 2026-11-17): the session publishes
   a copy of its row at request boundaries. The old code read the slot of another thread with no synchronization.
@@ -65,7 +65,7 @@ need are B5's.
 
 | Model | Code | One step because |
 |---|---|---|
-| `AChange` | `admin_conf_change` writes the shared memory, then `admin_session_control (…, BRD_CONTROL_CONFIG)` (`broker_admin_pub.c:1232`, called at `:2782`) asks on the broker's session control socket | the write is one field of the shared memory; the request is counted when it is sent (the model's `pushReq`) |
+| `AChange` | `admin_conf_change` writes the shared memory, then `admin_session_control (…, BRD_CONTROL_CONFIG)` (`broker_admin_pub.c:1234`, called at `:2784`) asks on the broker's session control socket | the write is one field of the shared memory; the request is counted when it is sent (the model's `pushReq`) |
 | `BRestart` | the broker process ends and `brd_init` (`:1135`) runs in a new one: `config_seq` starts at the clock's microseconds (`:1151`), no channel | a new process; the shortcut comment at `:1147` names its limit (the clock going back) |
 | `DStart`, `DSnap` | `brd_dispatch_job` (`:1347`) → `config_snapshot (*m, body.config)` (`:1401`): the shared memory and `++config_seq` (`:964`) | under `config_mutex`; the mutant `snap_unlocked` splits the two |
 | `DSend`, `DReply`, `DTimeout` | `channel_request (HANDOFF)` (`:1420`) and its return (`:1423`) | one request and its reply on the channel (`request_mutex`); a timeout leaves the message with the server |
@@ -75,14 +75,14 @@ need are B5's.
 | `CSnap` | `config_snapshot (m, config)` in `control_broadcast` | under `config_mutex` |
 | `CSend (d)`, `CReply (d)`, `CTimeout (d)` | `channel_request (SESSION_CONFIG)` (`:1047`) per target, one after another | one request and its reply; a failure marks the push incomplete |
 | `CDone` | `control_broadcast` returns the sessions reached or -1; `admin_session_control` prints the partial-delivery message | the reply on the control socket |
-| `SHandoff (m)` | `handle_handoff` (`adoption.cpp:1183`): under `registry_mutex` the session's conf is the newer of `latest_config[broker]` and the HANDOFF's (`:1297`), then the entry is registered (`:1315`) | under `registry_mutex` |
+| `SHandoff (m)` | `handle_handoff` (`adoption.cpp:1186`): under `registry_mutex` the session's conf is the newer of `latest_config[broker]` and the HANDOFF's (`:1300`), then the entry is registered (`:1318`) | under `registry_mutex` |
 | `SRefuse (m)` | the reject paths of `handle_handoff`, and the undo when HANDOFF_ACK cannot be sent (`:818`) | no entry is left |
 | `SConfigBegin (m)` | `handle_session_config` (`:967`, dispatched at `:1153`) takes `registry_mutex` and raises `latest_config` | under `registry_mutex` |
 | `SWrite (s)` | `if (config.seq <= binding.config.seq) continue; binding.config = config;` (`:988`, `:992`) | under the binding's `control_mutex` |
 | `SFlag (s)` | `binding.config_changed.store (true)` (`:994`) | one atomic, after the mutex was released: its own step |
 | `SConfigEnd (m)` | the handler leaves `registry_mutex` and sends SESSION_CONFIG_REPLY | the reply follows the last write |
-| `TClear (s)` | `registry_take_config` (`:423`): `config_changed.exchange (false)` (`:426`), called at a request boundary (`cas_dispatch.c:558`) | one atomic |
-| `TRead (s)` | `config = current_session->config` (`:431`), then `cas_server_session_config_take` (`cas_server_support.cpp:144`) applies it to the thread's `cas_session_cfg` | under `control_mutex`; the thread-local copy has one owner |
+| `TClear (s)` | `registry_take_config` (`:423`): `config_changed.exchange (false)` (`:426`), called at a request boundary (`cas_dispatch.c:561`) | one atomic |
+| `TRead (s)` | `config = current_session->config` (`:431`), then `cas_server_session_config_take` (`cas_server_support.cpp:145`) applies it to the thread's `cas_session_cfg` | under `control_mutex`; the thread-local copy has one owner |
 | `TFinish (s)` | `registry_session_finished` (`:621`) erases the entry (`:639`) | under `registry_mutex` |
 
 `AclTable` (`cas_server_support.cpp`):
@@ -90,20 +90,20 @@ need are B5's.
 | Model | Code | One step because |
 |---|---|---|
 | `FEdit (bad)` | the administrator rewrites `cas_access_control_file` or an ip file | outside the server |
-| `LStart (l)` | `cas_server_acl_reload` (`:442`) takes `cas_Acl_load_mutex` (`:446`); callers: `acl_reload` (`adoption.cpp:535`, from `cubrid server acl reload`) and the first check | the mutex |
+| `LStart (l)` | `cas_server_acl_reload` (`:442`) takes `cas_Acl_load_mutex` (`:446`); callers: `acl_reload` (`adoption.cpp:538`, from `cubrid server acl reload`) and the first check | the mutex |
 | `LParse (l)` | `cas_acl_parse (table)` (`:450`) into the loader's own table | no shared state but the file |
 | `LSwap (l)` | `cas_Acl_table.swap (table)` (`:459`), `cas_Acl_load_failed`, `cas_Acl_loaded` | under `cas_Acl_mutex`; then `cas_Acl_load_mutex` is released |
-| `CCheck (c)` | `cas_server_acl_check` (`:471`, called at `driver_session.cpp:727`): the mark and the table | under `cas_Acl_mutex` (`:589`) |
+| `CCheck (c)` | `cas_server_acl_check` (`:471`, called at `driver_session.cpp:730`): the mark and the table | under `cas_Acl_mutex` (`:592`) |
 | `CAgain (c)` | the next connection | — |
 
 `LogLease` (`cas_server_support.cpp`, `driver_session.cpp`):
 
 | Model | Code | One step because |
 |---|---|---|
-| `SBegin (s)`, `STry (s)` | `cas_server_session_log_begin` (`:198`, called at `driver_session.cpp:634`): `flock (fd, LOCK_EX \| LOCK_NB)` on `var/cas_log_slots/<broker>_<N>.lock`, N from 1 (`:293`) | one system call per index; the kernel decides |
-| `SOpen (s)` | `cas_log_open`, `cas_slow_log_open` (`driver_session.cpp:643`), the DDL log by its first line | the session's own files |
-| `SClose (s)` | `logddl_destroy`, `cas_log_close`, `cas_slow_log_close` (`driver_session.cpp:988`) | the session's own files |
-| `SRelease (s)`, `SDone (s)` | `cas_server_session_slot_end` (`:251`, called at `driver_session.cpp:991`) closes the lock file (`:323`) | one system call |
+| `SBegin (s)`, `STry (s)` | `cas_server_session_log_begin` (`:198`, called at `driver_session.cpp:637`): `flock (fd, LOCK_EX \| LOCK_NB)` on `var/cas_log_slots/<broker>_<N>.lock`, N from 1 (`:296`) | one system call per index; the kernel decides |
+| `SOpen (s)` | `cas_log_open`, `cas_slow_log_open` (`driver_session.cpp:646`), the DDL log by its first line | the session's own files |
+| `SClose (s)` | `logddl_destroy`, `cas_log_close`, `cas_slow_log_close` (`driver_session.cpp:991`) | the session's own files |
+| `SRelease (s)`, `SDone (s)` | `cas_server_session_slot_end` (`:251`, called at `driver_session.cpp:994`) closes the lock file (`:326`) | one system call |
 | `Crash (p)` | `kill -9` of a `cub_server` | the kernel closes its descriptors |
 
 `StatsKill` (`adoption.cpp`, `driver_session.cpp`):
@@ -111,13 +111,13 @@ need are B5's.
 | Model | Code | One step because |
 |---|---|---|
 | `SNew (s, f)` | `handle_handoff` registers the binding with the descriptor it received (`:794`) | under `registry_mutex` |
-| `SPublish (s)` | `publish_stats` (`driver_session.cpp:468`) → `registry_publish_stats` (`:534`): after the login and after every return of `cas_process_request` | under the binding's `control_mutex` |
+| `SPublish (s)` | `publish_stats` (`driver_session.cpp:471`) → `registry_publish_stats` (`:537`): after the login and after every return of `cas_process_request` | under the binding's `control_mutex` |
 | `SReqA (s)`, `SReqB (s)` | a request changes the thread's `as_info` counters one after another (`cas_dispatch.c`, `cas_common_execute.c`) | the slot is the thread's own; two steps so that a reader of the slot could see them apart |
 | `SCleanup (s)`, `SDrain (s)` | `registry_begin_session_cleanup` (`:371`): `closing = true` (`:390`), wait for `users == 0`, `client_fd = -1` (`:393`) | under the binding's `mutex`; the wait is its own step |
 | `SErase (s)` | `registry_session_finished` erases the entry (`:639`) | under `registry_mutex` |
-| `SClose (s)` | `close (params.client_fd)` (`driver_session.cpp:1040`), after the erase | one system call |
-| `RBegin`, `RRow (s)`, `REnd` | `registry_stats_snapshot` (`:447`, from `server_support.c:312`): `rows[count++] = binding.stats` (`:467`) | `registry_mutex` for the scan, `control_mutex` per row |
-| `KBegin`, `KPin (s)`, `KShut`, `KEnd` | `registry_shutdown_session` (`:474`, from `connection_sr.c:1360`): `binding_pin` (`:489`), `shutdown (pin.client_fd, SHUT_RD)` (`:493`) | `registry_mutex` for the scan; the pin holds `SDrain` back |
+| `SClose (s)` | `close (params.client_fd)` (`driver_session.cpp:1043`), after the erase | one system call |
+| `RBegin`, `RRow (s)`, `REnd` | `registry_stats_snapshot` (`:447`, from `server_support.c:315`): `rows[count++] = binding.stats` (`:470`) | `registry_mutex` for the scan, `control_mutex` per row |
+| `KBegin`, `KPin (s)`, `KShut`, `KEnd` | `registry_shutdown_session` (`:474`, from `connection_sr.c:1368`): `binding_pin` (`:489`), `shutdown (pin.client_fd, SHUT_RD)` (`:493`) | `registry_mutex` for the scan; the pin holds `SDrain` back |
 | a pin that finds another transaction | the scan pins every entry to read its transaction index and unpins it | it shuts nothing down and only delays that session's `SDrain`; not a step of the model |
 
 `SslAck` (`broker_direct.cpp`, `adoption.cpp`, `driver_session.cpp`):
@@ -128,10 +128,10 @@ need are B5's.
 | `BPeeked`, `BPeekTimeout` | `park_complete` (`:790`), `park_drop` (`:838`) | the peek thread owns it |
 | `BDequeue`, `BDial`, `BSlot` | `brd_dispatch_job` (`:1347`): `channel_get_or_dial` (`:1379`), `brd_wait_for_slot` (`:1392`) | B1a's steps; here each one step |
 | `BRequest (sent)` | `channel_request (HANDOFF)` with the descriptor (`:1420`); `fd_transferred` says whether it left | one request |
-| `SHandle (ok)` | `handle_handoff`: registered and HANDOFF_ACK (`adoption.cpp:1340`), or HANDOFF_REJECT | under `registry_mutex` |
+| `SHandle (ok)` | `handle_handoff`: registered and HANDOFF_ACK (`adoption.cpp:1343`), or HANDOFF_REJECT | under `registry_mutex` |
 | `BAck` | HANDOFF_ACK read: the ack to an SSL client (`:1446`), then the broker closes its copy | the dispatch thread owns the broker's copy |
 | `BReject`, `BReplyTimeout`, `SLate` | HANDOFF_REJECT: the error code; no reply (`:1423`): nothing is sent after the descriptor left | as above |
-| after the ack | `cas_init_ssl` in the session thread (`driver_session.cpp:652`) | the session owns the connection |
+| after the ack | `cas_init_ssl` in the session thread (`driver_session.cpp:655`) | the session owns the connection |
 
 ## Properties
 
@@ -215,16 +215,16 @@ witness `partial` (a push that is answered as not delivered).
 
 1. **A late SESSION_CONFIG could put an older conf back** (found by `ConfigPush`, no seq). The broker gives a channel
    up after a timeout and dials again; the old channel's thread on the server may still handle the message it had.
-   Fix in the design: every snapshot carries a seq (`config_seq`, `broker_direct.cpp:1092`); the server keeps the
-   broker's latest and replaces a session's conf only by a larger seq (`adoption.cpp:1297`, `:1679`). Mutants
+   Fix in the design: every snapshot carries a seq (`config_seq`, `broker_direct.cpp:1093`); the server keeps the
+   broker's latest and replaces a session's conf only by a larger seq (`adoption.cpp:1300`, `:1682`). Mutants
    `no_seq_order`, `no_latest`, `seq_restart`, `snap_unlocked`.
 2. **Two ACL loads could finish in the wrong order** (found by `AclTable`): the parse runs outside the table's
    mutex, so the load that read the older file could swap last. Fix: `cas_Acl_load_mutex` around a whole load
-   (`cas_server_support.cpp:446`). Mutant `load_unserialized`.
+   (`cas_server_support.cpp:447`). Mutant `load_unserialized`.
 3. **A session answered a cursor close as "no transaction"** (found by the smoke, not by a model; present since
    B1a). `is_first_request` was set when the session began and never cleared, so every request that starts no
    transaction restored the status to out-of-transaction; a JDBC client with autocommit off then skipped its
-   END_TRAN and the transaction kept its locks. Fix: `driver_session.cpp:530`. Before: the probe
+   END_TRAN and the transaction kept its locks. Fix: `driver_session.cpp:533`. Before: the probe
    `fold-v2/b2/probe_lock.sh` shows the class lock held after the commit and one `end_tran` in the SQL log; after:
    no lock, two `end_tran`. The 51 cases that ran in the in-process tracer never took this path; cases 34–36 hung
    on it once they ran through the wire.

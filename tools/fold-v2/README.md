@@ -78,3 +78,17 @@ The MAPs were re-grounded with `m645/reground.py <worktree> 4df8dc8a64 <MAP.md> 
 revision (`cdb9da11e:file:N`), so restore those from the diff, and a line written at another revision (B3's LOB
 row, `f0c1b7fd49`) is re-grounded on its own. Each MAP now names the revision of its coordinates in its second
 paragraph: the next reground uses `4df8dc8a64` for all.
+
+Map ticket #664 (develop merge `7ccb5bc867`, `cas-fold-v2` `7d3b5d5b5a`) adds `m664/gate.sh`:
+`m664/smoke/smoke_m664.sh <install> <dbdir> foldv2s0` on both builds and under the memory check (the statement cache
+of CBRD-28482 in a session: the server's plan cache lookups of 600 prepares of one text with the broker's
+`MAX_CACHED_STMT_COUNT` at its default and at 0, counted by a `cubrid statdump -i 1 -c` running beside the loop —
+the server counts only while one watches; another session's ALTER between the prepares; two sessions preparing at
+once; a session with kept compilations that yields its slot and resumes on another thread), its OBS lines of cases
+1-3 against `m664/smoke-develop.log`, then `m661/gate.sh`. The baseline is `m664/develop-baseline.sh`: the same
+script with `FOLD=0` on a copy of the develop `7ccb5bc867` optdebug install (`m664/inst-dev`, made with `cp -a`
+from `~/optdebug/CUBRID-develop-7ccb5bc867-gha`; it needs `LD_LIBRARY_PATH`) and a database that install created.
+`m664/resolve.py <worktree>` and `m664/port.py <worktree>` are the merge's conflict resolution and the fold's
+additions as scripts (a record, not to be rerun on the merged tree). `m662/` holds the final gate's helpers:
+`memhdr.sh <worktree>` (the memory-monitor header check of CI), `build.sh` (both builds with the CI toolchain).
+The MAPs are re-grounded on `7d3b5d5b5a` (old rev `fce42c80e7`): the next reground uses `7d3b5d5b5a` for all.
