@@ -108,7 +108,7 @@ A `확인 요청` (or a grilling round relayed up) is answered by you whenever t
 `.agents/AGENTS.md`, the session's skill and its PITFALLS, the ticket body, the ADRs, `GLOSSARY.md`, and what
 the user already decided — and the facts behind the answer are readable to you (git log and diff, `gh pr
 checks`, CI artifacts, the session's evidence files). That covers obvious spec questions and obvious outward
-actions: posting a review rendered by its voice guide, a PR or JIRA comment, a push to the PR's branches, `/run`,
+actions: posting a review rendered by its voice guide, a PR or JIRA comment, a design.md/test.md re-attachment after a code change (`cubrid-jira-issue-write` P1), a push to the PR's branches, `/run`,
 a TC PR. Bring to the user only what those rules cannot settle: the question verbatim with its SQL or code, which
 session asks, your recommendation — every such question of the moment in one Korean batch. Send each answer down
 with `herdr agent prompt <route> "<answer>"`, and keep routing other sessions while a question is open.
