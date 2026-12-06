@@ -13,3 +13,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels, `scripts/tick.sh`
 - Case (2026-12-06, same smoke): `herdr agent prompt smoke-notify "/clear" --wait` → `agent_prompt_stalled ... current status is done`, though the screen had cleared and `ListAgents` still listed the session under its name. `/clear` without `--wait`, 3 s of sleep, then a two-line prompt went through and was answered.
 - Source: this skill's creation session
+
+### P3 — a slash command with a handoff block after it does not run
+- Rule: A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line.
+- Applies at: Handoff step 3, Merge
+- Case (2026-12-06, first handoff of the first orchestration): `herdr agent prompt cbrd-28426 "/cubrid-pr-merge https://github.com/CUBRID/cubrid-testcases/pull/4679` + empty line + handoff block`"` reached the session as pasted text; the Skill tool refused `cubrid-pr-merge` ("Ask the user to run /cubrid-pr-merge themselves"), the session changed nothing and reported `막힘`. A second prompt holding only the `/cubrid-pr-merge <URL>` line started the skill (status `working`, reviews and checks being read).
+- Source: work session cbrd-28426's `막힘` report

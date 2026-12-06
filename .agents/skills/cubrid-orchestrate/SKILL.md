@@ -90,7 +90,8 @@ the action below; with none, open one (Handoff) when the action is work, otherwi
 
 1. Name = the route.
 2. `bash $O/open-session.sh <route>` (prints the pane id; an already-live route is reused).
-3. `herdr agent prompt <route> "<text>"`, where text is `/<skill> <args>`, an empty line, then:
+3. Two prompts, in this order: `herdr agent prompt <route> "<block>"` with the block below, then
+   `herdr agent prompt <route> "/<skill> <args>"`. A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line. (P3)
 
    ```
    [오케스트레이션 핸드오프] 너는 작업 세션 <route>이다. 먼저 .agents/skills/cubrid-orchestrate/work-session.md 를 읽고 따른다.
@@ -116,7 +117,7 @@ with `herdr agent prompt <route> "<answer>"`, and keep routing other sessions wh
 
 On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubrid --required` shows the gha-ci checks
 green (a green under temporary exclusion counts, ADR 0076) and the PR has an APPROVED review. Then ask the user
-"PR <N> 머지할까요?" with the evidence. On yes: `herdr agent prompt <route> "/cubrid-pr-merge <N>"` — the user's
+"PR <N> 머지할까요?" with the evidence. On yes: `herdr agent prompt <route> "/cubrid-pr-merge <N>"` (the PR URL for a standalone TC PR), a prompt of that one line — the user's
 yes is the approval that skill's invocation stands for. `Check TC PRs` is settled inside that skill (it merges the
 TC PRs and reruns the gate).
 
