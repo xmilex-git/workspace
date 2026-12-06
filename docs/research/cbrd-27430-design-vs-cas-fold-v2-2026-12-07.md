@@ -370,3 +370,27 @@ SQL_LOG=ON
 - I3(DB 끼리의 격리): 브로커 절 안에서 DB 별로 센다.
 - I4(`max_clients` 하나): 서버의 총량은 `max_clients`, 브로커 절의 `MAX_NUM_APPL_SERVER` 는 그 안의 업무별 몫으로 남길지 없앨지 — 다음 라운드의 질문.
 - I9(SQL 로그 단위별 제어): 브로커 절의 `SQL_LOG` 가 "브로커 단위"로 남고, 사용자·접속 주소·세션 단위를 더한다.
+
+### 9.5 "RO 세션에서 서버가 write 를 막으면 되지 않나" (사용자 2026-12-07)
+
+**이미 그렇게 돈다** `[확인]` (`8450e07685`):
+
+| 단계 | develop (CAS) | `cas-fold-v2` (세션) |
+| --- | --- | --- |
+| 접속 모드의 출처 | 브로커 절의 `ACCESS_MODE`·`REPLICA_ONLY` → CAS 의 client type | 같은 값을 HANDOFF 가 싣고, 서버가 client type 으로 바꾼다(`driver_session.cpp:219` `synthesize_client_type`) |
+| write 거절 | CAS 프로세스 안: `boot_cl.c` 의 `db_disable_modification ()`(develop 1467·1542행) → `db_*` 입구의 `CHECK_MODIFICATION_*` 가 -581(`ER_DB_NO_MODIFICATIONS`) | 서버 안 세션의 문맥: `boot_cl.c:1618, 1693, 1865` 가 세션의 `csc_db ()->disable_modifications` 를 세우고(`db.h:108-112`) 같은 입구가 -581. 재개된 세션은 새 연결의 브로커 모드로 다시 세운다(1865행) |
+| HA 상태와 맞지 않는 접속 | CAS 가 호스트 목록을 돌며 서버의 거절을 받는다 | 서버가 세션 수립 때 판정(`driver_session.cpp:233` `admission_check`: standby 의 RW, active 의 SO, replica 가 아닌 서버의 replica-only), 브로커가 접속 헤더 ack 자리에서 -10017 로 거절해 JDBC 가 다음 altHost 로 간다(ADR 0063·0078) |
+
+그러므로 남는 질문은 "누가 막는가"가 아니라 **"포트가 하나일 때 어느 접속이 RO 인지를 무엇이 정하는가"** 다.
+
+| 정하는 것 | 기준 구성 | RO 브로커로 standby 에 보내던 HA 구성 | 문제 |
+| --- | --- | --- | --- |
+| 브로커 절·포트 (방식 A·B) | 그대로: 30000 = RW, 33000 = RO + `SQL_LOG=ON` | `jdbc:cubrid:nodeB:33000:demodb:::?altHosts=nodeA:33000` — 그대로. RW 응용이 standby 의 30000 에 닿으면 ack 자리에서 거절돼 altHost 로 간다 | 없음 |
+| URL 속성 (방식 C) | `...:33000:demodb:::?accessMode=ro` (가칭) | RW 응용의 `jdbc:cubrid:nodeB:33000:demodb:::?altHosts=nodeA:33000` 에서 nodeB 가 standby 일 때: 브로커는 ack 시점에 이 접속이 RW 인지 RO 인지 모른다(URL 은 ack 뒤의 db_info 에 온다). RO 를 받아야 하므로 ack 에서 거절할 수 없고, 뒤에서 거절하면 JDBC 는 altHost 로 가지 않고 오류로 끝난다(ADR 0078 의 실측) | HA 접속 전환이 갱신하지 않은 드라이버에서 깨진다. 응용이 속성을 빼면 RW — 강제가 아니다 |
+| DB 사용자 속성 | `report_app` 사용자를 읽기 전용으로 | 위와 같다: 사용자는 로그인 때 안다 | 위의 HA 문제 그대로. 한 사용자를 두 용도로 쓰던 응용은 사용자를 나눠야 한다 |
+
+접속 헤더 ack 앞에서 브로커가 아는 것은 **들어온 포트**(와 평문 10바이트 드라이버 정보)뿐이다. 드라이버를 바꾸지 않는 한, HA 에서 접속을 올바른 노드로 돌려보내는 판정은 포트에 묶일 수밖에 없다.
+
+**권고(다시): 방식 A 유지.** 포트(브로커 절)가 접속 모드를 정하고, 서버 안의 세션이 그 모드로 write 를 막는다 — 사용자의 생각 그대로이며 지금 구현이다. 포트 하나를 원하는 배포는 절을 하나만 두면 된다. I1·I2 는 "하지 않음".
+
+`CS_MODE`·`libcubridcs` 삭제(ADR 0083, [U4](https://github.com/xmilex-git/workspace/issues/670))와의 관계: 지워지는 것은 CS 로 컴파일한 client 라이브러리와 legacy 접속 경로다. **client type**(`DB_CLIENT_TYPE_READ_ONLY_BROKER` 등)은 지워지지 않는다 — 위 표의 write 거절과 접속 판정, 접속 자리 규칙(`css_Conn_rules`)이 그 값으로 선다. U4 는 `db.h` 의 `CHECK_MODIFICATION_*` 가 SERVER_MODE 에서 세션 문맥을 읽는 분기를 건드리지 않아야 한다.
