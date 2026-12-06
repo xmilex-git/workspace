@@ -192,7 +192,9 @@ def diff():
         review = {p["url"]: p for p in search_prs(f"is:pr is:open {ORG} review-requested:@me")}
         review.update({p["url"]: p for p in search_prs(f"is:pr is:open {ORG} reviewed-by:@me -author:@me")})
         engine = [p["number"] for p in mine if p["repository"]["nameWithOwner"] == "CUBRID/cubrid"]
-        tc = [p for p in bot_tc_prs(engine) if p["url"] not in review]
+        tc = bot_tc_prs(engine)
+        for p in tc:  # my engine PR's bot TC PR stays `tc` even after I left a review on it (P1)
+            review.pop(p["url"], None)
         prs = {}
         for kind, group in (("mine", mine), ("review", review.values()), ("tc", tc)):
             for pr in group:

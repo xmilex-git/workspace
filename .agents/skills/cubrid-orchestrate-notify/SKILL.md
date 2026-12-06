@@ -32,6 +32,8 @@ prints is new since the last tick.
 | `review`, `thread`, `comment` | a human's review or comment on a PR in view | judge (below) |
 | `jira_comment` | someone else's comment on an issue I watch | judge (below) |
 
+The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it, so my own pushes to `tc/pr-<N>` raise no `새 커밋`; `new_commits` is only for PRs someone else authored. (P1)
+
 Judging a comment or review — pick exactly one label:
 
 - **증분 리뷰 요청**: on a PR I review (`kind: review`), the author says they addressed findings, pushed fixes, or asks me to look again — in any words, even without a re-request.
