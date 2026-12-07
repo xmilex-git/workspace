@@ -19,7 +19,7 @@ for p in "$HOME/ctp-run-out/$(basename "$root")"/*/provenance.txt; do
 done
 for n in "${nums[@]}"; do
   for d in "$HOME"/optdebug/*"$n"* "$HOME"/release/*"$n"* "$HOME"/dev/cubrid-worktree/*"$n"* "$HOME"/dev/tc-worktree/*"$n"* \
-    "$root"/.git_ignored_dir/scratch/*"$n"* "$root"/.git_ignored_dir/scratch/tla/*"$n"*; do
+    "$root"/.git_ignored_dir/scratch/*"$n"*; do
     echo "$d"
   done
   # tla-check names a run dir after its spec dir: <spec dir basename>-<stamp>-<pid>
