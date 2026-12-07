@@ -30,7 +30,7 @@ CAS 폴드(CBRD-27430, PR 7837)에서 CAS가 자기 연결을 위해 하던 일(
 - 브로커 conf 값은 세션이 로그인할 때의 사본에서 시작하므로, 브로커 없이 서버만 재시작해도 값이 유지된다.
 - 로그 잠금 파일은 지우지 않는다(지우면 쥐고 있는 잠금 옆에 새 inode가 생긴다).
 - 접근 제어 파일을 읽지 못하면 loopback 외에는 아무도 허용하지 않는다. 다시 읽기는 `cubrid server acl reload`다.
-- KEEP_CONNECTION=ON 세션은 트랜잭션 밖 SESSION_TIMEOUT이 없다(연결이 곧 세션). 이 동작은 사용자 확인 대기 중이다(B2 해결 코멘트의 D-1).
+- KEEP_CONNECTION=ON 세션은 트랜잭션 밖 SESSION_TIMEOUT이 없다(연결이 곧 세션). 이 동작은 사용자 확인 대기 중이다(B2 해결 코멘트의 D-1). 2026-12-07 사용자 결정으로 ON 세션도 보관 세션 대상이 되어 "연결이 곧 세션" 전제가 바뀐다 — D-1 은 [ON 세션 보관 티켓](https://github.com/xmilex-git/workspace/issues/689)에서 같이 정한다(ADR 0060 Amended 절).
 
 ## 추가 (2026-12-06, develop `7ccb5bc867` 머지, [develop 머지 티켓](https://github.com/xmilex-git/workspace/issues/664))
 

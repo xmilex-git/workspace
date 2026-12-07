@@ -28,3 +28,14 @@ CAS 폴드(CBRD-27430, PR 7837)에서 `KEEP_CONNECTION=AUTO` 브로커의 세션
 - `cubrid broker reset`은 제어 채널의 RESET 메시지로 서버에 닿는다. 서버 쪽 처리와 모델(C8)은 이 단계에 있고, 관리 명령에서 브로커를 거쳐 RESET을 보내는 배선은 B2(세션 제어 소켓)가 한다.
 - claim이 `active_time`을 갱신하므로, secret을 가진 쪽의 실패한 재개 시도도 만료 시계를 다시 센다.
 - YIELD_TRY 응답 타임아웃(5초) 뒤 서버가 늦게 양보시키면 요구 하나에 양보가 둘이 될 수 있다(재접속 한 번의 비용, C3이 허용).
+
+## Amended (2026-12-07)
+
+사용자 결정 2026-12-07("618 그거는 b쪽으로"): `KEEP_CONNECTION=ON` 세션도 보관 세션 대상이다. 드라이버가 세션 id 를 들고 다시 접속하면 develop(CBRD-27950)처럼 같은 세션에 다시 붙고 세션 변수·격리 수준·락 타임아웃이 유지된다. [ON 세션 보관 티켓](https://github.com/xmilex-git/workspace/issues/689)이 설계와 구현을 맡는다(구현 전).
+
+이 결정으로 바뀌는 문장:
+
+- Consequences 의 "AUTO 세션만 세션 secret을 받는다. 그 외 연결은 세션이 곧 연결이라(#116 D5) 뒤 8바이트가 0이다." — ON 세션도 secret 을 받는다.
+- Consequences 의 "양보가 아닌 연결 종료(드라이버 close, 소켓 오류)는 `cas.c`처럼 롤백하고 세션을 끝낸다." — 어느 종료가 세션을 보관하고 어느 종료가 끝내는지는 그 티켓의 grill 에서 develop 의 종료 경우별 재현으로 정한다. 정해지면 이 절에 적는다.
+
+결정 1(재개 인증은 develop 의 세션 secret)과 결정 2(양보 프로토콜)는 그대로다. 모델은 `docs/tla/CBRD-27430-B1b` 의 보관·claim step 을 ON 으로 넓힌다.
