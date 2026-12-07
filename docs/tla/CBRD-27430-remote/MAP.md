@@ -170,7 +170,9 @@ address. HA is off, so the HA-node half of `css_peer_is_this_host || css_is_ha_n
 
 ## Result
 
-미완 — the shared understanding is not confirmed yet.
+Design spec verified and the shared understanding confirmed (2026-12-08, orchestrator on the user's answers);
+there is no implementation yet, so this is the abstract spec the implementation spec must refine (cubrid-tla
+step 9), not a verification of code.
 
 - 2026-12-08, after round 1: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
   `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-011538-1234012`. `MasterAdopt.cfg` 4150 distinct
