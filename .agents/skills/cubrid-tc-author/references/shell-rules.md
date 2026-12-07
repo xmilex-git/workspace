@@ -198,6 +198,12 @@ finish
    case stayed OK.
 6. **Oracle values are fixed by the data** (`4 x 600 x 8 = 19200`) and written in `Setup:`; never
    measured once and pasted.
+   CBRD-27299 (2026-12-07, caught by the review of private-ex #5538): func_stats (private-ex #4362,
+   2026-10-13) counted `f_jp(b) > 65000` as 536 rows (it keeps b = 65000 too: 537) and measured 537
+   calls for 536 rows on a build that still had the CBRD-27510 leader re-evaluation (removed by
+   CBRD-27624 the next day), so Cases 2 and 5 judged "at least" the oracle; develop d4aef363ca gives
+   536/536 and 66073/66073 = rows exactly, and the range passed the re-evaluation's 537 → count the rows
+   with `count(*)` in the same run, and a count off the data's oracle is a defect to name, not a range.
 7. **Helpers**: every variable in a function is `local`; never name anything `result_file`,
    `case_name`, `case_no`, `cur_path`, `pids`, `run_mode`, `answer_no`. Reuse of `pids` is only
    safe if the case never calls `xkill` between setting and reading it.
