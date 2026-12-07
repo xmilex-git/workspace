@@ -114,3 +114,13 @@ lines through `u1/obs.py` against `u1/smoke/base-<mode>.log`, the diff required 
 `u1/base.sh` from the installs before the move, `~/<mode>/CUBRID-cas-fold-v2-u1base` (`a8d042d57f`; `u1/mkbase.sh`
 makes them real installs with patchelf); when those installs are gone, the logs are the baseline.
 `u0/smoke/other_user.sh` creates `/data/ws666sock` itself.
+
+Map ticket #668 (U2, thin command tools for compactdb, loaddb, unloaddb) adds `u2/gate.sh`, **paused 2026-12-07 before
+its first whole-chain run** (the ticket has the state): `u2/smoke/smoke_u2.sh <install>` (`ONLY="cmp ld ul"`; its own
+database `u2668` per run; every option of the three utilities, relative paths and the tool's umask, SIGINT and
+`kill -9` of a running tool, two `--process` unloads at once, `--thread-count` with the server's `unload_*` threads
+counted afterwards) on both builds and under the memory check, its OBS lines through `u2/obs.py` against
+`u2/smoke/base-<mode>.log`, the diff required to equal `u2/smoke/expected-diff-<mode>.txt`, then `u1/gate.sh`. The
+gate runs from a copy in `.git_ignored_dir/scratch/fold-v2/u2/`. `u2/tla/` holds the TLATRACE instrumentation
+(`instrument.py`, add-only) and the recording script of `docs/tla/CBRD-27430-U2`; `u2/perf_*.sh` are the perf-server
+rounds.
