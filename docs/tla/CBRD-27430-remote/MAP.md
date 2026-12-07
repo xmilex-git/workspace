@@ -7,9 +7,9 @@ server adopts it as a fold session (ADR 0083 decision 7). The same path carries 
 its peer server (decision 35) and `applyinfo -r` (decision 37) of
 [U3](https://github.com/xmilex-git/workspace/issues/669).
 
-This directory is the design's ledger (grill-with-tla). The design is not implemented yet.
-
-trace-exempt: design spec verified before its implementation (grill-with-tla); the implementation spec, its refinement of this one and the recorded runs are added when the path is implemented in this ticket
+This directory is the design's ledger (grill-with-tla) and, since the implementation (fork `cas-fold-v2`
+worktree branch `cas-fold-v2-r682`, `174981f260`), the model of that code: `MasterAdopt`'s steps are the code's
+(refinement map below) and recorded runs of the build are checked against it (Trace validation).
 
 Modules: `MasterAdopt` (the descriptor's references and owners from the tool's connect to the session's end,
 against the server's stop, a `cub_master` crash and a broken master connection), `RemoteChannel` (what the first
@@ -41,7 +41,9 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the conne
 
 ## Refinement map — MasterAdopt
 
-The server side is a design (no code yet); the rows name the code the design extends or reuses.
+The first-column steps at their code sites; rows read at `f40f72bd8e` before the implementation name the same
+functions in `174981f260` (`adoption.cpp` `adopt_remote`, `channel_start`, `channel_thread_run`,
+`handle_direct_connect`; `master_connector.cpp` `request_new_client`; `master.c` `css_process_new_connection`).
 
 | Model step / variable | Code site (`f40f72bd8e`) | One step because |
 |---|---|---|
@@ -52,16 +54,17 @@ The server side is a design (no code yet); the rows name the code the design ext
 | `MasterCrash`, `MasterRestart` | the process; the kernel closes its descriptors, the queued message stays in the server's socket | kernel |
 | `LinkDown` | `master_connector.cpp` `dispose_master_connection` (EOF, reset, `css_open_new_socket_from_master` returning `INVALID_SOCKET` -> `result::Reset`); the kernel closes descriptors still queued in a closed UNIX socket | the connector thread, between two events |
 | `LinkUp` | `master_connector.cpp` `try_to_reestablish_with_master` | the connector thread |
-| `RecvInsert`, `chFd`, `chSt` | `master_connector.cpp` (a new request beside `SERVER_START_NEW_CLIENT`) -> `tcp.c` `css_open_new_socket_from_master` (`recvmsg`), then as `adoption.cpp` `accept_thread_run`: the channel enters `m->channels` under `m->channels_mutex` and its thread starts | the connector thread alone knows the descriptor until the channel is in the table |
+| `RecvInsert`, `chFd`, `chSt` | `master_connector.cpp` `request_new_client` (`SERVER_START_FOLD_CLIENT`) -> `tcp.c` `css_open_new_socket_from_master` (`recvmsg`), then `adoption.cpp` `adopt_remote` -> `channel_start`: the channel enters `m->channels` and its thread starts, both under `m->channels_mutex` (the accept thread and the connector both reap dead channels and read `ch->thread`) | the connector thread alone knows the descriptor until the channel is in the table |
 | `RecvRefuse` | the same call: `css_check_accessibility` (`access_ip_control`), the bound of `accept_thread_run` (`NUM_NORMAL_TRANS + 16` channels), no memory: close | the connector thread owns the descriptor alone |
 | `InsertOn` (the guard of both) | the call is made from the thread that runs `connector.execute ()` and later `adoption::stop ()` (`server_support.c` `css_init`) | thread identity: `mutant-late-insert` moves it to another thread |
 | `ChanEnd` | `adoption.cpp` `channel_thread_run`: the read of the first frame fails or times out, an op the channel does not take, `handle_direct_connect` returning false, `handle_cancel` done; `channel_done:` closes `ch->fd` under `ch->send_mutex` | `ch->send_mutex` |
 | `Prep`, `seat` | `adoption.cpp` `handle_direct_connect`: the checks, `css_increment_num_conn`, `std::thread (session_thread_run, start)` and the wait for its `tid` | the channel thread alone; the seat is an atomic counter of `css_Conn_rules` |
 | `AbortPrep` | `handle_direct_connect`: `refused` under the mutexes -> `session_start_release (start, NULL)`, `css_decrement_num_conn`, `HANDOFF_REJECT`, return false | as B5 `DirectAbortPrep` |
-| `Commit`, `inReg`, `sessFd` | `handle_direct_connect`: under `ch.send_mutex` -> `m.registry_mutex`, `m.stopping` read again, `ch.fd = -1`, `m.registry.emplace` (`entry.direct = true`), then `session_start_release` | both mutexes; `stop()` walks the channels under `send_mutex` and the registry under `registry_mutex` |
+| `Commit`, `inReg`, `sessFd` | `handle_direct_connect`: under `ch.send_mutex` -> `m.registry_mutex`, `m.stopping` read again (so the entry is made before `stop()`'s walk of the registry or not at all: the model's guard is that phase, not the flag), `ch.fd = -1`, `m.registry.emplace` (`entry.direct = true`), then `session_start_release` | both mutexes; `stop()` walks the channels under `send_mutex` and the registry under `registry_mutex` |
 | `ChanExit` | `channel_thread_run` `channel_done:` with `ch->fd == -1` | as B5 `ChannelExitAfterTransfer` |
-| `SessUnregister` | `driver_session.cpp` `run` teardown: `css_free_conn` (seat), `adoption.cpp` `registry_session_finished` (`active_finishers`, erase, no `SESSION_END` for `direct`) | `registry_mutex` for the erase |
-| `SessClose` | `driver_session.cpp` `run`: `close (params.client_fd)` after the sign-off | the session thread owns the descriptor alone |
+| `SessUnregister` | `driver_session.cpp` `run` teardown: `css_free_conn` (seat), `adoption.cpp` `registry_session_finished` up to the erase (`active_finishers` goes up, the entry leaves the registry under `registry_mutex`) | `registry_mutex` for the erase |
+| `SessSignOff` | `registry_session_finished`: no `SESSION_END` for `direct`, `active_finishers` goes back down | one atomic decrement; `stop()` waits for it before it frees the manager |
+| `SessClose` | `driver_session.cpp` `run`: `close (params.client_fd)` after the sign-off; it may run after `stop()` freed the manager and reads nothing of it | the session thread owns the descriptor alone |
 | `LoopExit`, `loop` | `master_connector.cpp` `execute` (`while (!m_stop)`); `m_stop` is set by `SERVER_START_SHUTDOWN` or by an HA server that lost cub_master | the loop ends between two events |
 | `StopBegin` .. `StopJoinFree` | `server_support.c` `css_init`: `connector.run ()` returns, then `cubconn::adoption::stop ()` on the same thread; `adoption.cpp` `stop` (stopping, shutdown of the channels, shutdown of the registry, the two waits, the join of the channel threads, `delete m`) | as B5 |
 | `ProcClose` | `css_init` after `stop ()`: the master connection is disposed, or the process exits | kernel |
@@ -137,7 +140,7 @@ No liveness claim, so no fairness assumption.
 
 ## Witnesses
 
-`MasterAdopt.witness-stop-with-session` (the stop finds a running session), `-stop-with-channel` (the stop
+`MasterAdopt.witness-stop-with-session` (the stop finds a running session), `-close-after-free` (a session that signed off closes its descriptor after the manager was freed), `-stop-with-channel` (the stop
 finds a session start in progress), `-end-after-reuse` (everything is closed after a descriptor number was used
 twice), `-fd-reused`, `-dropped-in-flight` (a descriptor in flight is dropped with the master connection: the
 tool reads EOF), `-session-outlives-master` (a session runs on after cub_master died), `-served-after-reconnect`
@@ -153,8 +156,8 @@ neither this one nor an HA node), `-request-refused`.
 | Lines | Why |
 |---|---|
 | MasterAdopt.tla:282 | the branch of `MasterAdopt.mutant-no-close-on-refuse` only |
-| MasterAdopt.tla:340, MasterAdopt.tla:341 | `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only |
-| MasterAdopt.tla:381, MasterAdopt.tla:382, MasterAdopt.tla:383, MasterAdopt.tla:384, MasterAdopt.tla:390, MasterAdopt.tla:391, MasterAdopt.tla:392, MasterAdopt.tla:393, MasterAdopt.tla:394, MasterAdopt.tla:395, MasterAdopt.tla:396 | `SessCloseEarly`, `SessUnregLate`: `MasterAdopt.mutant-close-before-unreg` only |
+| MasterAdopt.tla:342, MasterAdopt.tla:343 | `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only |
+| MasterAdopt.tla:391, MasterAdopt.tla:392, MasterAdopt.tla:393, MasterAdopt.tla:394, MasterAdopt.tla:400, MasterAdopt.tla:401, MasterAdopt.tla:402, MasterAdopt.tla:403, MasterAdopt.tla:404, MasterAdopt.tla:405, MasterAdopt.tla:406 | `SessCloseEarly`, `SessUnregLate`: `MasterAdopt.mutant-close-before-unreg` only |
 | RemoteChannel.tla:59, RemoteChannel.tla:60 | `EarlySeat`: `RemoteChannel.mutant-seat-before-frame` only |
 | RemoteChannel.tla:71 | `Connect` with the seat already held: `RemoteChannel.mutant-seat-before-frame` only |
 | RemoteChannel.tla:72 | a free seat for the second session: none at `Seats = 1`; `RemoteChannel.scale-2` fires it |
@@ -192,6 +195,32 @@ descriptor is now entered as a channel and the channel's thread reads the first 
 a `DIRECT_CONNECT` follows the order B5 verified, a `CANCEL` is `handle_cancel`. ADR 0083 decision 47 says so.
 Claims C1–C5 and A1–A6 are unchanged; R1–R3 are added.
 
+## Trace validation
+
+Recorded 2026-12-08 from the optdebug build of `cas-fold-v2-r682` `174981f260` with
+`tools/fold-v2/harness/r682/tla/instrument.py` applied (`libcubrid.so.11.5` `8349fe61e236`; the patch is
+`r682-instrumented.diff` beside it, reverted after the capture; gated builds of the same commit: optdebug
+`1b479a23ea95`, release `5731de53b658`). `capture.sh` runs the cases from a network namespace as the other host;
+`convert.py` numbers connections by peer port and descriptor numbers by first appearance, and makes
+`MasterAdoptTraceData.tla`. Events of cub_master and cub_server carry `CLOCK_MONOTONIC` stamps; no hidden step.
+One normalization: cub_master stamps `MasterTransfer` after `sendmsg` returned, so when the server stamped its
+receive first the converter moves `MasterTransfer` in front of it.
+
+| Run | Raw log | Events | Covers |
+|---|---|---|---|
+| `lifecycle` | `traces/lifecycle.log` | 50 | a peer that sends nothing and a cancel that names nobody (`RecvInsert`, `ChanEnd`); `cubrid lockdb db@host` and `csql db@host` served (`Prep`, `Commit`, `ChanExit`, `SessUnregister`, `SessSignOff`, `SessClose`); a database cub_master does not have (`MasterReject`); the server stopped under a running `statdump -i` (`LoopExit`, `StopBegin` .. `StopJoinFree`, `ProcClose`) |
+| `abort` | `traces/abort.log` | 14 | the server stopped between a session's start and its registry entry (`Prep`, the stop, `AbortPrep`); the window is held open by `R682_TLA_PREP_SLEEP_MS` |
+| `master` | `traces/master.log` | 32 | cub_master killed under a running session (`MasterCrash`, `LinkDown`), a new cub_master (`MasterRestart`, `LinkUp`), a tool served through it, the stop |
+| `refuse` | `traces/refuse.log` | 12 | `access_ip_control` turning the other host away (`RecvRefuse`) |
+
+Every action of `MasterAdopt` but the mutant-only ones is in a run. Refused runs (`expect: pass` on
+`TraceNotDone`): `reject-close-before-unreg` (`lifecycle` with a session's `SessClose` and `SessUnregister`
+swapped; refused at event 18), `reject-late-commit` (`lifecycle` with its last `Commit` moved behind
+`StopWaitReg`; refused at event 38).
+
+`RemoteChannel` and `RemoteAdmit` are decision tables without interleavings; their runs are the OBS lines of
+`tools/fold-v2/harness/r682/probe_admission.sh` (below and in the ticket's resolution).
+
 ## develop run
 
 `tools/fold-v2/harness/r682/probe_admission.sh` on a copy of the develop optdebug install `7ccb5bc867`
@@ -220,4 +249,4 @@ step 9), not a verification of code.
   states / depth 24, `MasterAdopt.scale-3` 1396421 / 31, `RemoteChannel.cfg` 19 / 4, `RemoteAdmit.cfg` 282 / 3;
   18 mutants rejected by the property their row names, 14 witnesses reached; `IndInv` inductive by Apalache for
   the three modules.
-- TLAPS 요청 없음. Trace validation: exempt until the path is implemented (`trace-exempt` above).
+- TLAPS 요청 없음.

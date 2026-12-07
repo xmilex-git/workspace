@@ -68,7 +68,7 @@ VARIABLES fdOpen,   \* [1..NF -> BOOLEAN]: the server process's descriptor table
   ms,           \* [1..NC -> "idle"|"held"|"sent"|"freed"|"rejected"]: cub_master's view of the connection
   mRef,         \* [1..NC -> BOOLEAN]: cub_master holds its descriptor
   qRef,         \* [1..NC -> BOOLEAN]: the descriptor is in flight to the server
-  ss,           \* [1..NC -> "none"|"chan"|"pre_reg"|"running"|"unreg"|"closed"|"done"]: the server's view
+  ss,           \* [1..NC -> "none"|"chan"|"pre_reg"|"running"|"unreg"|"off"|"closed"|"done"]: the server's view
   chSt,         \* [1..NC -> "none"|"live"|"xfer"|"exited"|"joined"]: the channel's thread
   chFd,         \* [1..NC -> 0..NF]: the channel's descriptor (0 = -1)
   chGen,        \* [1..NC -> 0..NC]
@@ -106,7 +106,7 @@ TypeOK ==
   /\ ms \in [Conns -> {"idle", "held", "sent", "freed", "rejected"}]
   /\ mRef \in [Conns -> BOOLEAN]
   /\ qRef \in [Conns -> BOOLEAN]
-  /\ ss \in [Conns -> {"none", "chan", "pre_reg", "running", "unreg", "closed", "done"}]
+  /\ ss \in [Conns -> {"none", "chan", "pre_reg", "running", "unreg", "off", "closed", "done"}]
   /\ chSt \in [Conns -> {"none", "live", "xfer", "exited", "joined"}]
   /\ chFd \in [Conns -> 0..NF]
   /\ chGen \in [Conns -> 0..NC]
@@ -317,7 +317,9 @@ AbortPrep(c) ==
 \* channel forgets it (ch.fd = -1), the waiting thread is released
 Commit(c) ==
   /\ ss[c] = "pre_reg"
-  /\ ~Stopping \/ Mutant = "no_stop_recheck"
+  \* stopping is read again under m.registry_mutex, which stop() takes for its walk of the registry: the entry
+  \* is made before that walk or not at all
+  /\ stopPhase \in {"run", "ch_shut", "reg_shut"} \/ Mutant = "no_stop_recheck"
   /\ managerUaf' = Touch
   /\ late' = (late \/ stopPhase \notin {"run", "ch_shut", "reg_shut"})
   /\ ss' = [ss EXCEPT ![c] = "running"]
@@ -360,10 +362,18 @@ SessUnregister(c) ==
   /\ UNCHANGED <<fdOpen, fdGen, ms, mRef, qRef, chSt, chFd, chGen, sessFd, sessGen, masterUp, link, loop,
                  stopPhase, badClose, badShutdown, late, reusedFd, dropped>>
 
-SessClose(c) ==
+\* registry_session_finished is done with the manager (active_finishers goes back down)
+SessSignOff(c) ==
   /\ ss[c] = "unreg"
   /\ managerUaf' = Touch
   /\ finishers' = finishers - 1
+  /\ ss' = [ss EXCEPT ![c] = "off"]
+  /\ UNCHANGED <<fdOpen, fdGen, ms, mRef, qRef, chSt, chFd, chGen, sessFd, sessGen, inReg, seat, masterUp, link,
+                 loop, stopPhase, badClose, badShutdown, sessEnd, late, reusedFd, dropped>>
+
+\* close (params.client_fd): the session's thread alone, after its sign-off; it reads nothing of the manager
+SessClose(c) ==
+  /\ ss[c] = "off"
   /\ LET f == sessFd[c] g == sessGen[c] IN
      /\ badClose' = (badClose \/ ~fdOpen[f] \/ fdGen[f] # g)
      /\ fdOpen' = IF fdOpen[f] /\ fdGen[f] = g THEN [fdOpen EXCEPT ![f] = FALSE] ELSE fdOpen
@@ -371,7 +381,7 @@ SessClose(c) ==
   /\ sessFd' = [sessFd EXCEPT ![c] = 0]
   /\ sessGen' = [sessGen EXCEPT ![c] = 0]
   /\ UNCHANGED <<fdGen, ms, mRef, qRef, chSt, chFd, chGen, inReg, seat, masterUp, link, loop,
-                 stopPhase, badShutdown, sessEnd, late, reusedFd, dropped>>
+                 stopPhase, finishers, badShutdown, managerUaf, sessEnd, late, reusedFd, dropped>>
 
 \* mutant only: close first, leave the registry later
 SessCloseEarly(c) ==
@@ -478,6 +488,7 @@ Next ==
         \/ Commit(c)
         \/ ChanExit(c)
         \/ SessUnregister(c)
+        \/ SessSignOff(c)
         \/ SessClose(c)
         \/ SessCloseEarly(c)
         \/ SessUnregLate(c))
@@ -521,15 +532,18 @@ NoSeatLeak == \A c \in Conns : seat[c] => ss[c] \in {"pre_reg", "running", "clos
 NoManagerUaf == ~managerUaf
 \* C4: no channel and no session appears behind stop()'s walk of its table (it would never be shut down)
 NoLateArrival == ~late
-NoOrphanAtFree == stopPhase = "freed" => \A c \in Conns : ss[c] \in {"none", "done"} /\ ~seat[c] /\ ~inReg[c]
-NoFdLeakAtFree == stopPhase = "freed" => \A f \in Fds : ~fdOpen[f]
+NoOrphanAtFree == stopPhase = "freed" => \A c \in Conns : ss[c] \in {"none", "off", "done"} /\ ~seat[c] /\ ~inReg[c]
+\* C2: what is still open when the manager is freed is the descriptor of a session that signed off and closes it next
+NoFdLeakAtFree ==
+  stopPhase = "freed" => \A f \in Fds : fdOpen[f] => \E c \in Conns : ss[c] = "off" /\ sessFd[c] = f
 \* C5: no broker is told of this session's end
 NoSessionEnd == ~sessEnd
 
 (* ---- witnesses ---- *)
 NotStopWithSession == ~(stopPhase = "reg_shut" /\ \E c \in Conns : ss[c] = "running")
 NotStopWithChannel == ~(stopPhase = "ch_shut" /\ \E c \in Conns : ss[c] = "pre_reg")
-NotEndAfterReuse == ~(stopPhase = "freed" /\ link = "down" /\ reusedFd)
+NotEndAfterReuse == ~(stopPhase = "freed" /\ link = "down" /\ reusedFd /\ \A f \in Fds : ~fdOpen[f])
+NotCloseAfterFree == ~(stopPhase = "freed" /\ \E c \in Conns : ss[c] = "off")
 NotFdReused == ~reusedFd
 NotDroppedInFlight == ~dropped
 NotSessionOutlivesMaster == ~(~masterUp /\ \E c \in Conns : ss[c] = "running")
@@ -544,8 +558,8 @@ ShapeConn ==
     /\ (ss[c] = "chan" => chSt[c] = "live" /\ chFd[c] # 0 /\ sessFd[c] = 0 /\ ~inReg[c] /\ ~seat[c])
     /\ (ss[c] = "pre_reg" => chSt[c] = "live" /\ chFd[c] # 0 /\ sessFd[c] = 0 /\ ~inReg[c] /\ seat[c])
     /\ (ss[c] = "running" => chFd[c] = 0 /\ sessFd[c] # 0 /\ inReg[c] /\ seat[c])
-    /\ (ss[c] = "unreg" => chFd[c] = 0 /\ sessFd[c] # 0 /\ ~inReg[c] /\ ~seat[c])
-    /\ (ss[c] \in {"running", "unreg"} => chSt[c] \in {"xfer", "exited", "joined"})
+    /\ (ss[c] \in {"unreg", "off"} => chFd[c] = 0 /\ sessFd[c] # 0 /\ ~inReg[c] /\ ~seat[c])
+    /\ (ss[c] \in {"running", "unreg", "off"} => chSt[c] \in {"xfer", "exited", "joined"})
     /\ (chSt[c] = "live" => ss[c] \in {"chan", "pre_reg"})
     /\ ss[c] # "closed"
     /\ (chFd[c] = 0 => chGen[c] = 0)

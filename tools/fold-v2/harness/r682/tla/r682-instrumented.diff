@@ -1,0 +1,324 @@
+diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
+index 60b626846e..ca023a6e9a 100644
+--- a/src/connection/adoption.cpp
++++ b/src/connection/adoption.cpp
+@@ -75,6 +75,44 @@
+ #include "thread_manager.hpp"
+ #include "xserver_interface.h"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
++
++#include <time.h>
++#include <fcntl.h>
++#include <stdarg.h>
++#include <netinet/in.h>
++#include <sys/socket.h>
++void
++r682_tlatrace (const char *fmt, ...)
++{
++  const char *path = getenv ("R682_TLATRACE");
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  char buf[256];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++int
++r682_peer_port (int fd)
++{
++  struct sockaddr_in a;
++  socklen_t l = sizeof (a);
++  return getpeername (fd, (struct sockaddr *) &a, &l) == 0 ? (int) ntohs (a.sin_port) : 0;
++}
+ #include "memory_wrapper.hpp"
+ 
+ namespace cubconn
+@@ -96,6 +134,8 @@ namespace cubconn
+       std::atomic<bool> dead { false };
+       std::atomic<bool> hello_done { false };	/* a broker's channel: it gets ADMISSIONs */
+       bool remote = false;	/* a socket cub_master handed over: one frame, a DIRECT_CONNECT or a CANCEL */
++      int trace_port = 0;
++      bool trace_aborted = false;
+ 
+       channel () : id (0), fd (-1)
+       {
+@@ -1104,6 +1144,7 @@ namespace cubconn
+ 	  {
+ 	    std::memcpy (owner_broker, it->second.broker_name, sizeof (owner_broker));
+ 	    direct = it->second.direct;
++	    if (direct) r682_tlatrace ("SessUnregister token=%u", token);
+ 	    m->registry.erase (it);
+ 	    found = true;
+ 	  }
+@@ -1111,6 +1152,7 @@ namespace cubconn
+       m->registry_cv.notify_all ();
+       if (!found || direct)
+ 	{
++	  if (found) r682_tlatrace ("SessSignOff token=%u", token);
+ 	  m->active_finishers.fetch_sub (1);
+ 	  return;
+ 	}
+@@ -1503,6 +1545,8 @@ namespace cubconn
+       binding->config = params.config;
+       if (ch.remote)
+ 	{
++	  r682_tlatrace ("Prep port=%d", ch.trace_port);
++	  if (getenv ("R682_TLA_PREP_SLEEP_MS") != NULL) usleep (1000 * (useconds_t) atoi (getenv ("R682_TLA_PREP_SLEEP_MS")));
+ 	  /* the first frame's time limit ends here: the session waits for its client as long as it takes */
+ 	  struct timeval no_limit = { 0, 0 };
+ 	  (void) setsockopt (ch.fd, SOL_SOCKET, SO_RCVTIMEO, &no_limit, sizeof (no_limit));
+@@ -1537,10 +1581,12 @@ namespace cubconn
+ 	    entry.fn_status = FN_STATUS_PROBE_BUSY;
+ 	    entry.direct = true;
+ 	    m.registry.emplace (token, entry);
++	    if (ch.remote) r682_tlatrace ("Commit port=%d token=%u", ch.trace_port, token);
+ 	  }
+       }
+       if (refused)
+ 	{
++	  if (ch.remote) { r682_tlatrace ("AbortPrep port=%d", ch.trace_port); ch.trace_aborted = true; }
+ 	  session_start_release (start, NULL);
+ 	  css_decrement_num_conn ((BOOT_CLIENT_TYPE) client_type);
+ 	  reject.reason = (std::int32_t) reject_reason::SHUTDOWN;
+@@ -1936,6 +1982,7 @@ channel_done:
+        * DIRECT_CONNECT transferred ownership to the session thread */
+       {
+ 	std::lock_guard<std::mutex> guard (ch->send_mutex);
++	if (ch->remote && !ch->trace_aborted) r682_tlatrace (ch->fd >= 0 ? "ChanEnd port=%d" : "ChanExit port=%d", ch->trace_port);
+ 	if (ch->fd >= 0)
+ 	  {
+ 	    close (ch->fd);
+@@ -2066,6 +2113,8 @@ channel_done:
+ 		  ch = std::make_shared<channel> ();
+ 		  ch->fd = fd;
+ 		  ch->remote = true;
++		  ch->trace_port = r682_peer_port (fd);
++		  r682_tlatrace ("RecvInsert port=%d fd=%d", ch->trace_port, fd);
+ 		}
+ 	      catch (const std::bad_alloc &)
+ 		{
+@@ -2081,6 +2130,7 @@ channel_done:
+ 	{
+ 	  msg_header header;
+ 	  reject_body reject;
++	  r682_tlatrace ("RecvRefuse port=%d fd=%d", r682_peer_port (fd), fd);
+ 
+ 	  header.magic = PROTO_MAGIC;
+ 	  header.op = (std::uint32_t) msg_op::HANDOFF_REJECT;
+@@ -2178,6 +2228,7 @@ channel_done:
+ 	  return;
+ 	}
+       m->stopping.store (true);
++      r682_tlatrace ("StopBegin");
+ 
+       /* wake the accept thread */
+       shutdown (m->listen_fd, SHUT_RDWR);
+@@ -2201,6 +2252,7 @@ channel_done:
+ 	  }
+       }
+ 
++      r682_tlatrace ("StopShutChannels");
+       /* wake every adopted session (their loops block on the client fd) and
+        * wait for the sign-offs — sessions must unregister their trans while
+        * the server infrastructure is still up.  A handoff registering
+@@ -2224,6 +2276,7 @@ channel_done:
+ 		(void) logtb_set_tran_index_interrupt (NULL, pin.tran_index, true);
+ 	      }
+ 	  }
++	r682_tlatrace ("StopShutRegistry");
+ 	drained = m->registry_cv.wait_for (lock, std::chrono::seconds (wait_secs),
+ 					   [m] { return m->registry.empty (); });
+       }
+@@ -2239,6 +2292,7 @@ channel_done:
+ 	  return;
+ 	}
+ 
++      r682_tlatrace ("StopWaitReg");
+       /* a sign-off may still be inside the manager after its registry erase
+        * (SESSION_END notify); don't free the manager under it (codex F2) */
+       while (m->active_finishers.load () > 0)
+@@ -2246,6 +2300,7 @@ channel_done:
+ 	  std::this_thread::sleep_for (std::chrono::milliseconds (10));
+ 	}
+ 
++      r682_tlatrace ("StopWaitFinishers");
+       /* join the channel threads outside channels_mutex: a handler that is
+        * still running (HELLO, an undone handoff's sign-off) takes it */
+       std::unordered_map<std::uint64_t, std::shared_ptr<channel>> channels;
+@@ -2262,6 +2317,7 @@ channel_done:
+ 	}
+       channels.clear ();
+ 
++      r682_tlatrace ("StopJoinFree");
+       unlink (m->socket_path.c_str ());
+       adoption_Manager = NULL;
+       delete m;
+diff --git a/src/connection/driver_session.cpp b/src/connection/driver_session.cpp
+index 1dea7593f1..af21d7d9fb 100644
+--- a/src/connection/driver_session.cpp
++++ b/src/connection/driver_session.cpp
+@@ -81,6 +81,9 @@
+ #include "trigger_manager.h"	// tr_set_execution_state
+ #include "utility.h"		// util_server_session_end
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
++
++extern void r682_tlatrace (const char *fmt, ...);
++extern int r682_peer_port (int fd);
+ #include "memory_wrapper.hpp"
+ 
+ extern thread_local unsigned int db_on_server;	/* network_interface_sr.cpp */
+@@ -1086,6 +1089,7 @@ retire:
+ 	  ssl_client = false;
+ 	}
+       close (params.client_fd);
++      if (params.remote) r682_tlatrace ("SessClose token=%u", params.token);
+     }
+   }				/* namespace adoption */
+ }				/* namespace cubconn */
+diff --git a/src/connection/master_connector.cpp b/src/connection/master_connector.cpp
+index 9469723be1..65da9d17a9 100644
+--- a/src/connection/master_connector.cpp
++++ b/src/connection/master_connector.cpp
+@@ -30,6 +30,9 @@
+ #include "error_manager.h"
+ #include "master_connector.hpp"
+ #include "adoption.hpp"
++
++extern void r682_tlatrace (const char *fmt, ...);
++extern int r682_peer_port (int fd);
+ #include "server_support.h"
+ #include "filesys_temp.hpp"
+ #include "connection_sr.h"
+@@ -892,6 +895,7 @@ namespace cubconn::master
+ 
+     er_log_debug (__FILE__, __LINE__, "successfully switched to unix domain socket\n");
+     m_master_state = master_state::ESTABLISHED;
++    r682_tlatrace ("LinkUp");
+ 
+     return true;
+   }
+@@ -1433,6 +1437,7 @@ namespace cubconn::master
+     if ((m_master_state == master_state::WAIT_RESPONSE || m_master_state == master_state::ESTABLISHED)
+ 	&& m_context.m_conn)
+       {
++	if (m_master_state == master_state::ESTABLISHED) r682_tlatrace ("LinkDown");
+ 	/* remove the fd which is reset by peer.
+ 	 * it may not be registered if a failure happened while switching to the unix domain socket.
+ 	 * go on in that case: the connection is released below anyway, or it could never be re-established. */
+diff --git a/src/connection/server_support.c b/src/connection/server_support.c
+index 0059ddef85..059c6b08d1 100644
+--- a/src/connection/server_support.c
++++ b/src/connection/server_support.c
+@@ -34,6 +34,9 @@
+ #include "thread_manager.hpp"
+ #include "adoption.hpp"
+ #include "master_connector.hpp"
++
++extern void r682_tlatrace (const char *fmt, ...);
++extern int r682_peer_port (int fd);
+ #include "connection_pool.hpp"
+ #include "connection_worker.hpp"
+ 
+@@ -818,7 +821,7 @@ css_init (THREAD_ENTRY * thread_p, char *server_name, int name_length, int port_
+   }
+ 
+   /* handshake and dispatch connection */
+-  if (!connector.run (port_id, name))
++  if (!(connector.run (port_id, name) ? (r682_tlatrace ("LoopExit"), true) : (r682_tlatrace ("LoopExit"), false)))
+     {
+       /* e.g. failed to register to master while starting. the server must not be left running unregistered. */
+       status = ER_FAILED;
+@@ -828,6 +831,7 @@ shutdown:
+   /* adopted sessions unregister their transactions in their teardown; stop
+    * them while the server infrastructure is still fully up */
+   cubconn::adoption::stop ();
++  r682_tlatrace ("ProcClose");
+ 
+   /*
+    * start to shutdown server
+diff --git a/src/executables/master.c b/src/executables/master.c
+index 2e70bd3b88..7fa80708e8 100644
+--- a/src/executables/master.c
++++ b/src/executables/master.c
+@@ -25,6 +25,45 @@
+ #include "config.h"
+ 
+ #include <stdio.h>
++#include <unistd.h>
++
++#include <time.h>
++#include <fcntl.h>
++#include <stdarg.h>
++#include <netinet/in.h>
++#include <sys/socket.h>
++static void
++r682_tlatrace (const char *fmt, ...)
++{
++  const char *path = getenv ("R682_TLATRACE");
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  char buf[256];
++  int off = snprintf (buf, sizeof (buf), "TLATRACE %lld ", (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec);
++  va_list ap;
++  va_start (ap, fmt);
++  int n = vsnprintf (buf + off, sizeof (buf) - (size_t) off - 1, fmt, ap);
++  va_end (ap);
++  int len = off + (n > 0 ? n : 0);
++  buf[len++] = '\n';
++  int fd = open (path, O_WRONLY | O_CREAT | O_APPEND, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, (size_t) len);
++      close (fd);
++    }
++}
++static int
++r682_peer_port (int fd)
++{
++  struct sockaddr_in a;
++  socklen_t l = sizeof (a);
++  return getpeername (fd, (struct sockaddr *) &a, &l) == 0 ? (int) ntohs (a.sin_port) : 0;
++}
+ #include <stdlib.h>
+ #include <string.h>
+ #include <ctype.h>
+@@ -954,6 +993,7 @@ css_send_to_existing_server (CSS_CONN_ENTRY * conn, unsigned short rid, CSS_SERV
+ #endif
+ 		  if (css_send_new_request_to_server (temp->fd, conn->fd, rid, request, client_type))
+ 		    {
++		      if (request == SERVER_START_FOLD_CLIENT) r682_tlatrace ("MasterTransfer port=%d", r682_peer_port (conn->fd));
+ 		      free_and_init (server_name);
+ 		      __gv_cvar.css_free_conn (conn);
+ 		      return;
+@@ -1039,7 +1079,12 @@ css_process_new_connection (SOCKET fd)
+ 	  css_send_to_existing_server (conn, rid, SERVER_START_NEW_CLIENT);
+ 	  break;
+ 	case FOLD_REQUEST:	/* a thin tool, a thin csql or a log receiver of another host */
+-	  css_send_to_existing_server (conn, rid, SERVER_START_FOLD_CLIENT);
++	  {
++	    int r682_port = r682_peer_port (fd);
++	    r682_tlatrace ("ToolConnect port=%d", r682_port);
++	    css_send_to_existing_server (conn, rid, SERVER_START_FOLD_CLIENT);
++	    r682_tlatrace ("MasterDone port=%d", r682_port);
++	  }
+ 	  break;
+ 	case SERVER_REQUEST_FROM_SERVER:	/* request from a new server */
+ 	  css_register_new_server (conn, rid, false);

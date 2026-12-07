@@ -44,6 +44,7 @@ echo "INFO host address $LANIP, namespace peer $NSIP -> $HOSTIP"
 cat > "$OUT/in_ns.sh" <<EOF
 #!/bin/bash
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:\$PATH" LD_LIBRARY_PATH="$INST/lib:\${LD_LIBRARY_PATH:-}"
+echo \$\$ > "$OUT/tool.pid"
 cd "$OUT/cwd" && exec "\$@"
 EOF
 chmod +x "$OUT/in_ns.sh"
@@ -78,9 +79,43 @@ phase() { # <tag>: the cases, with the DBA password as it is now; PWOPT is what 
   here $t-lan-statdump    cubrid statdump "$DB@$LANIP"
 }
 
+# farint <case> <seconds> <cmd...>: from the namespace, SIGINT after <seconds>; how it ended and how soon
+farint() { local c=$1 after=$2; shift 2
+  local t0=$(date +%s)
+  /usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/bin/sudo -u "$(id -un)" timeout 60 "$OUT/in_ns.sh" "$@" < /dev/null > "$OUT/$c.out" 2> "$OUT/$c.err" &
+  local bg=$!
+  sleep "$after"; kill -INT "$(cat "$OUT/tool.pid")" 2> /dev/null
+  wait $bg; echo $? > "$OUT/$c.rc"
+  local dt=$(( $(date +%s) - t0 ))
+  emit "$c" out "$OUT/$c.out"; emit "$c" err "$OUT/$c.err"; echo "OBS $c rc: $(cat "$OUT/$c.rc")"
+  echo "OBS $c ended: $([ $dt -lt 15 ] && echo soon || echo late)"; }
+RAW=$WS/tools/fold-v2/harness/r682/raw_client.py
+PORT=$(sed -n 's/^cubrid_port_id=//p' "$SESSCONF")
+rawfar()  { local c=$1; shift; echo "OBS $c raw: $(/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/bin/sudo -u "$(id -un)" /usr/bin/python3 -I "$RAW" $HOSTIP "$PORT" "$DB" "$@" 2>&1 | tail -1)"; }
+rawhere() { local c=$1; shift; echo "OBS $c raw: $(/usr/bin/python3 -I "$RAW" $LANIP "$PORT" "$DB" "$@" 2>&1 | tail -1)"; }
+
 PWOPT=""; KPWOPT=""
 phase nopw
+# a tool's Ctrl-C from another host
+farint int-far-csql 3 csql -u dba -c "SELECT SLEEP(30)" "$DB@$HOSTIP"
+farint int-far-statdump 3 cubrid statdump -i 1 "$DB@$HOSTIP"
+# the first frame of a handed-over connection: nothing, a broker's op, a cancel that names no session
+rawfar raw-far-silent silent
+rawfar raw-far-hello hello
+rawfar raw-far-badcancel badcancel
+rawfar raw-far-copier connect 9
+rawhere raw-lan-copier connect 9
+# a utility request on a session of a user outside the DBA group, and of DBA
+rawfar raw-far-util-public utility 7 public
+rawfar raw-far-util-dba utility 7 dba
+here alive-after-raw csql -u dba -c "SELECT a FROM r682t" "$DB"
 csql -u dba -c "ALTER USER dba PASSWORD 'r682pw'" "$DB" > "$OUT/pw.set" 2>&1 && PW_SET=1
 PWOPT="-p r682pw"; KPWOPT="--dba-password=r682pw"
 phase pw
+# the mark "DBA on the word of my OS user" with a DBA password set: taken from this host's address only
+rawfar raw-pw-far-trust connect 7 dba "" 2
+rawhere raw-pw-lan-trust connect 7 dba "" 2
+rawfar raw-pw-far-password connect 7 dba r682pw 0
+rawfar raw-pw-far-user connect 7 public "" 0
+here alive-at-end csql -u dba -p r682pw -c "SELECT a FROM r682t" "$DB"
 echo "INFO out dir: $OUT"
