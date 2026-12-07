@@ -52,3 +52,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: section 2 step 8 (close the state)
 - Case (2026-12-07): after PR #8978 (CBRD-28634) merged, the session's report ended with "남은 것(지우지 않음)": two engine worktrees, `~/optdebug/CUBRID-CBRD-28634`, `~/release/CUBRID-CBRD-28634`, `~/release/CUBRID-develop-8af5558c64` and the A/B database under `scratch/cbrd28634/rss` (about 1.1 GB). The orchestrator asked the user three times whether to delete them. The user: "응. 정리하는거까지 skill에 넣고 다시 물어보지마".
 - Source: the user, to the orchestrator session
+
+### P13 — `git worktree remove` refused every engine worktree because of its submodules
+- Rule: An engine worktree carries the cubrid-cci and cubrid-jdbc submodules, so `git worktree remove` refuses it (`working trees containing submodules cannot be moved or removed`): when `git -C <wt> status --short` and `git -C <wt> submodule foreach --quiet 'git status --short'` both print nothing, remove it with `git worktree remove --force <wt>`; a dirty one stays and is named.
+- Applies at: section 2 step 8 (clean up)
+- Case (2026-12-07, private-ex #5510 / CBRD-28243): the cleanup after the merge removed the two TC worktrees with plain `git worktree remove`, but the engine worktrees `CBRD-28634`, `develop-8af5558c64` and `CBRD-28243` all failed with that message. All three had empty status in the worktree and in both submodules, and `--force` removed them.
+- Source: cubrid-pr-merge run, work session cbrd-28243
