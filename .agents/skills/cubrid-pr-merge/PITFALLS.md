@@ -46,3 +46,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: section 2 step 3 (re-run the failed `Check TC PRs` gate)
 - Case (2026-12-07, PR #8937): right after `gh run rerun 47300233018 --failed`, `gh run view` printed `queued` with 0 jobs, which the old wording ("a rerun queued with 0 jobs is a stop") made a stop. The `gh run watch --exit-status` started next saw the `Check TC PRs` job created and passed (exit 0), and the PR went CLEAN.
 - Source: work session cbrd-28201, merging PR #8937
+
+### P12 — the merge left worktrees, installs and a 1.1 GB database, and the user was asked whether to delete them
+- Rule: **Clean up**, without asking: after the merge the session removes everything it and the earlier sessions of this PR left on the host — the engine and TC worktrees (`git worktree remove`), the installs under `~/optdebug`, `~/release` and the archive copies, probe and A/B databases, CTP run dirs and cores — with literal absolute paths, and the final report lists what was removed; a path another open PR or session still uses stays and is named.
+- Applies at: section 2 step 8 (close the state)
+- Case (2026-12-07): after PR #8978 (CBRD-28634) merged, the session's report ended with "남은 것(지우지 않음)": two engine worktrees, `~/optdebug/CUBRID-CBRD-28634`, `~/release/CUBRID-CBRD-28634`, `~/release/CUBRID-develop-8af5558c64` and the A/B database under `scratch/cbrd28634/rss` (about 1.1 GB). The orchestrator asked the user three times whether to delete them. The user: "응. 정리하는거까지 skill에 넣고 다시 물어보지마".
+- Source: the user, to the orchestrator session

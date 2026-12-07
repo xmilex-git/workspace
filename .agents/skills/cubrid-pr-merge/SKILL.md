@@ -64,6 +64,7 @@ Each pass:
 
    QA Scenario is `Required` when a TC PR of this engine PR merged with changes, `Not Required` when both were closed empty. Fix version defaults to `guava`. The script reassigns the issue to the user whoever holds it, walks (Start Develop →) Accept the fix → Check in fix, verifies every step by reading the status back, and leaves an already-resolved issue alone. The script's `before:` line shows the QA Scenario the issue carried; when it differs from the computed one, the computed one is written and the final report says what it replaced. (P5) A standalone TC PR merge skips this step.
 8. **Close the state**: delete the PR's state file and its `MEMORY.md` line.
+   **Clean up**, without asking: after the merge the session removes everything it and the earlier sessions of this PR left on the host — the engine and TC worktrees (`git worktree remove`), the installs under `~/optdebug`, `~/release` and the archive copies, probe and A/B databases, CTP run dirs and cores — with literal absolute paths, and the final report lists what was removed; a path another open PR or session still uses stays and is named. (P12)
 9. **Final report** (Korean): merge commit, each Jira's final line from the script, excluded cases with verdicts, resolved threads, commits after approval, non-required CI failures.
 
 ## Stops
