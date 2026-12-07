@@ -8,8 +8,8 @@ implementation waits for [the remote adoption path](https://github.com/xmilex-gi
 trace-exempt: design spec verified before its implementation (grill-with-tla); the implementation spec and its recorded runs (replication delay, promotion, applier restart: the ticket's resolution condition) are added when U3 is implemented
 
 Modules: `HaGroup` (the control plane: cub_master's process entries, the server's thread groups, the connection
-between them). Planned, not written: the applier gate (promotion waits for every applier; one applier applies at
-a time) and the receiver's copy-log descriptor.
+between them), `ApplyOwner` (which applier may apply to the database), `ApplySlots` (the server's table of
+applier states and the promotion it gates). Planned, not written: the receiver's copy-log descriptor.
 
 Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are the ones of `2702fd0e00`).
 
@@ -23,6 +23,12 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are t
 | C4 | `Restarted` | liveness | An entry whose group ended by itself (an error, the memory limit, the death of the server) does not stay dead: the group is started again. | ADR 0083 decision 12 ("에러로 끝난 수신기·적용기는 … 지금 프로세스를 다시 띄우던 규칙으로 다시 시작"); `master_heartbeat.c` `hb_resource_job_proc_start` |
 | C5 | `StopDone` | liveness | A deregistered entry goes away, whatever its threads do. | user 2026-12-08 (the SIGKILL of `hb_resource_job_confirm_dereg` gave "반드시 끝나고 cub_master가 다시 시작할 수 있는 상태"); the last step is an open question (ADR 0083 decision 33) |
 | C6 | `Settles` | liveness | After the last user command, failure and crash, every entry is either gone or registered. | C4 and C5 together, ADR 0083 decision 41 |
+
+| A1 | `OneHolder` | safety | Two log appliers never hold the database at once. | `log_applier.c` `la_lock_dbname` before a committed transaction is applied; `file_io.c` `fileio_lock_la_dbname` (`fileio_lock_file_write` on `$CUBRID/var/APPLYLOGDB/<db>`) |
+| A2 | `NoSteal` | safety | An applier never takes the database while the owner record names another peer's copy-log path, whether that peer's applier runs or not. | `fileio_lock_la_dbname`: a record with another `log_path` is `ER_IO_MOUNT_LOCKED` before the lock is tried; the record is cleared only by its owner (`fileio_unlock_la_dbname`, `clear_owner`) |
+| S1 | `PromoteAfterApply` | safety | The server becomes active only when every peer has a registered applier session whose last word is done. | `server_support.c` `css_check_ha_log_applier_done` ("check all log appliers have done"), called from `css_change_ha_server_state` and `css_notify_ha_log_applier_state` |
+| S2 | `NoLostState` | safety | What a running applier last told the server is in the table. | `log_applier.c` `la_change_state`: `la_Info.apply_state` is set only after `boot_notify_ha_log_applier_state` returned no error, and a state is told once |
+| S3 | `NoStaleSlot` | safety | A table entry that is not unregistered is the last word of a live applier session, one entry per applier. | `boot_sr.c` (`xboot_unregister_client` and the connection-close path): an applier that leaves is told as `HA_LOG_APPLIER_STATE_UNREGISTERED` |
 
 Fairness C4–C6 need (`Fairness`): cub_master's resource jobs run (`Restart`, `MasterRecv`,
 `MasterSeesServerGone`, `MasterStart`), the server reads its requests and registers (`ServerRecv`,
@@ -57,7 +63,35 @@ the server; `FairStop`: a group told to stop ends).
 | `ServerSeesMasterGone` | `heartbeat.c` `hb_Proc_shutdown` ("Disconnected with the cub_master and will shut itself down") | the server tells every group to stop | one section |
 | `ServerCrash`, `ServerStart` | the process | every group is gone with it | — |
 
+## Refinement map — ApplyOwner
+
+| Model | Code today | In the design | One step because |
+|---|---|---|---|
+| `rec` | the content of `$CUBRID/var/APPLYLOGDB/<db>` (pid, db name, the owner's copy-log path) | unchanged; the pid is the server's | a small file written with one `fprintf`/`fflush` |
+| `Holds(p)` | `la_Info.db_lockf_vdes != NULL_VOLDES` | the same field of that applier's run structure (decision 34) | one thread's own state |
+| `mtx` | the fcntl lock (`fileio_lock_file_write`), which excludes processes only | a server mutex around the record, held from the read of the record to its write | a pthread mutex |
+| `LockEnter`, `LockCheck`, `LockWrite` | `fileio_lock_la_dbname`: `fscanf` of the record, the lock, `fprintf` of the record | the same reads and writes inside the mutex | the read and the write are two file operations |
+| `UnlockEnter`, `UnlockClear`, `UnlockRelease` | `fileio_unlock_la_dbname` (`clear_owner`): `fopen "w+"`, `fileio_release_lock`, `fileio_close` | inside the mutex | same |
+| `GroupEnd` | the process dies: the lock goes, the record stays | the group ends outside the mutex sections: the record stays | the group's teardown |
+| `ServerCrash` | — | every applier is gone, the record is what the file holds | — |
+
+## Refinement map — ApplySlots
+
+| Model | Code | One step because |
+|---|---|---|
+| `slot`, `num` | `server_support.c` `ha_Log_applier_state[]`, `ha_Log_applier_state_num` | read and written under `CSECT_HA_SERVER_STATE` |
+| `Put` | `css_notify_ha_log_applier_state`, the table loop | one critical section |
+| `Promote` | the same function: `css_check_ha_log_applier_done`, `css_transit_ha_server_state (ACTIVE)` | the same critical section as the table change |
+| `ToBeActive` | `css_change_ha_server_state (HA_SERVER_STATE_ACTIVE)` on cub_master's change-mode request | one critical section |
+| `AppNotify` | `log_applier.c` `la_change_state` → `boot_notify_ha_log_applier_state` (an in-process call in the design) | the call is one critical section; `la_Info.apply_state` is the applier's own |
+| `AppEnd`, `AppUnreg` | the applier's session ends: `xboot_unregister_client` → `css_notify_ha_log_applier_state (UNREGISTERED)` | design rule: the group leaves the server's group table (HaGroup's `GroupFails`/`GroupStopped`, the ended notice) only after its session unregistered |
+| `AppStart` | HaGroup's start of the next group: a new session, a new client id | — |
+
 ## Fault table
+
+ApplyOwner and ApplySlots: an error return, an interrupt, the memory limit and a stop all end the group
+(`GroupEnd`; `AppEnd` then `AppUnreg`); a crash of the server is `ServerCrash` (ApplyOwner) and an empty table
+(ApplySlots: the table is memory). The rows below are HaGroup's.
 
 | Fault | HaGroup |
 |---|---|
@@ -81,6 +115,11 @@ Environment: user commands, failures and crashes are bounded counters with no fa
 | `HaGroup.mutant-orphan-reports` | telling a group's end only on the connection it was started on | C3 `NoOrphanGroup` |
 | `HaGroup.mutant-no-restart` | the restart rule (`Restart`) | C4 `Restarted`, C6 `Settles` |
 | `HaGroup.mutant-no-escalation` | the last step of a deregistration (`Escalate = "none"`, no `FairStop`) | C5 `StopDone` |
+| `ApplyOwner.mutant-no-mutex` | the server mutex around the record (what is left is the fcntl lock, which two threads of one process both get) | A1 `OneHolder` |
+| `ApplyOwner.mutant-no-owner-check` | the refusal when the record names another peer | A2 `NoSteal` |
+| `ApplySlots.mutant-old-loop` | looking for the client's own entry before taking an unregistered one (the loop as it is in the code today, H1) | S1 `PromoteAfterApply` |
+| `ApplySlots.mutant-old-loop-lost` | the same | S2 `NoLostState` |
+| `ApplySlots.mutant-end-before-unreg` | the order "session unregistered, then the group is gone" | S3 `NoStaleSlot` |
 
 Not mutants (they pass, so the guard is not needed): `HaGroup.nogen-master`, `HaGroup.nogen-server` — the
 comparison of a generation number at cub_master and at the server.
@@ -92,6 +131,27 @@ comparison of a generation number at cub_master and at the server.
 last step the server is registered again and the entry is gone), `-collateral` (the last step for one group ended
 another group of that server, which was started again: the price of `kill_server`).
 
+`ApplyOwner.witness-handover` (the other peer's applier holds after the owner cleared its record), `-retaken`
+(an applier holds again after its group ended with the record left), `-refused`. `ApplySlots.witness-waited` (the
+server stays to-be-active while an applier is off), `-promoted-after-restart`.
+
+## Holes
+
+**H1 (static only, no runtime reproduction yet; today's code, not made by this design).**
+`server_support.c` `css_notify_ha_log_applier_state` tests each table entry in order for "this client's" and then
+for "unregistered", so an unregistered entry in front of the client's own entry is taken. With two peers
+(three HA nodes, `ha_Server_num_of_hosts` = 2), `ApplySlots.mutant-old-loop` (10 steps):
+1. the appliers of p1 and p2 start; p1 says working (entry 1), p2 says done (entry 2);
+2. p1's applier ends and unregisters: entry 1 is unregistered;
+3. p2 says working: the loop stops at entry 1 (unregistered) and writes p2 there; entry 2 still says p2 done;
+4. p2 says done: entry 1 is p2 done too; every entry is done;
+5. cub_master asks the server to become active: `css_check_ha_log_applier_done` is true, the server is active
+   with no applier for p1 running.
+`ApplySlots.mutant-old-loop-lost`: after step 3, p1's new applier finds no entry of its own, no unregistered
+entry and a full table, so its notice is dropped and never repeated (`la_change_state` tells a state once).
+The design's loop looks for the client's own entry first (`ApplySlots.cfg` passes). Whether that fix belongs
+to U3 or to its own issue is asked.
+
 ## Dead expressions
 
 | Expression | Why TLC never evaluates it |
@@ -100,16 +160,26 @@ another group of that server, which was started again: the price of `kill_server
 | HaGroup.tla:156, HaGroup.tla:157, HaGroup.tla:158, HaGroup.tla:159, HaGroup.tla:160, HaGroup.tla:161, HaGroup.tla:162, HaGroup.tla:166, HaGroup.tla:167 | `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an unbounded time, so the restart loop has no bound) |
 | HaGroup.tla:185, HaGroup.tla:186, HaGroup.tla:187 | the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`) |
 | HaGroup.tla:214, HaGroup.tla:215, HaGroup.tla:216, HaGroup.tla:217 | `ServerSeesMasterGone`: same |
+| ApplyOwner.tla:46, ApplyOwner.tla:73 | the branch of `ApplyOwner.mutant-no-mutex` only |
+| ApplySlots.tla:59, ApplySlots.tla:60, ApplySlots.tla:62, ApplySlots.tla:63, ApplySlots.tla:64, ApplySlots.tla:73, ApplySlots.tla:74, ApplySlots.tla:96, ApplySlots.tla:110, ApplySlots.tla:112 | `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unreg` only |
 
 ## Bounds
 
 `HaGroup.cfg`: 2 groups, 3 generations, 1 failure, 1 server crash, 1 cub_master crash, 2 user commands.
 `HaGroup.scale-1`: 4 generations, 2 failures, 3 user commands. Liveness: 1 group, 6 generations, no cub_master
 crash.
+`ApplyOwner.cfg`: 2 peers, 2 ends (a group's or the server's); scale: 3 peers, 3 ends. `ApplySlots.cfg`: 2 peers,
+2 incarnations each; scale: 3 peers.
 
 ## Result
 
-미완 (2026-12-08). TLC: every `HaGroup` cfg as expected in run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-002822-1047188` (19 cfgs; `HaGroup.cfg` 5245 distinct states depth 27, `HaGroup.scale-1` 82730 depth 38, `HaGroup.liveness` 665 depth 27); the directory is `RESULT: FAILED` on
-one completeness line: no Apalache inductive cfg yet (IndInv not written). Also open: the applier-gate module, the
-`Escalate` question open. TLAPS 요청 없음.
+미완 (2026-12-08). `tools/tla/tla-check docs/tla/CBRD-27430-U3` prints `RESULT: OK` in run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-003546-1067711` (37 cfgs: `HaGroup.cfg` 5245 distinct
+states depth 27, `HaGroup.scale-1` 82730 depth 38, `HaGroup.liveness` 665 depth 27, `ApplyOwner.cfg` 764 depth
+25, `ApplySlots.cfg` 4640 depth 18, `ApplySlots.scale-1` 446640 depth 26; Apalache: `ApplyOwner.apalache-indinv`
+passed). The model is still not a verified model:
+- `IndInv` is written and checked by Apalache for `ApplyOwner` only; `HaGroup` and `ApplySlots` have TLC runs
+  inside their bounds and no inductive invariant yet;
+- the `Escalate` question (decision 33) and the scope of H1 are open;
+- the receiver's copy-log descriptor (decision 40) has no module.
+TLAPS 요청 없음. Trace validation: exempt (`trace-exempt` above).
