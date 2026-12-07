@@ -103,3 +103,14 @@ installs were overwritten, so the logs are the baseline), the diff required to e
 `u0/smoke/other_user.sh` (a `DIRECT_CONNECT` as this user, as `nobody` and as root; the server runs with
 `CUBRID_TMP=/data/ws666sock` because the home directory is 0700) and `m664/gate.sh` (`SKIP_CHAIN=1` leaves it out).
 `u0/syntax.py <worktree> <optdebug|release>` compiles the changed translation units with each build's flags.
+
+Map ticket #667 (U1, thin command tools for backupdb, addvoldb, checkdb, vacuumdb, cleanfiledb, tde, flashback,
+checksumdb) adds `u1/gate.sh`: `u1/smoke/smoke_u1.sh <install>` on both builds and under the memory check (it
+creates its own database `u1667` per run with `supplemental_log=1`; every moved utility with its options, the
+backup's overwrite question, SIGINT and `kill -9` of a running backup, six `tde -n` at once, flashback's prompt and
+pager on a pty, a second flashback while one holds the session, `/proc/<pid>/maps` of a running tool), its OBS
+lines through `u1/obs.py` against `u1/smoke/base-<mode>.log`, the diff required to equal
+`u1/smoke/expected-diff.txt` (2 lines: the remote host's error), then `u0/gate.sh`. The baselines are remade by
+`u1/base.sh` from the installs before the move, `~/<mode>/CUBRID-cas-fold-v2-u1base` (`a8d042d57f`; `u1/mkbase.sh`
+makes them real installs with patchelf); when those installs are gone, the logs are the baseline.
+`u0/smoke/other_user.sh` creates `/data/ws666sock` itself.

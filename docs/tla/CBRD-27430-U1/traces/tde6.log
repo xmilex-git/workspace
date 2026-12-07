@@ -1,0 +1,14 @@
+TLATRACE seq=1 a=TryLock p=t1 ok=1
+TLATRACE seq=2 a=Open p=t1
+TLATRACE seq=3 a=Pick p=t1 slot=2
+TLATRACE seq=4 a=Write p=t1
+TLATRACE seq=5 a=TryLock p=t2 ok=0
+TLATRACE seq=6 a=TryLock p=t3 ok=0
+TLATRACE seq=7 a=TryLock p=t4 ok=0
+TLATRACE seq=8 a=Close p=t1
+TLATRACE seq=9 a=TryLock p=t5 ok=1
+TLATRACE seq=10 a=Open p=t5
+TLATRACE seq=11 a=Pick p=t5 slot=3
+TLATRACE seq=12 a=Write p=t5
+TLATRACE seq=13 a=TryLock p=t6 ok=0
+TLATRACE seq=14 a=Close p=t5

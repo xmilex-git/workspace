@@ -1,0 +1,9 @@
+TLATRACE seq=1 a=Claim p=s1 k=sess res=1
+TLATRACE seq=2 a=Clear p=s1 own=1
+TLATRACE seq=3 a=Range p=s1 own=1
+TLATRACE seq=4 a=End p=s1 own=1
+TLATRACE seq=5 a=Claim p=s2 k=sess res=0
+TLATRACE seq=6 a=Reset p=s2 own=0
+TLATRACE seq=7 a=Begin p=s1 ok=1
+TLATRACE seq=8 a=Reset p=s1 own=1
+TLATRACE seq=9 a=Reset p=s1 own=0

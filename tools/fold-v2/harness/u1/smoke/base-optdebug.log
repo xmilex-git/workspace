@@ -1,0 +1,1237 @@
+INFO setup errors: 0
+OBS chk1 rc: 0
+OBS chk1 errlog: nonempty
+OBS chk2 err: dba.nosuch: Cannot find the class. It will be omitted.
+OBS chk2 rc: 0
+OBS chk3 err: Invalid format for owner_name.class_name ('tN').
+OBS chk3 rc: 1
+OBS chk4 rc: 0
+OBS chk5 err: nix: Cannot find the index on class dba.tN.
+OBS chk5 rc: 1
+OBS chk6 err: Only one table is supported to check specific index.
+OBS chk6 rc: 1
+OBS chk7 rc: 0
+OBS chk8 rc: 1
+OBS chk9 rc: 0
+OBS chk10 out: check index - u__db_user_name... pass
+OBS chk10 out: check index - i__db_class_unique_name... pass
+OBS chk10 out: check index - i__db_class_class_name_owner... pass
+OBS chk10 out: check index - i__db_class_class_of... pass
+OBS chk10 out: check index - i__db_attribute_class_of_attr_name_attr_type... pass
+OBS chk10 out: check index - i__db_attribute_class_of_attr_id... pass
+OBS chk10 out: check index - i__db_domain_object_of... pass
+OBS chk10 out: check index - i__db_domain_data_type... pass
+OBS chk10 out: check index - i__db_method_class_of_meth_name... pass
+OBS chk10 out: check index - i__db_meth_sig_meth_of... pass
+OBS chk10 out: check index - i__db_meth_arg_meth_sig_of... pass
+OBS chk10 out: check index - i__db_meth_file_class_of... pass
+OBS chk10 out: check index - i__db_query_spec_class_of... pass
+OBS chk10 out: check index - i__db_index_class_of... pass
+OBS chk10 out: check index - i__db_index_index_name... pass
+OBS chk10 out: check index - i__db_index_key_index_of... pass
+OBS chk10 out: check index - i__db_auth_grantee... pass
+OBS chk10 out: check index - i__db_auth_object_of... pass
+OBS chk10 out: check index - pk__db_trigger_unique_name... pass
+OBS chk10 out: check index - i__db_partition_class_of_pname... pass
+OBS chk10 out: check index - pk__db_data_type_type_id_type_name... pass
+OBS chk10 out: check index - pk_db_stored_procedure_unique_name... pass
+OBS chk10 out: check index - i__db_stored_procedure_args_sp_of... pass
+OBS chk10 out: check index - pk__db_stored_procedure_code_name... pass
+OBS chk10 out: check index - pk_db_serial_unique_name... pass
+OBS chk10 out: check index - u__db_serial_name_owner... pass
+OBS chk10 out: check index - u__db_ha_apply_info_db_name_copied_log_path... pass
+OBS chk10 out: check index - pk__db_collation_coll_id... pass
+OBS chk10 out: check index - pk__db_synonym_unique_name... pass
+OBS chk10 out: check index - i__db_synonym_name_owner_is_public... pass
+OBS chk10 out: check index - pk__db_server_link_name_owner... pass
+OBS chk10 out: check index - u__db_histogram_class_of_key_attr... pass
+OBS chk10 out: check index - pk__db_sensitivity_label_class_of_attr_id... pass
+OBS chk10 out: check index - pk__db_sensitivity_label_grade_name... pass
+OBS chk10 out: check index - u__db_sensitivity_label_grade_grade_level... pass
+OBS chk10 out: check index - pk__db_sensitivity_label_info_type_name... pass
+OBS chk10 out: check index - pk__db_sensitivity_label_source_name... pass
+OBS chk10 out: check index - pk_tN_a... pass
+OBS chk10 out: check index - iN... pass
+OBS chk10 rc: 0
+OBS chk11 out: repair index - u__db_user_name... pass
+OBS chk11 out: repair index - i__db_class_unique_name... pass
+OBS chk11 out: repair index - i__db_class_class_name_owner... pass
+OBS chk11 out: repair index - i__db_class_class_of... pass
+OBS chk11 out: repair index - i__db_attribute_class_of_attr_name_attr_type... pass
+OBS chk11 out: repair index - i__db_attribute_class_of_attr_id... pass
+OBS chk11 out: repair index - i__db_domain_object_of... pass
+OBS chk11 out: repair index - i__db_domain_data_type... pass
+OBS chk11 out: repair index - i__db_method_class_of_meth_name... pass
+OBS chk11 out: repair index - i__db_meth_sig_meth_of... pass
+OBS chk11 out: repair index - i__db_meth_arg_meth_sig_of... pass
+OBS chk11 out: repair index - i__db_meth_file_class_of... pass
+OBS chk11 out: repair index - i__db_query_spec_class_of... pass
+OBS chk11 out: repair index - i__db_index_class_of... pass
+OBS chk11 out: repair index - i__db_index_index_name... pass
+OBS chk11 out: repair index - i__db_index_key_index_of... pass
+OBS chk11 out: repair index - i__db_auth_grantee... pass
+OBS chk11 out: repair index - i__db_auth_object_of... pass
+OBS chk11 out: repair index - pk__db_trigger_unique_name... pass
+OBS chk11 out: repair index - i__db_partition_class_of_pname... pass
+OBS chk11 out: repair index - pk__db_data_type_type_id_type_name... pass
+OBS chk11 out: repair index - pk_db_stored_procedure_unique_name... pass
+OBS chk11 out: repair index - i__db_stored_procedure_args_sp_of... pass
+OBS chk11 out: repair index - pk__db_stored_procedure_code_name... pass
+OBS chk11 out: repair index - pk_db_serial_unique_name... pass
+OBS chk11 out: repair index - u__db_serial_name_owner... pass
+OBS chk11 out: repair index - u__db_ha_apply_info_db_name_copied_log_path... pass
+OBS chk11 out: repair index - pk__db_collation_coll_id... pass
+OBS chk11 out: repair index - pk__db_synonym_unique_name... pass
+OBS chk11 out: repair index - i__db_synonym_name_owner_is_public... pass
+OBS chk11 out: repair index - pk__db_server_link_name_owner... pass
+OBS chk11 out: repair index - u__db_histogram_class_of_key_attr... pass
+OBS chk11 out: repair index - pk__db_sensitivity_label_class_of_attr_id... pass
+OBS chk11 out: repair index - pk__db_sensitivity_label_grade_name... pass
+OBS chk11 out: repair index - u__db_sensitivity_label_grade_grade_level... pass
+OBS chk11 out: repair index - pk__db_sensitivity_label_info_type_name... pass
+OBS chk11 out: repair index - pk__db_sensitivity_label_source_name... pass
+OBS chk11 out: repair index - pk_tN_a... pass
+OBS chk11 out: repair index - iN... pass
+OBS chk11 rc: 0
+OBS chk12 rc: 0
+OBS chk13 rc: 0
+OBS chk14 err: Invalid format for owner_name.class_name ('db_class').
+OBS chk14 rc: 1
+OBS chk15 rc: 0
+OBS vac1 err: Vacuumdb is temporary not available for client-server mode
+OBS vac1 rc: 0
+OBS vac2 out: *** Vacuum Dump ***
+OBS vac2 out: First log page ID referenced = N (in uN_lgat)
+OBS vac2 out: *** Exceeding read threshold (N pages) for OID overflow pages (OVFP), Since N/N/N N:N:N ***
+OBS vac2 out:  Class name Index name Count Num of OVFP recent read Max num of OVFP read 
+OBS vac2 out: ===
+OBS vac2 rc: 0
+OBS vac3 rc: 0
+OBS vac3 file: *** Vacuum Dump ***
+OBS vac3 file: First log page ID referenced = N (in uN_lgat)
+OBS vac3 file: *** Exceeding read threshold (N pages) for OID overflow pages (OVFP), Since N/N/N N:N:N ***
+OBS vac3 file:  Class name Index name Count Num of OVFP recent read Max num of OVFP read 
+OBS vac3 file: ===
+OBS vac4 err: Couldn't open output file 'OUT/nodir/x'
+OBS vac4 rc: 1
+OBS vac5 err: Vacuumdb is temporary not available for client-server mode
+OBS vac5 rc: 0
+OBS vac5 file: (none)
+OBS cln1 out:  VFID npages type FDES
+OBS cln1 rc: 0
+OBS cln2 out:  VFID npages type FDES
+OBS cln2 out:  N| N N HEAP 
+OBS cln2 out:  N| N N HEAP 
+OBS cln2 out:  N| N N HEAP 
+OBS cln2 out:  N| N N HASH CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln2 out:  N| N N HASH_DIRECTORY CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln2 out:  N| N N HASH CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln2 out:  N| N N HASH_DIRECTORY CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln2 out:  N| N N CATALOG 
+OBS cln2 out:  N| N N VACUUM DATA 
+OBS cln2 out:  N| N N DROPPED FILES 
+OBS cln2 out:  N| N N HEAP CLASS_OID: N| N| N (db_root)
+OBS cln2 out:  N| N N HEAP CLASS_OID: N| N| N (_db_user)
+OBS cln2 out:  N| N N BTREE CLASS_OID: N| N| N (_db_user), u__db_user_name, ATTRID: N 
+OBS cln2 out:  N| N N HEAP CLASS_OID: N| N| N (_db_password)
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_authorization)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_class), i__db_class_unique_name, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_class), i__db_class_class_name_owner, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_class), i__db_class_class_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_class)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_attribute), i__db_attribute_class_of_attr_name_attr_type, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_attribute), i__db_attribute_class_of_attr_id, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_attribute)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_domain), i__db_domain_object_of, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_domain), i__db_domain_data_type, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_domain)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_method), i__db_method_class_of_meth_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_method)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_meth_sig), i__db_meth_sig_meth_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_meth_sig)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_meth_arg), i__db_meth_arg_meth_sig_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_meth_arg)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_meth_file), i__db_meth_file_class_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_meth_file)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_query_spec), i__db_query_spec_class_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_query_spec)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_index), i__db_index_class_of, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_index), i__db_index_index_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_index)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_index_key), i__db_index_key_index_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_index_key)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_auth), i__db_auth_grantee, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_auth), i__db_auth_object_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_auth)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_trigger), pk__db_trigger_unique_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_trigger)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_partition), i__db_partition_class_of_pname, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_partition)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_data_type), pk__db_data_type_type_id_type_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_data_type)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_stored_procedure), pk_db_stored_procedure_unique_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_stored_procedure)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_stored_procedure_args), i__db_stored_procedure_args_sp_of, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_stored_procedure_args)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_stored_procedure_code), pk__db_stored_procedure_code_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_stored_procedure_code)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_serial), pk_db_serial_unique_name, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_serial), u__db_serial_name_owner, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_serial)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_ha_apply_info), u__db_ha_apply_info_db_name_copied_log_path, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_ha_apply_info)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_collation), pk__db_collation_coll_id, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_collation)
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_charset)
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (dual)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_synonym), pk__db_synonym_unique_name, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_synonym), i__db_synonym_name_owner_is_public, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_synonym)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_server), pk__db_server_link_name_owner, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_server)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_histogram), u__db_histogram_class_of_key_attr, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_histogram)
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_global_tran)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label), pk__db_sensitivity_label_class_of_attr_id, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_grade), pk__db_sensitivity_label_grade_name, ATTRID: N 
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_grade), u__db_sensitivity_label_grade_grade_level, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label_grade)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_info_type), pk__db_sensitivity_label_info_type_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label_info_type)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_source), pk__db_sensitivity_label_source_name, ATTRID: N 
+OBS cln2 out:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label_source)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (dba.tN), pk_tN_a, ATTRID: N 
+OBS cln2 out:  N|N N HEAP_REUSE_SLOTS CLASS_OID: N| N| N (dba.tN)
+OBS cln2 out:  N|N N BTREE CLASS_OID: N| N| N (dba.tN), iN, ATTRID: N 
+OBS cln2 out:  N|N N HEAP_REUSE_SLOTS CLASS_OID: N| N| N (dba.tN)
+OBS cln2 rc: 0
+OBS cln3 out: *** CUBRID cleanfiledb (Database: uN) ***
+OBS cln3 out:  Summary of invalid files cleaned:
+OBS cln3 out:  ===
+OBS cln3 out:  Type Cleaned Count Status
+OBS cln3 out:  ===
+OBS cln3 out:  Heap N Success
+OBS cln3 out:  Heap Overflow N Success
+OBS cln3 out:  B-Tree N Success
+OBS cln3 out:  B-Tree Overflow N Success
+OBS cln3 out:  ---
+OBS cln3 out:  Total N
+OBS cln3 out:  ===
+OBS cln3 out:  Cleanup execution finished successfully.
+OBS cln3 rc: 0
+OBS cln4 rc: 0
+OBS cln4 file:  VFID npages type FDES
+OBS cln4 file:  N| N N HEAP 
+OBS cln4 file:  N| N N HEAP 
+OBS cln4 file:  N| N N HEAP 
+OBS cln4 file:  N| N N HASH CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln4 file:  N| N N HASH_DIRECTORY CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln4 file:  N| N N HASH CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln4 file:  N| N N HASH_DIRECTORY CLASS_OID: N| N| N (Rootclass), ATTRID: -N 
+OBS cln4 file:  N| N N CATALOG 
+OBS cln4 file:  N| N N VACUUM DATA 
+OBS cln4 file:  N| N N DROPPED FILES 
+OBS cln4 file:  N| N N HEAP CLASS_OID: N| N| N (db_root)
+OBS cln4 file:  N| N N HEAP CLASS_OID: N| N| N (_db_user)
+OBS cln4 file:  N| N N BTREE CLASS_OID: N| N| N (_db_user), u__db_user_name, ATTRID: N 
+OBS cln4 file:  N| N N HEAP CLASS_OID: N| N| N (_db_password)
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_authorization)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_class), i__db_class_unique_name, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_class), i__db_class_class_name_owner, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_class), i__db_class_class_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_class)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_attribute), i__db_attribute_class_of_attr_name_attr_type, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_attribute), i__db_attribute_class_of_attr_id, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_attribute)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_domain), i__db_domain_object_of, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_domain), i__db_domain_data_type, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_domain)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_method), i__db_method_class_of_meth_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_method)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_meth_sig), i__db_meth_sig_meth_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_meth_sig)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_meth_arg), i__db_meth_arg_meth_sig_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_meth_arg)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_meth_file), i__db_meth_file_class_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_meth_file)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_query_spec), i__db_query_spec_class_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_query_spec)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_index), i__db_index_class_of, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_index), i__db_index_index_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_index)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_index_key), i__db_index_key_index_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_index_key)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_auth), i__db_auth_grantee, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_auth), i__db_auth_object_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_auth)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_trigger), pk__db_trigger_unique_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_trigger)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_partition), i__db_partition_class_of_pname, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_partition)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_data_type), pk__db_data_type_type_id_type_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_data_type)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_stored_procedure), pk_db_stored_procedure_unique_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_stored_procedure)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_stored_procedure_args), i__db_stored_procedure_args_sp_of, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_stored_procedure_args)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_stored_procedure_code), pk__db_stored_procedure_code_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_stored_procedure_code)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_serial), pk_db_serial_unique_name, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_serial), u__db_serial_name_owner, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_serial)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_ha_apply_info), u__db_ha_apply_info_db_name_copied_log_path, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_ha_apply_info)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_collation), pk__db_collation_coll_id, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_collation)
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_charset)
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (dual)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_synonym), pk__db_synonym_unique_name, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_synonym), i__db_synonym_name_owner_is_public, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_synonym)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_server), pk__db_server_link_name_owner, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_server)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_histogram), u__db_histogram_class_of_key_attr, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_histogram)
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_global_tran)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label), pk__db_sensitivity_label_class_of_attr_id, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_grade), pk__db_sensitivity_label_grade_name, ATTRID: N 
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_grade), u__db_sensitivity_label_grade_grade_level, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label_grade)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_info_type), pk__db_sensitivity_label_info_type_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label_info_type)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (_db_sensitivity_label_source), pk__db_sensitivity_label_source_name, ATTRID: N 
+OBS cln4 file:  N|N N HEAP CLASS_OID: N| N| N (_db_sensitivity_label_source)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (dba.tN), pk_tN_a, ATTRID: N 
+OBS cln4 file:  N|N N HEAP_REUSE_SLOTS CLASS_OID: N| N| N (dba.tN)
+OBS cln4 file:  N|N N BTREE CLASS_OID: N| N| N (dba.tN), iN, ATTRID: N 
+OBS cln4 file:  N|N N HEAP_REUSE_SLOTS CLASS_OID: N| N| N (dba.tN)
+OBS cln4 file: *** CUBRID cleanfiledb (Database: uN) ***
+OBS cln4 file:  Summary of invalid files cleaned:
+OBS cln4 file:  ===
+OBS cln4 file:  Type Cleaned Count Status
+OBS cln4 file:  ===
+OBS cln4 file:  Heap N Success
+OBS cln4 file:  Heap Overflow N Success
+OBS cln4 file:  B-Tree N Success
+OBS cln4 file:  B-Tree Overflow N Success
+OBS cln4 file:  ---
+OBS cln4 file:  Total N
+OBS cln4 file:  ===
+OBS cln4 file:  Cleanup execution finished successfully.
+OBS cln5 err: Couldn't open output file 'OUT/nodir/x'
+OBS cln5 rc: 1
+OBS cln6 err: cleanfiledb: Delete invalid files and reclaim storage space.
+OBS cln6 err: usage: cubrid cleanfiledb [OPTION] database-name
+OBS cln6 err: valid options:
+OBS cln6 err:  -S, --SA-mode stand-alone mode execution
+OBS cln6 err:  -C, --CS-mode client-server mode execution
+OBS cln6 err:  -o, --output-file=FILE redirect output message to FILE; default: none.
+OBS cln6 err:  -l, --list list all files
+OBS cln6 err:  -c, --clean-invalid-file clean invalid files
+OBS cln6 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS cln6 rc: 1
+OBS add1 rc: 0
+OBS add1 files: lob uN uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_vinf uN_xN 
+OBS add2 rc: 0
+OBS add2 files: lob uN uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_vinf uN_xN 
+OBS add2-cwd files: tvN 
+OBS add3 err: Wrong value 'bad' for volume storage purpose.
+OBS add3 rc: 1
+OBS add4 rc: 0
+OBS add4 files: lob uN uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_tN uN_vinf uN_xN 
+OBS add5 err: -t can only use with '-p TEMP'.
+OBS add5 rc: 1
+OBS add6 err: -t cannot be used with -F or -n options.
+OBS add6 rc: 1
+OBS add7 err: Wrong value 'bad' for volume type.
+OBS add7 rc: 1
+OBS add8 err: number-of-pages: Such option is deprecated.
+OBS add8 rc: 0
+OBS add8 files: lob uN uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_tN uN_vinf uN_xN uN_xN 
+OBS add9 err: Wrong value N for npages
+OBS add9 rc: 1
+OBS add10 err: addvoldb: Add a volume-file for the database.
+OBS add10 err: usage: cubrid addvoldb [OPTION] database-name
+OBS add10 err: valid options:
+OBS add10 err:  --db-volume-size=SIZE size of additional volume; default: db_volume_size in cubrid.conf
+OBS add10 err:  --max-writesize-in-sec=SIZE the amount of volume written per second; (ex. NK, NM, NM); default: not used; minimum: NK
+OBS add10 err:  -n, --volume-name=NAME NAME of information volume; default: generate such as "db"_extN)
+OBS add10 err:  -F, --file-path=PATH PATH for adding volume file; default: volume_extension_path
+OBS add10 err:  --comment=COMMENT COMMENT for adding volume file; default: none
+OBS add10 err:  -p, --purpose=PURPOSE PURPOSE for adding volume file; allowed:
+OBS add10 err:  DATA - only for data
+OBS add10 err:  INDEX - only for indices
+OBS add10 err:  TEMP - only for temporary
+OBS add10 err:  GENERIC - for all purposes
+OBS add10 err:  -t, --voltype=VOLTYPE VOLTYPE for adding volume type; allowed:
+OBS add10 err:  PERM - permanent volume type
+OBS add10 err:  TEMP - temporary volume type
+OBS add10 err:  -S, --SA-mode stand-alone mode execution
+OBS add10 err:  -C, --CS-mode client-server mode execution
+OBS add10 err:  --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS add10 rc: 1
+OBS add11 rc: 0
+OBS add11 files: lob uN uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_tN uN_vinf uN_xN uN_xN uN_xN 
+OBS add12 err: Unable to mount disk volume "OUT/nodir/uN_xN".... No such file or directory
+OBS add12 rc: 1
+OBS add13 err: Invalid character ' ' in volume name 'bad name'
+OBS add13 rc: 1
+OBS add14 err: Volume "OUT/cwd/tvN" already exists.
+OBS add14 rc: 1
+OBS add15 rc: 0
+OBS add15 files: lob uN uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_tN uN_vinf uN_xN uN_xN uN_xN uN_xN 
+OBS add-space out: Space description for database 'uN' with pagesize NK. (log pagesize: NK)
+OBS add-space out: type purpose volume_count used_size free_size total_size
+OBS add-space out: PERMANENT PERMANENT DATA N N M N M N M
+OBS add-space out: PERMANENT TEMPORARY DATA N N M N M N M
+OBS add-space out: TEMPORARY TEMPORARY DATA N N M N M N M
+OBS add-space out: - - N N M N M N M
+OBS add-space out: Space description for all volumes:
+OBS add-space out: volid type purpose used_size free_size total_size volume_name
+OBS add-space out:  N PERMANENT PERMANENT DATA N M N M N M OUT/db/uN/uN
+OBS add-space out:  N PERMANENT PERMANENT DATA N M N M N M OUT/db/uN/uN_xN
+OBS add-space out:  N PERMANENT TEMPORARY DATA N M N M N M OUT/cwd/tvN
+OBS add-space out:  N PERMANENT PERMANENT DATA N M N M N M OUT/db/uN/uN_xN
+OBS add-space out:  N PERMANENT PERMANENT DATA N M N M N M OUT/db/uN/uN_xN
+OBS add-space out:  N PERMANENT PERMANENT DATA N M N M N M OUT/db/uN/uN_xN
+OBS add-space out: N TEMPORARY TEMPORARY DATA N M N M N M OUT/db/uN/uN_tN
+OBS add-space out: Detailed space description for files:
+OBS add-space out: data_type file_count used_size file_table_size reserved_size total_size
+OBS add-space out: INDEX N N M N M N M N M
+OBS add-space out: HEAP N N M N M N M N M
+OBS add-space out: SYSTEM N N M N M N M N M
+OBS add-space out: TEMP N N M N M N M N M
+OBS add-space out: - N N M N M N M N M
+OBS add-space out: LOB space description file:OUT/db/uN/lob 
+OBS add-space rc: 0
+OBS tde1 out: Key File: OUT/db/uN/uN_keys
+OBS tde1 out: The current key set on uN:
+OBS tde1 out: Key Index: N
+OBS tde1 out: Created on TIMESTAMP
+OBS tde1 out: Set on TIMESTAMP
+OBS tde1 out: Keys Information: 
+OBS tde1 out: Key Index: N created on TIMESTAMP
+OBS tde1 out: The number of keys: N
+OBS tde1 rc: 0
+OBS tde2 out: Key File: OUT/db/uN/uN_keys
+OBS tde2 out: SUCCESS: A new key has been generated - key index: N created on TIMESTAMP
+OBS tde2 rc: 0
+OBS tde3 out: Key File: OUT/db/uN/uN_keys
+OBS tde3 out: SUCCESS: A new key has been generated - key index: N created on TIMESTAMP
+OBS tde3 out: Key: HEX
+OBS tde3 rc: 0
+OBS tde4 out: Key File: OUT/db/uN/uN_keys
+OBS tde4 out: The current key set on uN:
+OBS tde4 out: Key Index: N
+OBS tde4 out: Created on TIMESTAMP
+OBS tde4 out: Set on TIMESTAMP
+OBS tde4 out: Keys Information: 
+OBS tde4 out: Key Index: N created on TIMESTAMP
+OBS tde4 out: Key Index: N created on TIMESTAMP
+OBS tde4 out: Key Index: N created on TIMESTAMP
+OBS tde4 out: The number of keys: N
+OBS tde4 rc: 0
+OBS tde5 out: Key File: OUT/db/uN/uN_keys
+OBS tde5 out: The current key set on uN:
+OBS tde5 out: Key Index: N
+OBS tde5 out: Created on TIMESTAMP
+OBS tde5 out: Set on TIMESTAMP
+OBS tde5 out: Keys Information: 
+OBS tde5 out: Key Index: N created on TIMESTAMP
+OBS tde5 out: Key: HEX
+OBS tde5 out: Key Index: N created on TIMESTAMP
+OBS tde5 out: Key: HEX
+OBS tde5 out: Key Index: N created on TIMESTAMP
+OBS tde5 out: Key: HEX
+OBS tde5 out: The number of keys: N
+OBS tde5 rc: 0
+OBS tde6 out: Key File: OUT/db/uN/uN_keys
+OBS tde6 out: Trying to change the key from the key (index: N) to the key (index: N)..
+OBS tde6 out: SUCCESS: The key has been changed from the key (index: N) to the key (index: N)
+OBS tde6 rc: 0
+OBS tde7 out: Key File: OUT/db/uN/uN_keys
+OBS tde7 err: FAILURE: The key set on the database cannot be deleted
+OBS tde7 rc: 1
+OBS tde8 out: Key File: OUT/db/uN/uN_keys
+OBS tde8 out: SUCCESS: The key (index: N) has been deleted
+OBS tde8 rc: 0
+OBS tde9 out: Key File: OUT/db/uN/uN_keys
+OBS tde9 err: FAILURE: Cannot find the key (index: N).
+OBS tde9 rc: 1
+OBS tde10 out: Key File: OUT/db/uN/uN_keys
+OBS tde10 out: Trying to change the key from the key (index: N) to the key (index: N)..
+OBS tde10 err: FAILURE: Cannot find the key (index: N).
+OBS tde10 rc: 1
+OBS tde11 out: Key File: OUT/db/uN/uN_keys
+OBS tde11 out: Trying to change the key from the key (index: N) to the key (index: N)..
+OBS tde11 out: SUCCESS: The key has been changed from the key (index: N) to the key (index: N)
+OBS tde11 rc: 0
+OBS tde12 err: tde: Transparent Data Encryption (TDE) management
+OBS tde12 err: usage: cubrid tde OPERATION(-s|-n|-d|-c) [OPTION] database-name
+OBS tde12 err: valid options:
+OBS tde12 err:  -p, --dba-password=PASS password of the DBA user; will prompt if don't specify
+OBS tde12 err: OPERATIONs: one of the operations must be given, and they are exclusive 
+OBS tde12 err:  -s, --show-keys print key information set on the database and the key file (_keys)
+OBS tde12 err:  -n, --generate-new-key generate a new key in the key file (_keys); max count: N
+OBS tde12 err:  -d, --delete-key=KEY_INDEX delete a key in the key file (_keys)
+OBS tde12 err:  -c, --change-key=KEY_INDEX change the key set on the database for another key in the key file (_keys)
+OBS tde12 rc: 1
+OBS tde13 err: tde: Transparent Data Encryption (TDE) management
+OBS tde13 err: usage: cubrid tde OPERATION(-s|-n|-d|-c) [OPTION] database-name
+OBS tde13 err: valid options:
+OBS tde13 err:  -p, --dba-password=PASS password of the DBA user; will prompt if don't specify
+OBS tde13 err: OPERATIONs: one of the operations must be given, and they are exclusive 
+OBS tde13 err:  -s, --show-keys print key information set on the database and the key file (_keys)
+OBS tde13 err:  -n, --generate-new-key generate a new key in the key file (_keys); max count: N
+OBS tde13 err:  -d, --delete-key=KEY_INDEX delete a key in the key file (_keys)
+OBS tde13 err:  -c, --change-key=KEY_INDEX change the key set on the database for another key in the key file (_keys)
+OBS tde13 rc: 1
+OBS tde14 err: tde: Transparent Data Encryption (TDE) management
+OBS tde14 err: usage: cubrid tde OPERATION(-s|-n|-d|-c) [OPTION] database-name
+OBS tde14 err: valid options:
+OBS tde14 err:  -p, --dba-password=PASS password of the DBA user; will prompt if don't specify
+OBS tde14 err: OPERATIONs: one of the operations must be given, and they are exclusive 
+OBS tde14 err:  -s, --show-keys print key information set on the database and the key file (_keys)
+OBS tde14 err:  -n, --generate-new-key generate a new key in the key file (_keys); max count: N
+OBS tde14 err:  -d, --delete-key=KEY_INDEX delete a key in the key file (_keys)
+OBS tde14 err:  -c, --change-key=KEY_INDEX change the key set on the database for another key in the key file (_keys)
+OBS tde14 rc: 1
+OBS tde15 out: Key File: OUT/db/uN/uN_keys
+OBS tde15 out: The current key set on uN:
+OBS tde15 out: Key Index: N
+OBS tde15 out: Created on TIMESTAMP
+OBS tde15 out: Set on TIMESTAMP
+OBS tde15 out: Keys Information: 
+OBS tde15 out: Key Index: N created on TIMESTAMP
+OBS tde15 out: Key Index: N created on TIMESTAMP
+OBS tde15 out: The number of keys: N
+OBS tde15 rc: 0
+OBS tde16 out: Key File: OUT/db/uN/uN_keys
+OBS tde16 out: SUCCESS: A new key has been generated - key index: N created on TIMESTAMP
+OBS tde16 rc: 0
+OBS tde17 out: Key File: OUT/db/uN/uN_keys
+OBS tde17 out: Trying to change the key from the key (index: N) to the key (index: N)..
+OBS tde17 out: SUCCESS: The key has been changed from the key (index: N) to the key (index: N)
+OBS tde17 rc: 0
+OBS tde18 out: === <Result of SELECT Command in Line N> ===
+OBS tde18 out:  a
+OBS tde18 out: ===
+OBS tde18 out:  N
+OBS tde18 out: N row selected. (N sec) Committed. (N sec) 
+OBS tde18 rc: 0
+OBS tde19: 6 run, as expected 6, generated at least one: yes, every key its own index: yes
+OBS tde19 deleted again: all
+OBS tde20 out: Key File: OUT/db/uN/uN_keys
+OBS tde20 out: The current key set on uN:
+OBS tde20 out: Key Index: N
+OBS tde20 out: Created on TIMESTAMP
+OBS tde20 out: Set on TIMESTAMP
+OBS tde20 out: Keys Information: 
+OBS tde20 out: Key Index: N created on TIMESTAMP
+OBS tde20 out: Key Index: N created on TIMESTAMP
+OBS tde20 out: Key Index: N created on TIMESTAMP
+OBS tde20 out: The number of keys: N
+OBS tde20 rc: 0
+OBS fb1 out: Flashback Summary
+OBS fb1 out: Number of Transaction: N
+OBS fb1 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb1 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb1 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb1 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb1 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb1 out: Enter transaction id (press -N to quit): 
+OBS fb1 rc: 1
+INFO flashback trids: 19 25 31
+OBS fb2 out: Flashback Summary
+OBS fb2 out: Number of Transaction: N
+OBS fb2 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb2 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb2 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb2 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb2 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb2 out: Enter transaction id (press -N to quit): 
+OBS fb2 rc: 0
+OBS fb3 out: Flashback Summary
+OBS fb3 out: Number of Transaction: N
+OBS fb3 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb3 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb3 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb3 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb3 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb3 out: Enter transaction id (press -N to quit): Enter transaction id (press -N to quit): 
+OBS fb3 out: Enter transaction id (press -N to quit): 
+OBS fb3 out: [TRANSACTION ID] N 
+OBS fb3 out: [USER] DBA 
+OBS fb3 out: [ORIGINAL] update [dba.tN] set [a] = N, [b] = 'c' where [a] = N and [b] = 'a' limit N; 
+OBS fb3 out: [FLASHBACK] update [dba.tN] set [a] = N, [b] = 'a' where [a] = N and [b] = 'c' limit N; 
+OBS fb3 err: Trasaction ID (N) does not exist
+OBS fb3 rc: 0
+OBS fb4 out: Flashback Summary
+OBS fb4 out: Number of Transaction: N
+OBS fb4 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb4 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb4 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb4 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb4 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb4 out: Enter transaction id (press -N to quit): 
+OBS fb4 rc: 0
+OBS fb4 file: delete from [dba.tN] where [a] = N and [b] = 'a' limit N;
+OBS fb4 file: delete from [dba.tN] where [a] = N and [b] = 'b' limit N;
+OBS fb5 out: Flashback Summary
+OBS fb5 out: Number of Transaction: N
+OBS fb5 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb5 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb5 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb5 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb5 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb5 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb5 out: Enter transaction id (press -N to quit): 
+OBS fb5 out: insert into [dba.tN] values (N, 'b');
+OBS fb5 rc: 0
+OBS fb6 out: Flashback Summary
+OBS fb6 out: Number of Transaction: N
+OBS fb6 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb6 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb6 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb6 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb6 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb6 out: Enter transaction id (press -N to quit): 
+OBS fb6 out: delete from [dba.tN] where [a] = N and [b] = 'b' limit N;
+OBS fb6 out: delete from [dba.tN] where [a] = N and [b] = 'a' limit N;
+OBS fb6 rc: 0
+OBS fb7 out: There is nothing to flashback
+OBS fb7 rc: 1
+OBS fb8 err: Please try with a date before the current (N-N-N:N:N:N) and after the database was created (N-N-N:N:N:N)
+OBS fb8 rc: 1
+OBS fb9 err: Invalid date format, valid format is dd-mm-yyyy:hh:mm:ss
+OBS fb9 rc: 1
+OBS fb10 err: Start date (N-N-N:N:N:N) is required to be smaller than end date (N-N-N:N:N:N)
+OBS fb10 rc: 1
+OBS fb11 err: Table (dba.nosuch) does not exist in database
+OBS fb11 rc: 1
+OBS fb12 err: The system catalog class (db_class) is not supported in flashback.
+OBS fb12 rc: 1
+OBS fb13 err: flashback: Provides statements to flashback a specific transaction.
+OBS fb13 err: usage: cubrid flashback [OPTION] database-name owner_name.class_nameN [owner_name.class_nameN ...]
+OBS fb13 err: valid options:
+OBS fb13 err:  -o, --output-file=FILE redirect output message to FILE; default: none.
+OBS fb13 err:  -u, --user=ID specify the user who executed the SQL statement to flashback; default: ALL.
+OBS fb13 err:  -p, --dba-password password of the DBA user; will prompt if don't specify
+OBS fb13 err:  -s, --start-date=DATE specify starting DATE for flashback. SQL logs are extracted from the DATE.
+OBS fb13 err:  DATE is given as follows: dd-mm-yyyy:hh:mm:ss.
+OBS fb13 err:  -e, --end-date=DATE specify end DATE for the flashback. SQL logs are extracted up to the DATE.
+OBS fb13 err:  if start-date is not specified, then ((END - Nmin) ~ END) is set to range,
+OBS fb13 err:  and else if END is not specified, then (start ~ (start + Nmin)) is set.
+OBS fb13 err:  And neither a start date nor an end date is specified,
+OBS fb13 err:  the SQL logs, executed between the (current time - Nmin) and current time, are extracted.
+OBS fb13 err:  --detail output a detailed information for each SQL statement.
+OBS fb13 err:  Transaction ID, User name, and original SQL statement will be returned with SQL statement
+OBS fb13 err:  for flashback; default: outputs only SQL statements for flashback
+OBS fb13 err:  --oldest flashback is performed in chronological order for SQL statements executed from start time to end time;
+OBS fb13 err:  default: latest
+OBS fb13 rc: 1
+OBS fb14 err: Couldn't open output file 'OUT/nodir/x'
+OBS fb14 rc: 1
+OBS fb15 err: Invalid format for owner_name.class_name ('tN').
+OBS fb15 rc: 1
+OBS fb16 out: Flashback Summary
+OBS fb16 out: Number of Transaction: N
+OBS fb16 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb16 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb16 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb16 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb16 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb16 out: Enter transaction id (press -N to quit): 
+OBS fb16 err: Transaction ID should be entered in N seconds. The timeout can be adjusted through the 'flashback_timeout' setting in 'cubrid.conf'
+OBS fb16 rc: 1
+OBS fb17 err: Flashback is already running. Flashback cannot be run by two processes.
+OBS fb17 rc: 1
+OBS fb18 out: Flashback Summary
+OBS fb18 out: Number of Transaction: N
+OBS fb18 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb18 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb18 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb18 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb18 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb18 out: Enter transaction id (press -N to quit): 
+OBS fb18 rc: 1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/u1/smoke/smoke_u1.sh: line 174: 1200133 Done                    sleep 30
+     1200134 Killed                  | cub_admin flashback "$DB" dba.t1 > "$OUT/fb19a.out" 2>&1
+OBS fb19 out: Flashback Summary
+OBS fb19 out: Number of Transaction: N
+OBS fb19 out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb19 out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb19 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb19 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb19 out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb19 out: Enter transaction id (press -N to quit): 
+OBS fb19 rc: 1
+OBS fb20 tty: Flashback Summary
+OBS fb20 tty: Number of Transaction: N
+OBS fb20 tty: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb20 tty: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty: press 'q' to quit or press anything to continuex-N^J<ERASE> N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty: press 'q' to quit or press anything to continue<ERASE> N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb20 tty: Enter transaction id (press -N to quit): Trasaction ID (N) does not exist
+OBS fb20 tty: Enter transaction id (press -N to quit): 
+OBS fb20 rc: 0
+OBS fb21 tty: Flashback Summary
+OBS fb21 tty: Number of Transaction: N
+OBS fb21 tty: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb21 tty: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb21 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb21 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb21 tty: press 'q' to quit or press anything to continueq-N^J<ERASE>Enter transaction id (press -N to quit): 
+OBS fb21 rc: 1
+OBS fb22 tty: Flashback Summary
+OBS fb22 tty: Number of Transaction: N
+OBS fb22 tty: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS fb22 tty: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty: press 'q' to quit or press anything to continuexN^J<ERASE> N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty: press 'q' to quit or press anything to continue<ERASE> N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS fb22 tty: Enter transaction id (press -N to quit): Trasaction ID (N) does not exist
+OBS fb22 tty: Enter transaction id (press -N to quit): 
+OBS fb22 rc: 0
+OBS fb errlog: nonempty
+OBS sum1 rc: 0
+OBS sum2 out: ===
+OBS sum2 out:  target DB: uN (state: active)
+OBS sum2 out:  report time: N-N-N N:N:N
+OBS sum2 out:  checksum table name: dba.db_ha_checksum, dba.db_ha_checksum_schema
+OBS sum2 out: ===
+OBS sum2 out: ---
+OBS sum2 out:  different table schema
+OBS sum2 out: ---
+OBS sum2 out: NONE
+OBS sum2 out: ---
+OBS sum2 out: table name diff chunk id chunk lower bound
+OBS sum2 out: ---
+OBS sum2 out: NONE
+OBS sum2 out: ---
+OBS sum2 out: table name total # of chunks # of diff chunks total/avg/min/max time
+OBS sum2 out: ---
+OBS sum2 out: dba.tN N N N / N / N / N (ms)
+OBS sum2 rc: 0
+OBS sum3 rc: 0
+OBS sum4 rc: 0
+OBS sum5 out: ===
+OBS sum5 out:  target DB: uN (state: active)
+OBS sum5 out:  report time: N-N-N N:N:N
+OBS sum5 out:  checksum table name: dba.db_ha_checksum, dba.db_ha_checksum_schema
+OBS sum5 out: ===
+OBS sum5 out: ---
+OBS sum5 out:  different table schema
+OBS sum5 out: ---
+OBS sum5 out: NONE
+OBS sum5 out: ---
+OBS sum5 out: table name diff chunk id chunk lower bound
+OBS sum5 out: ---
+OBS sum5 out: NONE
+OBS sum5 out: ---
+OBS sum5 out: table name total # of chunks # of diff chunks total/avg/min/max time
+OBS sum5 out: ---
+OBS sum5 out: dba.tN N N N / N / N / N (ms)
+OBS sum5 rc: 0
+OBS sum6 rc: 0
+OBS sum7 rc: 0
+OBS sum8 err: checksumdb: check replication integrity.
+OBS sum8 err: usage: cubrid checksumdb [OPTION] database-name@hostname
+OBS sum8 err: valid options:
+OBS sum8 err:  -c, --chunk-size=NUMBER the number of rows to select for each checksum calculation
+OBS sum8 err:  default: N rows, minimum: N rows
+OBS sum8 err:  -s, --sleep=NUMBER sleep time between checksum calculation; default: N ms
+OBS sum8 err:  -i, --include-class-file=FILE input FILE of table names to include
+OBS sum8 err:  -e, --exclude-class-file=FILE input FILE of table names to exclude; either -i or -e can be used, not both
+OBS sum8 err:  -t, --timeout=NUMBER query timeout in milliseconds; default: N ms
+OBS sum8 err:  -n, --table-name=NAME table name to save checksum results; default: dba.db_ha_checksum
+OBS sum8 err:  -r, --report-only report replication integrity based on checksum calculation
+OBS sum8 err:  any options except --table-name will be ignored
+OBS sum8 err:  --resume resume calculating checksum
+OBS sum8 err:  --schema-only check only schema consistency
+OBS sum8 err:  --cont-on-error continue on calculation error
+OBS sum8 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS sum8 rc: 1
+OBS sum9 err: Failed to load table names in OUT/nofile.txt.
+OBS sum9 rc: 1
+OBS sum10 rc: 0
+OBS sum11 err: Invalid format for owner_name.class_name ('mysum').
+OBS sum11 rc: 1
+OBS sum11a rc: 0
+OBS sum11b err: The owner of the table to save the checksum result must be DBA.
+OBS sum11b rc: 1
+OBS sum12 out: ===
+OBS sum12 out:  target DB: uN (state: active)
+OBS sum12 out:  report time: N-N-N N:N:N
+OBS sum12 out:  checksum table name: dba.mysum, dba.mysum_schema
+OBS sum12 out: ===
+OBS sum12 out: ---
+OBS sum12 out:  different table schema
+OBS sum12 out: ---
+OBS sum12 out: NONE
+OBS sum12 out: ---
+OBS sum12 out: table name diff chunk id chunk lower bound
+OBS sum12 out: ---
+OBS sum12 out: NONE
+OBS sum12 out: ---
+OBS sum12 out: table name total # of chunks # of diff chunks total/avg/min/max time
+OBS sum12 out: ---
+OBS sum12 out: dba.db_ha_checksum_schema N N N / N / N / N (ms)
+OBS sum12 out: dba.tN N N N / N / N / N (ms)
+OBS sum12 rc: 0
+OBS sum12 file: ===
+OBS sum12 file:  target DB: uN (state: active)
+OBS sum12 file:  report time: N-N-N N:N:N
+OBS sum12 file:  checksum table name: dba.mysum, dba.mysum_schema
+OBS sum12 file: ===
+OBS sum12 file: ---
+OBS sum12 file:  different table schema
+OBS sum12 file: ---
+OBS sum12 file: NONE
+OBS sum12 file: ---
+OBS sum12 file: table name diff chunk id chunk lower bound
+OBS sum12 file: ---
+OBS sum12 file: NONE
+OBS sum12 file: ---
+OBS sum12 file: table name total # of chunks # of diff chunks total/avg/min/max time
+OBS sum12 file: ---
+OBS sum12 file: dba.db_ha_checksum_schema N N N / N / N / N (ms)
+OBS sum12 file: dba.tN N N N / N / N / N (ms)
+OBS sum13 rc: 1
+OBS sum13 report lines: 0
+OBS sum14 rc: 0
+OBS sum15 err: checksumdb: check replication integrity.
+OBS sum15 err: usage: cubrid checksumdb [OPTION] database-name@hostname
+OBS sum15 err: valid options:
+OBS sum15 err:  -c, --chunk-size=NUMBER the number of rows to select for each checksum calculation
+OBS sum15 err:  default: N rows, minimum: N rows
+OBS sum15 err:  -s, --sleep=NUMBER sleep time between checksum calculation; default: N ms
+OBS sum15 err:  -i, --include-class-file=FILE input FILE of table names to include
+OBS sum15 err:  -e, --exclude-class-file=FILE input FILE of table names to exclude; either -i or -e can be used, not both
+OBS sum15 err:  -t, --timeout=NUMBER query timeout in milliseconds; default: N ms
+OBS sum15 err:  -n, --table-name=NAME table name to save checksum results; default: dba.db_ha_checksum
+OBS sum15 err:  -r, --report-only report replication integrity based on checksum calculation
+OBS sum15 err:  any options except --table-name will be ignored
+OBS sum15 err:  --resume resume calculating checksum
+OBS sum15 err:  --schema-only check only schema consistency
+OBS sum15 err:  --cont-on-error continue on calculation error
+OBS sum15 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS sum15 rc: 1
+OBS sum16 out: === <Result of SELECT Command in Line N> ===
+OBS sum16 out:  class_name count(*)
+OBS sum16 out: ===
+OBS sum16 out:  'dba.mysum_schema' N
+OBS sum16 out:  'dba.tN' N
+OBS sum16 out: N rows selected. (N sec) Committed. (N sec) 
+OBS sum16 rc: 0
+OBS bk1 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk1 rc: 0
+OBS bk1 files: uN_bkNvN 
+OBS bk1 errlog: nonempty
+OBS bk2 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk2 rc: 0
+OBS bk2 files: uN_bkNvN uN_bkNvN 
+OBS bk2 file: [ Database(uN) Incremental Level N Backup start ]
+OBS bk2 file: - num-threads: N (user-requested: N)
+OBS bk2 file: - compression method: N (LZN), compression level: N (ZIP LEVEL N)
+OBS bk2 file: - backup start time: TIMESTAMP
+OBS bk2 file: - number of permanent volumes: N
+OBS bk2 file: - HA apply info: uN N N N
+OBS bk2 file: - backup progress status
+OBS bk2 file: ---
+OBS bk2 file:  volume name | # of pages | backup progress status | done 
+OBS bk2 file: ---
+OBS bk2 file:  uN_keys | N | ### | done
+OBS bk2 file:  uN_vinf | N | ### | done
+OBS bk2 file:  uN | N | ### | done
+OBS bk2 file:  uN_xN | N | ### | done
+OBS bk2 file:  tvN | N | ### | done
+OBS bk2 file:  uN_xN | N | ### | done
+OBS bk2 file:  uN_xN | N | ### | done
+OBS bk2 file:  uN_xN | N | ### | done
+OBS bk2 file:  uN_lginf | N | ### | done
+OBS bk2 file:  uN_lgat | N | ### | done
+OBS bk2 file: ---
+OBS bk2 file: # backup end time: TIMESTAMP
+OBS bk2 file: [ Database(uN) Incremental Level N Backup end ]
+OBS bk3 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk3 rc: 0
+OBS bk3 files: uN_bkNvN 
+OBS bk3 file: [ Database(uN) Full Backup start ]
+OBS bk3 file: - num-threads: N (user-requested: N)
+OBS bk3 file: - compression method: NONE
+OBS bk3 file: - backup start time: TIMESTAMP
+OBS bk3 file: - number of permanent volumes: N
+OBS bk3 file: - HA apply info: uN N N N
+OBS bk3 file: - backup progress status
+OBS bk3 file: ---
+OBS bk3 file:  volume name | # of pages | backup progress status | done 
+OBS bk3 file: ---
+OBS bk3 file:  uN_keys | N | ### | done
+OBS bk3 file:  uN_vinf | N | ### | done
+OBS bk3 file:  uN | N | ### | done
+OBS bk3 file:  uN_xN | N | ### | done
+OBS bk3 file:  tvN | N | ### | done
+OBS bk3 file:  uN_xN | N | ### | done
+OBS bk3 file:  uN_xN | N | ### | done
+OBS bk3 file:  uN_xN | N | ### | done
+OBS bk3 file:  uN_lginf | N | ### | done
+OBS bk3 file:  uN_lgat | N | ### | done
+OBS bk3 file: ---
+OBS bk3 file: # backup end time: TIMESTAMP
+OBS bk3 file: [ Database(uN) Full Backup end ]
+OBS bk4 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk4 rc: 0
+OBS bk4 files: uN_bkN_keys uN_bkNvN 
+OBS bk5 err: Cannot create a level N backup without first creating a level N backup.
+OBS bk5 rc: 1
+OBS bk5 files: 
+OBS bk6 err: ERROR: Destination-path does not exist or is not a directory.
+OBS bk6 rc: 1
+OBS bk7 err: ERROR: Destination-path does not exist or is not a directory.
+OBS bk7 rc: 1
+OBS bk8 err: backupdb: Backup a database.
+OBS bk8 err: usage: cubrid backupdb [OPTION] database-name
+OBS bk8 err: valid options:
+OBS bk8 err:  -D, --destination-path=PATH store backup volumes to directory PATH; default: database's log directory
+OBS bk8 err:  -r, --remove-archive delete unnecessary log-archives; use carefully and consult manual
+OBS bk8 err:  -l, --level=LEVEL backup level; default: full level
+OBS bk8 err:  LEVEL is allowed:
+OBS bk8 err:  N - full
+OBS bk8 err:  N - incremental N
+OBS bk8 err:  N - incremental N
+OBS bk8 err:  -o, --output-file=FILE print detailed backup messages to FILE
+OBS bk8 err:  -S, --SA-mode stand-alone mode execution
+OBS bk8 err:  -C, --CS-mode client-server mode execution
+OBS bk8 err:  --no-check don't check a consistency of the database; default: check
+OBS bk8 err:  -t, --thread-count=COUNT number of threads; default: N(auto)
+OBS bk8 err:  --no-compress don't compress backup volumes; default: compression
+OBS bk8 err:  --sleep-msecs=N sleep N millisecond per NM read; default: N
+OBS bk8 err:  -k, --separate-keys keys file (_keys) for TDE is not included in the backup volume, but is separated into a file instead
+OBS bk8 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS bk8 rc: 1
+OBS bk9 err: backupdb: Backup a database.
+OBS bk9 err: usage: cubrid backupdb [OPTION] database-name
+OBS bk9 err: valid options:
+OBS bk9 err:  -D, --destination-path=PATH store backup volumes to directory PATH; default: database's log directory
+OBS bk9 err:  -r, --remove-archive delete unnecessary log-archives; use carefully and consult manual
+OBS bk9 err:  -l, --level=LEVEL backup level; default: full level
+OBS bk9 err:  LEVEL is allowed:
+OBS bk9 err:  N - full
+OBS bk9 err:  N - incremental N
+OBS bk9 err:  N - incremental N
+OBS bk9 err:  -o, --output-file=FILE print detailed backup messages to FILE
+OBS bk9 err:  -S, --SA-mode stand-alone mode execution
+OBS bk9 err:  -C, --CS-mode client-server mode execution
+OBS bk9 err:  --no-check don't check a consistency of the database; default: check
+OBS bk9 err:  -t, --thread-count=COUNT number of threads; default: N(auto)
+OBS bk9 err:  --no-compress don't compress backup volumes; default: compression
+OBS bk9 err:  --sleep-msecs=N sleep N millisecond per NM read; default: N
+OBS bk9 err:  -k, --separate-keys keys file (_keys) for TDE is not included in the backup volume, but is separated into a file instead
+OBS bk9 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS bk9 rc: 1
+OBS bk10 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk10 rc: 0
+OBS bk10 files: uN_bkNvN 
+OBS bk11 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk11 rc: 0
+OBS bk11 files: uN_bkNvN 
+OBS bk12 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk12 rc: 0
+OBS bk12 files: lob uN uN_bkNvN uN_bkvinf uN_keys uN_lgar_t uN_lgat uN_lgat__lock uN_lginf uN_tN uN_vinf uN_xN uN_xN uN_xN uN_xN 
+OBS bk13 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk13 rc: 0
+OBS bk13 stream: nonempty
+OBS bk14 err: ERROR: Cannot use FIFO file as the destination-path with separate-key.
+OBS bk14 rc: 1
+OBS bk15 err: Cannot open backupdb/restoredb verbose file 'OUT/nodir/x'.
+OBS bk15 rc: 1
+OBS bk15 files: 
+OBS bk20 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk20 rc: 0
+OBS bk20 files: uN_bkNvN uN_bkNvN 
+OBS bk21 out: *************************************************************************
+OBS bk21 out: Backing up to directory OUT/bkN which seems to have an earlier backup in it.
+OBS bk21 out: Obsolete backup volumes of this database in this location will be removed,
+OBS bk21 out: including those from the current backup level and higher.
+OBS bk21 out: Enter 'y' to continue or any other key to cancel.
+OBS bk21 out: *************************************************************************
+OBS bk21 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk21 rc: 0
+OBS bk21 files: uN_bkNvN uN_bkNvN 
+OBS bk22 out: *************************************************************************
+OBS bk22 out: Backing up to directory OUT/bkN which seems to have an earlier backup in it.
+OBS bk22 out: Obsolete backup volumes of this database in this location will be removed,
+OBS bk22 out: including those from the current backup level and higher.
+OBS bk22 out: Enter 'y' to continue or any other key to cancel.
+OBS bk22 out: *************************************************************************
+OBS bk22 out: Database backup was aborted by the user.
+OBS bk22 err: Unable to backup database "uN".
+OBS bk22 rc: 1
+OBS bk22 files: uN_bkNvN uN_bkNvN 
+OBS bk23 out: *************************************************************************
+OBS bk23 out: Backing up to directory OUT/bkN which seems to have an earlier backup in it.
+OBS bk23 out: Obsolete backup volumes of this database in this location will be removed,
+OBS bk23 out: including those from the current backup level and higher.
+OBS bk23 out: Enter 'y' to continue or any other key to cancel.
+OBS bk23 out: *************************************************************************
+OBS bk23 out: Database backup was aborted by the user.
+OBS bk23 err: Unable to backup database "uN".
+OBS bk23 rc: 1
+OBS bk23 files: uN_bkNvN uN_bkNvN 
+OBS bk16 err: Has been interrupted.
+OBS bk16 rc: 1
+OBS bk16 files: 
+OBS bk16-after out: There are no transactions
+OBS bk16-after rc: 0
+INFO maps: libcubridcs=5 libcubridsa=0
+OBS bk17 files: 
+OBS bk17-after out: There are no transactions
+OBS bk17-after rc: 0
+OBS bk18 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk18 rc: 0
+OBS bk18 files: uN_bkNvN 
+OBS bk19 err: Backup is already running. Backup cannot be run by two processes.
+OBS bk19 rc: 1
+OBS bk19-tde out: Key File: OUT/db/uN/uN_keys
+OBS bk19-tde out: The current key set on uN:
+OBS bk19-tde out: Key Index: N
+OBS bk19-tde out: Created on TIMESTAMP
+OBS bk19-tde out: Set on TIMESTAMP
+OBS bk19-tde out: Keys Information: 
+OBS bk19-tde out: Key Index: N created on TIMESTAMP
+OBS bk19-tde out: Key Index: N created on TIMESTAMP
+OBS bk19-tde out: Key Index: N created on TIMESTAMP
+OBS bk19-tde out: The number of keys: N
+OBS bk19-tde rc: 0
+OBS bk19a out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS bk19 files: uN_bkNvN 
+OBS err1 err: Failed to connect to database server, 'nodb_uN', on the following host(s): localhost
+OBS err1 rc: 1
+OBS err2 err: checkdb: Check consistency of the database.
+OBS err2 err: usage: cubrid checkdb [OPTION] database-name [class_nameN class_nameN ...]
+OBS err2 err: valid options:
+OBS err2 err:  -S, --SA-mode stand-alone mode execution
+OBS err2 err:  -C, --CS-mode client-server mode execution
+OBS err2 err:  -r, --repair repair when inconsistency is found
+OBS err2 err:  -i, --input-class-file=FILE input FILE of class names
+OBS err2 err:  default: check all classes
+OBS err2 err:  -I, --index-name index name that will be checked only
+OBS err2 err:  default: check all indices
+OBS err2 err:  --check-prev-link check only previous links of indices
+OBS err2 err:  --repair-prev-link repair previous links of indices
+OBS err2 err:  --check-file-tracker check all allocated pages of file
+OBS err2 err:  --check-heap check all pages of heap files
+OBS err2 err:  --check-catalog check catalog consistency
+OBS err2 err:  --check-btree check all btree indices
+OBS err2 err:  --check-class-name check class name consistency
+OBS err2 err:  --check-btree-entries check entries of btree consistency
+OBS err2 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS err2 rc: 1
+OBS err3 rc: 0
+OBS err4 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS err4 rc: 0
+OBS remote1 err: Failed to connect to database server, 'uN', on the following host(s): N.N
+OBS remote1 rc: 1
+OBS cs-only1 err: flashback: invalid option -- 'S'
+OBS cs-only1 err: flashback: Provides statements to flashback a specific transaction.
+OBS cs-only1 err: usage: cubrid flashback [OPTION] database-name owner_name.class_nameN [owner_name.class_nameN ...]
+OBS cs-only1 err: valid options:
+OBS cs-only1 err:  -o, --output-file=FILE redirect output message to FILE; default: none.
+OBS cs-only1 err:  -u, --user=ID specify the user who executed the SQL statement to flashback; default: ALL.
+OBS cs-only1 err:  -p, --dba-password password of the DBA user; will prompt if don't specify
+OBS cs-only1 err:  -s, --start-date=DATE specify starting DATE for flashback. SQL logs are extracted from the DATE.
+OBS cs-only1 err:  DATE is given as follows: dd-mm-yyyy:hh:mm:ss.
+OBS cs-only1 err:  -e, --end-date=DATE specify end DATE for the flashback. SQL logs are extracted up to the DATE.
+OBS cs-only1 err:  if start-date is not specified, then ((END - Nmin) ~ END) is set to range,
+OBS cs-only1 err:  and else if END is not specified, then (start ~ (start + Nmin)) is set.
+OBS cs-only1 err:  And neither a start date nor an end date is specified,
+OBS cs-only1 err:  the SQL logs, executed between the (current time - Nmin) and current time, are extracted.
+OBS cs-only1 err:  --detail output a detailed information for each SQL statement.
+OBS cs-only1 err:  Transaction ID, User name, and original SQL statement will be returned with SQL statement
+OBS cs-only1 err:  for flashback; default: outputs only SQL statements for flashback
+OBS cs-only1 err:  --oldest flashback is performed in chronological order for SQL statements executed from start time to end time;
+OBS cs-only1 err:  default: latest
+OBS cs-only1 rc: 1
+OBS cs-only2 err: checksumdb: invalid option -- 'S'
+OBS cs-only2 err: checksumdb: check replication integrity.
+OBS cs-only2 err: usage: cubrid checksumdb [OPTION] database-name@hostname
+OBS cs-only2 err: valid options:
+OBS cs-only2 err:  -c, --chunk-size=NUMBER the number of rows to select for each checksum calculation
+OBS cs-only2 err:  default: N rows, minimum: N rows
+OBS cs-only2 err:  -s, --sleep=NUMBER sleep time between checksum calculation; default: N ms
+OBS cs-only2 err:  -i, --include-class-file=FILE input FILE of table names to include
+OBS cs-only2 err:  -e, --exclude-class-file=FILE input FILE of table names to exclude; either -i or -e can be used, not both
+OBS cs-only2 err:  -t, --timeout=NUMBER query timeout in milliseconds; default: N ms
+OBS cs-only2 err:  -n, --table-name=NAME table name to save checksum results; default: dba.db_ha_checksum
+OBS cs-only2 err:  -r, --report-only report replication integrity based on checksum calculation
+OBS cs-only2 err:  any options except --table-name will be ignored
+OBS cs-only2 err:  --resume resume calculating checksum
+OBS cs-only2 err:  --schema-only check only schema consistency
+OBS cs-only2 err:  --cont-on-error continue on calculation error
+OBS cs-only2 err:  -p, --dba-password=PASS password of the DBA user; needed when run from a host other than the server's or an HA node, asked for on a terminal if not given
+OBS cs-only2 rc: 1
+OBS pw-checkdb-none rc: 0
+OBS pw-checkdb-good rc: 0
+OBS pw-checkdb-bad err: Invalid username or password.
+OBS pw-checkdb-bad rc: 1
+OBS pw-vacuumdb-none rc: 0
+OBS pw-vacuumdb-good rc: 0
+OBS pw-vacuumdb-bad err: Invalid username or password.
+OBS pw-vacuumdb-bad rc: 1
+OBS pw-cleanfiledb-none rc: 0
+OBS pw-cleanfiledb-good rc: 0
+OBS pw-cleanfiledb-bad err: Invalid username or password.
+OBS pw-cleanfiledb-bad rc: 1
+OBS pw-addvoldb-none rc: 0
+OBS pw-addvoldb-good rc: 0
+OBS pw-addvoldb-bad err: Invalid username or password.
+OBS pw-addvoldb-bad rc: 1
+OBS pw-backupdb-none out: *************************************************************************
+OBS pw-backupdb-none out: Backing up to directory OUT/bkN which seems to have an earlier backup in it.
+OBS pw-backupdb-none out: Obsolete backup volumes of this database in this location will be removed,
+OBS pw-backupdb-none out: including those from the current backup level and higher.
+OBS pw-backupdb-none out: Enter 'y' to continue or any other key to cancel.
+OBS pw-backupdb-none out: *************************************************************************
+OBS pw-backupdb-none out: Database backup was aborted by the user.
+OBS pw-backupdb-none err: Unable to backup database "uN".
+OBS pw-backupdb-none rc: 1
+OBS pw-backupdb-good out: *************************************************************************
+OBS pw-backupdb-good out: Backing up to directory OUT/bkN which seems to have an earlier backup in it.
+OBS pw-backupdb-good out: Obsolete backup volumes of this database in this location will be removed,
+OBS pw-backupdb-good out: including those from the current backup level and higher.
+OBS pw-backupdb-good out: Enter 'y' to continue or any other key to cancel.
+OBS pw-backupdb-good out: *************************************************************************
+OBS pw-backupdb-good out: Database backup was aborted by the user.
+OBS pw-backupdb-good err: Unable to backup database "uN".
+OBS pw-backupdb-good rc: 1
+OBS pw-backupdb-bad err: Invalid username or password.
+OBS pw-backupdb-bad rc: 1
+OBS pw-tde-none err: Enter DBA password:Invalid username or password.
+OBS pw-tde-none rc: 1
+OBS pw-tde-good out: Key File: OUT/db/uN/uN_keys
+OBS pw-tde-good out: The current key set on uN:
+OBS pw-tde-good out: Key Index: N
+OBS pw-tde-good out: Created on TIMESTAMP
+OBS pw-tde-good out: Set on TIMESTAMP
+OBS pw-tde-good out: Keys Information: 
+OBS pw-tde-good out: Key Index: N created on TIMESTAMP
+OBS pw-tde-good out: Key Index: N created on TIMESTAMP
+OBS pw-tde-good out: Key Index: N created on TIMESTAMP
+OBS pw-tde-good out: The number of keys: N
+OBS pw-tde-good rc: 0
+OBS pw-tde-bad err: Invalid username or password.
+OBS pw-tde-bad rc: 1
+OBS pw-checksumdb-none out: ===
+OBS pw-checksumdb-none out:  target DB: uN (state: active)
+OBS pw-checksumdb-none out:  report time: N-N-N N:N:N
+OBS pw-checksumdb-none out:  checksum table name: dba.db_ha_checksum, dba.db_ha_checksum_schema
+OBS pw-checksumdb-none out: ===
+OBS pw-checksumdb-none out: ---
+OBS pw-checksumdb-none out:  different table schema
+OBS pw-checksumdb-none out: ---
+OBS pw-checksumdb-none out: NONE
+OBS pw-checksumdb-none out: ---
+OBS pw-checksumdb-none out: table name diff chunk id chunk lower bound
+OBS pw-checksumdb-none out: ---
+OBS pw-checksumdb-none out: NONE
+OBS pw-checksumdb-none out: ---
+OBS pw-checksumdb-none out: table name total # of chunks # of diff chunks total/avg/min/max time
+OBS pw-checksumdb-none out: ---
+OBS pw-checksumdb-none out: dba.mysum_schema N N N / N / N / N (ms)
+OBS pw-checksumdb-none out: dba.tN N N N / N / N / N (ms)
+OBS pw-checksumdb-none rc: 0
+OBS pw-checksumdb-good out: ===
+OBS pw-checksumdb-good out:  target DB: uN (state: active)
+OBS pw-checksumdb-good out:  report time: N-N-N N:N:N
+OBS pw-checksumdb-good out:  checksum table name: dba.db_ha_checksum, dba.db_ha_checksum_schema
+OBS pw-checksumdb-good out: ===
+OBS pw-checksumdb-good out: ---
+OBS pw-checksumdb-good out:  different table schema
+OBS pw-checksumdb-good out: ---
+OBS pw-checksumdb-good out: NONE
+OBS pw-checksumdb-good out: ---
+OBS pw-checksumdb-good out: table name diff chunk id chunk lower bound
+OBS pw-checksumdb-good out: ---
+OBS pw-checksumdb-good out: NONE
+OBS pw-checksumdb-good out: ---
+OBS pw-checksumdb-good out: table name total # of chunks # of diff chunks total/avg/min/max time
+OBS pw-checksumdb-good out: ---
+OBS pw-checksumdb-good out: dba.mysum_schema N N N / N / N / N (ms)
+OBS pw-checksumdb-good out: dba.tN N N N / N / N / N (ms)
+OBS pw-checksumdb-good rc: 0
+OBS pw-checksumdb-bad err: Invalid username or password.
+OBS pw-checksumdb-bad rc: 1
+OBS pw-flashback-none err: Enter DBA password:Invalid username or password.
+OBS pw-flashback-none rc: 1
+OBS pw-flashback-good out: Flashback Summary
+OBS pw-flashback-good out: Number of Transaction: N
+OBS pw-flashback-good out: Start date - End date: N-N-N:N:N:N - N-N-N:N:N:N
+OBS pw-flashback-good out: Transaction id User name Start time End time Num_insert Num_update Num_delete Table
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out:  N DBA N-N-N:N:N:N N-N-N:N:N:N N N N dba.tN
+OBS pw-flashback-good out: Enter transaction id (press -N to quit): 
+OBS pw-flashback-good rc: 1
+OBS pw-flashback-bad err: Invalid username or password.
+OBS pw-flashback-bad rc: 1
+OBS down-checkdb err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-checkdb rc: 1
+OBS down-vacuumdb err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-vacuumdb rc: 1
+OBS down-cleanfiledb err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-cleanfiledb rc: 1
+OBS down-addvoldb err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-addvoldb rc: 1
+OBS down-backupdb err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-backupdb rc: 1
+OBS down-tde err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-tde rc: 1
+OBS down-checksumdb err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-checksumdb rc: 1
+OBS down-flashback err: Failed to connect to database server, 'uN', on the following host(s): localhost
+OBS down-flashback rc: 1
+OBS sa1 rc: 0
+OBS sa2 out: Backup Volume Label: Level: N, Unit: N, Database uN, Backup Time: TIMESTAMP
+OBS sa2 rc: 0
+OBS sa2 files: uN_bkNvN 
+OBS sa3 rc: 0
+OBS sa4 out:  VFID npages type FDES
+OBS sa4 rc: 0
+OBS sa5 out: Key File: OUT/db/uN/uN_keys
+OBS sa5 out: The current key set on uN:
+OBS sa5 out: Key Index: N
+OBS sa5 out: Created on TIMESTAMP
+OBS sa5 out: Set on TIMESTAMP
+OBS sa5 out: Keys Information: 
+OBS sa5 out: Key Index: N created on TIMESTAMP
+OBS sa5 out: Key Index: N created on TIMESTAMP
+OBS sa5 out: Key Index: N created on TIMESTAMP
+OBS sa5 out: The number of keys: N
+OBS sa5 rc: 0
+OBS sa6 rc: 0
+OBS end files: lob uN uN_bkNvN uN_bkvinf uN_keys uN_lgar_t uN_lgat uN_lginf uN_vinf uN_xN uN_xN uN_xN uN_xN uN_xN uN_xN uN_xN 
+INFO cores: 1 -> 1
+INFO fingerprint: d6d128efc72f sa 4d8ec10b2e4b
+INFO out: /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/u1/smoke/out-base-optdebug-1796600933

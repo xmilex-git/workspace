@@ -16,7 +16,7 @@ cp "$INST/conf/cubrid.conf" "$OUT/cubrid.conf.bak"
 cleanup() { "$CTL" stop "$DB" > "$OUT/final.stop" 2>&1; cp "$OUT/cubrid.conf.bak" "$INST/conf/cubrid.conf"; }
 trap cleanup EXIT
 (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
-export CUBRID_TMP=/data/ws666sock	# outside the 0700 home, so that the refusal is the server's and not the directory's
+export CUBRID_TMP=/data/ws666sock; mkdir -p $CUBRID_TMP	# outside the 0700 home, so that the refusal is the server's and not the directory's
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; exit 2; }
 SOCK=$CUBRID_TMP/CUBRID_adopt_$DB
 ls -l "$SOCK" | awk '{print "socket:", $1, $3, $NF}'
