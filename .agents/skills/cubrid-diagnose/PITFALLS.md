@@ -198,6 +198,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Reporting a triage
 - Case (2026-09-28, #326~#370 triage): the user: "실제로 발생 가능한지, 얼마나 심각한지 이런것만 따져서 보고하면돼. 어떻게 해결할지는 해결하는 사람 마음이라.." and "격리 실행 도구도 넘길 필요없이, 그냥 엔진 켜서 테스트 하는 기준으로 넘겨줘". #347 ("stored as NULL") and #359 ("hidden in develop") were wrong as written; #349 item 3 did not reproduce.
 - Case (2026-10-06, #380 item 6 → CBRD-27573): "release passes silently" predicted from an `ER_FAILED` without a parser message; the release PREPARE actually failed — "don't file" became "file".
+- Case (2026-12-08, workspace #691): every HA run's cubrid.conf also carried `force_remove_log_archives=no` and `log_max_archives=10`, while the JIRA draft's Repro said "나머지는 기본값입니다"; checking the report against this rule found it, and a release rerun with the template conf plus `ha_mode=on` only (r9) reproduced (active 8.0 s after the master crash, 0 of 500000 rows, 11093 pages unapplied) and replaced the evidence row; the HA settings a probe cannot run without are named in the report, everything else stays the template's.
 - Source: memory:defect-triage-report-style
 
 ## Cleanup
