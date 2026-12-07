@@ -4,6 +4,7 @@
 #   ycsb-node.sh load                      create the ycsb DB with this install, load RECORDS rows, stop, keep a copy in <run>/pristine
 #   ycsb-node.sh run <label> <C|A> <round> copy pristine over the DB, start server + broker, warm up, run SECS seconds, stop
 # The YCSB kit (cubrid-perftools-internal ycsb/ycsb: lib/, workloads/, cubrid/) lies in <run>/ycsb.
+# PRE="chrt -b 0" starts cub_master and cub_server under another scheduling policy (a scheduler-sensitivity probe).
 # FOLD=1 makes the broker hand its clients to the server (DIRECT_HANDOFF=ON, the default is OFF = cub_cas).
 # Conf: the standard perf conf with max_clients=250 (100 client threads; a folded session is a server client).
 set -u
@@ -20,7 +21,7 @@ CP=$CUBRID/jdbc/cubrid_jdbc.jar; for f in $Y/lib/*.jar; do CP=$CP:$f; done
 URL="jdbc:cubrid:localhost:$BPORT:ycsb:dba::"
 yc() { java -cp "$CP" com.yahoo.ycsb.Client -db com.yahoo.ycsb.db.JdbcDBClient -P "$1" -P $Y/cubrid/cubrid.properties -p db.url="$URL" -p recordcount=$RECORDS -threads "$3" "${@:4}" "$2"; }
 up() {
-  cubrid server start ycsb > "$O/$1.start" 2>&1 < /dev/null || { echo "ABORT: server start"; tail -3 "$O/$1.start"; exit 2; }
+  ${PRE:-} cubrid server start ycsb > "$O/$1.start" 2>&1 < /dev/null || { echo "ABORT: server start"; tail -3 "$O/$1.start"; exit 2; }
   cubrid broker start > "$O/$1.bstart" 2>&1 < /dev/null
   (exec 3<> /dev/tcp/127.0.0.1/$BPORT) 2> /dev/null || { echo "ABORT: broker start"; tail -3 "$O/$1.bstart"; exit 2; }
 }

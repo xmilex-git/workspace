@@ -1,0 +1,75 @@
+# perf-node1 (192.168.1.249, cpuset 8-15, kernel 4.18.0-553.92.1.el8_10, CFS: sched_latency 24 ms, min_granularity 3 ms, wakeup_granularity 4 ms), run 20261207-130130-249, 2026-12-07 13:02-13:24
+# fold = cas-fold-v2 8450e07685 release copy (libcubrid 03dbe1811d3f after the RPATH rewrite; 099cb94ffd4c before it), develop = 7ccb5bc867 (6a423b9b17cc); both GCC 8.3.1, built on the development host
+# YCSB C, 1M rows, 120 s, standard perf conf with max_clients=250; cgroup: cpu.cfs_quota_us=-1, nr_throttled 0 before and after, memory.failcnt 0, pgscan_direct/allocstall unchanged during both runs
+RESULT develop C round=1 tput=30179.1 read_ops=3622279.0 read_avg_us=3298.2 read_p95_us=12255.0 read_p99_us=26335.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=100 server_threads=78
+RESULT fold C round=1 tput=45152.4 read_ops=5419688.0 read_avg_us=2196.0 read_p95_us=5819.0 read_p99_us=63711.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT fold C round=2 tput=44457.0 read_ops=5336040.0 read_avg_us=2238.9 read_p95_us=7011.0 read_p99_us=61215.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT develop C round=2 tput=28915.1 read_ops=3470739.0 read_avg_us=3442.1 read_p95_us=11263.0 read_p99_us=19311.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=100 server_threads=72
+RESULT fold48 C round=1 tput=41097.6 read_ops=4932251.0 read_avg_us=1162.9 read_p95_us=2955.0 read_p99_us=6831.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT foldbatch C round=1 tput=44980.9 read_ops=5398968.0 read_avg_us=2209.8 read_p95_us=5515.0 read_p99_us=64799.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+## develop-C-2 (node-poll.py, 40 s from second 40 of the run, 10 ms period)
+POLL secs=40.0 polls=2503 late_polls=119 threads=295 period_ms=10
+G cub_cas        threads=100 run_ms=150189 wait_ms=72030 slices=3633774 wait_per_slice_us=20
+  frozen>=20  ms streaks=16098   per_s=402.3    frozen_ms=400458    queued_ms=5367      queued_share=0.01
+  frozen>=40  ms streaks=734     per_s=18.3     frozen_ms=32881     queued_ms=546       queued_share=0.02
+  frozen>=80  ms streaks=13      per_s=0.3      frozen_ms=1246      queued_ms=3         queued_share=0.00
+G transaction    threads=48 run_ms=81969 wait_ms=1161744 slices=2176748 wait_per_slice_us=534
+  frozen>=20  ms streaks=1287    per_s=32.2     frozen_ms=31730     queued_ms=15870     queued_share=0.50
+  frozen>=40  ms streaks=51      per_s=1.3      frozen_ms=2419      queued_ms=1538      queued_share=0.64
+  frozen>=80  ms streaks=2       per_s=0.0      frozen_ms=203       queued_ms=94        queued_share=0.46
+G jvm-Thread     threads=103 run_ms=44265 wait_ms=24360 slices=2330884 wait_per_slice_us=10
+  frozen>=20  ms streaks=26499   per_s=662.3    frozen_ms=643638    queued_ms=3848      queued_share=0.01
+  frozen>=40  ms streaks=764     per_s=19.1     frozen_ms=35119     queued_ms=231       queued_share=0.01
+  frozen>=80  ms streaks=15      per_s=0.4      frozen_ms=1446      queued_ms=34        queued_share=0.02
+  frozen>=160 ms streaks=41      per_s=1.0      frozen_ms=58902     queued_ms=1         queued_share=0.00
+G connections    threads=4 run_ms=6224 wait_ms=45907 slices=175780 wait_per_slice_us=261
+  frozen>=20  ms streaks=75      per_s=1.9      frozen_ms=1799      queued_ms=551       queued_share=0.31
+  frozen>=40  ms streaks=6       per_s=0.1      frozen_ms=253       queued_ms=140       queued_share=0.55
+G dwb-flush-block threads=1 run_ms=524 wait_ms=757 slices=37245 wait_per_slice_us=20
+G vacuum-master  threads=1 run_ms=79 wait_ms=107 slices=3983 wait_per_slice_us=27
+  frozen>=20  ms streaks=31      per_s=0.8      frozen_ms=751       queued_ms=40        queued_share=0.05
+G dwb-file-sync  threads=1 run_ms=67 wait_ms=79 slices=3986 wait_per_slice_us=20
+  frozen>=20  ms streaks=21      per_s=0.5      frozen_ms=508       queued_ms=1         queued_share=0.00
+  frozen>=40  ms streaks=1       per_s=0.0      frozen_ms=40        queued_ms=0         queued_share=0.00
+## fold-C-2 (node-poll.py, 40 s from second 40 of the run, 10 ms period)
+POLL secs=40.0 polls=1404 late_polls=572 threads=297 period_ms=10
+G cub_server     threads=103 run_ms=237103 wait_ms=3712023 slices=3916498 wait_per_slice_us=948
+  frozen>=20  ms streaks=14551   per_s=363.6    frozen_ms=469040    queued_ms=459661    queued_share=0.98
+  frozen>=40  ms streaks=22033   per_s=550.5    frozen_ms=1201090   queued_ms=1156397   queued_share=0.96
+  frozen>=80  ms streaks=1906    per_s=47.6     frozen_ms=176472    queued_ms=139128    queued_share=0.79
+  frozen>=160 ms streaks=10      per_s=0.2      frozen_ms=38658     queued_ms=213       queued_share=0.01
+G jvm-Thread     threads=103 run_ms=59274 wait_ms=1818 slices=3647382 wait_per_slice_us=0
+  frozen>=20  ms streaks=14139   per_s=353.3    frozen_ms=458006    queued_ms=167       queued_share=0.00
+  frozen>=40  ms streaks=23556   per_s=588.6    frozen_ms=1290417   queued_ms=230       queued_share=0.00
+  frozen>=80  ms streaks=2465    per_s=61.6     frozen_ms=230845    queued_ms=134       queued_share=0.00
+  frozen>=160 ms streaks=50      per_s=1.2      frozen_ms=59442     queued_ms=1         queued_share=0.00
+G dwb-flush-block threads=1 run_ms=491 wait_ms=174 slices=37976 wait_per_slice_us=5
+G vacuum-master  threads=1 run_ms=69 wait_ms=17 slices=4010 wait_per_slice_us=4
+  frozen>=80  ms streaks=1       per_s=0.0      frozen_ms=82        queued_ms=0         queued_share=0.00
+G dwb-file-sync  threads=1 run_ms=57 wait_ms=75 slices=4004 wait_per_slice_us=19
+G GC task thread# threads=8 run_ms=54 wait_ms=27 slices=313 wait_per_slice_us=85
+  frozen>=160 ms streaks=72      per_s=1.8      frozen_ms=312090    queued_ms=24        queued_share=0.00
+## fold48-C-1 (node-poll.py, 40 s from second 40 of the run, 10 ms period)
+POLL secs=40.0 polls=3931 late_polls=4 threads=193 period_ms=10
+G cub_server     threads=51 run_ms=215259 wait_ms=1275170 slices=5467856 wait_per_slice_us=233
+  frozen>=20  ms streaks=232     per_s=5.8      frozen_ms=5155      queued_ms=4268      queued_share=0.83
+  frozen>=80  ms streaks=42      per_s=1.0      frozen_ms=3740      queued_ms=2573      queued_share=0.69
+  frozen>=160 ms streaks=7       per_s=0.2      frozen_ms=35038     queued_ms=0         queued_share=0.00
+G jvm-Thread     threads=51 run_ms=61462 wait_ms=27940 slices=3255652 wait_per_slice_us=9
+  frozen>=20  ms streaks=564     per_s=14.1     frozen_ms=12905     queued_ms=450       queued_share=0.03
+  frozen>=40  ms streaks=10      per_s=0.2      frozen_ms=421       queued_ms=0         queued_share=0.00
+  frozen>=80  ms streaks=46      per_s=1.1      frozen_ms=4097      queued_ms=415       queued_share=0.10
+  frozen>=160 ms streaks=40      per_s=1.0      frozen_ms=58985     queued_ms=0         queued_share=0.00
+G GC task thread# threads=8 run_ms=1039 wait_ms=609 slices=4275 wait_per_slice_us=142
+  frozen>=160 ms streaks=904     per_s=22.6     frozen_ms=317205    queued_ms=538       queued_share=0.00
+G dwb-flush-block threads=1 run_ms=502 wait_ms=320 slices=37482 wait_per_slice_us=9
+G vacuum-master  threads=1 run_ms=72 wait_ms=24 slices=3974 wait_per_slice_us=6
+  frozen>=80  ms streaks=1       per_s=0.0      frozen_ms=89        queued_ms=0         queued_share=0.00
+G dwb-file-sync  threads=1 run_ms=61 wait_ms=29 slices=3973 wait_per_slice_us=7
+  frozen>=20  ms streaks=2       per_s=0.0      frozen_ms=40        queued_ms=0         queued_share=0.00
+  frozen>=80  ms streaks=1       per_s=0.0      frozen_ms=89        queued_ms=0         queued_share=0.00
+G VM Thread      threads=1 run_ms=52 wait_ms=1 slices=241 wait_per_slice_us=4
+  frozen>=20  ms streaks=1       per_s=0.0      frozen_ms=32        queued_ms=0         queued_share=0.00
+  frozen>=80  ms streaks=1       per_s=0.0      frozen_ms=89        queued_ms=0         queued_share=0.00
+  frozen>=160 ms streaks=113     per_s=2.8      frozen_ms=39421     queued_ms=1         queued_share=0.00
+## foldbatch-C-1: PRE='chrt -b 0'; whether cub_server ran under SCHED_BATCH was not checked, so this run is not evidence
