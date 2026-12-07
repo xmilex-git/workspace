@@ -12,8 +12,9 @@ This directory is the design's ledger (grill-with-tla). The design is not implem
 trace-exempt: design spec verified before its implementation (grill-with-tla); the implementation spec, its refinement of this one and the recorded runs are added when the path is implemented in this ticket
 
 Modules: `MasterAdopt` (the descriptor's references and owners from the tool's connect to the session's end,
-against the server's stop, a `cub_master` crash and a broken master connection), `RemoteAdmit` (the decision
-table: which connection becomes a session and which utility request it may run).
+against the server's stop, a `cub_master` crash and a broken master connection), `RemoteChannel` (what the first
+frame of a remote channel may do: a session, a cancel, nothing else), `RemoteAdmit` (the decision table: which
+connection becomes a session and which utility request it may run).
 
 Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the connection sources are those of
 `2702fd0e00`).
@@ -22,11 +23,14 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the conne
 
 | Claim | Property | Kind | Sentence | Source |
 |---|---|---|---|---|
-| C1 | `SingleFdOwner`, `NoBadFdOp` | safety | A descriptor the server received from cub_master has one owner at a time (the master connector until the session is registered, the session after), is closed once, and is never closed or shut down after its close or the reuse of its number. | ticket #682 "fd 소유권 이전 순서"; `docs/tla/CBRD-27430-B5` C2 (the same promise of `DIRECT_CONNECT`) |
+| C1 | `SingleFdOwner`, `NoBadFdOp` | safety | A descriptor the server received from cub_master has one owner at a time (its channel until the session is registered, the session after), is closed once, and is never closed or shut down after its close or the reuse of its number. | ticket #682 "fd 소유권 이전 순서"; `docs/tla/CBRD-27430-B5` C2 (the same promise of `DIRECT_CONNECT`) |
 | C2 | `NoUnownedFd`, `MasterNoCopy`, `NoStrandedInFlight`, `NoFdLeakAtFree` | safety | No reference to the tool's connection is left without someone who will serve or close it: cub_master keeps no descriptor of a connection it passed on or answered, a descriptor in flight does not outlive the server's end of the master connection, and every descriptor the server holds has an owner. So a tool that is not served reads a refusal or EOF. | ticket #682 "서버 종료·마스터 재시작·도구 종료와의 경합"; ADR 0083 decision 13 (the tool ends with an error, not a hang) |
 | C3 | `NoSeatLeak`, `NoOrphanAtFree` | safety | The connection seat taken for a handed-over connection (by its client type, the rule of today's admin utilities) is given back on every path: a refusal, a session thread that cannot be made, the session's end, the server's stop. | [I5](https://github.com/xmilex-git/workspace/issues/671) decision 1 ("얇은 명령어 도구는 지금의 관리 유틸리티 자리 규칙을 그대로 쓴다"); `master_connector.cpp` `request_new_client` (develop takes the seat when the descriptor arrives) |
-| C4 | `NoManagerUaf`, `NoOrphanAtFree` | safety | The server's stop never frees the adoption manager while an adoption or a session's end can still touch it, and leaves no session behind. | `adoption.cpp` `stop`; B5 C2 |
+| C4 | `NoManagerUaf`, `NoLateArrival`, `NoOrphanAtFree` | safety | The server's stop never frees the adoption manager while a channel, an adoption or a session's end can still touch it, no channel or session appears behind its walk of their tables, and it leaves no session behind. | `adoption.cpp` `stop`; B5 C2 |
 | C5 | `NoSessionEnd` | safety | The end of a session adopted from cub_master is reported to no broker: it holds no broker slot. | ADR 0083 decision 7 ("브로커를 거치지 않는다"); `adoption.cpp` `registry_session_finished` (`direct`) |
+| R1 | `CancelNeedsNoSeat`, `IdleNotInterrupted` | safety | A tool's Ctrl-C reaches its session through cub_master whatever the connection seats are: the cancel connection takes no seat, and it interrupts only a request that runs. | ADR 0083 decision 8 ("Ctrl-C는 thin csql의 취소 경로로 서버 작업을 멈추며"); the admin utility seat is one beyond `max_clients` (`connection_globals.c` `css_Conn_rules`) and the tool's own session holds it; B5 C1, C3 |
+| R2 | `NoBrokerOp` | safety | A remote channel takes a `DIRECT_CONNECT` or a `CANCEL` and no other op: the ops of a broker's channel (`HELLO`, `HANDOFF`, `RESYNC`, `YIELD_TRY`, `IDLE_WATCH`, `RESET`, `SESSION_CONFIG`, `STATUS`) are for the local socket, which the file mode keeps to the server's OS user. | `adoption.cpp` `start` ("restrict the adoption socket to owner-only"); ADR 0083 decision 47 |
+| R3 | `NoSeatBeforeFrame` | safety | A handed-over connection holds a seat only after its `DIRECT_CONNECT` frame; one that sends nothing within `tcp_connection_timeout` is closed. | ADR 0083 decision 46 |
 | A1 | `NoPasswordOnlyNear`, `NearToolGoesIn` | safety | The admission is develop's (`boot_check_client_admission`). Without the declared user's password a connection becomes a session only when it is a log receiver from an HA node, or an admin tool that asks for DBA on the word of its OS user (the connect header's mark, decision 16) and comes from this host or an HA node; and such a tool does go in. | user 2026-12-08 (round 1 Q1: "develop 규칙 그대로"), which replaces the ticket's locked decision 3 for this path; develop run `tools/fold-v2/harness/r682/probe_admission.sh` cases `pw-lan-lockdb`, `pw-lan-statdump` (in), `pw-far-lockdb`, `pw-far-statdump`, `pw-lan-csql-sysadm-nopw` (refused) |
 | A2 | `CopierByAddress` | safety | A log receiver (`LOG_COPIER`) becomes a session from an HA node's address without a password, and from any other address is refused with `ER_INACCESSIBLE_IP`, password or not. | ADR 0083 decision 35; `boot_sr.c` `boot_check_client_admission` |
 | A3 | `ProvenGoesIn` | safety | A csql or a thin command tool with the right password becomes a session from any address (from elsewhere than this host and the HA nodes, a client type that writes on a standby: only for the DBA group). | `boot_check_client_admission` ("an admin client with the proof goes in from anywhere"); develop run cases `pw-far-csql`, `pw-far-csql-sysadm`, `nopw-far-lockdb` |
@@ -48,23 +52,36 @@ The server side is a design (no code yet); the rows name the code the design ext
 | `MasterCrash`, `MasterRestart` | the process; the kernel closes its descriptors, the queued message stays in the server's socket | kernel |
 | `LinkDown` | `master_connector.cpp` `dispose_master_connection` (EOF, reset, `css_open_new_socket_from_master` returning `INVALID_SOCKET` -> `result::Reset`); the kernel closes descriptors still queued in a closed UNIX socket | the connector thread, between two events |
 | `LinkUp` | `master_connector.cpp` `try_to_reestablish_with_master` | the connector thread |
-| `RecvFd`, `kFd` | `master_connector.cpp` `request_new_client` -> `tcp.c` `css_open_new_socket_from_master` (`recvmsg`) | one `recvmsg`; the number is the server's own |
-| `RefuseEarly` | `request_new_client`: `css_check_accessibility` (`access_ip_control`), a client type this path does not take, `css_increment_num_conn` failing; design: a refusal frame, then close | the connector thread owns the descriptor alone |
-| `TakeSeat`, `seat` | `css_increment_num_conn ((BOOT_CLIENT_TYPE) client_type)` (the type cub_master unpacked from the request) | atomic counter of `css_Conn_rules` |
-| `Spawn`, `SpawnFail` | as `adoption.cpp` `handle_handoff`: `std::thread (session_thread_run, start)`, wait for its `tid` | thread creation; the failure path gives the seat back |
-| `Commit`, `inReg`, `sessFd` | as `handle_handoff`: under `m.registry_mutex`, `m.registry.emplace` with `binding->client_fd`, `entry.direct = true`, then `session_start_release` | `registry_mutex`; `stop()` walks the registry under the same mutex |
+| `RecvInsert`, `chFd`, `chSt` | `master_connector.cpp` (a new request beside `SERVER_START_NEW_CLIENT`) -> `tcp.c` `css_open_new_socket_from_master` (`recvmsg`), then as `adoption.cpp` `accept_thread_run`: the channel enters `m->channels` under `m->channels_mutex` and its thread starts | the connector thread alone knows the descriptor until the channel is in the table |
+| `RecvRefuse` | the same call: `css_check_accessibility` (`access_ip_control`), the bound of `accept_thread_run` (`NUM_NORMAL_TRANS + 16` channels), no memory: close | the connector thread owns the descriptor alone |
+| `InsertOn` (the guard of both) | the call is made from the thread that runs `connector.execute ()` and later `adoption::stop ()` (`server_support.c` `css_init`) | thread identity: `mutant-late-insert` moves it to another thread |
+| `ChanEnd` | `adoption.cpp` `channel_thread_run`: the read of the first frame fails or times out, an op the channel does not take, `handle_direct_connect` returning false, `handle_cancel` done; `channel_done:` closes `ch->fd` under `ch->send_mutex` | `ch->send_mutex` |
+| `Prep`, `seat` | `adoption.cpp` `handle_direct_connect`: the checks, `css_increment_num_conn`, `std::thread (session_thread_run, start)` and the wait for its `tid` | the channel thread alone; the seat is an atomic counter of `css_Conn_rules` |
+| `AbortPrep` | `handle_direct_connect`: `refused` under the mutexes -> `session_start_release (start, NULL)`, `css_decrement_num_conn`, `HANDOFF_REJECT`, return false | as B5 `DirectAbortPrep` |
+| `Commit`, `inReg`, `sessFd` | `handle_direct_connect`: under `ch.send_mutex` -> `m.registry_mutex`, `m.stopping` read again, `ch.fd = -1`, `m.registry.emplace` (`entry.direct = true`), then `session_start_release` | both mutexes; `stop()` walks the channels under `send_mutex` and the registry under `registry_mutex` |
+| `ChanExit` | `channel_thread_run` `channel_done:` with `ch->fd == -1` | as B5 `ChannelExitAfterTransfer` |
 | `SessUnregister` | `driver_session.cpp` `run` teardown: `css_free_conn` (seat), `adoption.cpp` `registry_session_finished` (`active_finishers`, erase, no `SESSION_END` for `direct`) | `registry_mutex` for the erase |
 | `SessClose` | `driver_session.cpp` `run`: `close (params.client_fd)` after the sign-off | the session thread owns the descriptor alone |
 | `LoopExit`, `loop` | `master_connector.cpp` `execute` (`while (!m_stop)`); `m_stop` is set by `SERVER_START_SHUTDOWN` or by an HA server that lost cub_master | the loop ends between two events |
-| `StopBegin` .. `StopWaitFinishers` | `server_support.c` `css_init`: `connector.run ()` returns, then `cubconn::adoption::stop ()` on the same thread; `adoption.cpp` `stop` | as B5 |
+| `StopBegin` .. `StopJoinFree` | `server_support.c` `css_init`: `connector.run ()` returns, then `cubconn::adoption::stop ()` on the same thread; `adoption.cpp` `stop` (stopping, shutdown of the channels, shutdown of the registry, the two waits, the join of the channel threads, `delete m`) | as B5 |
 | `ProcClose` | `css_init` after `stop ()`: the master connection is disposed, or the process exits | kernel |
-| `AdoptOn` (a guard of every connector step) | the adoption is called from `request_new_client`, on the thread that runs `execute ()` and later `stop ()` | thread identity: `mutant-helper-thread` moves it to another thread |
 
 Not in the model, by a code fact:
-- what the session does with the connection after `Commit` (reading the connect frame, the login, requests): the
-  session thread alone uses the descriptor; every way it ends is `SessUnregister` then `SessClose`.
+- what the session does with the connection after `Commit` (the login, requests): the session thread alone uses
+  the descriptor; every way it ends is `SessUnregister` then `SessClose`.
 - `stop()` giving up after `shutdown_wait_time_in_secs` with sessions still registered: it leaks the manager
   instead of freeing it (`adoption.cpp` `stop`, "leaking manager"), so nothing is freed under a session.
+
+## Refinement map — RemoteChannel
+
+| Model | Code site (`f40f72bd8e`) |
+|---|---|
+| `Frame` | `adoption.cpp` `channel_thread_run`: `recv_with_fd` of the header and the body (design: with a receive time limit on a remote channel) |
+| `Connect`, `free`, `chSeat` | `handle_direct_connect`: `css_increment_num_conn` (`CLIENTS_EXCEEDED` reject otherwise) |
+| `Cancel`, `interrupted`, `hit` | `adoption.cpp` `handle_cancel`: under `binding->mutex`, `executing || upload_open` sets the transaction interrupt; `CANCEL_REPLY` |
+| `Broker` | the `switch` of `channel_thread_run` (design: a remote channel leaves it for every op but the two) |
+| `Timeout` | the read of the first frame fails with the time limit: `channel_done:` |
+| `RequestEnd` | `adoption.cpp` `registry_request_end` |
 
 ## Refinement map — RemoteAdmit
 
@@ -81,15 +98,15 @@ Not in the model, by a code fact:
 
 | Fault | Modeled | How / why not |
 |---|---|---|
-| error return (refusals, a thread that cannot be made) | yes | `RefuseEarly`, `SpawnFail`, `MasterReject` |
+| error return (refusals, a thread that cannot be made) | yes | `RecvRefuse`, `ChanEnd`, `AbortPrep`, `MasterReject` |
 | `cub_master` crash and restart at any point | yes | `MasterCrash`, `MasterRestart`, `LinkDown`, `LinkUp` |
 | a transfer that fails between its two sends | yes | `MasterReject` (cub_master answers the tool and closes) and `LinkDown` (the server reads a message without a descriptor and resets the connection) |
 | server stop at any point | yes | `LoopExit`, `StopBegin` .. `ProcClose` |
 | server crash / `kill -9` | no | the kernel closes every descriptor of the process, the tool reads EOF or a reset |
-| the tool exits or is killed at any point | yes | before `Commit` nobody reads the descriptor, so nothing changes; after it the session reads EOF: `SessUnregister` |
-| a peer that connects and sends nothing | yes | a session that ends by its connect-frame time limit is `SessUnregister`; the limit itself is round 1 Q4 |
+| the tool exits or is killed at any point | yes | the channel reads EOF: `ChanEnd`; after `Commit` the session reads EOF: `SessUnregister` |
+| a peer that connects and sends nothing | yes | `ChanEnd` (the first frame's time limit), `RemoteChannel` `Timeout`; it holds a channel slot, bounded by `NUM_NORMAL_TRANS + 16`, and no seat |
 | OS descriptor number reuse | yes | `fdGen` |
-| OOM | yes | `RefuseEarly`, `SpawnFail` |
+| OOM | yes | `RecvRefuse`, `ChanEnd`, `AbortPrep` |
 | interrupt, lock timeout, deadlock, latch, DML, vacuum, checkpoint, HA log apply, nested statement | not applicable | the model ends where the session starts its login; the session's requests are U0's, unchanged |
 | spurious wakeup | not applicable | the only wait is `session_start`'s condition, re-checked by its predicate (`session_thread_run`) |
 
@@ -99,13 +116,18 @@ No liveness claim, so no fairness assumption.
 
 | Mutant cfg | Removes | Rejected by |
 |---|---|---|
-| `MasterAdopt.mutant-helper-thread` | the adoption running on the thread that stops the manager | C4 `NoManagerUaf` |
-| `MasterAdopt.mutant-double-close` | the connector forgetting the descriptor at `Commit` | C1 `SingleFdOwner` |
+| `MasterAdopt.mutant-late-insert` | the channel being entered by the thread that stops the manager | C4 `NoLateArrival` |
+| `MasterAdopt.mutant-no-stop-recheck` | `m.stopping` read again under the mutexes at the handover | C4 `NoLateArrival` |
+| `MasterAdopt.mutant-no-join` | the join of the channel threads before `delete m` | C4 `NoManagerUaf` |
+| `MasterAdopt.mutant-double-close` | the channel forgetting the descriptor at `Commit` | C1 `SingleFdOwner` |
 | `MasterAdopt.mutant-close-before-unreg` | the order "leave the registry, then close" | C1 `NoBadFdOp` |
 | `MasterAdopt.mutant-no-close-on-refuse` | the close on the refusal path | C2 `NoUnownedFd` |
 | `MasterAdopt.mutant-master-keeps-copy` | cub_master's `css_free_conn` after the transfer | C2 `MasterNoCopy` |
-| `MasterAdopt.mutant-leak-seat` | the seat's return when the session thread cannot be made | C3 `NoSeatLeak` |
+| `MasterAdopt.mutant-leak-seat` | the seat's return when the session start is undone | C3 `NoSeatLeak` |
 | `MasterAdopt.mutant-session-end` | `direct` on the registry entry | C5 `NoSessionEnd` |
+| `RemoteChannel.mutant-cancel-takes-seat` | the cancel connection needing no seat (with the tool's session on the only seat the cancel is refused) | R1 `CancelNeedsNoSeat` |
+| `RemoteChannel.mutant-broker-ops` | the two-op limit of a remote channel | R2 `NoBrokerOp` |
+| `RemoteChannel.mutant-seat-before-frame` | the seat being taken after the first frame | R3 `NoSeatBeforeFrame` |
 | `RemoteAdmit.mutant-policy-password` | (the option the user refused in Q1) the tool's word for DBA from this host or an HA node: every login checks the password | A1 `NearToolGoesIn` |
 | `RemoteAdmit.mutant-policy-addr-and-pw` | (option of Q1) the address and the password both | A3 `ProvenGoesIn` |
 | `RemoteAdmit.mutant-trust-remote` | the address condition of the OS-user mark | A1 `NoPasswordOnlyNear` |
@@ -115,24 +137,34 @@ No liveness claim, so no fairness assumption.
 
 ## Witnesses
 
-`MasterAdopt.witness-stop-with-session` (the stop finds a running session), `-end-after-reuse` (everything is
-closed after a descriptor number was used twice), `-fd-reused`, `-dropped-in-flight` (a descriptor in flight is
-dropped with the master connection: the tool reads EOF), `-session-outlives-master` (a session runs on after
-cub_master died), `-served-after-reconnect` (a connection is served after the server registered again).
-`RemoteAdmit.witness-copier-in` (a log receiver without a password), `-near-without-password` (an admin tool from this host or an HA node without a password), `-tool-from-other` (a tool's request runs
-from a host that is neither this one nor an HA node), `-request-refused`.
+`MasterAdopt.witness-stop-with-session` (the stop finds a running session), `-stop-with-channel` (the stop
+finds a session start in progress), `-end-after-reuse` (everything is closed after a descriptor number was used
+twice), `-fd-reused`, `-dropped-in-flight` (a descriptor in flight is dropped with the master connection: the
+tool reads EOF), `-session-outlives-master` (a session runs on after cub_master died), `-served-after-reconnect`
+(a connection is served after the server registered again).
+`RemoteChannel.witness-cancel-hit-full-seats` (a cancel through cub_master stops the running request while no
+seat is free), `-second-session`, `-exceeded` (a second session is refused for seats).
+`RemoteAdmit.witness-copier-in` (a log receiver without a password), `-near-without-password` (an admin tool
+from this host or an HA node without a password), `-tool-from-other` (a tool's request runs from a host that is
+neither this one nor an HA node), `-request-refused`.
 
 ## Dead expressions
 
 | Lines | Why |
 |---|---|
-| MasterAdopt.tla:251 | the branch of `MasterAdopt.mutant-no-close-on-refuse` only |
-| MasterAdopt.tla:312, MasterAdopt.tla:313, MasterAdopt.tla:314, MasterAdopt.tla:315, MasterAdopt.tla:316 | `ConnCloseKept`: `MasterAdopt.mutant-double-close` only |
-| MasterAdopt.tla:353, MasterAdopt.tla:354, MasterAdopt.tla:355, MasterAdopt.tla:356, MasterAdopt.tla:362, MasterAdopt.tla:363, MasterAdopt.tla:364, MasterAdopt.tla:365, MasterAdopt.tla:366, MasterAdopt.tla:367, MasterAdopt.tla:368 | `SessCloseEarly`, `SessUnregLate`: `MasterAdopt.mutant-close-before-unreg` only |
+| MasterAdopt.tla:282 | the branch of `MasterAdopt.mutant-no-close-on-refuse` only |
+| MasterAdopt.tla:340, MasterAdopt.tla:341 | `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only |
+| MasterAdopt.tla:381, MasterAdopt.tla:382, MasterAdopt.tla:383, MasterAdopt.tla:384, MasterAdopt.tla:390, MasterAdopt.tla:391, MasterAdopt.tla:392, MasterAdopt.tla:393, MasterAdopt.tla:394, MasterAdopt.tla:395, MasterAdopt.tla:396 | `SessCloseEarly`, `SessUnregLate`: `MasterAdopt.mutant-close-before-unreg` only |
+| RemoteChannel.tla:59, RemoteChannel.tla:60 | `EarlySeat`: `RemoteChannel.mutant-seat-before-frame` only |
+| RemoteChannel.tla:71 | `Connect` with the seat already held: `RemoteChannel.mutant-seat-before-frame` only |
+| RemoteChannel.tla:72 | a free seat for the second session: none at `Seats = 1`; `RemoteChannel.scale-2` fires it |
+| RemoteChannel.tla:73 | no free seat: `RemoteChannel.cfg` (`Seats = 1`) fires it, `scale-2` has one |
+| RemoteChannel.tla:80 | the branch of `RemoteChannel.mutant-cancel-takes-seat` only |
 
 ## Bounds
 
 `MasterAdopt.cfg`: 2 connections, 2 descriptor numbers; scale: 3 and 3. `IndInv` by Apalache at 2 and 2.
+`RemoteChannel`: 1 seat (the running session holds it); scale: 2; `IndInv` by Apalache for 1 to 3 seats.
 `RemoteAdmit`: every input combination (3 client types, 3 address classes, 5 booleans); it has no size to scale.
 
 ## Decisions of round 1 (2026-12-08)
@@ -145,11 +177,20 @@ from a host that is neither this one nor an HA node), `-request-refused`.
   `*-far-csql-ro` ("Attempted to update the database when updates are disabled.").
 - Q3 (user): the password travels as the driver protocol carries it (in the clear without SSL). Not a model
   property; weaker than develop's challenge proof (CBRD-27445), listed as a spec change of the final gate.
-- Q4 (orchestrator): a session that does not get its connect frame within `tcp_connection_timeout` closes and
-  gives its seat back (C3). In the model it is one of the ends of `SessUnregister`. develop has no such limit:
+- Q4 (orchestrator): a connection whose first frame does not come within `tcp_connection_timeout` is closed
+  (`ChanEnd`); since the revision below it holds no seat while it waits (R3). develop has no such limit:
   `master_connector.cpp` `request_new_client` takes the seat when the descriptor arrives and neither it nor
   `connection_worker.cpp` / `connection_pool.cpp` times an unregistered connection out (only the TCP keepalive of
   `opt_socket`), read at develop `7ccb5bc867`.
+
+## Revision after the grilling (2026-12-08, orchestrator: yes)
+
+The confirmed design had the master connector take the seat and start the session itself. It left no way for a
+tool's Ctrl-C (ADR 0083 decision 8): the cancel is a second connection, and one that needs a seat is refused,
+because the tool's own session holds the one admin seat (`RemoteChannel.mutant-cancel-takes-seat`). The
+descriptor is now entered as a channel and the channel's thread reads the first frame, as for the local socket:
+a `DIRECT_CONNECT` follows the order B5 verified, a `CANCEL` is `handle_cancel`. ADR 0083 decision 47 says so.
+Claims C1–C5 and A1–A6 are unchanged; R1–R3 are added.
 
 ## develop run
 
@@ -174,8 +215,9 @@ Design spec verified and the shared understanding confirmed (2026-12-08, orchest
 there is no implementation yet, so this is the abstract spec the implementation spec must refine (cubrid-tla
 step 9), not a verification of code.
 
-- 2026-12-08, after round 1: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
-  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-011538-1234012`. `MasterAdopt.cfg` 4150 distinct
-  states / depth 22, `MasterAdopt.scale-3` 130533 / 29, `RemoteAdmit.cfg` 282 / 3; 13 mutants rejected by the
-  property their row names, 10 witnesses reached; `IndInv` inductive by Apalache for both modules.
+- 2026-12-08, after the revision: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-012535-1318990`. `MasterAdopt.cfg` 20362 distinct
+  states / depth 24, `MasterAdopt.scale-3` 1396421 / 31, `RemoteChannel.cfg` 19 / 4, `RemoteAdmit.cfg` 282 / 3;
+  18 mutants rejected by the property their row names, 14 witnesses reached; `IndInv` inductive by Apalache for
+  the three modules.
 - TLAPS 요청 없음. Trace validation: exempt until the path is implemented (`trace-exempt` above).
