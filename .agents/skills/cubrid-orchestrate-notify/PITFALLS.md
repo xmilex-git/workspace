@@ -21,3 +21,9 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Applies at: step 2 (judging a comment)
 - Case (2026-12-07): on PR #8906 and TC PR cubrid-testcases-private-ex#5450, both reviewed by me, reviewer hornetmj replied to each of my threads with `@xmilex-git ... 동의합니다` plus detail for the author, replied to youngjinj's bug report, and left a review holding the earlier approval. One tick sent eight `확인 필요` lines (5 for #8906, 3 for #5450). None asked me anything; the orchestrator read the threads with `gh api .../pulls/<N>/comments` and routed nothing.
 - Source: the orchestrator session, routing those lines
+
+### P4 — QA review-result comments came up as 확인 필요 and started work nobody asked for
+- Rule: A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is skipped, on my issues too: it is written to the QA assignee, not to me. Send it only when it mentions me (`[~<me.jira>]`) or asks the developer a question.
+- Applies at: step 2 (judging a JIRA comment)
+- Case (2026-12-07): QA reviewer hikwon left review results ('추가 확인 필요') on CBRD-28429, CBRD-28345, CBRD-28243 and CBRD-28183. The tick sent four `확인 필요` lines and the orchestrator opened work sessions for the two issues that are mine; they wrote follow-up TC PRs and reply drafts. The user (2026-12-07): "저런 알림은 알릴 필요도 없어. 날 향한 말이 아니라 QA assignee를 향한 말이라서."
+- Source: the user, to the orchestrator session
