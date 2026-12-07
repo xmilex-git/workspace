@@ -10,6 +10,13 @@ once absorbed; kept for traceability only).
 Adding a case: one `Case (YYYY-MM-DD):` line under the rule it confirms, in the session that hit it.
 A new rule only when no rule fits — then add the sentence to SKILL.md in the same commit.
 
+## Grounding (Step 1)
+
+### P16 — a removed trace line is grepped in every TC tree
+- Rule: When the fix removes or renames something a TC reads (a trace line or token, a plan line, a statistic, a parameter, a hint), every tree of both TC repos is grepped for it — sql and medium of cubrid-testcases, shell, shell_heavy and shell_perf of private-ex — and every hit is changed or removed on the bot branch with its verdict named, because required CI runs no shell_heavy or shell_perf case and a stale one fails first in QA's daily run.
+- Applies at: Step 1 — ground
+- Case (2026-12-07, CBRD-28345): private-ex #5313 updated 14 shell cases that grepped the removed `HASHJOIN (` / `PROBE (` / `SPLIT (` lines, but its grep stopped at `shell`; `shell_perf/_40_guava/cbrd_25717_split_scaling` read `SPLIT (time:` and `HASHJOIN (... parallel workers`, went NOK with all 4 verdicts empty in QA's shell_perf daily from 11.5.0.3235-9fddbdc, and QA removed it in private-ex #5535 (approved, review 6217936743).
+
 ## Judging (Step 2)
 
 ### P1 — re-execution defects live on the CS path

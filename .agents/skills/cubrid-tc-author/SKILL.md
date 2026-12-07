@@ -52,6 +52,8 @@ the fix diff file list, and the spec changes the PR describes.
 
 The QA team's TC rulebook is the source for every TC convention (placement, header, ORDER BY, cleanup, determinism, PR and commit form); read it by absolute path from the TC worktree, since this skill does not run in that clone: sql → `AGENTS.md`, `sql/AGENTS.md`, `sql/rules/test-perspectives.md`, `sql/rules/writing-rules.md` of cubrid-testcases (medium → the same files under `medium/`); shell → `AGENTS.md`, `shell/AGENTS.md`, `shell/rules/test-perspectives.md`, `shell/rules/writing-rules.md` of private-ex. `references/sql-rules.md`, `references/sql-pitfalls.md` and `references/shell-rules.md` hold only where we differ and the CUBRID-internal judging methods; anything else in them that disagrees with the rulebook is their defect: follow the rulebook and tell the user. Cite the rulebook section and its CUBRIDQA ticket. (P3)
 
+When the fix removes or renames something a TC reads (a trace line or token, a plan line, a statistic, a parameter, a hint), every tree of both TC repos is grepped for it — sql and medium of cubrid-testcases, shell, shell_heavy and shell_perf of private-ex — and every hit is changed or removed on the bot branch with its verdict named, because required CI runs no shell_heavy or shell_perf case and a stale one fails first in QA's daily run. (P16)
+
 Done when `ground.md` has every section of the §1 template filled or explicitly "none".
 
 ## Step 2 — judge: sql / shell / both / out of scope

@@ -55,9 +55,9 @@ Existing-coverage grep (the same repro may already exist under another name):
 
 ```bash
 git -C ~/dev/cubrid-tc-worktree/develop fetch -q origin develop
-git -C ~/dev/cubrid-tc-worktree/develop grep -l -i -E '<table name|hint|function from the repro>' origin/develop -- sql | head
+git -C ~/dev/cubrid-tc-worktree/develop grep -l -i -E '<table name|hint|function from the repro>' origin/develop -- sql medium | head
 git -C ~/dev/cubrid-tc-ex-worktree/develop fetch -q origin develop
-git -C ~/dev/cubrid-tc-ex-worktree/develop grep -l -i -E '<same>' origin/develop -- shell | head
+git -C ~/dev/cubrid-tc-ex-worktree/develop grep -l -i -E '<same>' origin/develop -- shell shell_heavy shell_perf | head
 ```
 
 Done when every template section is filled or `none`.
