@@ -32,6 +32,7 @@ Each pass:
 3. **TC PRs** (`gh pr view <n> -R CUBRID/<tc-repo> --json state,isDraft,changedFiles,headRefOid,mergeStateStatus`), each of the two:
    - **0 changed files** (init commit only, or TEMP + revert): re-read `state,changedFiles,headRefOid` right before, close with the comment `No TC changes needed for CUBRID/cubrid#<N>.`, confirm `CLOSED`.
    - **changed files**: part of the change set, approved with the engine PR. `gh pr ready` if draft, squash-merge with a message that says `Related engine PR: CUBRID/cubrid#<N>` — never `Fixes`/`Closes`/`Resolves`, which would close the engine PR. Right after, confirm the engine PR is still OPEN at the expected head; a closed engine PR is a stop.
+   - Before a TC PR with changed files is merged, every inline comment a human reviewer left on it has a commit that applies it or a reply that says why not (`gh api --paginate repos/CUBRID/<tc-repo>/pulls/<n>/comments`): an approval on the engine PR does not answer them, and QA reads an unanswered one as a review finding left open. (P10)
    - Then re-run the failed `Check TC PRs` gate, one at a time (`gh run rerun <run id> -R CUBRID/cubrid --failed`, `gh run watch ... --exit-status`); when both `github-checks / Check TC PRs` and `TC Merge Gate / Check TC PRs` are required, both must pass. A stale gate result pinned to the head, or a rerun queued with 0 jobs, is a stop: no admin merge, no check manipulation.
 4. **Squash message** into `.git_ignored_dir/scratch/pr<N>-squash.txt`:
    - Subject: the PR title unchanged + ` (#<N>)`.

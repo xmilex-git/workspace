@@ -34,3 +34,9 @@ Incidents behind this skill's rules (ADR 0033).
 
 ### P9 — a watcher started right after `/run rerun` sees the old run's finished checks
 - Moved to: ci-test-result-handle P7 (2026-12-06)
+
+### P10 — a TC PR merged with a reviewer's inline suggestion neither applied nor answered
+- Rule: Before a TC PR with changed files is merged, every inline comment a human reviewer left on it has a commit that applies it or a reply that says why not (`gh api --paginate repos/CUBRID/<tc-repo>/pulls/<n>/comments`): an approval on the engine PR does not answer them, and QA reads an unanswered one as a review finding left open.
+- Applies at: section 2 step 3 (TC PRs, changed files)
+- Case (2026-12-04, found 2026-12-07): the merge of PR #8912 (CBRD-28243) squash-merged cubrid-testcases-private-ex#5391 while shparkcubrid's inline suggestion 4794177360 ("print serial.log when the serial check fails") had no reply and no commit. The QA review of CBRD-28243 (comment 4780455) listed it as "reviewer finding, not applied", and a follow-up TC PR had to carry it.
+- Source: work session cbrd-28243, answering that QA review
