@@ -16,6 +16,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
   orchestrator types the finished run in as `/ci-test-result-handle <N>`.
 - **Concurrency judgment**: the first report states whether the change is a 동시성에 닿는 변경 (GLOSSARY) and the
   diff or issue locations behind the judgment; that decides whether TLA+ runs (ADR 0082).
+- **Another person's JIRA issue** (assigned to someone else) stays as it is until that assignee confirms the work: no change to its assignee, status, body or attachments; the engine PR and TC PRs may be opened beforehand, and the JIRA changes and the merge wait for the confirmation (cubrid-orchestrate P12).
 - **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and
   JIRA comments, pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green
   and the PR has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the

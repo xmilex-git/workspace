@@ -121,6 +121,8 @@ a TC PR, and the severity of a review finding with its review event (cubrid-pr-r
 session asks, your recommendation — every such question of the moment in one Korean batch. Send each answer down
 with `herdr agent prompt <route> "<answer>"`, and keep routing other sessions while a question is open.
 
+A JIRA issue assigned to someone else stays as it is until that assignee confirms the work: its assignee, status, body and attachments are not changed, and nothing past the engine PR and its TC PRs goes ahead — those two may be opened beforehand, but the JIRA changes and the merge wait for the assignee's confirmation, and the orchestrator never answers such a request with yes on its own. (P12)
+
 ## Merge
 
 On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubrid --required` shows the gha-ci checks
