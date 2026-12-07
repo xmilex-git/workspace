@@ -24,7 +24,8 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Source: the orchestrator session, routing those lines
 
 ### P4 — QA review-result comments came up as 확인 필요 and started work nobody asked for
-- Rule: A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is skipped, on my issues too: it is written to the QA assignee, not to me. Send it only when it mentions me (`[~<me.jira>]`) or asks the developer a question.
+- Rule: A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent.
 - Applies at: step 2 (judging a JIRA comment)
 - Case (2026-12-07): QA reviewer hikwon left review results ('추가 확인 필요') on CBRD-28429, CBRD-28345, CBRD-28243 and CBRD-28183. The tick sent four `확인 필요` lines and the orchestrator opened work sessions for the two issues that are mine; they wrote follow-up TC PRs and reply drafts. The user (2026-12-07): "저런 알림은 알릴 필요도 없어. 날 향한 말이 아니라 QA assignee를 향한 말이라서."
+- Case (2026-12-07, later): the two sessions opened for those comments produced three follow-up TC PRs (#5510, #4780, #5512) that then needed reviews and merges of their own. The user again: "이거는 우리가 대응 안해도된다고 말했자나, 이번 대응은 어쩔수 없지만 다음부턴 보지마." The exception for "asks the developer a question" was dropped.
 - Source: the user, to the orchestrator session

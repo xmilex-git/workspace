@@ -79,6 +79,8 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 
 The orchestrator never watches the CI of a PR I only review, and a review session's request to be told when such a run ends is answered with "post without it": CI results are routed only for my own PRs, from the notifier. (P7)
 
+A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them. (P8)
+
 ## Starting skill
 
 - TC only → `cubrid-tc-author`. Review request → `cubrid-pr-review` (it runs TLA+ only on a 동시성에 닿는 변경, ADR 0082).

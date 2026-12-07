@@ -43,3 +43,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Routing a notification, Answering a work session
 - Case (2026-12-07): review sessions cbrd-28451 (PR #8862) and cbrd-28449 (PR #8855) reported `CI 대기` and asked to be told when the authors' gha-ci runs ended. The notifier tracks CI only for my PRs, so the orchestrator ran `gh run watch 47735552319` and `gh run watch 47735179755` as background shells. The user asked what the two shells were for, then: "리뷰하는 남의 PR의 CI의 통과여부는 리뷰항목이 아냐. 앞으로 이런짓하지마." Both shells were stopped and both sessions told to post at once (cubrid-pr-review P40).
 - Source: the user, to the orchestrator session
+
+### P8 — work sessions opened for QA review-result comments
+- Rule: A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them.
+- Applies at: Routing a notification
+- Case (2026-12-07): four `확인 필요` lines reported QA reviewer hikwon's '추가 확인 필요' results on CBRD-28429, 28345, 28243 and 28183. The orchestrator routed them as "확인 필요 on an issue with work" and opened cbrd-28345 and cbrd-28243; they wrote three follow-up TC PRs, JIRA replies and attachment changes, and the PRs later needed review rounds and a merge each. The user had said such comments address the QA assignee, and when the merges came up: "이거는 우리가 대응 안해도된다고 말했자나, 이번 대응은 어쩔수 없지만 다음부턴 보지마. 자기개선 해."
+- Source: the user, to the orchestrator session
