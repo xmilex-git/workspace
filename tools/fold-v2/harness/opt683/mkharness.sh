@@ -23,3 +23,8 @@ echo "left: $(/usr/bin/grep -rlIE '\b1708\b|\b368[0-9][0-9]\b|scratch/fold-v2|CU
 # stream/stream-mc.conf (copy from .git_ignored_dir/scratch/fold-v2/stream with cubrid_port_id set to the claimed
 # port), b1a/smoke/broker.conf, m653/deep.sql. Without the stream confs m661's cancel probe and m659's stream smoke
 # abort with "ABORT: conf".
+# Port: `just port-claim` hands out the first free port, which may be the block of the session using the original
+# harness; append the 1714 line to .git_ignored_dir/port-registry/claims.md by hand instead.
+# The chain runs through runchain.sh under `flock .git_ignored_dir/scratch/fold-v2/gate.lock` (the gates share the
+# /data/core count and the socket directory): run beside another fold gate, m650 case 5, b1a, b4 (memory check),
+# m653 and smoke_b1b failed on 2026-12-07 and passed alone.

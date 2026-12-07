@@ -1,0 +1,65 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 92K of event 'cycles'
+# Event count (approx.): 422154319670
+#
+# Overhead  Command          Shared Object       Symbol                                                                                                                                                                                                                                                                                                             
+# ........  ...............  ..................  ...................................................................................................................................................................................................................................................................................................................
+#
+    10.92%  cub_server       libcubrid.so.11.5   [.] logtb_find_thread_by_tran_index
+     2.72%  cub_server       [kernel.kallsyms]   [k] syscall_return_via_sysret
+     1.64%  cub_server       libc-2.28.so        [.] __memmove_sse2_unaligned_erms
+     1.55%  cub_server       [kernel.kallsyms]   [k] entry_SYSCALL_64_after_hwframe
+     1.52%  cub_server       libc-2.28.so        [.] malloc
+     1.36%  cub_server       libpthread-2.28.so  [.] __pthread_mutex_lock
+     1.32%  cub_server       libcubrid.so.11.5   [.] pgbuf_fix_release
+     1.29%  cub_server       ld-2.28.so          [.] __tls_get_addr
+     1.18%  cub_server       [kernel.kallsyms]   [k] entry_SYSCALL_64
+     1.12%  cub_server       libc-2.28.so        [.] _int_malloc
+     1.09%  cub_server       libcubrid.so.11.5   [.] lock_internal_perform_lock_object
+     0.99%  cub_server       libc-2.28.so        [.] _int_free
+     0.97%  cub_server       libcubrid.so.11.5   [.] hm_has_result_tied_to_tran
+     0.75%  cub_server       libcubrid.so.11.5   [.] qexec_execute_mainblock_internal
+     0.69%  cub_server       libcubrid.so.11.5   [.] pr_clear_value
+     0.66%  cub_server       libpthread-2.28.so  [.] __pthread_mutex_unlock_usercnt
+     0.65%  cub_server       libcubrid.so.11.5   [.] spage_get_record
+     0.64%  cub_server       libcubrid.so.11.5   [.] cas_process_request
+     0.63%  cub_server       [kernel.kallsyms]   [k] __fget_light
+     0.62%  cub_server       libc-2.28.so        [.] malloc_consolidate
+     0.52%  cub_server       libcubrid.so.11.5   [.] btree_search_leaf_page
+     0.50%  cub_server       libc-2.28.so        [.] _IO_vfscanf
+     0.50%  cub_server       libcubrid.so.11.5   [.] __tls_get_addr@plt
+     0.48%  cub_server       libcubrid.so.11.5   [.] btree_search_nonleaf_page
+     0.48%  cub_server       libcubrid.so.11.5   [.] mht_clear
+     0.48%  cub_server       libcubrid.so.11.5   [.] qexec_clear_regu_var
+     0.47%  cub_server       libcubrid.so.11.5   [.] lock_internal_unlock_entry
+     0.44%  cub_server       libcubrid.so.11.5   [.] mr_readval_string_internal
+     0.42%  cub_server       libcubrid.so.11.5   [.] fetch_peek_dbval_slow
+     0.40%  cub_server       libcubrid.so.11.5   [.] pgbuf_unfix
+     0.37%  cub_server       libcubrid.so.11.5   [.] heap_attrinfo_read_dbvalues
+     0.36%  cub_server       [kernel.kallsyms]   [k] do_syscall_64
+     0.36%  cub_server       [vdso]              [.] __vdso_gettimeofday
+     0.35%  cub_server       libcubrid.so.11.5   [.] scan_get_index_oidset
+     0.35%  cub_server       libc-2.28.so        [.] vfprintf
+     0.34%  cub_server       [kernel.kallsyms]   [k] do_sys_poll
+     0.34%  cub_server       libcubrid.so.11.5   [.] qexec_intprt_fnc
+     0.34%  cub_server       [kernel.kallsyms]   [k] __tcp_transmit_skb
+     0.34%  cub_server       libcubrid.so.11.5   [.] btree_read_record_without_decompression
+     0.33%  cub_server       libcubrid.so.11.5   [.] db_value_domain_init
+     0.33%  cub_server       libc-2.28.so        [.] cfree@GLIBC_2.2.5
+     0.33%  cub_server       [kernel.kallsyms]   [k] __enqueue_entity
+     0.33%  cub_server       libcubrid.so.11.5   [.] fn_execute_internal
+     0.33%  cub_server       libcubrid.so.11.5   [.] qexec_clear_access_spec_list
+     0.32%  cub_server       libcubrid.so.11.5   [.] ws_map_dirty_internal
+     0.32%  cub_server       libcubrid.so.11.5   [.] csc_current
+     0.31%  cub_server       libcubrid.so.11.5   [.] qexec_clear_xasl
+     0.31%  cub_server       libc-2.28.so        [.] __strlen_evex
+     0.31%  cub_server       libcubrid.so.11.5   [.] lang_fastcmp_byte
+     0.31%  cub_server       libcubrid.so.11.5   [.] mr_cmpval_string
+     0.31%  cub_server       libcubrid.so.11.5   [.] db_cp_query_type
+#
+# (Tip: Show individual samples with: perf script)
+#
