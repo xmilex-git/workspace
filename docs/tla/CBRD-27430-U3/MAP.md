@@ -161,7 +161,7 @@ to U3 or to its own issue is asked.
 | HaGroup.tla:185, HaGroup.tla:186, HaGroup.tla:187 | the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`) |
 | HaGroup.tla:214, HaGroup.tla:215, HaGroup.tla:216, HaGroup.tla:217 | `ServerSeesMasterGone`: same |
 | ApplyOwner.tla:46, ApplyOwner.tla:73 | the branch of `ApplyOwner.mutant-no-mutex` only |
-| ApplySlots.tla:59, ApplySlots.tla:60, ApplySlots.tla:62, ApplySlots.tla:63, ApplySlots.tla:64, ApplySlots.tla:73, ApplySlots.tla:74, ApplySlots.tla:96, ApplySlots.tla:110, ApplySlots.tla:112 | `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unreg` only |
+| ApplySlots.tla:61, ApplySlots.tla:62, ApplySlots.tla:64, ApplySlots.tla:65, ApplySlots.tla:66, ApplySlots.tla:76, ApplySlots.tla:77, ApplySlots.tla:99, ApplySlots.tla:113, ApplySlots.tla:115 | `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unreg` only |
 
 ## Bounds
 

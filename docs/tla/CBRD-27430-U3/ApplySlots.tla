@@ -10,11 +10,13 @@ CONSTANTS
     \* @type: Set(Str);
     Peers,
     \* @type: Int;
+    N,            \* the number of peers: ha_Server_num_of_hosts
+    \* @type: Int;
     MaxInc,
     \* @type: Str;
     Mutant
 
-N == Cardinality(Peers)
+ASSUME N = Cardinality(Peers)
 
 VARIABLES
     \* @type: Str;
@@ -52,17 +54,18 @@ Mine(k, p, i) == slot[k].p = p /\ slot[k].i = i
 \* else a new entry while the table has room, else the notice is dropped.
 \* Fix "own_first": this client's entry is looked for before an unregistered one is taken.
 Hit(k, p, i) == IF Mutant = "old_loop" THEN Mine(k, p, i) \/ slot[k].st = "unreg"
-                ELSE Mine(k, p, i) \/ (slot[k].st = "unreg" /\ ~\E j \in 1..num : Mine(j, p, i))
+                ELSE Mine(k, p, i) \/ (slot[k].st = "unreg" /\ ~\E j \in 1..N : j <= num /\ Mine(j, p, i))
 Put(p, i, s) ==
-    IF \E k \in 1..num : Hit(k, p, i)
-    THEN LET k == CHOOSE k \in 1..num : Hit(k, p, i) /\ \A j \in 1..num : Hit(j, p, i) => k <= j
-         IN /\ slot' = [slot EXCEPT ![k] = [p |-> p, i |-> i, st |-> s]]
+    IF \E k \in 1..N : k <= num /\ Hit(k, p, i)
+    THEN LET first == CHOOSE h \in 1..N : h <= num /\ Hit(h, p, i) /\ \A j \in 1..N : (j <= num /\ Hit(j, p, i)) => h <= j
+         IN /\ slot' = [slot EXCEPT ![first] = [p |-> p, i |-> i, st |-> s]]
             /\ num' = num
     ELSE IF num < N
     THEN /\ slot' = [slot EXCEPT ![num + 1] = [p |-> p, i |-> i, st |-> s]]
          /\ num' = num + 1
     ELSE UNCHANGED <<slot, num>>
 
+\* @type: (Int -> {p: Str, i: Int, st: Str}) => Bool;
 AllDone(t) == \A k \in 1..N : t[k].st = "done"
 \* every peer has an applier session that is still registered and whose last word is done
 Caught == \A p \in Peers : app[p] \in {"run", "ending"} /\ last[p] = "done"
@@ -147,13 +150,33 @@ PromoteAfterApply == ~badPromote
 \* S2: what a running applier last said is in the table
 NoLostState ==
     \A p \in Peers : app[p] = "run" /\ last[p] # "unreg" =>
-        \E k \in 1..num : Mine(k, p, inc[p]) /\ slot[k].st = last[p]
+        \E k \in 1..N : k <= num /\ Mine(k, p, inc[p]) /\ slot[k].st = last[p]
 \* S3: a table entry that is not unregistered is the last word of a live applier, and there is one per applier
 NoStaleSlot ==
     /\ \A k \in 1..N : slot[k].st # "unreg" =>
           slot[k].p \in Peers /\ app[slot[k].p] \in {"run", "ending"} /\ slot[k].i = inc[slot[k].p]
           /\ slot[k].st = last[slot[k].p]
     /\ \A k, j \in 1..N : k # j /\ slot[k].st # "unreg" /\ slot[j].st # "unreg" => slot[k].p # slot[j].p
+
+SlotRange == \A k \in 1..N : k > num => slot[k] = Free
+NoLate == Mutant = "none" => late = {}
+UniqueClient ==
+    \A k, j \in 1..N : (k # j /\ slot[k].p # "none") => ~(slot[k].p = slot[j].p /\ slot[k].i = slot[j].i)
+IncShape ==
+    /\ \A p \in Peers : app[p] # "off" => inc[p] >= 1
+    /\ \A k \in 1..N : IF slot[k].p = "none" THEN slot[k] = Free ELSE slot[k].i >= 1 /\ slot[k].i <= inc[slot[k].p]
+
+IndInv ==
+    /\ TypeOK
+    /\ PromoteAfterApply
+    /\ NoLostState
+    /\ NoStaleSlot
+    /\ SlotRange
+    /\ NoLate
+    /\ UniqueClient
+    /\ IncShape
+
+CInit == Peers = {"p1", "p2"} /\ N = 2 /\ MaxInc = 2 /\ Mutant = "none"
 
 NotPromotedAfterRestart == ~(srv = "active" /\ \E p \in Peers : inc[p] >= 2)
 NotWaited == ~(srv = "to_be_active" /\ \E p \in Peers : app[p] = "off" /\ inc[p] >= 1)
