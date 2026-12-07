@@ -32,7 +32,7 @@ prints is new since the last tick.
 | `review`, `thread`, `comment` | a human's review or comment on a PR in view | judge (below) |
 | `jira_comment` | someone else's comment on an issue I watch | judge (below) |
 
-An issue newly assigned to me becomes work only in status `Confirmed` (triage done): `jira_assigned` — newly mine in `Confirmed`, or mine before triage and `Confirmed` now — is `새 배정`; `jira_assigned_unconfirmed` — newly mine in any other status (Open, Analysis, Develop, ...) — is `미확정 배정`, which starts an analysis of the situation, not the fix. (P5)
+An issue newly assigned to me becomes work only in status `Confirmed` (triage done): `jira_assigned` — newly mine in `Confirmed`, or mine before triage and `Confirmed` now — is `새 배정`; `jira_assigned_unconfirmed` — newly mine in any other status (Open, Analysis, Develop, ...) — is `미확정 배정`, which starts an analysis of the situation, not the fix. (P5) An issue I filed and assigned to myself raises no `새 배정` or `미확정 배정` when it first appears: the orchestrator filed it and already knows; `collect.py` skips it while its status is not `Confirmed`, and its later move to `Confirmed` is still sent as `새 배정`. (P8)
 
 The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it: what happens on it is judged as on my own PR, not as on a PR I review. (P1)
 

@@ -50,3 +50,9 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Applies at: step 2, `scripts/collect.py` (`pr_events`, `kind == "review"`)
 - Case (2026-12-07): author pushes to the TC PRs of PR #8525 (CBRD-28060), cubrid-testcases-private-ex#4897 (head 52dd6b9d6e after my review at 41a13f7e03) and cubrid-testcases#4190 (head 8a60aede59 after e966954129), came as `[cbrd-28060] 새 커밋` lines with no request from the author. The orchestrator had no live session for the route and only told the user that nothing would start until a 증분 리뷰 요청. The user: "커밋만 올라온건 알림왜오는거야? 자기개선해". The collector no longer emits `new_commits`, and the orchestrator's routing table has no `새 커밋` row.
 - Source: the user, to the orchestrator session
+
+### P8 — my own newly filed issue came back as 미확정 배정
+- Rule: An issue I filed and assigned to myself raises no `새 배정` or `미확정 배정` when it first appears: the orchestrator filed it and already knows; `collect.py` skips it while its status is not `Confirmed`, and its later move to `Confirmed` is still sent as `새 배정`.
+- Applies at: step 2, `scripts/collect.py` (`jira_events`, field `reporter`)
+- Case (2026-12-08): work session ws-691 filed CBRD-28704 (reporter and assignee the user, status Open) at the user's request; the next tick sent `[cbrd-28704] 미확정 배정: ... triage 전이라 분석만 필요`. The analysis was the work that filed it; the orchestrator opened nothing.
+- Source: the orchestrator session, routing that line

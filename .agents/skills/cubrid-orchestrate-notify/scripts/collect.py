@@ -152,16 +152,19 @@ def jira_jql(jql, fields, max_n=100):
 
 
 def jira_events(prev, now, baseline, events):
-    assigned = jira_jql("assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC", "summary,status,assignee")
+    assigned = jira_jql("assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC", "summary,status,assignee,reporter")
     me = next((i["fields"]["assignee"]["name"] for i in assigned if i["fields"].get("assignee")), prev.get("me"))
     keys = {i["key"]: i["fields"]["summary"] for i in assigned}
     status = {i["key"]: (i["fields"].get("status") or {}).get("name", "") for i in assigned}
+    reporter = {i["key"]: (i["fields"].get("reporter") or {}).get("name") for i in assigned}
     if not baseline:
         prev_assigned, prev_status = set(prev.get("assigned", [])), prev.get("assigned_status", {})
         for k in keys:
             ev = {"route": k.lower(), "issue": k, "summary": keys[k], "status": status[k],
                   "url": f"https://jira.cubrid.org/browse/{k}"}
             if k not in prev_assigned:  # newly mine: work starts only once triage confirmed it (P5)
+                if reporter[k] == me and status[k] != CONFIRMED:
+                    continue  # an issue I filed for myself is no news; its later Confirmed still is (P8)
                 events.append({**ev, "type": "jira_assigned" if status[k] == CONFIRMED else "jira_assigned_unconfirmed"})
             elif prev_status.get(k, CONFIRMED) != CONFIRMED and status[k] == CONFIRMED:
                 events.append({**ev, "type": "jira_assigned"})  # mine before triage, confirmed now
