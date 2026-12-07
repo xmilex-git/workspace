@@ -25,6 +25,10 @@ no `-type f` (rule 12). CTP's own guide: `~/cubrid-testtools/doc/shell_guide.md`
   on a count or ratio TC gets one develop release row (the gha archive's `release/` beside `debug/`):
   CBRD-27041 (2026-12-05, private-ex #5486) — optdebug counts each page fix 4 times (744 trace fetch
   for 185 pages, release 186), so absolute counts differ by build type while ratios do not.
+  A race TC whose pre NOK rests partly on a debug assert gets release pre and fix rows on request, and
+  the check-removed copies run on release pre too, so the body says which checks separate on release:
+  CBRD-28243 (2026-12-07, soheejung-cs on private-ex #5510) — release pre passed check 4 (the hash list
+  scan jump asserts only on optdebug) and went NOK by the hangs of checks 2 and 5; release fix OK 3/3.
 - **Empty draft TC PR**: kept open (pr-and-jira.md §1); the rulebook closes it and reruns `Check TC PRs`.
 - **`kill -INT`**: allowed only on a pid the TC saved with `$!` from its own `timeout -s INT … &`, with a
   comment saying why (rule 10); `xkill_pid` is `kill -9`, which loses the output `cubrid statdump -i`
@@ -168,6 +172,12 @@ finish
    `log_buffer_size=256M`), archive installs and CI carry the stock one. A case that depends on page
    flushing sets `double_write_buffer_size=2097152` (bytes only; `2M` makes createdb fail with
    "Value type does not match parameter type").
+   A session parameter one statement needs (`set system parameters`, kept until the csql session ends)
+   comes after the statements of the same session that must run without it (rulebook writing-rules:
+   each scenario its own settings).
+   CBRD-28243 (2026-12-07, caught by soheejung-cs on private-ex #5510): the serial block set
+   `max_hash_list_scan_size=16K` for check 4's query and ran check 5's query after it, so the serial and
+   parallel runs of check 5 had different settings → check 5's serial query moved above the `set`.
 5. **First check is a positive control**: prove the tested path is reached (`parallel workers: N`
    with N ≥ 2, the new statistic name, the trace token). If it fails, take the abort path
    (`abort_test` with the measured values plus `nproc` and the relevant parameter: `write_nok`,
@@ -255,6 +265,11 @@ finish
     answer file as the rulebook's "Answer files" section says: normalize with `format_csql_output` /
     `format_query_plan` / `format_path_output`, compare with `compare_result_between_files`, answer
     committed in `cases/`, one answer file for identical outputs (user, 2026-10-30).
+    A string or binary value is compared with its source value, never only by its length or a row count
+    (rulebook test-perspectives): a value assembled from wrong bytes of the right length passes a length.
+    CBRD-28243 (2026-12-07, caught by soheejung-cs on private-ex #5510): check 5 judged the long tuples
+    the parallel workers assemble by `sum(length(c2.big))` → it adds
+    `sum((select count(*) from dl_long d where d.id = c2.i and d.big = c2.big))`, 400 on every build.
 16. No hardcoded paths (`/tmp`, `/home/...`); `$CUBRID`, `$init_path`, cwd only.
 17. **Trace counters** (readkeys, rows, lookup rows, cache hits): compare the parallel run with its
     `NO_PARALLEL_SCAN` twin **and** with the count the data fixes. Never use fetch or ioread: they differ
@@ -298,6 +313,10 @@ finish
     CBRD-28243 (2026-12-07, caught by the QA review in JIRA comment 4780455): check 1 repeated the run, oracle
     and worker steps of `check_parallel_query` inline → the helper takes the expected values and an optional
     trace token, and check 1 calls it too.
+    CBRD-28243 (2026-12-07, caught by soheejung-cs on private-ex #5510): checks 2 and 5 judged the rows and
+    the outer scan's workers only → a later plan that turned the self join into a hash join, which reads its
+    input with the READ latch also before the fix, would still pass → `check_parallel_query` requires 0
+    `hash_probe` lines, and a `USE_HASH` copy of check 2 goes NOK on the fix build.
 21. A loop whose statements must fail on every execution runs `csql -e` (`--error-continue`); without it
     csql exits at the first error.
 22. The b-tree user-page count the server checks is one more than `SHOW INDEX CAPACITY`'s
@@ -336,6 +355,8 @@ finish
     CBRD-28243 (2026-12-07, caught by shparkcubrid on private-ex #5391, left unapplied at the merge, then by
     the QA review): the serial-run check wrote `write_nok serial.log` → `cat serial.log`, then the counts
     in the message.
+    CBRD-28243 (2026-12-07, caught by soheejung-cs on private-ex #5510): the load check aborted with
+    "dataset not loaded" → `cat load.log`, and the message carries the oracle line count of each table.
 
 ## Checklist before saving
 
