@@ -43,6 +43,8 @@ Judging a comment or review — pick exactly one label:
 
 When unsure between 확인 필요 and skip, send it: a missed request costs more than one extra line.
 
+A comment that is only a CI command (`/run all`, `/run rerun <id>`, `/run <suite>`) is skipped on any PR: it asks nothing of me, and its result arrives as CI 실패 or CI green on my PRs. (P2)
+
 ## 3. Send
 
 One SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`) holding every event you send, in Korean:
