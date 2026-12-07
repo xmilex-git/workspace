@@ -17,6 +17,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
 - **Concurrency judgment**: the first report states whether the change is a 동시성에 닿는 변경 (GLOSSARY) and the
   diff or issue locations behind the judgment; that decides whether TLA+ runs (ADR 0082).
 - **Another person's JIRA issue** (assigned to someone else) stays as it is until that assignee confirms the work: no change to its assignee, status, body or attachments; the engine PR and TC PRs may be opened beforehand, and the JIRA changes and the merge wait for the confirmation, which comes as the assignee assigning the issue to the user — ask them nothing; report `완료` with what waits for it (cubrid-orchestrate P12).
+- **Deletes** name every target as a literal absolute path, one `rm` after the loop that produced the files: an `rm` over a variable, glob or loop raises a permission prompt that `--dangerously-skip-permissions` does not skip, and the session stalls on it unseen (cubrid-orchestrate P14).
 - **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and
   JIRA comments, pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green,
   the PR is out of draft (a green draft is made ready with `gh pr ready <N>`, ci-test-result-handle P11) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the

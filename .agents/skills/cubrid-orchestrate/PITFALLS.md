@@ -79,3 +79,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Merge
 - Case (2026-12-07): CBRD-28684's PR #9011 was opened as a draft with no reviewer, and its work session laid out its plan as CI result → develop sync → new-TC `/run` → '머지 준비 완료'; the orchestrator relayed that plan to the user, having told the session "머지는 '머지 준비 완료' 로 올리면 사용자에게 묻는다". Nothing on the path took the PR out of draft or waited for a review. The user: "머지를 어캐하냐? 스킬 개선해. draft 해제 및 리뷰 1건이상 받아야 머지 가능하게끔."
 - Source: the user, to the orchestrator session
+
+### P14 — sessions stalled on a variable-path rm prompt until the user noticed
+- Rule: A session whose `agent_status` is `blocked` waits on a prompt nobody else sees: read its pane (`herdr pane read <pane>`). A permission prompt for an `rm` whose target is built from a variable, a glob or a loop is declined (`herdr pane send-keys <pane> 2`) and the session told to delete with literal absolute paths (AGENTS.md); the same command is never approved. `herdr agent list` is read for `blocked` sessions whenever the user asks about stalled work, and after every routing step.
+- Applies at: Channels
+- Case (2026-12-07, twice): in the morning cbrd-28243 sat on a prompt for an `rm` with a variable path; at 17:40 ws-688 sat on `Dangerous rm operation on possibly-empty variable path: $D/$n/pkg.tar.gz` (a `for n in ...; do tar ... && rm -f $D/$n/pkg.tar.gz; done` while unpacking release-line builds), `agent_status` `blocked`. Both times the user found it ("ws688 멈춰있는듯하다. herdr로 처리좀"); the orchestrator declined with `herdr pane send-keys <pane> 2` and told the session to use literal paths. `--dangerously-skip-permissions` does not suppress this check.
+- Source: the user, to the orchestrator session
