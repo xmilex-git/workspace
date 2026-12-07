@@ -64,6 +64,7 @@ from the issue's scenarios.
 - A re-execution, prologue or cached-program defect is probed through `csql -C` (a CS client) and written as a CTP **shell** case, because a CTP sql case runs through JDBC and `csql -S` does not pack values, so both can pass on a server that returns the previous execution's value. (P1)
 - A §4 reader row that names a suspected defect of the fix itself (wrong rows, an assert, an internal error) is run on the pre and fix builds before the coverage list is written; one that reproduces is an engine regression, fixed and gated on the engine branch first and then pinned by a case with its twin. (P8)
 - When the fix commit is from 2026-06/07 and a check needs a parallel temp or list scan, probe the fix build first with a throwaway shell probe copied into the TC worktree (then removed) — a check that passes only on latest develop cannot separate pre from fix. (P2)
+- A coverage row excluded because the pre build does not fail is measured on the pre optdebug build in 3 CTP runs with the issue's own shapes (the SQL of its comments too) and with the path shown reached (a trace token, a gdb count); a release-build probe, or data that never reaches the path (a long value the list compresses), is no exclusion reason. (P13)
 
 Done when `<rundir>/judge.md` states one verdict with its rule number, and a coverage list whose
 every row has a case number or an exclusion reason. Verdict `out of scope` → go to Step 7 (JIRA comment).

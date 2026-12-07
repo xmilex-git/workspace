@@ -32,6 +32,11 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-11-03, CUBRIDQA-1692): QA merged the sql and medium rulebook into cubrid-testcases develop (PR 3912) and fixed the shell half-year rule to the TC date (private-ex 4661) and the list/flow TC SQL placement (4681). It replaced cubrid-agent `skills/qa/*` as the sql yardstick; the user decided: our files keep only differences and internal methods, `recompile` only on queries a `show trace` reads, a `sql_by_cci` run on the fix build (supersedes 2026-10-08 "no CCI runs"), header cap 30 lines without a floor, the TC's parent directory run once on the fix build, medium only for mdb inheritance/collection/vclass, nothing raised with QA this time.
 - Source: memory:cubrid-agent-clone-reference
 
+### P13 — an exclusion is measured on optdebug with the issue's own shapes
+- Rule: A coverage row excluded because the pre build does not fail is measured on the pre optdebug build in 3 CTP runs with the issue's own shapes (the SQL of its comments too) and with the path shown reached (a trace token, a gdb count); a release-build probe, or data that never reaches the path (a long value the list compresses), is no exclusion reason.
+- Applies at: Step 2 — judge (coverage list)
+- Case (2026-12-07, CBRD-28243, caught by the QA review in JIRA comment 4780455): TC #5391 excluded the issue comment's hash list scan shape as "0 of 10 on develop release" and the long-tuple shape as "develop release ended". On the optdebug pre build 50c23980c the comment's view self join and two variants of it over the TC's data crashed on the first run at the WRITE request in qfile_jump_scan_tuple_position, 3 of 3 CTP runs as a check; the long-tuple probe had used lpad values, which never made a continuation page (md5 chains do: 80800 qfile_assemble_overflow_tuple calls under gdb). The CTE form never takes the hash list scan (MEMOIZE NL or the hash join); the view read on both sides of a RIGHT JOIN with USE_NL and max_hash_list_scan_size=16K does (hash temp(f)). A follow-up TC PR added both checks.
+
 ## Oracles (Step 3)
 
 ### P4 — trace numbers need a trace-off oracle

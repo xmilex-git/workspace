@@ -242,6 +242,9 @@ finish
     `cores_now.log` in the case directory → `-name "core*"` matched them, check 3 counted one new core on
     fix and dev, and CTP itself reported "found core file" → no file the case writes starts with `core`
     (`found_before.log`).
+    CBRD-28243 (2026-12-07, caught by the QA review in JIRA comment 4780455): the crash check counted new
+    cores and left them → the closing `cubrid deletedb` would report the same crash again → the check takes
+    the new names with `comm -13` over the sorted finds before and after, and removes them after its verdict.
 13. **Verdict count**: lines in `<case>.result` = number of `write_ok`/`write_nok` calls that ran.
     Check it after the first CTP run (`CTP_KEEP_COPIES=1`).
 14. **Every exit path** reaches `do_cleanup` then `finish`: an abort path ends `write_nok; do_cleanup;
@@ -292,6 +295,9 @@ finish
     CBRD-27604 (2026-10-14, caught by Codex on private-ex #4399): check 5 read only the statdump delta
     around 4 untraced scans → a csql timeout without an ERROR line would have passed → the 4 scans must
     print 200000.
+    CBRD-28243 (2026-12-07, caught by the QA review in JIRA comment 4780455): check 1 repeated the run, oracle
+    and worker steps of `check_parallel_query` inline → the helper takes the expected values and an optional
+    trace token, and check 1 calls it too.
 21. A loop whose statements must fail on every execution runs `csql -e` (`--error-continue`); without it
     csql exits at the first error.
 22. The b-tree user-page count the server checks is one more than `SHOW INDEX CAPACITY`'s
@@ -324,10 +330,18 @@ finish
     - Next to the time check, a state check proves the new path ran (a trace token, a worker count, the
       result rows), so the TC cannot pass on time alone.
     - Expected verdicts: fix OK, pre NOK by the ratio (verify.md §5). Run with `just ctp shell_perf <dir>`.
+26. **A NOK prints what it judged**: `cat` the output the check read (its log, the trace) before
+    `write_nok` or `abort_test`, so the cause shows in the CI log; the case's logs are gone after
+    `do_cleanup`. The message carries the measured values, not a file name.
+    CBRD-28243 (2026-12-07, caught by shparkcubrid on private-ex #5391, left unapplied at the merge, then by
+    the QA review): the serial-run check wrote `write_nok serial.log` → `cat serial.log`, then the counts
+    in the message.
 
 ## Checklist before saving
 
 - `bash -n <file>` → no output
+- every `write_nok` / `abort_test` follows a `cat` of the output it judged — rule 26
+- every `cubrid deletedb` and `backupdb` reads `< /dev/null` (rulebook writing-rules: a prompt under CTP hangs the TC)
 - `/usr/bin/grep -nE '^\s*(result_file|case_name|case_no|cur_path|run_mode|answer_no)=' <file>` → nothing
 - `/usr/bin/grep -nE 'write_(ok|nok) "[^"]*[*?[]' <file>` → nothing (rule 8)
 - `/usr/bin/grep -c 'write_ok\|write_nok' <file>` equals the `Test:` numbered lines (+ the abort paths)
