@@ -55,3 +55,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Routing a notification
 - Case (2026-12-07): the user asked how CBRD-28684 would be handled once triage moved it to `Confirmed` and assigned it to them, and that an issue assigned in another status be analysed first and not fixed at once ("뭔상황인지 분석부터하게끔, 바로 이슈 해결로 돌입하지 않게끔"). The notifier now sends `미확정 배정` for those (cubrid-orchestrate-notify P5).
 - Source: the user, to the orchestrator session
+
+### P10 — a prompt suggestion in a pane read was taken for the user's unsent answer
+- Rule: Text after `❯` in a session's input box, as `herdr pane read` shows it, may be Claude Code's prompt suggestion (a dim predicted next input), not something the user typed: the plain-text read drops the color that tells them apart. It is never taken as the user's answer and never submitted (no `send-keys enter`); what a session waits for is the open question in its last report.
+- Applies at: Channels
+- Case (2026-12-07): asked to get idle sessions moving, the orchestrator read work session cbrd-27590's pane, saw `❯ 1, 2, 3 모두 추천대로 진행해` under the session's three open questions, judged it the user's typed but unsent answer, and sent `herdr pane send-keys <pane> enter` twice; the session stayed idle, so nothing was submitted. The user: "보내지 않은 답 아니야, 색이 다르잖아, 그거 클로드가 추천해주는거임. 앞으로 속지마".
+- Source: the user, to the orchestrator session

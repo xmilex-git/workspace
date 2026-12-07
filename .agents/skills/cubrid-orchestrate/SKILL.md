@@ -36,6 +36,7 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
   settings' `dontAsk` mode.
 - herdr agent start refuses a zsh-nix pane ("not an available shell"), so a session is started with `herdr pane run <pane> "claude ..."` in its tab's root pane and then named with `herdr agent rename`; `$O/open-session.sh` does both. (P1)
 - `/clear` typed through `herdr agent prompt --wait` returns `agent_prompt_stalled`, because clearing never turns the agent `working`; type it without `--wait` and give it 3 seconds before the next prompt. (P2)
+- Text after `❯` in a session's input box, as `herdr pane read` shows it, may be Claude Code's prompt suggestion (a dim predicted next input), not something the user typed: the plain-text read drops the color that tells them apart. It is never taken as the user's answer and never submitted (no `send-keys enter`); what a session waits for is the open question in its last report. (P10)
 
 ## Start and resume
 
