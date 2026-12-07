@@ -62,6 +62,11 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-10-26, #8274): the private-ex job's `git clone` ran past the 10-min job limit ("TC Branch Sync Failed"); `gh run rerun --failed` then failed with "No commits between develop and tc/pr-<N>" until the TC commits were pushed first.
 - Source: memory:tc-pr-branch-is-bot-created-upstream
 
+### P14 — the PR body lists every file and every changed answer line
+- Rule: A TC PR body names every file the PR adds or changes, and for every changed answer file its changed lines and the reason, as a per-file table generated from the PR's diff against its base; a commit that adds or changes a file after the body was written rewrites the body before the PR is marked ready, and a verdict a change drops or redefines is named with the engine feature it went with.
+- Applies at: Step 5
+- Case (2026-12-07, CBRD-28345, caught by the QA review in JIRA comment 4780453): after the body of cubrid-testcases#4605 was written, later review commits added cbrd_28345_review_fixes.sql (header without Coverage:) and more answers; at merge the body still said 3 case files and 77 + 4 answers grouped by category, while the squash diff held 4 case files, 78 .answer, 4 .answer_cci and 12 changed cbrd_27515 cases. private-ex#5313 grouped 20 existing shell TCs as one line and did not say that cbrd_26719 verdict 5 left with the SPLIT path, nor that cbrd_26311_degree, cbrd_27772, cbrd_26305 and cbrd_25717_parallel_degree changed what they judge. The follow-up appended dated per-file tables to both merged PRs (hunks of `git diff -U0 <squash parent> <merge>` mapped to the nearest case label) and opened #4780 / private-ex#5512 for the header and the missing checks.
+
 ## Readers and probes (Steps 2-3)
 
 ### P8 — a reader's suspected defect is run before it is listed

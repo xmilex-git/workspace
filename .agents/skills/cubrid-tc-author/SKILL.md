@@ -109,6 +109,7 @@ expectation column matches the rule in verify.md §5 for every row. A **latest-d
 Follow [references/pr-and-jira.md](references/pr-and-jira.md) §1–§3 (branch and push per mode,
 title, body template, inline design comments).
 Push to `tc/pr-<N>` only once its head is the bot's "chore: Initialize TC branch" commit (or the draft TC PR exists); fetch it with `+refs/heads/tc/pr-N:refs/remotes/origin/tc/pr-N`; after an engine PR close/reopen the branches are recreated without the TC commits, so cherry-pick the old commit onto the new branch and copy the old PR's title, body and inline comments; when the bot's private-ex job times out (branch == develop, no chore commit), push the TC commits first and then `gh run rerun <run> -R CUBRID/cubrid --failed`. (P6)
+A TC PR body names every file the PR adds or changes, and for every changed answer file its changed lines and the reason, as a per-file table generated from the PR's diff against its base; a commit that adds or changes a file after the body was written rewrites the body before the PR is marked ready, and a verdict a change drops or redefines is named with the engine feature it went with. (P14)
 
 Done when the PR URL is in `<rundir>/results.md` and the inline review is posted.
 
