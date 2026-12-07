@@ -1,6 +1,7 @@
 #!/bin/bash
 # usage: leftovers.sh <route> [<PR number>...] — list what work session <route> may have left on the host (P11): CTP run
-# dirs whose tested install names one of the numbers, their core dirs, and installs, worktrees and scratch named by one
+# dirs whose tested install names one of the numbers, their core dirs, installs, worktrees and scratch named by one, and
+# the TLA+ run dirs of the PRs' and issues' spec dirs
 set -euo pipefail
 route="${1:?usage: leftovers.sh <route> [<PR number>...]}"; shift
 nums=("${route##*-}" "$@")
@@ -18,7 +19,11 @@ for p in "$HOME/ctp-run-out/$(basename "$root")"/*/provenance.txt; do
 done
 for n in "${nums[@]}"; do
   for d in "$HOME"/optdebug/*"$n"* "$HOME"/release/*"$n"* "$HOME"/dev/cubrid-worktree/*"$n"* "$HOME"/dev/tc-worktree/*"$n"* \
-    "$root"/.git_ignored_dir/scratch/*"$n"*; do
+    "$root"/.git_ignored_dir/scratch/*"$n"* "$root"/.git_ignored_dir/scratch/tla/*"$n"*; do
     echo "$d"
+  done
+  # tla-check names a run dir after its spec dir: <spec dir basename>-<stamp>-<pid>
+  for spec in "$root"/.claude/review/PR-"$n"/tla/*/ "$root"/docs/tla/*"$n"*/; do
+    for d in "$root/.git_ignored_dir/scratch/tla/$(basename "$spec")"-*; do echo "$d"; done
   done
 done | sort -u
