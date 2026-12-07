@@ -61,3 +61,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels
 - Case (2026-12-07): asked to get idle sessions moving, the orchestrator read work session cbrd-27590's pane, saw `❯ 1, 2, 3 모두 추천대로 진행해` under the session's three open questions, judged it the user's typed but unsent answer, and sent `herdr pane send-keys <pane> enter` twice; the session stayed idle, so nothing was submitted. The user: "보내지 않은 답 아니야, 색이 다르잖아, 그거 클로드가 추천해주는거임. 앞으로 속지마".
 - Source: the user, to the orchestrator session
+
+### P11 — tabs closed on a "cleaned up" report while the session's runs, cores and installs stayed
+- Rule: A `완료` that says the host is clean is checked before the tab closes: `bash $O/leftovers.sh <route> [<PR number>...]` lists the CTP run and core dirs whose tested install carries the route's or a PR's number and the installs, worktrees and scratch named by one; whatever it lists goes back to the session to delete, or is named in the report as kept for a live owner.
+- Applies at: Closing a work session
+- Case (2026-12-07): the orchestrator closed ci-47364542508 on a report that said its builds, probe DBs and CTP run and core dirs were deleted, and the user asked "탭만 닫고 정리는 안한거 아냐?". That session's own runs were gone, but the host still held what earlier closed sessions had reported as cleaned: 48 core dirs from 12-07 (about 40 GB of cores, mostly cbrd-28243's), CTP run dirs of cbrd-28201, cbrd-28634 and the PR 8855 review, the installs `CUBRID-CBRD-28201` and `CUBRID-CBRD-28345-pre-decf5`, worktree CBRD-28201, and scratch `cbrd28243` (29 GB) and `cbrd28345*` (5.7 GB). The orchestrator had closed each tab on the session's word. A first version of the script matched run ids named in the session's transcripts and listed other sessions' runs that the transcript only mentioned; it now reads the `install=` line of each run's `provenance.txt`.
+- Source: the user, to the orchestrator session
