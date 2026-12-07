@@ -29,4 +29,6 @@ echo "rowcounts $(ts)"; csql -S -u dba "$db" -i "$in/schema/rowcounts.sql" > "$l
 cubrid spacedb -S "$db" > "$log/spacedb.out" 2>&1 || :
 grep -h 'object(s) inserted' "$log"/data-*.out
 grep -E "^ *'" "$log/rowcounts.out"
+# the build that loaded it, for the next run's choice to reuse it (perfsrv.sh status prints it; P17)
+echo "loaded $(ts) by $(cubrid_rel | grep -m1 CUBRID) libcubrid=$(sha256sum "$CUBRID/lib/libcubrid.so.11.5" | cut -c1-12) run=$(basename "$(dirname "$OUT")")" > "$CUBRID_DATABASES/$db.loaded"
 echo "DONE $(ts)"

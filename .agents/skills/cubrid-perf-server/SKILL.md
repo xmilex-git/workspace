@@ -84,13 +84,12 @@ index, statistics), and on again before any measurement.
 
 ## Shared SF10 DB
 
-`/home/cubrid/databases/tpch_sf10` on both nodes (reloaded 2026-11-27 with develop `9dd488a1b` release by
-`scripts/load-sf10.sh`: SA mode, tables one after another, logging index build; rows checked against TPC-H SF10;
-~40 minutes per node) is the one thing a release leaves behind. Measurements only
+`/home/cubrid/databases/tpch_sf10` on both nodes (loaded by `scripts/load-sf10.sh`: SA mode, tables one after
+another, logging index build; rows checked against TPC-H SF10; ~40 minutes per node) is the one thing a release
+leaves behind; `$S status` prints the build that loaded it (`/home/cubrid/databases/tpch_sf10.loaded`). Measurements only
 read it; a workload that writes copies it into the run first (`cubrid copydb` into the run's `databases/`).
-When a build cannot open it (a disk format change), reloading means deleting a shared DB: ask the user, then
-`$S exec <run> <sha12> "$(cat scripts/load-sf10.sh)"` after `cubrid deletedb tpch_sf10` with
-`CUBRID_DATABASES=/home/cubrid/databases` and `rmdir` of the `lob/` and DB directories it leaves.
+The shared SF10 DB follows develop: when the develop build to measure cannot open it (a disk format change), it is replaced on both nodes in that reservation — `cubrid deletedb tpch_sf10` with `CUBRID_DATABASES=/home/cubrid/databases` and the build that loaded it, then `load-sf10.sh` with the new build into the shared path, not a run DB — and `load-sf10.sh` records the loading build in `tpch_sf10.loaded`, so the next run reuses it instead of loading again; only a build older than that one gets a run DB, deleted at release (P17).
+Loading is `$S exec <run> <sha12> "$(cat scripts/load-sf10.sh)"` after the `deletedb` and the `rmdir` of the `lob/` and DB directories it leaves (`copydb -F` does not move a DB: the `_x00N` volumes stay in the source directory).
 `deletedb` leaves the old archive logs (`tpch_sf10_lgar*`) in the DB directory, so they are removed by literal `rm` before the `rmdir` (P10). A build-specific
 DB loaded in a run uses the same script's steps, so both sides of a comparison share one load method.
 

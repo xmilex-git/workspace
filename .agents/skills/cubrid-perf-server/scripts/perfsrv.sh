@@ -206,6 +206,7 @@ r_status() {
   grep -v -E '^(담당자|#|[[:space:]]*$)' "$SCHED" | tail -5 || echo "(no reservations)"
   echo "-- foreign processes:"; r_foreign || :
   ls -1 "$RROOT" 2>/dev/null | sed 's/^/-- my run: /' || :
+  echo "-- shared SF10 DB: $(cat /home/cubrid/databases/tpch_sf10.loaded 2>/dev/null || echo 'no tpch_sf10.loaded')"
 }
 
 # ---------- local side ----------
