@@ -64,3 +64,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: section 2 step 3 (re-run the failed `Check TC PRs` gate)
 - Case (2026-12-07, PR #8960): `gh run rerun 47640159560 --failed; gh run watch 47640159560 --exit-status | tail` printed `Run TC Merge Gate (47640159560) has already completed with 'failure'`, and the `exit=0` that followed was `tail`'s. `gh run view` then showed attempt 2 `queued`; a second watch, its exit code read directly, ended 0 with `Check TC PRs` success and the PR went CLEAN.
 - Source: work session cbrd-28627, merging PR #8960
+
+### P15 — the merge gate did not look at draft state
+- Rule: **Review.** The engine PR is out of draft and has one APPROVED review from anyone (`gh pr view <N> -R CUBRID/cubrid --json isDraft`, `gh api --paginate repos/CUBRID/cubrid/pulls/<N>/reviews`); a draft or a PR with no approval stops here, and this skill never takes it out of draft itself.
+- Applies at: §2 step 1 (Review), Stops
+- Case (2026-12-07): CBRD-28684's PR #9011 was opened as a draft with no reviewer, and its work session laid out its plan as CI result → develop sync → new-TC `/run` → '머지 준비 완료'; the orchestrator relayed that plan to the user, having told the session "머지는 '머지 준비 완료' 로 올리면 사용자에게 묻는다". Nothing on the path took the PR out of draft or waited for a review. The user: "머지를 어캐하냐? 스킬 개선해. draft 해제 및 리뷰 1건이상 받아야 머지 가능하게끔."
+- Source: the user, to the orchestrator session

@@ -71,3 +71,9 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Applies at: Triage
 - Case (2026-12-07, develop dispatch 47364542508): shell `bug_bts_12516` failed in 12 of 84 full shell runs on heads with CBRD-28520 (eb4b7a676a), 0 of 79 without; two local A/B rounds (eb4b7a676a 2/2 NOK, a76b0c0f68 2/2 OK) and csql timings proved the slowdown, and the user then asked for a new JIRA issue and a TC PR. Both existed before the analysis started: CBRD-28679 (filed 12-07 11:59 KST by the author of CBRD-28520, naming bug_bts_12516, engine PR #8996) and private-ex #5513 (df23da82e, merged 13:05 KST), which revised the case.
 - Source: work session ci-47364542508
+
+### P11 — a green draft PR with no review was headed for 머지 준비 완료
+- Rule: Then report: a draft engine PR is first made ready for review (`gh pr ready <N>`; its TC PRs stay draft until `cubrid-pr-merge`), and the PR is 머지 준비 완료 only when it is not a draft and has at least one APPROVED review (`gh api --paginate repos/CUBRID/cubrid/pulls/<N>/reviews`); otherwise it is "CI green, 승인 대기".
+- Applies at: step 4 (required checks green)
+- Case (2026-12-07): CBRD-28684's PR #9011 was opened as a draft with no reviewer, and its work session laid out its plan as CI result → develop sync → new-TC `/run` → '머지 준비 완료'; the orchestrator relayed that plan to the user, having told the session "머지는 '머지 준비 완료' 로 올리면 사용자에게 묻는다". Nothing on the path took the PR out of draft or waited for a review. The user: "머지를 어캐하냐? 스킬 개선해. draft 해제 및 리뷰 1건이상 받아야 머지 가능하게끔."
+- Source: the user, to the orchestrator session

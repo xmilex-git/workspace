@@ -73,3 +73,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Answering a work session, Closing a work session
 - Case (2026-12-07): work session cbrd-28684 fixed CBRD-28684 (assignee shpark) at the user's request, passed its local gate, opened draft PR #9011 and asked whether to move the assignee to the user, set In Progress, replace the body with its verified r2 and attach design.md/test.md. The orchestrator brought those to the user with "예" recommended. The user: "아니, 스킬에 적어둬. 그 사람이 확인하기 전까지 냅둬야해. 물론 pr및 tc pr은 미리 올려둬도 되는데, 확인은 받고 진행해야해." Asked how shpark's confirmation would come: "확인은 assign 넘기면 확인할거야, 냅두면돼. 스킬에 적어둬".
 - Source: the user, to the orchestrator session
+
+### P13 — a draft, unreviewed PR was put on the road to a merge question
+- Rule: A PR is brought to the user as mergeable only when `gh pr view <N> -R CUBRID/cubrid --json isDraft` shows it out of draft and it has at least one APPROVED review, on top of the green checks; a session is never told that its next step after CI is 머지 준비 완료 while its PR is a draft or unreviewed — the step is "CI green, 승인 대기".
+- Applies at: Merge
+- Case (2026-12-07): CBRD-28684's PR #9011 was opened as a draft with no reviewer, and its work session laid out its plan as CI result → develop sync → new-TC `/run` → '머지 준비 완료'; the orchestrator relayed that plan to the user, having told the session "머지는 '머지 준비 완료' 로 올리면 사용자에게 묻는다". Nothing on the path took the PR out of draft or waited for a review. The user: "머지를 어캐하냐? 스킬 개선해. draft 해제 및 리뷰 1건이상 받아야 머지 가능하게끔."
+- Source: the user, to the orchestrator session

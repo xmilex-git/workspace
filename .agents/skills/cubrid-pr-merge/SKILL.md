@@ -27,7 +27,7 @@ Each pass:
 
 ## 2. Procedure once CI is green
 
-1. **Review.** One APPROVED review from anyone is enough (`gh api --paginate repos/CUBRID/cubrid/pulls/<N>/reviews`). Commits after the approval and re-requested reviewers do not block; list them in the final report. No approval → stop.
+1. **Review.** The engine PR is out of draft and has one APPROVED review from anyone (`gh pr view <N> -R CUBRID/cubrid --json isDraft`, `gh api --paginate repos/CUBRID/cubrid/pulls/<N>/reviews`); a draft or a PR with no approval stops here, and this skill never takes it out of draft itself. (P15) Commits after the approval and re-requested reviewers do not block; list them in the final report.
 2. **Revert every TEMP commit** with `git revert --no-edit <sha>` (newest first) and push; no force-push. The engine checks stay as they are: the green under exclusion is the merge evidence.
 3. **TC PRs** (`gh pr view <n> -R CUBRID/<tc-repo> --json state,isDraft,changedFiles,headRefOid,mergeStateStatus`), each of the two:
    - **0 changed files** (init commit only, or TEMP + revert): re-read `state,changedFiles,headRefOid` right before, close with the comment `No TC changes needed for CUBRID/cubrid#<N>.`, confirm `CLOSED`.
@@ -73,5 +73,5 @@ Each pass:
 Stop the loop, change nothing more, and report with the evidence:
 
 - A stop of `ci-test-result-handle` (an engine-caused failure, a case still failing after its exclusion, a fourth `/run rerun` on one head); this skill does not edit engine code.
-- CI green with no approval.
+- CI green on a draft engine PR, or with no approval.
 - A blocker this skill may not work around: stale `Check TC PRs` gate, engine PR closed by accident, a Jira transition or allowed value that is missing.

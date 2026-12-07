@@ -131,6 +131,8 @@ green (a green under temporary exclusion counts, ADR 0076) and the PR has an APP
 yes is the approval that skill's invocation stands for. `Check TC PRs` is settled inside that skill (it merges the
 TC PRs and reruns the gate).
 
+A PR is brought to the user as mergeable only when `gh pr view <N> -R CUBRID/cubrid --json isDraft` shows it out of draft and it has at least one APPROVED review, on top of the green checks; a session is never told that its next step after CI is 머지 준비 완료 while its PR is a draft or unreviewed — the step is "CI green, 승인 대기". (P13)
+
 ## Closing a work session
 
 Close it when it reported `완료`, you checked its evidence, its state is in auto-memory, and its PR merged, its
