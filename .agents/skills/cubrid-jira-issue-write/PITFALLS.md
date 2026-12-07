@@ -42,3 +42,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Required attachments
 - Case (#323, v1 → v4): v1 used `dplan`/`dgate`, had unit tests, a G2 function and range-time resolve; the user: "너무 추상화하지 말고 기존 코드의 표현을 쓰도록".
 - Source: memory:design-doc-style-no-abbrev-existing-vocab
+
+### P5 — a JIRA reply written without the voice guide read oddly
+- Rule: A JIRA comment (a reply on an issue, not a body) is drafted in the voice of `.agents/skills/cubrid-pr-review/voice-guide.md` §1, §1b and §2: the flow normal behavior → what differs → what the reader sees → the ask or proposal, sentences whose subject is the thing that acts, every number with its build and how it was measured, and no label-led bullets (`장비:`, `근거:`, `버퍼를 넘는 miss:`), no section headers such as `*정리*` or `*개선 방향*`, no evaluative words. The register follows the text the comment continues (a user's 해요체 paste keeps 해요체 after it); the user's own pasted text stays verbatim. Markup follows `tone_guide.md` (no `{{...}}` inline monospace; a table only for measured numbers). The draft is re-read against the voice guide before it is shown or posted.
+- Applies at: Output (JIRA comments)
+- Case (2026-12-07, CBRD-28459 comment 4780575): the work session drafted the reply to shpark from the orchestrator's handoff, which asked for the user's pasted text verbatim plus perf-server numbers 'in the user's tone' and named no voice guide. After the verbatim paste the comment ran as label-led bullets (`장비:`, `디스크:`, `cold 만드는 법:`, `근거:`, `버퍼를 넘는 miss:`), section headers `*측정 조건*`, `*정리*`, `*개선 방향*`, `{{qo_mackert_lohman_pages}}`-style inline monospace that tone_guide.md forbids, and numbers listed without the flow that says why they matter. The user: "이거 댓글 단거 voice guide 참조가 없어서 말투가 이상한데 스킬 자가개선좀".
+- Source: the user, to the orchestrator session
