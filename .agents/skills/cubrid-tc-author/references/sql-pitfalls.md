@@ -132,6 +132,12 @@ using 10, 100, 50, 200;`).
   `no_parallel_scan` twin with the same select list; one that must also read OOS values keeps the trace on
   a copy that skips those rows (Rule 4) and an untraced same-shape pair for the full table; the header
   names the cases without a twin.
+- CBRD-28345 (2026-12-07, caught by reviewer on cubrid-testcases#4780): the serial twins of Cases 1-3 and
+  the traced Case 9 queries carried `NO_PARALLEL_HEAP_SCAN`, the name CBRD-26722 replaced with
+  `NO_PARALLEL_SCAN` → the engine ignored it, the answer's `rewritten query` printed only `ORDERED USE_HASH
+  NO_PARALLEL_HASH_JOIN`, and the output was right only because `NO_PARALLEL_HASH_JOIN` keeps the driving
+  scan serial too → `NO_PARALLEL_SCAN` (P15). The same session's shell case (private-ex #5512) carried the
+  old name in four statements, serial only because its tables sat under `parallel_scan_page_threshold`.
 
 ## Rule 2 — The data must change the output when the path is wrong
 
@@ -400,3 +406,6 @@ Cases:
 - CBRD-27041 (2026-12-05, caught by the first dev run): `drop function if exists f_del;` printed `Error:-493`
   (CUBRID has no IF EXISTS for functions) → the file creates its functions with `create or replace function`
   and drops them by name at the end, as the other TCs do.
+- CBRD-28345 (2026-12-07, caught by reviewer on cubrid-testcases#4780): Case 9 named its join keys `k1` and
+  `k2` (against sql-rules rule 8) → the traced `rewritten query` printed `p.k?=bone.k? and p.k?=btwo.k?`, so
+  the answer could not say which key met which build → `ka` and `kb`.

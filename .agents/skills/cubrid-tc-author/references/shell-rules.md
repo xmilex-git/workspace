@@ -317,6 +317,11 @@ finish
     the outer scan's workers only → a later plan that turned the self join into a hash join, which reads its
     input with the READ latch also before the fix, would still pass → `check_parallel_query` requires 0
     `hash_probe` lines, and a `USE_HASH` copy of check 2 goes NOK on the fix build.
+    CBRD-28345 (2026-12-07, caught by soheejung-cs on private-ex #5512): checks 2 and 3 judged
+    `data_page_dirties` 0 and `query_lscans` 0 only, which a plan with no hash join gives too → the same
+    session sets trace on and prints `show trace` after `show exec statistics all` (SHOW TRACE restarts the
+    statistics), and the checks require 1 and 2 `HASH BUILD #N (..., method: memory)` lines (fix 1/2 with
+    dirties still 0, pre 0).
 21. A loop whose statements must fail on every execution runs `csql -e` (`--error-continue`); without it
     csql exits at the first error.
 22. The b-tree user-page count the server checks is one more than `SHOW INDEX CAPACITY`'s
