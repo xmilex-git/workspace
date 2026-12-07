@@ -76,7 +76,7 @@ GroupOk == ~wos \/ dba \/ Mutant = "no_dba_group"
 
 \* a log receiver: by address, a password does not stand in for it (boot_check_client_admission)
 CopierVerdict ==
-    IF addr = "ha" THEN "session"
+    IF Near THEN "session"
     ELSE IF Mutant = "copier_by_password" /\ pw THEN "session"
     ELSE "ER_INACCESSIBLE_IP"
 
@@ -121,13 +121,14 @@ Spec == Init /\ [][Next]_vars
 \* A1 (user 2026-12-08: develop's rule): without the password only a log receiver from an HA node, or an admin
 \* tool that asks for DBA on the word of its OS user from this host or an HA node, becomes a session
 NoPasswordOnlyNear ==
-    outcome = "session" /\ ~pw => (ctype = "copier" /\ addr = "ha") \/ (ctype = "admin" /\ trust /\ Near)
+    outcome = "session" /\ ~pw => (ctype = "copier" /\ Near) \/ (ctype = "admin" /\ trust /\ Near)
 \* A1 (the same decision, the other way): what develop takes on the address keeps going in
 NearToolGoesIn == outcome # "pending" /\ ctype = "admin" /\ trust /\ Near => outcome = "session"
-\* A2 (ADR 0083 decision 35): a log receiver goes in from an HA node without a password, and from nowhere else
+\* A2 (ADR 0083 decision 35; boot_check_client_admission: "only from this host or an HA node"): a log receiver
+\* goes in from there without a password, and from nowhere else
 CopierByAddress ==
     outcome # "pending" /\ ctype = "copier" =>
-        IF addr = "ha" THEN outcome = "session" ELSE outcome = "ER_INACCESSIBLE_IP"
+        IF Near THEN outcome = "session" ELSE outcome = "ER_INACCESSIBLE_IP"
 \* A3 (develop: a client with the proof goes in from anywhere)
 ProvenGoesIn == outcome # "pending" /\ ctype # "copier" /\ pw /\ (wos => dba) => outcome = "session"
 \* A4 (develop: from elsewhere, lifting the standby's read-only state is for the DBA group)
@@ -137,7 +138,7 @@ DbaOnlyRequest == req = "run" /\ reqDba => dba
 \* A6: the errors are develop's
 SameErrors ==
     /\ (outcome = "ER_AU_INVALID_PASSWORD" => ctype # "copier" /\ ~pw)
-    /\ (outcome = "ER_INACCESSIBLE_IP" => ctype = "copier" /\ addr # "ha")
+    /\ (outcome = "ER_INACCESSIBLE_IP" => ctype = "copier" /\ ~Near)
     /\ (outcome = "ER_AU_DBA_ONLY" => wos /\ ~dba /\ pw /\ ~Near)
 
 IndInv ==
