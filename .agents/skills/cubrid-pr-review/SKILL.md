@@ -219,6 +219,8 @@ With no hits, no sanity items appear in the report.
 
 Building CUBRID and running TCs for the review is permitted without asking. That covers the PR head, its develop merge-base, CI build tarballs, the TC PRs' cases, a linked ticket's repro as a review-only case, and the CTP dirs the PR claims to fix. Posting to GitHub or JIRA still needs the user's confirmation.
 
+The severity of a finding and the review event are decided by the reviewing session, never asked of the user: Blocking (Request changes) when a reproducible case shows a wrong result, a crash or data loss, or measurably breaks a goal or acceptance criterion the PR or its issue states itself; everything else — a behaviour change with a spec-level reason, a documented limit, a suggestion — is Non-blocking, and the grill carries only questions the facts cannot settle. (P41)
+
 Whether another author's PR passes its CI is not a review item: a finished gha-ci run is evidence to reuse, a running or queued one is never waited for or watched, and the review is posted on what the reviewer read and ran, with no CI result named as a ground of the verdict. (P40)
 
 Reuse evidence before producing it: CI statuses and the gha-ci artifact server answer most "does it pass" questions. Run only what that evidence lacks, typically:
