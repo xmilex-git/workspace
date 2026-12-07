@@ -256,3 +256,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3d
 - Case (2026-12-06, user decision with the orchestration skills, ADR 0082 superseding ADR 0044): Step 3d had covered every engine PR that changes an executable statement and took most of a review's time. The user: "리뷰도 동시성 관련있는 경우만 pr-review skill에서 tla 쓰게해줘. tla가 너무 오래걸려." The boundary is a diff fact so the step does not shrink to reviewer discretion, the concern ADR 0044 had recorded.
 - Source: cubrid-orchestrate grilling session, 2026-12-06
+
+### P40 — two reviews held back to wait for the authors' CI
+- Rule: Whether another author's PR passes its CI is not a review item: a finished gha-ci run is evidence to reuse, a running or queued one is never waited for or watched, and the review is posted on what the reviewer read and ran, with no CI result named as a ground of the verdict.
+- Applies at: Step 3c (reuse evidence), posting
+- Case (2026-12-07): the incremental reviews of PR #8862 (r2) and PR #8855 (r3) were ready, verified on local optdebug builds (fail-before/pass-after of the new cases, a 252-case local CTP), and both sessions made posting conditional on the PRs' gha-ci runs 47735552319 and 47735179755, whose sql/sql_by_cci/shell shards sat queued. They reported `CI 대기` and asked the orchestrator to tell them when the runs ended; the orchestrator started two `gh run watch` background shells. The user: "리뷰하는 남의 PR의 CI의 통과여부는 리뷰항목이 아냐. 앞으로 이런짓하지마."
+- Source: the user, to the orchestrator session

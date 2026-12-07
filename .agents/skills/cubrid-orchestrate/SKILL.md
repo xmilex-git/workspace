@@ -77,6 +77,8 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 | 새 배정 | Handoff with the starting skill below |
 | 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`) |
 
+The orchestrator never watches the CI of a PR I only review, and a review session's request to be told when such a run ends is answered with "post without it": CI results are routed only for my own PRs, from the notifier. (P7)
+
 ## Starting skill
 
 - TC only → `cubrid-tc-author`. Review request → `cubrid-pr-review` (it runs TLA+ only on a 동시성에 닿는 변경, ADR 0082).

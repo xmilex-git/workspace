@@ -37,3 +37,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Closing a work session
 - Case (2026-12-06, PR #8938): work session cbrd-28629 reported `완료` (review fix `51750a8255`, all gha-ci green on rerun 47634100348, 0 approvals, reviewers beyondykk9 and shparkcubrid requested). The orchestrator asked the user whether to close the tab, because the PR was neither merged nor Resolved. The user: "왜 물어봐? 바로 닫아야지. 승인은 기약이 없어서, approve를 기다리는 경우엔 바로닫도록".
 - Source: the user's feedback in the orchestrator session
+
+### P7 — background shells watching the CI of PRs under review
+- Rule: The orchestrator never watches the CI of a PR I only review, and a review session's request to be told when such a run ends is answered with "post without it": CI results are routed only for my own PRs, from the notifier.
+- Applies at: Routing a notification, Answering a work session
+- Case (2026-12-07): review sessions cbrd-28451 (PR #8862) and cbrd-28449 (PR #8855) reported `CI 대기` and asked to be told when the authors' gha-ci runs ended. The notifier tracks CI only for my PRs, so the orchestrator ran `gh run watch 47735552319` and `gh run watch 47735179755` as background shells. The user asked what the two shells were for, then: "리뷰하는 남의 PR의 CI의 통과여부는 리뷰항목이 아냐. 앞으로 이런짓하지마." Both shells were stopped and both sessions told to post at once (cubrid-pr-review P40).
+- Source: the user, to the orchestrator session
