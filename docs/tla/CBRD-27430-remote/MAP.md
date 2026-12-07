@@ -27,12 +27,12 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the conne
 | C3 | `NoSeatLeak`, `NoOrphanAtFree` | safety | The connection seat taken for a handed-over connection (by its client type, the rule of today's admin utilities) is given back on every path: a refusal, a session thread that cannot be made, the session's end, the server's stop. | [I5](https://github.com/xmilex-git/workspace/issues/671) decision 1 ("얇은 명령어 도구는 지금의 관리 유틸리티 자리 규칙을 그대로 쓴다"); `master_connector.cpp` `request_new_client` (develop takes the seat when the descriptor arrives) |
 | C4 | `NoManagerUaf`, `NoOrphanAtFree` | safety | The server's stop never frees the adoption manager while an adoption or a session's end can still touch it, and leaves no session behind. | `adoption.cpp` `stop`; B5 C2 |
 | C5 | `NoSessionEnd` | safety | The end of a session adopted from cub_master is reported to no broker: it holds no broker slot. | ADR 0083 decision 7 ("브로커를 거치지 않는다"); `adoption.cpp` `registry_session_finished` (`direct`) |
-| A1 | `PasswordAlways` | safety | A connection handed over by cub_master becomes a session only with the declared user's password, except a log receiver. The header mark "DBA on the word of my OS user" (decision 16) is not honoured on this path. | ticket #682 locked decision 3; ADR 0083 decision 10 |
+| A1 | `NoPasswordOnlyNear`, `NearToolGoesIn` | safety | The admission is develop's (`boot_check_client_admission`). Without the declared user's password a connection becomes a session only when it is a log receiver from an HA node, or an admin tool that asks for DBA on the word of its OS user (the connect header's mark, decision 16) and comes from this host or an HA node; and such a tool does go in. | user 2026-12-08 (round 1 Q1: "develop 규칙 그대로"), which replaces the ticket's locked decision 3 for this path; develop run `tools/fold-v2/harness/r682/probe_admission.sh` cases `pw-lan-lockdb`, `pw-lan-statdump` (in), `pw-far-lockdb`, `pw-far-statdump`, `pw-lan-csql-sysadm-nopw` (refused) |
 | A2 | `CopierByAddress` | safety | A log receiver (`LOG_COPIER`) becomes a session from an HA node's address without a password, and from any other address is refused with `ER_INACCESSIBLE_IP`, password or not. | ADR 0083 decision 35; `boot_sr.c` `boot_check_client_admission` |
-| A3 | `ProvenGoesIn` | safety | A csql or a thin command tool with the right password becomes a session from any address (a client type that writes on a standby: only for the DBA group). | `boot_sr.c` `boot_check_client_admission` ("an admin client with the proof goes in from anywhere"); **open: round 1 Q1** |
-| A4 | `StandbyWriteDbaOnly` | safety | A client type that writes on a standby becomes a session only for a user of the DBA group (`ER_AU_DBA_ONLY` otherwise). | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`); ADR 0062 records the group mark as true because an admin type reached a session only through the local socket, which this path ends |
+| A3 | `ProvenGoesIn` | safety | A csql or a thin command tool with the right password becomes a session from any address (from elsewhere than this host and the HA nodes, a client type that writes on a standby: only for the DBA group). | `boot_check_client_admission` ("an admin client with the proof goes in from anywhere"); develop run cases `pw-far-csql`, `pw-far-csql-sysadm`, `nopw-far-lockdb` |
+| A4 | `StandbyWriteDbaOnly` | safety | From elsewhere than this host and the HA nodes, a client type that writes on a standby becomes a session only for a user of the DBA group (`ER_AU_DBA_ONLY` otherwise). | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`; the address branch has no group check); ADR 0062 records the group mark as true because an admin type reached a session only through the local socket, which this path ends |
 | A5 | `DbaOnlyRequest` | safety | A utility request that develop gives to the DBA group alone runs only for a session whose user is in the DBA group. | ticket #682 "참고 사실"; `network_sr.c` `CHECK_AUTHORIZATION` |
-| A6 | `SameErrors` | safety | A refused connection gets develop's error: `ER_AU_INVALID_PASSWORD` for a wrong password, `ER_INACCESSIBLE_IP` for a log receiver from elsewhere, `ER_AU_DBA_ONLY` for a standby writer outside the DBA group. | ticket #682 resolution condition 2 |
+| A6 | `SameErrors` | safety | A refused connection gets develop's error: `ER_AU_INVALID_PASSWORD` for a missing or wrong password, `ER_INACCESSIBLE_IP` for a log receiver from elsewhere, `ER_AU_DBA_ONLY` for a standby writer outside the DBA group. | ticket #682 resolution condition 2; develop run cases `pw-far-csql-nopw`, `nopw-far-csql-badpw` ("Invalid username or password.") |
 | G1 | — (gate, not a model property) | equivalence | A utility moved in U0 prints the same stdout, stderr and exit code with `db@otherhost` as the build before the move. | ticket #682 resolution condition 1; ADR 0083 decision 8 |
 
 ## Refinement map — MasterAdopt
@@ -106,9 +106,9 @@ No liveness claim, so no fairness assumption.
 | `MasterAdopt.mutant-master-keeps-copy` | cub_master's `css_free_conn` after the transfer | C2 `MasterNoCopy` |
 | `MasterAdopt.mutant-leak-seat` | the seat's return when the session thread cannot be made | C3 `NoSeatLeak` |
 | `MasterAdopt.mutant-session-end` | `direct` on the registry entry | C5 `NoSessionEnd` |
-| `RemoteAdmit.mutant-policy-develop` | (option of Q1) develop's rule as it is: without a password from this host or an HA node | A1 `PasswordAlways` |
+| `RemoteAdmit.mutant-policy-password` | (the option the user refused in Q1) the tool's word for DBA from this host or an HA node: every login checks the password | A1 `NearToolGoesIn` |
 | `RemoteAdmit.mutant-policy-addr-and-pw` | (option of Q1) the address and the password both | A3 `ProvenGoesIn` |
-| `RemoteAdmit.mutant-trust-remote` | ignoring the OS-user mark on this path | A1 `PasswordAlways` |
+| `RemoteAdmit.mutant-trust-remote` | the address condition of the OS-user mark | A1 `NoPasswordOnlyNear` |
 | `RemoteAdmit.mutant-copier-by-password` | "a password does not stand in for the address" of a log receiver | A2 `CopierByAddress` |
 | `RemoteAdmit.mutant-no-dba-group` | the real DBA-group mark in the proof record | A4 `StandbyWriteDbaOnly` |
 | `RemoteAdmit.mutant-no-request-auth` | the DBA check of a utility request | A5 `DbaOnlyRequest` |
@@ -119,7 +119,7 @@ No liveness claim, so no fairness assumption.
 closed after a descriptor number was used twice), `-fd-reused`, `-dropped-in-flight` (a descriptor in flight is
 dropped with the master connection: the tool reads EOF), `-session-outlives-master` (a session runs on after
 cub_master died), `-served-after-reconnect` (a connection is served after the server registered again).
-`RemoteAdmit.witness-copier-in` (a log receiver without a password), `-tool-from-other` (a tool's request runs
+`RemoteAdmit.witness-copier-in` (a log receiver without a password), `-near-without-password` (an admin tool from this host or an HA node without a password), `-tool-from-other` (a tool's request runs
 from a host that is neither this one nor an HA node), `-request-refused`.
 
 ## Dead expressions
@@ -135,14 +135,45 @@ from a host that is neither this one nor an HA node), `-request-refused`.
 `MasterAdopt.cfg`: 2 connections, 2 descriptor numbers; scale: 3 and 3. `IndInv` by Apalache at 2 and 2.
 `RemoteAdmit`: every input combination (3 client types, 3 address classes, 5 booleans); it has no size to scale.
 
-## Open decisions (round 1)
+## Decisions of round 1 (2026-12-08)
 
-- Q1: `RemoteAdmit`'s `Policy` (`"password"` in the main cfg).
-- Q2: whether the thin csql's `db@otherhost` takes this path (no model change: the csql client type is an input
-  class already).
-- Q3: how the password travels (not a model property).
-- Q4: the time limit for the connect frame (a session end in the model).
+- Q1 (user): the admission is develop's rule as it is; `RemoteAdmit`'s `Policy = "develop"`. "Every login checks
+  the password" is `mutant-policy-password`: it refuses the admin command develop runs from an HA node's address.
+- Q2 (orchestrator, by the rule that a statement of develop keeps running): the thin csql's `db@otherhost` takes
+  this path; a broker only when `CUBRID_CSQL_BROKER_PORT` is set. No model change: the csql client types are input
+  classes of `RemoteAdmit`. develop run: `nopw-far-csql`, `pw-far-csql`, `*-far-csql-sysadm` (rc 0, the row),
+  `*-far-csql-ro` ("Attempted to update the database when updates are disabled.").
+- Q3 (user): the password travels as the driver protocol carries it (in the clear without SSL). Not a model
+  property; weaker than develop's challenge proof (CBRD-27445), listed as a spec change of the final gate.
+- Q4 (orchestrator): a session that does not get its connect frame within `tcp_connection_timeout` closes and
+  gives its seat back (C3). In the model it is one of the ends of `SessUnregister`. develop has no such limit:
+  `master_connector.cpp` `request_new_client` takes the seat when the descriptor arrives and neither it nor
+  `connection_worker.cpp` / `connection_pool.cpp` times an unregistered connection out (only the TCP keepalive of
+  `opt_socket`), read at develop `7ccb5bc867`.
+
+## develop run
+
+`tools/fold-v2/harness/r682/probe_admission.sh` on a copy of the develop optdebug install `7ccb5bc867`
+(`libcubrid.so.11.5` `2036fefc74a1`), 2026-12-08, log `.git_ignored_dir/scratch/ws682/probe-develop.log`. The
+"other host" is a network namespace (peer `10.82.0.2`, not an address of this host); "this host" is the LAN
+address. HA is off, so the HA-node half of `css_peer_is_this_host || css_is_ha_node_address` is not run.
+
+| Case | DBA password | From | Result |
+|---|---|---|---|
+| `csql -u dba db@host` | none / set and given | other | rc 0 |
+| `csql -u dba db@host`, no or wrong password | set | other, this | "Invalid username or password.", rc 1 |
+| `csql --sysadm`, `--read-only` with the password | set | other | rc 0 / the read-only error |
+| `csql --sysadm`, no password | set | this | "Invalid username or password.", rc 1 (the csql's own login checks it) |
+| `cubrid lockdb`, `statdump` | none | other | rc 0 |
+| `cubrid lockdb`, `statdump` | set | other | "Invalid username or password.", rc 1 |
+| `cubrid lockdb`, `statdump` | set | this | rc 0 (the address) |
 
 ## Result
 
-미완 — round 1 is open. The first run (2026-12-08) has every TLC and Apalache cfg as expected.
+미완 — the shared understanding is not confirmed yet.
+
+- 2026-12-08, after round 1: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-011538-1234012`. `MasterAdopt.cfg` 4150 distinct
+  states / depth 22, `MasterAdopt.scale-3` 130533 / 29, `RemoteAdmit.cfg` 282 / 3; 13 mutants rejected by the
+  property their row names, 10 witnesses reached; `IndInv` inductive by Apalache for both modules.
+- TLAPS 요청 없음. Trace validation: exempt until the path is implemented (`trace-exempt` above).

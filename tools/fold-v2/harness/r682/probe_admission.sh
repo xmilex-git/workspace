@@ -1,0 +1,86 @@
+#!/bin/bash
+# probe_admission.sh <install> <dbdir> <db> <session conf> — map ticket #682: what a build does with db@host
+# connections by where they come from and whether they carry the password. The "other host" is a network
+# namespace (NS) whose address NSIP is not one of this host's; the server is reached at HOSTIP (the veth's host
+# end). Every case prints OBS lines (stdout, stderr, exit status) with numbers replaced, so the same script on
+# the build before a change is the baseline. Sets a DBA password for one phase and restores it; rewrites the
+# install's cubrid.conf from the session conf and restores it. Needs sudo for the namespace.
+set -u
+INST="${1:?install}"; DBDIR="${2:?dbdir}"; DB="${3:?db}"; SESSCONF="${4:?session conf}"
+WS=/home/cubrid/dev/workspace
+CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
+NS=ws682; HOSTIP=10.82.0.1; NSIP=10.82.0.2
+LANIP=$(/usr/sbin/ip -4 -o addr show eth0 | awk '{sub(/\/.*/, "", $4); print $4; exit}')
+OUT=$WS/.git_ignored_dir/scratch/ws682/probe/out-${TAG:-x}-$(date +%s)
+mkdir -p "$OUT/cwd"
+export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH" LD_LIBRARY_PATH="$INST/lib:${LD_LIBRARY_PATH:-}"
+[ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
+cp "$INST/conf/cubrid.conf" "$OUT/cubrid.conf.bak"
+PW_SET=0
+cleanup() {
+  [ "$PW_SET" = 1 ] && csql -u dba -p r682pw -c "ALTER USER dba PASSWORD ''" "$DB" > "$OUT/pw.restore" 2>&1
+  "$CTL" stop "$DB" > "$OUT/final.stop" 2>&1
+  cp "$OUT/cubrid.conf.bak" "$INST/conf/cubrid.conf"
+  /usr/bin/sudo /usr/sbin/ip netns del $NS > /dev/null 2>&1
+  /usr/bin/sudo /usr/sbin/ip link del ${NS}h > /dev/null 2>&1
+}
+trap cleanup EXIT
+
+/usr/bin/sudo /usr/sbin/ip netns add $NS || { echo "ABORT: netns"; exit 2; }
+/usr/bin/sudo /usr/sbin/ip link add ${NS}h type veth peer name ${NS}n
+/usr/bin/sudo /usr/sbin/ip link set ${NS}n netns $NS
+/usr/bin/sudo /usr/sbin/ip addr add $HOSTIP/24 dev ${NS}h
+/usr/bin/sudo /usr/sbin/ip link set ${NS}h up
+/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/sbin/ip addr add $NSIP/24 dev ${NS}n
+/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/sbin/ip link set ${NS}n up
+/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/sbin/ip link set lo up
+
+(cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
+"$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
+echo "INFO install: $INST  libcubrid: $(sha256sum "$INST"/lib/libcubrid.so.11.5 | cut -c1-12)"
+echo "INFO host address $LANIP, namespace peer $NSIP -> $HOSTIP"
+
+# the command of a case, run inside the namespace as this user
+cat > "$OUT/in_ns.sh" <<EOF
+#!/bin/bash
+export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:\$PATH" LD_LIBRARY_PATH="$INST/lib:\${LD_LIBRARY_PATH:-}"
+cd "$OUT/cwd" && exec "\$@"
+EOF
+chmod +x "$OUT/in_ns.sh"
+
+norm() { sed -E -e "s#$OUT#OUT#g" -e "s#$INST#INST#g" -e 's/[0-9]+(\.[0-9]+)*/N/g' -e 's/[ \t]+/ /g' -e 's/-{3,}/---/g' -e 's/={3,}/===/g'; }
+emit() { norm < "$3" | /usr/bin/grep -v '^ *$' | head -${LINES_MAX:-6} | sed "s/^/OBS $1 $2: /"; }
+# here <case> <cmd...>: from this host; far <case> <cmd...>: from the namespace
+here() { local c=$1; shift
+  (cd "$OUT/cwd" && timeout 30 "$@" < /dev/null > "$OUT/$c.out" 2> "$OUT/$c.err"; echo $? > "$OUT/$c.rc")
+  emit "$c" out "$OUT/$c.out"; emit "$c" err "$OUT/$c.err"; echo "OBS $c rc: $(cat "$OUT/$c.rc")"; }
+far() { local c=$1; shift
+  /usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/bin/sudo -u "$(id -un)" timeout 30 "$OUT/in_ns.sh" "$@" < /dev/null > "$OUT/$c.out" 2> "$OUT/$c.err"; echo $? > "$OUT/$c.rc"
+  emit "$c" out "$OUT/$c.out"; emit "$c" err "$OUT/$c.err"; echo "OBS $c rc: $(cat "$OUT/$c.rc")"; }
+
+csql -u dba -c "DROP TABLE IF EXISTS r682t; CREATE TABLE r682t (a INT); INSERT INTO r682t VALUES (682)" "$DB" > "$OUT/setup" 2>&1
+
+phase() { # <tag>: the cases, with the DBA password as it is now; PWOPT is what a caller who knows it passes
+  local t=$1
+  far  $t-far-csql        csql -u dba $PWOPT -c "SELECT a FROM r682t" "$DB@$HOSTIP"
+  far  $t-far-csql-nopw   csql -u dba -c "SELECT a FROM r682t" "$DB@$HOSTIP"
+  far  $t-far-csql-badpw  csql -u dba -p wrong -c "SELECT a FROM r682t" "$DB@$HOSTIP"
+  far  $t-far-csql-sysadm csql -u dba $PWOPT --sysadm -c "SELECT a FROM r682t" "$DB@$HOSTIP"
+  far  $t-far-csql-ro     csql -u dba $PWOPT --read-only -c "INSERT INTO r682t VALUES (1)" "$DB@$HOSTIP"
+  far  $t-far-lockdb      cubrid lockdb "$DB@$HOSTIP"
+  far  $t-far-tranlist    cubrid tranlist -u dba $PWOPT "$DB@$HOSTIP"
+  far  $t-far-tranlist-badpw cubrid tranlist -u dba -p wrong "$DB@$HOSTIP"
+  far  $t-far-killtran    cubrid killtran $KPWOPT "$DB@$HOSTIP"
+  far  $t-far-statdump    cubrid statdump "$DB@$HOSTIP"
+  here $t-lan-lockdb      cubrid lockdb "$DB@$LANIP"
+  here $t-lan-csql-nopw   csql -u dba -c "SELECT a FROM r682t" "$DB@$LANIP"
+  here $t-lan-csql-sysadm-nopw csql -u dba --sysadm -c "SELECT a FROM r682t" "$DB@$LANIP"
+  here $t-lan-statdump    cubrid statdump "$DB@$LANIP"
+}
+
+PWOPT=""; KPWOPT=""
+phase nopw
+csql -u dba -c "ALTER USER dba PASSWORD 'r682pw'" "$DB" > "$OUT/pw.set" 2>&1 && PW_SET=1
+PWOPT="-p r682pw"; KPWOPT="--dba-password=r682pw"
+phase pw
+echo "INFO out dir: $OUT"

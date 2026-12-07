@@ -80,6 +80,16 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 41. **`cub_master`의 항목은 그대로이고 요청은 지금의 master–서버 연결로 간다.** 시작·중지 요청과 "시작됨"·"끝남" 통지를 그 연결에 더한다. 여러 항목이 서버의 pid를 가지므로 항목은 인자로 찾는다. 서버가 죽으면 그 서버의 수신기·적용기 항목은 전부 dead가 되고 서버가 다시 등록한 뒤 다시 시작된다. 묶음의 끝남 통지는 그 묶음이 시작된 master 연결에만 보낸다(`HaGroup`의 `mutant-orphan-reports`). 세대 번호는 두지 않는다: 연결이 순서를 지키고 끝남 통지가 연결에 묶이면 필요 없다(`HaGroup.nogen-master`·`nogen-server`가 scale 경계에서 통과). 서버는 같은 종류·같은 peer의 묶음이 남아 있는 동안 시작 요청을 거절한다(`mutant-no-busy`).
 42. **묶음은 그 세션이 unregister한 뒤에만 서버의 묶음 표에서 빠진다.** 끝남 통지도 그 뒤에 간다. 순서가 반대면 다시 시작된 적용기와 옛 세션의 항목이 상태표에서 겹친다(`ApplySlots.mutant-end-before-unreg`). 상태표의 루프 자체에 있는 구멍 후보(자기 항목보다 앞의 unregistered 항목을 잡는다)는 develop의 코드라 [따로 이슈](https://github.com/xmilex-git/workspace/issues/691)로 뗐고, U3의 모델은 고친 루프를 전제로 한다.
 
+## 원격 지정에서 정한 것 (2026-12-08, [원격 지정 티켓](https://github.com/xmilex-git/workspace/issues/682))
+
+설계 모델은 `docs/tla/CBRD-27430-remote/`(`tools/tla/tla-check` `RESULT: OK`, 구현 전 설계 spec)이다.
+
+43. **원격 입양의 수락 판정은 develop과 같다. 결정 7의 "로그인은 비밀번호 검사를 거친다"와 결정 10의 원격 부분을 대체한다.** 사용자(2026-12-08): "develop 규칙 그대로". 비밀번호가 맞으면 어느 주소에서든 받고, 비밀번호 없이 DBA로 돌던 관리 유틸리티(결정 16의 표시)는 이 호스트나 HA 노드 주소에서 온 연결이면 비밀번호 없이 받으며, `LOG_COPIER`는 HA 노드 주소에서만 받는다(`boot_sr.c` `boot_check_client_admission`). 로컬 소켓의 OS 사용자 확인(결정 10)은 로컬에 그대로다. 기각한 안: 모든 로그인에 비밀번호 검사(HA 노드에서 `cubrid lockdb db@peer`처럼 비밀번호 없이 돌던 관리 명령이 DBA 비밀번호가 있는 DB에서 막힌다, `RemoteAdmit.mutant-policy-password`), 주소와 비밀번호 둘 다(다른 호스트에서 비밀번호로 붙던 것이 막힌다, `mutant-policy-addr-and-pw`). develop 실측: `tools/fold-v2/harness/r682/probe_admission.sh`(MAP.md "develop run").
+44. **thin csql의 `db@다른호스트`도 `cub_master`로 붙는다.** develop의 `csql -u dba db@host`는 브로커 없이 되고 `--sysadm`·`--read-only`도 된다(같은 실측). 브로커는 `CUBRID_CSQL_BROKER_PORT`를 준 때만 쓴다. (오케스트레이터가 규칙으로 답함: develop에서 도는 문장은 계속 돈다)
+45. **원격 접속의 비밀번호는 드라이버 프로토콜이 싣는 대로 간다.** 접속 프레임이 드라이버의 것(driver header + db_info)이라 SSL이 없으면 평문이다. develop의 legacy 접속은 일회용 challenge에 답하는 증명(CBRD-27445)이라 비밀번호가 선으로 가지 않았으므로 약해지는 점이다. 새 프로토콜은 만들지 않는다(결정 3). (사용자 2026-12-08)
+46. **접속 프레임에는 제한 시간이 있다.** 마스터가 넘긴 연결은 자리와 세션 스레드를 잡은 뒤 접속 프레임을 읽으므로, `tcp_connection_timeout` 안에 프레임이 오지 않으면 닫고 자리를 돌려준다. develop에는 이 제한이 없다(등록하지 않은 연결이 자리를 쥔다).
+47. **입양은 서버의 마스터 연결 스레드가 직접 한다.** 그 스레드가 루프를 끝낸 뒤에 입양 관리자의 `stop()`을 부르므로(`server_support.c` `css_init`) 입양과 stop이 겹치지 않는다. 다른 스레드로 옮기면 해제된 관리자를 건드린다(`MasterAdopt.mutant-helper-thread`). 접속 자리는 [I5](https://github.com/xmilex-git/workspace/issues/671) 결정 1대로 client type의 지금 규칙으로 세고, 이 세션은 브로커 자리가 없어 `SESSION_END`를 보내지 않는다.
+
 테스트에 미치는 것: HA 셸 TC 27개가 `ps`·`kill`로 `copylogdb`·`applylogdb` 프로세스를 직접 찾거나 죽인다. 프로세스가 없어지므로(결정 12) TC PR에서 바꾼다.
 
 ## 고려한 선택지
@@ -94,5 +104,6 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 - 설계안(2026-11-23) 18장의 "applylogdb와 관리 유틸리티의 접속 경로는 당분간 지금의 내부 인터페이스를 유지한다"와 어긋난다. [설계안 검토 티켓 #657](https://github.com/xmilex-git/workspace/issues/657)의 피드백으로 넘긴다.
 - 스펙 변화 목록(QA test.md·매뉴얼)에 들어가는 것: `db_*` CS 접속 단절, 다른 OS 계정의 유틸리티 실행 거절(결정 10), heartbeat status의 pid 칸과 HA 데몬 프로세스의 소멸(결정 12), `paramdump` client 구역의 6줄(결정 17).
 - 스펙 변화 목록에 U3가 더하는 것: 서버가 내려가 있는 동안의 로그 수신 중단(결정 31), `ha_apply_max_mem_size`가 재는 대상(결정 32), 멈추지 않는 수신기·적용기를 중지하면 60초 뒤 서버가 재기동되는 것(결정 33).
+- 스펙 변화 목록에 원격 지정이 더하는 것: 원격 관리 명령·thin csql의 비밀번호가 SSL 없이는 평문으로 가는 것(결정 45), 접속 프레임 제한 시간(결정 46).
 - `applylogdb`를 서버 안으로 옮기는 U3이 가장 큰 조각이고 동시성에 닿는 변경이다(ADR 0082): 결정 11·12 위에서 TLA+ 모델로 시작한다.
 - 작성자의 추정(사용자의 이유가 아님): 폴드가 client 소스를 서버 라이브러리에도 넣어 같은 코드가 server·sa·cs로 세 번 컴파일되는 상태가 이 결정으로 두 번(server·sa)이 된다.

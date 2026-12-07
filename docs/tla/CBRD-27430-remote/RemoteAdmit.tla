@@ -14,9 +14,10 @@
      wos    the client type writes on a standby (BOOT_WRITE_ON_STANDY_CLIENT_TYPE)
      reqDba the utility request the session then sends is DBA-only on develop (CHECK_AUTHORIZATION)
 
-   Policy (the open decision of round 1):
+   Policy (round 1 Q1, user 2026-12-08: develop's rule as it is):
+     "develop"      with the password from anywhere; without it an admin tool that asks for DBA on the word of
+                    its OS user goes in from this host or an HA node
      "password"     the login checks the password of every connection; only a log receiver goes by address
-     "develop"      develop's rule as it is: with the password from anywhere, without it from this host or an HA node
      "addr_and_pw"  from this host or an HA node only, and the password too
 
    Mutant: "none" | "trust_remote" | "copier_by_password" | "no_dba_group" | "no_request_auth" *)
@@ -59,20 +60,18 @@ TypeOK ==
     /\ outcome \in Outcomes
     /\ req \in {"none", "run", "ER_AU_DBA_ONLY"}
     /\ (wos => ctype = "admin")
-    /\ (trust => ctype = "admin")
+    /\ (trust => ctype = "admin" /\ dba)
 
 Init ==
     /\ ctype \in {"csql", "admin", "copier"}
     /\ addr \in {"this", "ha", "other"}
     /\ pw \in BOOLEAN /\ trust \in BOOLEAN /\ dba \in BOOLEAN /\ wos \in BOOLEAN /\ reqDba \in BOOLEAN
     /\ (wos => ctype = "admin")
-    /\ (trust => ctype = "admin")
+    /\ (trust => ctype = "admin" /\ dba)
     /\ outcome = "pending"
     /\ req = "none"
 
 Near == addr \in {"this", "ha"}
-\* the password counts as checked
-PwOk == pw \/ (Mutant = "trust_remote" /\ trust)
 GroupOk == ~wos \/ dba \/ Mutant = "no_dba_group"
 
 \* a log receiver: by address, a password does not stand in for it (boot_check_client_admission)
@@ -81,22 +80,27 @@ CopierVerdict ==
     ELSE IF Mutant = "copier_by_password" /\ pw THEN "session"
     ELSE "ER_INACCESSIBLE_IP"
 
-ByPassword ==
-    IF ~PwOk THEN "ER_AU_INVALID_PASSWORD"
-    ELSE IF ~GroupOk THEN "ER_AU_DBA_ONLY"
-    ELSE "session"
+\* a csql that is not an admin client: the password alone
+CsqlVerdict == IF pw THEN "session" ELSE "ER_AU_INVALID_PASSWORD"
+
+\* the login takes the tool's word for DBA without a password (decision 16's mark)
+TrustTaken ==
+    /\ trust
+    /\ Policy = "develop"
+    /\ Near \/ Mutant = "trust_remote"
+
+\* an admin client: the login (password, or the mark where it is taken), then develop's admission
+AdminVerdict ==
+    IF Policy = "addr_and_pw" /\ ~Near THEN "ER_INACCESSIBLE_IP"
+    ELSE IF ~(pw \/ TrustTaken) THEN "ER_AU_INVALID_PASSWORD"
+    ELSE IF Near /\ Policy = "develop" THEN "session"
+    ELSE IF GroupOk THEN "session"
+    ELSE "ER_AU_DBA_ONLY"
 
 Verdict ==
     IF ctype = "copier" THEN CopierVerdict
-    ELSE IF ctype = "csql" THEN ByPassword
-    ELSE IF Policy = "password" THEN ByPassword
-    ELSE IF Policy = "develop" THEN
-        IF pw /\ GroupOk THEN "session"
-        ELSE IF Near THEN "session"
-        ELSE IF pw THEN "ER_AU_DBA_ONLY"
-        ELSE "ER_AU_INVALID_PASSWORD"
-    ELSE \* "addr_and_pw"
-        IF ~Near THEN "ER_INACCESSIBLE_IP" ELSE ByPassword
+    ELSE IF ctype = "csql" THEN CsqlVerdict
+    ELSE AdminVerdict
 
 Decide ==
     /\ outcome = "pending"
@@ -114,27 +118,32 @@ Request ==
 Next == Decide \/ Request
 Spec == Init /\ [][Next]_vars
 
-\* A1 (locked: the login goes through the password check; the local OS-user trust does not apply)
-PasswordAlways == outcome = "session" /\ ctype # "copier" => pw
+\* A1 (user 2026-12-08: develop's rule): without the password only a log receiver from an HA node, or an admin
+\* tool that asks for DBA on the word of its OS user from this host or an HA node, becomes a session
+NoPasswordOnlyNear ==
+    outcome = "session" /\ ~pw => (ctype = "copier" /\ addr = "ha") \/ (ctype = "admin" /\ trust /\ Near)
+\* A1 (the same decision, the other way): what develop takes on the address keeps going in
+NearToolGoesIn == outcome # "pending" /\ ctype = "admin" /\ trust /\ Near => outcome = "session"
 \* A2 (ADR 0083 decision 35): a log receiver goes in from an HA node without a password, and from nowhere else
 CopierByAddress ==
     outcome # "pending" /\ ctype = "copier" =>
         IF addr = "ha" THEN outcome = "session" ELSE outcome = "ER_INACCESSIBLE_IP"
 \* A3 (develop: a client with the proof goes in from anywhere)
 ProvenGoesIn == outcome # "pending" /\ ctype # "copier" /\ pw /\ (wos => dba) => outcome = "session"
-\* A4 (develop: lifting the standby's read-only state is for the DBA group)
-StandbyWriteDbaOnly == outcome = "session" /\ wos => dba
+\* A4 (develop: from elsewhere, lifting the standby's read-only state is for the DBA group)
+StandbyWriteDbaOnly == outcome = "session" /\ wos /\ ~Near => dba
 \* A5 (develop CHECK_AUTHORIZATION): a DBA-only utility request runs for the DBA group alone
 DbaOnlyRequest == req = "run" /\ reqDba => dba
 \* A6: the errors are develop's
 SameErrors ==
     /\ (outcome = "ER_AU_INVALID_PASSWORD" => ctype # "copier" /\ ~pw)
     /\ (outcome = "ER_INACCESSIBLE_IP" => ctype = "copier" /\ addr # "ha")
-    /\ (outcome = "ER_AU_DBA_ONLY" => wos /\ ~dba /\ pw)
+    /\ (outcome = "ER_AU_DBA_ONLY" => wos /\ ~dba /\ pw /\ ~Near)
 
 IndInv ==
     /\ TypeOK
-    /\ PasswordAlways
+    /\ NoPasswordOnlyNear
+    /\ NearToolGoesIn
     /\ CopierByAddress
     /\ ProvenGoesIn
     /\ StandbyWriteDbaOnly
@@ -145,7 +154,8 @@ IndInv ==
 \* witnesses
 NotCopierIn == ~(outcome = "session" /\ ctype = "copier" /\ ~pw)
 NotToolFromOther == ~(req = "run" /\ addr = "other")
+NotNearWithoutPassword == ~(outcome = "session" /\ ctype = "admin" /\ ~pw)
 NotRequestRefused == req # "ER_AU_DBA_ONLY"
 
-CInit == Policy = "password" /\ Mutant = "none"
+CInit == Policy = "develop" /\ Mutant = "none"
 ================================================================================
