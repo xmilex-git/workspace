@@ -210,6 +210,11 @@ path.
   answer → the rows a per-worker effect needs are spread over the whole table (`b = 999`, one row in
   every 1000), and the output is made short another way (`distinct`).
 
+- CBRD-28684 (2026-12-07, caught by the lead's csql smoke on pre and fix): `min (x.nv), max (x.nv)` over a
+  derived table whose `nv` called NEXT_VALUE in a correlated subquery → the optimizer merged the derived
+  table and each reference ran NEXT_VALUE again (four bumps a case instead of two) → a column with a side
+  effect (NEXT_VALUE, a stored function that writes) is referenced once, e.g. in one `sum ()`.
+
 ## Rule 3 — Stay far from every threshold, estimate and placement
 
 Rulebook: the rulebook's `sql/rules/test-perspectives.md` "Plans, hints, and data size" (cross a *threshold* with a margin); the margins below are ours.
@@ -256,6 +261,10 @@ comment of the file.
   margin; first check that the detector line has no other source.
 - A recursive CTE stops at 2000 rows (`cte_max_recursions`); generate big tables by cross join:
   `insert into t select rownum, mod(rownum, 6) from db_class a, db_class b, db_class c, db_class d limit 100000;`
+
+- CBRD-28684 (2026-12-07, design): two new `_db_serial` rows — which one a scan reads first and whether
+  they share a page — follow the free slots other TCs left in the shared catalog → the case prints
+  order-independent aggregates (min and max of current_val, a sum of returned values) instead of the rows.
 
 ## Rule 4 — The three points give the same answer, or the file says which point cannot
 
@@ -409,3 +418,6 @@ Cases:
 - CBRD-28345 (2026-12-07, caught by reviewer on cubrid-testcases#4780): Case 9 named its join keys `k1` and
   `k2` (against sql-rules rule 8) → the traced `rewritten query` printed `p.k?=bone.k? and p.k?=btwo.k?`, so
   the answer could not say which key met which build → `ka` and `kb`.
+- CBRD-28684 (2026-12-07, caught by the lead's csql smoke): `na` as a column alias is reserved → `Syntax
+  error: unexpected 'na'` in five cases → aliases spelled out (`alpha_v`, `beta_v`); run the file once in
+  csql before the first CTP run.
