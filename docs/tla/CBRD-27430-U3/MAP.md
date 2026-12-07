@@ -41,7 +41,7 @@ the server; `FairStop`: a group told to stop ends).
 | Constant | Options | State |
 |---|---|---|
 | `Escalate` | `kill_server` (cub_master sends SIGKILL to the server after the confirm retries), `none` | settled `kill_server` (user 2026-12-08, decision 33): `HaGroup.liveness` passes with `kill_server` and no assumption on the threads, `HaGroup.mutant-no-escalation` fails `StopDone` with `none`, `HaGroup.liveness-stop-assumed` passes with `none` only under `FairStop` |
-| `GenReset` | a restarted cub_master numbers generations from 1 again, or not | settled by TLC: both pass (`HaGroup.cfg`, `HaGroup.genkeep.cfg`), and generation numbers are not needed at all (`HaGroup.nogen-master`, `HaGroup.nogen-server` pass at the scale bound). The design carries no generation number; `entGen` and the `n` of a message stay in the model as ghosts the properties read |
+| `UseGen` | cub_master and the server compare a generation number carried by every message, or not | settled by TLC: not needed. The design is `UseGen = FALSE` (every cfg but `HaGroup.usegen`, which passes too); `entGen` and the `n` of a message stay in the model as ghosts the properties read. `GenReset` (a restarted cub_master counts from 1 again) is then only a ghost choice: both values pass (`HaGroup.cfg`, `HaGroup.genkeep`) |
 
 ## Refinement map — HaGroup (design; code sites are today's, to be re-grounded at implementation)
 
@@ -55,7 +55,7 @@ the server; `FairStop`: a group told to stop ends).
 | `MasterRecv` ended | `hb_cleanup_conn_and_start_process` (the process's socket closed), `hb_resource_job_confirm_dereg` (`kill (pid, 0)` says ESRCH) | the server's "ended" notice | one lock section |
 | `MasterSeesServerGone` | `hb_cleanup_conn_and_start_process` for the server's entry | the same function also turns that server's receiver and applier entries dead | one lock section |
 | `MasterEscalate` | `hb_resource_job_confirm_dereg`: `kill (proc->pid, SIGKILL)` after `ha_max_process_dereg_confirm` retries | the same line; the pid is the server's | a signal |
-| `link`, `toSrv`, `toMas` | the connection the server registered on (`master_connector.cpp`; `SERVER_CHANGE_HA_MODE`, `SERVER_GET_EOF` go over it) | new request and notice kinds on it | a TCP stream: in order, lost together when either end closes |
+| `link`, `toSrv[g]`, `toMas[g]` | the connection the server registered on (`master_connector.cpp`; `SERVER_CHANGE_HA_MODE`, `SERVER_GET_EOF` go over it) | new request and notice kinds on it | a TCP stream: in order, lost together when either end closes. The model keeps the order per group only, so it allows every run of the stream and more |
 | `ServerRegister` | `master_connector.cpp` (`SERVER_REGISTER_HA_PROCESS`) | unchanged; `sConn` is a count of it kept by the server | — |
 | `ServerRecv` start | — (new) | the server starts the group's threads unless a group of that kind and peer exists, and answers started or ended | one section of the server's group table mutex |
 | `ServerRecv` stop | `log_applier.c` `la_shutdown_by_signal`, `log_writer.c` `logwr_shutdown_by_signal` (SIGTERM handlers) | shutdown flag, interrupt of the applier session's transaction, shutdown of the receiver's socket | one section of the same mutex |
@@ -154,9 +154,6 @@ Environment: user commands, failures and crashes are bounded counters with no fa
 | `ApplySlots.mutant-old-loop-lost` | the same | S2 `NoLostState` |
 | `ApplySlots.mutant-end-before-unreg` | the order "session unregistered, then the group is gone" | S3 `NoStaleSlot` |
 
-Not mutants (they pass, so the guard is not needed): `HaGroup.nogen-master`, `HaGroup.nogen-server` — the
-comparison of a generation number at cub_master and at the server.
-
 ## Witnesses
 
 `HaGroup.witness-restarted-after-fail`, `-restarted-after-crash`, `-stopped` (a stop that ended by itself),
@@ -191,16 +188,16 @@ the two mutant cfgs show, whether or not U3 is applied.
 
 | Expression | Why TLC never evaluates it |
 |---|---|
-| HaGroup.tla:146, HaGroup.tla:147, HaGroup.tla:148, HaGroup.tla:149, HaGroup.tla:150, HaGroup.tla:151, HaGroup.tla:152 | `MasterEscalate`: `HaGroup.liveness-stop-assumed` is the option without it |
-| HaGroup.tla:156, HaGroup.tla:157, HaGroup.tla:158, HaGroup.tla:159, HaGroup.tla:160, HaGroup.tla:161, HaGroup.tla:162, HaGroup.tla:166, HaGroup.tla:167 | `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an unbounded time, so the restart loop has no bound) |
-| HaGroup.tla:185, HaGroup.tla:186, HaGroup.tla:187 | the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`) |
-| HaGroup.tla:214, HaGroup.tla:215, HaGroup.tla:216, HaGroup.tla:217 | `ServerSeesMasterGone`: same |
+| HaGroup.tla:152, HaGroup.tla:153, HaGroup.tla:154, HaGroup.tla:155, HaGroup.tla:156, HaGroup.tla:157, HaGroup.tla:158 | `MasterEscalate`: `HaGroup.liveness-stop-assumed` is the option without it |
+| HaGroup.tla:162, HaGroup.tla:163, HaGroup.tla:164, HaGroup.tla:165, HaGroup.tla:166, HaGroup.tla:167, HaGroup.tla:168, HaGroup.tla:172, HaGroup.tla:173 | `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an unbounded time, so the restart loop has no bound) |
+| HaGroup.tla:191, HaGroup.tla:192, HaGroup.tla:193 | the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`) |
+| HaGroup.tla:221, HaGroup.tla:222, HaGroup.tla:223, HaGroup.tla:224 | `ServerSeesMasterGone`: same |
 | ApplyOwner.tla:46, ApplyOwner.tla:73 | the branch of `ApplyOwner.mutant-no-mutex` only |
 | ApplySlots.tla:61, ApplySlots.tla:62, ApplySlots.tla:64, ApplySlots.tla:65, ApplySlots.tla:66, ApplySlots.tla:76, ApplySlots.tla:77, ApplySlots.tla:99, ApplySlots.tla:113, ApplySlots.tla:115 | `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unreg` only |
 
 ## Bounds
 
-`HaGroup.cfg`: 2 groups, 3 generations, 1 failure, 1 server crash, 1 cub_master crash, 2 user commands.
+`HaGroup.cfg`: 2 groups, 3 generations, 1 failure, 1 server crash, 1 cub_master crash, 2 user commands. `IndInv` (`HaGroupInd`, Apalache): 2 groups, the same budgets; at most stop, start, stop in flight to the server and started, ended to cub_master per group, which `SrvShape` and `MasShape` state and the check proves.
 `HaGroup.scale-1`: 4 generations, 2 failures, 3 user commands. Liveness: 1 group, 6 generations, no cub_master
 crash.
 `ApplyOwner.cfg`: 2 peers, 2 ends (a group's or the server's); scale: 3 peers, 3 ends. `ApplySlots.cfg`: 2 peers,
@@ -208,11 +205,25 @@ crash.
 
 ## Result
 
-미완 (2026-12-08). `tools/tla/tla-check docs/tla/CBRD-27430-U3` prints `RESULT: OK` in run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-004617-1098269` (43 cfgs: `HaGroup.cfg` 5245 distinct
-states depth 27, `HaGroup.scale-1` 82730 depth 38, `HaGroup.liveness` 665 depth 27, `ApplyOwner.cfg` 764 depth
-25, `ApplySlots.cfg` 4640 depth 18, `ApplySlots.scale-1` 446640 depth 26; Apalache: `ApplyOwner.apalache-indinv`,
-`ApplySlots.apalache-indinv` and `CopyLogFd.apalache-indinv` passed). The model is still not a verified model:
-- `HaGroup` has TLC runs inside its bounds and no inductive invariant yet (`ApplyOwner`, `ApplySlots` and
-  `CopyLogFd` have theirs).
-TLAPS 요청 없음. Trace validation: exempt (`trace-exempt` above).
+Design spec verified (2026-12-08); there is no implementation yet, so this is the abstract spec the
+implementation spec must refine (cubrid-tla step 9), not a verification of code.
+
+- `tools/tla/tla-check docs/tla/CBRD-27430-U3` prints `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-005553-1135414`, 40 cfgs.
+- TLC, distinct states and depth: `HaGroup.cfg` 4959 / 27, `HaGroup.scale-1` 66632 / 38, `HaGroup.usegen`
+  66632 / 38, `HaGroup.liveness` 665 / 27, `ApplyOwner.cfg` 764 / 26, `ApplySlots.cfg` 4640 / 18,
+  `ApplySlots.scale-1` 446640 / 26, `CopyLogFd.cfg` 4 / 3. Every mutant cfg is rejected by the property its row
+  names; every witness is reached.
+- Apalache, `IndInv` inductive: `HaGroupInd.apalache-indinv` (71 s), `ApplyOwner.apalache-indinv`,
+  `ApplySlots.apalache-indinv`, `CopyLogFd.apalache-indinv`. Role sets are fixed (2 groups, 2 peers). Liveness
+  (C4–C6) holds inside TLC's bounds only, without a cub_master crash.
+- TLAPS 요청 없음. Trace validation: exempt (`trace-exempt` above).
+- Spec sha256: `HaGroup.tla` 03aacb8fefd943ebcb19e0490f5c26a29683930469e41d1cf799e0fe1f6a7518, `HaGroupInd.tla`
+  09af7e72337ccf08d3465db9b5c7d4f36fbeebf2e360db2a006672498fa6abab, `ApplyOwner.tla`
+  bb2e87b5a5a49cb76ea0ec323cf091fbba17302926b833872ab46d6b03573bd1, `ApplySlots.tla`
+  1d2bf96b0f91a516bb203de308225d745800a5d495fd0fcc8148df38b8c47ef1, `CopyLogFd.tla`
+  149ea4806798b771b2151c378813ea330d0423f46b06c9ccc4ceed20dcd2ab1c.
+- Not covered: what a receiver and an applier do with the log itself (`logwr_*`, `la_*` are moved as they are);
+  the peer server's side of the receiver's session (`xlogwr_get_log_pages` and the log flush thread, unchanged;
+  its session form belongs to [the remote adoption ticket](https://github.com/xmilex-git/workspace/issues/682));
+  H1, which is [its own issue](https://github.com/xmilex-git/workspace/issues/691).
