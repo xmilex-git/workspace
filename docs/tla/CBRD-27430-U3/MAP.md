@@ -21,7 +21,7 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are t
 | C2 | `TruthfulEntry` | safety | An entry cub_master shows as registered has its thread group in the server it is connected to, or the notice of that group's end is on its way. | ADR 0083 decision 12 ("status의 항목은 남고"); `master_heartbeat.c` `hb_cleanup_conn_and_start_process` ("Process failure detected": a process that ended leaves the registered state) |
 | C3 | `NoOrphanGroup` | safety | A thread group that was not told to stop belongs to an entry of the cub_master its server is registered with. | `master_heartbeat.c` `hb_resource_job_confirm_dereg` (a deregistered process is gone before its entry is removed); `heartbeat.c` (a process that loses cub_master shuts itself down, `hb_Proc_shutdown`) |
 | C4 | `Restarted` | liveness | An entry whose group ended by itself (an error, the memory limit, the death of the server) does not stay dead: the group is started again. | ADR 0083 decision 12 ("에러로 끝난 수신기·적용기는 … 지금 프로세스를 다시 띄우던 규칙으로 다시 시작"); `master_heartbeat.c` `hb_resource_job_proc_start` |
-| C5 | `StopDone` | liveness | A deregistered entry goes away, whatever its threads do. | user 2026-12-08 (the SIGKILL of `hb_resource_job_confirm_dereg` gave "반드시 끝나고 cub_master가 다시 시작할 수 있는 상태"); the last step is an open question (ADR 0083 decision 33) |
+| C5 | `StopDone` | liveness | A deregistered entry goes away, whatever its threads do. | user 2026-12-08, ADR 0083 decision 33: the SIGKILL of `hb_resource_job_confirm_dereg` gave "반드시 끝나고 cub_master가 다시 시작할 수 있는 상태"; after the confirm retries cub_master kills the server |
 | C6 | `Settles` | liveness | After the last user command, failure and crash, every entry is either gone or registered. | C4 and C5 together, ADR 0083 decision 41 |
 
 | A1 | `OneHolder` | safety | Two log appliers never hold the database at once. | `log_applier.c` `la_lock_dbname` before a committed transaction is applied; `file_io.c` `fileio_lock_la_dbname` (`fileio_lock_file_write` on `$CUBRID/var/APPLYLOGDB/<db>`) |
@@ -32,15 +32,14 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are t
 
 Fairness C4–C6 need (`Fairness`): cub_master's resource jobs run (`Restart`, `MasterRecv`,
 `MasterSeesServerGone`, `MasterStart`), the server reads its requests and registers (`ServerRecv`,
-`ServerRegister`, `ServerSeesMasterGone`, `ServerStart`). No fairness on a group's own end: that is the open
-question, and the two liveness cfgs are its two answers (`FairEscalate`: cub_master's confirm job runs and kills
+`ServerRegister`, `ServerSeesMasterGone`, `ServerStart`). No fairness on a group's own end: the two liveness cfgs are the two answers that were on the table (`FairEscalate`: cub_master's confirm job runs and kills
 the server; `FairStop`: a group told to stop ends).
 
-## Open decisions (constants)
+## Decisions kept as constants
 
 | Constant | Options | State |
 |---|---|---|
-| `Escalate` | `kill_server` (cub_master sends SIGKILL to the server after the confirm retries), `none` | asked 2026-12-08; `HaGroup.liveness` passes with `kill_server` and no assumption on the threads, `HaGroup.mutant-no-escalation` fails `StopDone` with `none`, `HaGroup.liveness-stop-assumed` passes with `none` only under `FairStop` |
+| `Escalate` | `kill_server` (cub_master sends SIGKILL to the server after the confirm retries), `none` | settled `kill_server` (user 2026-12-08, decision 33): `HaGroup.liveness` passes with `kill_server` and no assumption on the threads, `HaGroup.mutant-no-escalation` fails `StopDone` with `none`, `HaGroup.liveness-stop-assumed` passes with `none` only under `FairStop` |
 | `GenReset` | a restarted cub_master numbers generations from 1 again, or not | settled by TLC: both pass (`HaGroup.cfg`, `HaGroup.genkeep.cfg`), and generation numbers are not needed at all (`HaGroup.nogen-master`, `HaGroup.nogen-server` pass at the scale bound). The design carries no generation number; `entGen` and the `n` of a message stay in the model as ghosts the properties read |
 
 ## Refinement map — HaGroup (design; code sites are today's, to be re-grounded at implementation)
@@ -149,8 +148,10 @@ for "unregistered", so an unregistered entry in front of the client's own entry 
    with no applier for p1 running.
 `ApplySlots.mutant-old-loop-lost`: after step 3, p1's new applier finds no entry of its own, no unregistered
 entry and a full table, so its notice is dropped and never repeated (`la_change_state` tells a state once).
-The design's loop looks for the client's own entry first (`ApplySlots.cfg` passes). Whether that fix belongs
-to U3 or to its own issue is asked.
+The design's loop looks for the client's own entry first (`ApplySlots.cfg` passes). H1 is today's code on a path
+this design does not change, so it is out of U3's scope: [its own issue](https://github.com/xmilex-git/workspace/issues/691)
+reproduces it on a develop build first. S1–S3 of this model assume the fixed loop; with today's loop they fail as
+the two mutant cfgs show, whether or not U3 is applied.
 
 ## Dead expressions
 
@@ -174,12 +175,12 @@ crash.
 ## Result
 
 미완 (2026-12-08). `tools/tla/tla-check docs/tla/CBRD-27430-U3` prints `RESULT: OK` in run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-003546-1067711` (37 cfgs: `HaGroup.cfg` 5245 distinct
+`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-004051-1079895` (38 cfgs: `HaGroup.cfg` 5245 distinct
 states depth 27, `HaGroup.scale-1` 82730 depth 38, `HaGroup.liveness` 665 depth 27, `ApplyOwner.cfg` 764 depth
 25, `ApplySlots.cfg` 4640 depth 18, `ApplySlots.scale-1` 446640 depth 26; Apalache: `ApplyOwner.apalache-indinv`
-passed). The model is still not a verified model:
-- `IndInv` is written and checked by Apalache for `ApplyOwner` only; `HaGroup` and `ApplySlots` have TLC runs
-  inside their bounds and no inductive invariant yet;
-- the `Escalate` question (decision 33) and the scope of H1 are open;
-- the receiver's copy-log descriptor (decision 40) has no module.
+and `ApplySlots.apalache-indinv` passed). The model is still not a verified model:
+- `HaGroup` has TLC runs inside its bounds and no inductive invariant yet (`ApplyOwner` and `ApplySlots` have
+  theirs);
+- the receiver's copy-log descriptor (decision 40) has no module;
+- the wait points of the receiver and the applier (decision 33's duty) are not listed yet.
 TLAPS 요청 없음. Trace validation: exempt (`trace-exempt` above).
