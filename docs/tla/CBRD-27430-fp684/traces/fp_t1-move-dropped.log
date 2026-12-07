@@ -1,0 +1,99 @@
+TLATRACE seq=3590 p=t1 a=Find m=IS o=none fast=1 g=IS
+TLATRACE seq=3591 p=t1 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=3592 p=t1 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=3593 p=t1 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=3594 p=t1 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=3595 p=t1 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=3606 p=t1 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=3607 p=t1 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=3616 p=t2 a=Find m=IS o=none fast=1 g=IS
+TLATRACE seq=3617 p=t2 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=3618 p=t2 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=3619 p=t2 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=3632 p=t2 a=Find m=IX o=fp fast=1 g=IX
+TLATRACE seq=3633 p=t2 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=3634 p=t2 a=Find m=IX o=fp fast=1 g=IX
+TLATRACE seq=3635 p=t2 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=3636 p=t2 a=Find m=IS o=fp fast=1 g=IX
+TLATRACE seq=3637 p=t2 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=3709 p=rd a=RdIn
+TLATRACE seq=3711 p=t2 a=Move g=IX
+TLATRACE seq=3712 p=rd a=RdRead
+TLATRACE seq=3713 p=rd a=RdOut
+TLATRACE seq=3779 p=t2 a=Unlock rf=0 k=commit blocked=0
+TLATRACE seq=3780 p=t2 a=Rel k=commit
+TLATRACE seq=3795 p=t2 a=Find m=X o=none fast=0 g=none
+TLATRACE seq=3796 p=t2 a=Raise
+TLATRACE seq=3797 p=t2 a=Sleep b=X holder=0
+TLATRACE seq=3926 p=t3 a=Find m=IS o=none fast=0 g=none
+TLATRACE seq=3927 p=t3 a=Sleep b=IS holder=0
+TLATRACE seq=3932 p=t1 a=Unlock rf=0 k=commit blocked=0
+TLATRACE seq=3933 p=t1 a=Rel k=commit
+TLATRACE seq=3936 p=t2 a=Resume ok=1
+TLATRACE seq=3939 p=t2 a=Ret ok=1 counted=1 g=X
+TLATRACE seq=3940 p=t2 a=End flag=1
+TLATRACE seq=3941 p=t2 a=Find m=X o=sh fast=0 g=none
+TLATRACE seq=3942 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=3943 p=t2 a=Find m=X o=sh fast=0 g=none
+TLATRACE seq=3944 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=3965 p=t2 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=3966 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=3967 p=t2 a=Find m=X o=sh fast=0 g=none
+TLATRACE seq=3968 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=3971 p=t2 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=3972 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=3991 p=t2 a=Unlock rf=0 k=commit blocked=0
+TLATRACE seq=3992 p=t2 a=Rel k=commit
+TLATRACE seq=3993 p=t2 a=FreeDrop
+TLATRACE seq=3998 p=t3 a=Resume ok=1
+TLATRACE seq=3999 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4000 p=t3 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=4001 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4014 p=t3 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=4015 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4016 p=t3 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=4017 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4022 p=t3 a=Unlock rf=0 k=commit blocked=0
+TLATRACE seq=4023 p=t3 a=Rel k=commit
+TLATRACE seq=4223 p=t1 a=Find m=IS o=none fast=1 g=IS
+TLATRACE seq=4224 p=t1 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4227 p=t1 a=Find m=IX o=fp fast=1 g=IX
+TLATRACE seq=4228 p=t1 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=4229 p=t1 a=Find m=IX o=fp fast=1 g=IX
+TLATRACE seq=4230 p=t1 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=4231 p=t1 a=Find m=IX o=fp fast=1 g=IX
+TLATRACE seq=4232 p=t1 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=4233 p=t1 a=Find m=IX o=fp fast=1 g=IX
+TLATRACE seq=4234 p=t1 a=Ret ok=1 counted=0 g=IX
+TLATRACE seq=4263 p=t2 a=Find m=X o=none fast=0 g=none
+TLATRACE seq=4264 p=t2 a=Raise
+TLATRACE seq=4265 p=t1 a=Move g=IX
+TLATRACE seq=4266 p=t2 a=Sleep b=X holder=0
+TLATRACE seq=4272 p=t1 a=Unlock rf=0 k=commit blocked=0
+TLATRACE seq=4273 p=t1 a=Rel k=commit
+TLATRACE seq=4278 p=t2 a=Resume ok=1
+TLATRACE seq=4279 p=t2 a=Ret ok=1 counted=1 g=X
+TLATRACE seq=4280 p=t2 a=End flag=1
+TLATRACE seq=4281 p=t2 a=Find m=X o=sh fast=0 g=none
+TLATRACE seq=4282 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=4283 p=t2 a=Find m=X o=sh fast=0 g=none
+TLATRACE seq=4284 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=4305 p=t2 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=4306 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=4307 p=t2 a=Find m=X o=sh fast=0 g=none
+TLATRACE seq=4308 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=4311 p=t2 a=Find m=IS o=sh fast=0 g=none
+TLATRACE seq=4312 p=t2 a=Ret ok=1 counted=0 g=X
+TLATRACE seq=4331 p=t2 a=Unlock rf=0 k=commit blocked=0
+TLATRACE seq=4332 p=t2 a=Rel k=commit
+TLATRACE seq=4333 p=t2 a=FreeDrop
+TLATRACE seq=4348 p=t3 a=Find m=IS o=none fast=1 g=IS
+TLATRACE seq=4349 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4350 p=t3 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=4351 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4352 p=t3 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=4353 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4366 p=t3 a=Find m=IS o=fp fast=1 g=IS
+TLATRACE seq=4367 p=t3 a=Ret ok=1 counted=0 g=IS
+TLATRACE seq=4372 p=t3 a=Unlock rf=1 k=commit blocked=0
+TLATRACE seq=4373 p=t3 a=FpRel

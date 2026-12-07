@@ -1,0 +1,111 @@
+u0 optdebug rc=0: 3272 OBS lines, 60 differ from the baseline, 22 not in expected-diff.txt; INFO maps: libcubridcs=0 libcubridsa=4; INFO cores: 17 -> 17; INFO fingerprint: 78b78468b144 sa 3033511fd7c5
+u0 release rc=0: 3272 OBS lines, 60 differ from the baseline, 22 not in expected-diff.txt; INFO maps: libcubridcs=0 libcubridsa=4; INFO cores: 17 -> 17; INFO fingerprint: 741bfd0121dc sa 93428d517721
+u0 mc rc=0: 3272 OBS lines, 60 differ from the baseline, 22 not in expected-diff.txt; INFO maps: libcubridcs=0 libcubridsa=4; INFO cores: 17 -> 17; INFO fingerprint: 78b78468b144 sa 3033511fd7c5
+uid 350001: connect reply, length 36
+uid 65534: connect refused by the socket file: Permission denied
+uid 0: adoption frame op 11 reason 7
+m664/gate rc=0
+m664 optdebug rc=0 SMOKE_M664: 4 passed, 0 failed
+m664 release rc=0 SMOKE_M664: 4 passed, 0 failed
+m664 mc rc=0 SMOKE_M664: 4 passed, 0 failed
+m664 optdebug vs develop CAS: 4 OBS lines, 0 differ
+m664 release vs develop CAS: 4 OBS lines, 0 differ
+m664 mc vs develop CAS: 4 OBS lines, 0 differ
+m661/gate rc=0
+m661 probe optdebug: 10 OBS lines, 0 differ from develop CAS; CORES: 108 -> 108
+m661 probe mc: 10 OBS lines, 0 differ from develop CAS; CORES: 108 -> 108
+m659/gate rc=0
+m659 optdebug rc=0 SMOKE_M659: 3 passed, 0 failed
+stream optdebug rc=0 SMOKE_STREAM(m659-gate-optdebug): 3 passed, 0 failed
+m659 release rc=0 SMOKE_M659: 3 passed, 0 failed
+stream release rc=0 SMOKE_STREAM(m659-gate-release): 2 passed, 0 failed
+m659 mc rc=0 SMOKE_M659: 3 passed, 0 failed
+stream mc rc=0 SMOKE_STREAM(m659-gate-mc): 3 passed, 0 failed
+m659 optdebug vs release: 0 lines differ
+m659 optdebug vs mc: 0 lines differ
+m650/gate rc=0
+m650 optdebug rc=0 PASS=4 FAIL=0
+m650 release rc=0 PASS=4 FAIL=0
+m650 mc rc=0 PASS=4 FAIL=0
+m650 optdebug vs release: 0 lines differ
+m650 optdebug vs mc: 0 lines differ
+m648/gate rc=0
+m648 optdebug rc=0 SMOKE_M648: 4 passed, 0 failed
+m648 optdebug vs develop: 0 lines differ (46 OBS lines)
+m648 release rc=0 SMOKE_M648: 4 passed, 0 failed
+m648 release vs develop: 0 lines differ (46 OBS lines)
+m648 mc rc=0 SMOKE_M648: 4 passed, 0 failed
+m648 mc vs develop: 0 lines differ
+b5/run-gate rc=0
+=== 1. smoke_b5 on release ===
+smoke_b5 release rc=0 SMOKE_B5: 12 passed, 0 failed 
+=== 2. smoke_b5 on optdebug memory check ===
+smoke_b5 mc rc=0 SMOKE_B5: 12 passed, 0 failed 
+=== 3. b4/gate-all.sh (wire51, B1a, B1b, B2, m647, B3, B4, repro_entry on optdebug, release, mc) ===
+b4/gate-all rc=0
+== gate optdebug rc=0
+wire51 b5-optdebug rc=0 pass=51 fail=0
+b1a b5-optdebug rc=0
+b1b b5-optdebug rc=0
+b2 b5-optdebug rc=0
+cores named cub_: 17
+m647 b5-optdebug rc=0 SMOKE_M647: 4 passed, 0 failed
+b3 b5-optdebug rc=0 SMOKE_B3: 5 passed, 0 failed
+b4 b5-optdebug rc=0 SMOKE_B4: 11 passed, 0 failed
+INFO 7 with altHosts=127.0.0.1:37401: 1 OK 1|
+78b78468b14431ae8d31729a5f1402cdcab9b7bde1a2390d68b9325f2221ecf5  /home/cubrid/optdebug/CUBRID-fp684/lib/libcubrid.so.11.5
+repro_entry optdebug rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+== gate release rc=0
+wire51 b5-release rc=0 pass=51 fail=0
+b1a b5-release rc=0
+b1b b5-release rc=0
+b2 b5-release rc=0
+cores named cub_: 17
+m647 b5-release rc=0 SMOKE_M647: 4 passed, 0 failed
+b3 b5-release rc=0 SMOKE_B3: 5 passed, 0 failed
+b4 b5-release rc=0 SMOKE_B4: 11 passed, 0 failed
+INFO 7 with altHosts=127.0.0.1:37401: 1 OK 1|
+741bfd0121dc527f7cd5d07389c998ae522171adf4819b1aa59f4c8eda0d5470  /home/cubrid/release/CUBRID-fp684/lib/libcubrid.so.11.5
+repro_entry release rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+== mc b4 rc=0 SMOKE_B4: 11 passed, 0 failed
+mc m647 rc=0 SMOKE_M647: 4 passed, 0 failed 
+mc repro_entry rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+mc cores 108 -> 108; use_system_malloc lines left in install conf: 0
+optdebug 78b78468b144
+release 741bfd0121dc
+=== 4. smoke_m653 on optdebug, release, mc ===
+m653 optdebug rc=0 SMOKE_M653: 7 passed, 0 failed
+m653 release rc=0 SMOKE_M653: 7 passed, 0 failed
+m653 mc rc=0 SMOKE_M653: 7 passed, 0 failed
+=== 5. Hygiene ===
+use_system_malloc left: 0
+listeners: clean
+optdebug 78b78468b144
+release 741bfd0121dc
+GATE_TOTAL_FAIL=0
+b5/verify-final-gate rc=0
+=== 1. repro_entry (optdebug, release, mc) ===
+repro_entry optdebug rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+repro_entry release rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+repro_entry mc rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+=== 2. smoke_b5 (optdebug, release, mc) ===
+smoke_b5 optdebug rc=0 SMOKE_B5: 12 passed, 0 failed 
+smoke_b5 release rc=0 SMOKE_B5: 12 passed, 0 failed 
+smoke_b5 mc rc=0 SMOKE_B5: 12 passed, 0 failed 
+=== 3. smoke_b1b with python3.11 (optdebug) ===
+smoke_b1b optdebug rc=0 SMOKE_B1B: 5 passed, 0 failed 
+=== 4. Hygiene ===
+cores: 108 -> 108
+use_system_malloc left: 0
+listeners: clean
+78b78468b14431ae8d31729a5f1402cdcab9b7bde1a2390d68b9325f2221ecf5  /home/cubrid/optdebug/CUBRID-fp684/lib/libcubrid.so.11.5
+741bfd0121dc527f7cd5d07389c998ae522171adf4819b1aa59f4c8eda0d5470  /home/cubrid/release/CUBRID-fp684/lib/libcubrid.so.11.5
+FINAL_GATE_FAIL=0
+M648_GATE_FAIL=0
+M650_GATE_FAIL=0
+M659_GATE_FAIL=0
+M661_GATE_FAIL=0
+listeners left: 0
+M664_GATE_FAIL=0
+listeners left: 0
+U0_GATE_FAIL=3

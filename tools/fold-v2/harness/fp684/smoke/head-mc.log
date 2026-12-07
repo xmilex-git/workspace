@@ -1,0 +1,35 @@
+OBS 1 count 200
+OBS 1 lockdb Total mode of holders =    IX_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IX_LOCK, Count =   5, Nsubgranules =  0 | Tran_index = N, Granted_mode =    IS_LOCK, Count =   4, Nsubgranules =  0 | Total mode of holders =    IS_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | 
+OBS 1 lockdb again Total mode of holders =    IX_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IX_LOCK, Count =   5, Nsubgranules =  0 | Tran_index = N, Granted_mode =    IS_LOCK, Count =   4, Nsubgranules =  0 | Total mode of holders =    IS_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | 
+OBS 2 ddl done before commit false
+OBS 2 lockdb Total mode of holders =    IS_LOCK, Total mode of waiters = SCH_M_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IS_LOCK, Count =   4, Nsubgranules =  0 | LOCK WAITERS: | Tran_index = N, Blocked_mode = SCH_M_LOCK | Total mode of holders =    IS_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | 
+OBS 2 reader done before commit false
+OBS 2 ddl ok
+OBS 2 reader count 0
+OBS 3 count 200
+OBS 3 ddl err -73
+OBS 3 count again 200
+OBS 3 lockdb Total mode of holders =    IS_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | Total mode of holders =    IX_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IX_LOCK, Count =  11, Nsubgranules =  0 | 
+OBS 3 other reader 0
+OBS 4 deadlock errors 1
+OBS 4 counts 200 200
+OBS 5 lockdb Total mode of holders =    IS_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IS_LOCK, Count =   1, Nsubgranules =  0 | Total mode of holders =    IX_LOCK, Total mode of waiters =  NULL_LOCK. | LOCK HOLDERS: | Tran_index = N, Granted_mode =    IX_LOCK, Count =   5, Nsubgranules =  0 | 
+OBS 5 reader 200
+OBS 5 writer ok
+OBS 5 writer end ok
+OBS 6 parent delete ok
+OBS 6 referenced delete waits
+OBS 6 end err -924
+OBS 6 parents 3
+INFO 7 dml statements 3291
+OBS 7 errors 0 rows 200 columns 2
+OBS 8 lockdb fp_t1 []
+OBS 8 lockdb fp_t2 []
+OBS 8 lockdb fp_t3 []
+OBS 8 lockdb fp_t4 []
+OBS 8 lockdb fp_p []
+OBS 8 lockdb fp_c []
+DONE
+INFO fingerprint: 78b78468b144 fold=1
+INFO cores: 17 -> 17; server alive at end: yes; stop rc=0; err-log assert/leak/fatal lines: 0
+SMOKE PASS 30 OBS lines
