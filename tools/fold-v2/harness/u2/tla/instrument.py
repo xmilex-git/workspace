@@ -104,6 +104,12 @@ c = after(c, '''	    m_tail = NULL;
 	tla_trace (false, "a=EGet out=%s", pt != NULL ? "got" : "empty");
       }
 ''')
+c = after(c, '''    bool full = (m_max <= m_used);
+''', '''    if (full)
+      {
+	tla_trace (false, "a=SSelf");
+      }
+''')
 # extractor loop: the locked read decides; the loop's own reads only agree with it later
 c = after(c, '''      while (extractor_thread_proc_terminate == false)
 	{
@@ -202,29 +208,34 @@ c = before(c, '''  for (i = 0; i < mobjs->num_objs; ++i)
       tla_trace (false, "a=EPrint ok=0");
       return ER_FAILED;
     }
+  if (tla_Who == 0 && g_multi_thread_mode && tla_fault ("sprint"))
+    {
+      tla_trace (false, "a=SSelfPrint ok=0");
+      return ER_FAILED;
+    }
 
 ''')
 c = before(c, '''	      error = text_print_request_flush (obj_out, false);
-''', '''	      if (tla_Who > 0)
+''', '''	      if (tla_Who >= 0 && g_multi_thread_mode)
 		{
 		  tla_Row = (i == mobjs->num_objs - 1) ? 2 : 1;
 		  tla_Queued = 0;
 		  if (tla_Row == 2)
 		    {
-		      tla_trace (false, "a=EPrint ok=1");
+		      tla_trace (false, "a=%s ok=1", tla_Who > 0 ? "EPrint" : "SSelfPrint");
 		    }
 		}
 ''')
 c = after(c, '''	      error = text_print_request_flush (obj_out, false);
-''', '''	      if (tla_Who > 0)
+''', '''	      if (tla_Who >= 0 && g_multi_thread_mode)
 		{
 		  if (error != NO_ERROR)
 		    {
-		      tla_trace (false, "a=%s out=giveup", tla_Row == 2 ? "EEnq" : "EFlushMid");
+		      tla_trace (false, "a=%s%s out=giveup", tla_Who > 0 ? "E" : "SSelf", tla_Row == 2 ? "Enq" : "FlushMid");
 		    }
 		  else if (tla_Row == 2 && !tla_Queued)
 		    {
-		      tla_trace (false, "a=EEnq out=keep");
+		      tla_trace (false, "a=%s out=keep", tla_Who > 0 ? "EEnq" : "SSelfEnq");
 		    }
 		  tla_Row = 0;
 		}
@@ -251,7 +262,7 @@ c = after(c, '''  while ((nobjects != nfetched) && (error_occurred == false))
 ''')
 c = before(c, '''  while ((nobjects != nfetched) && (error_occurred == false))
     {
-''', '''  int tla_end = 0;
+''', '''  int tla_end = 0, tla_self = 0;
 ''')
 c = after(c, '''				 (g_parallel_process_idx - 1) /* to zero base */ );
       TIMER_END ((g_sampling_records >= 0), &(g_uci->wi_fetch));
@@ -266,6 +277,9 @@ c = after(c, '''				 (g_parallel_process_idx - 1) /* to zero base */ );
 	  tla_trace (false, "a=SFetch out=%s", fetch_area != NULL ? "add" : "none");
 	  tla_end = fetch_area == NULL;
 	}
+''')
+c = after(c, '''		  error = (desc_obj == NULL) ? ER_FAILED : unload_printer (fetch_area, desc_obj, obj_out);
+''', '''		  tla_self = error != NO_ERROR;
 ''')
 c = after(c, '''		  g_uci->signaled = true;
 ''', '''		  tla_trace (false, "a=SSignal");
@@ -287,7 +301,7 @@ c = before(c, '''  if (desc_obj)
   tla_lock ();
   if (g_multi_thread_mode && error != NO_ERROR)
     {
-      tla_trace (true, "a=SFetch out=err");
+      tla_trace (true, tla_self ? "a=SSelfFail" : "a=SFetch out=err");
     }
 ''')
 c = after(c, '''  if (desc_obj)
@@ -357,8 +371,19 @@ c = after(c, '''	  if ((_err = text_print_request_flush (&(g_thr_param[i].text_o
 	    }
 	  tla_trace (false, "a=SRest out=none");
 ''')
+c = before(c, '''      if (text_print_request_flush (unld_cls_info.session_out, true) != NO_ERROR)
+	{
+	  error = ER_FAILED;
+''', '''      tla_Row = 4;
+''')
+c = after(c, '''      if (text_print_request_flush (unld_cls_info.session_out, true) != NO_ERROR)
+	{
+	  error = ER_FAILED;
+''', '''	  tla_trace (false, "a=SSelfRest out=drop");
+''')
 c = before(c, '''      writer_thread_proc_terminate = true;
-#if defined (SERVER_MODE)''', '''      tla_lock ();
+#if defined (SERVER_MODE)''', '''      tla_Row = 0;
+      tla_lock ();
       tla_trace (true, "a=SWriterTerm");
 ''')
 c = after(c, '''      writer_thread_proc_terminate = true;
@@ -387,6 +412,15 @@ c = after(c, '''    assert (m_q_blk[m_rear] == NULL);
     else if (tla_Who == 0 && tla_Row == 3)
       {
 	tla_trace (false, "a=SRest out=enq");
+      }
+    else if (tla_Who == 0 && tla_Row == 4)
+      {
+	tla_trace (false, "a=SSelfRest out=enq");
+      }
+    else if (tla_Who == 0 && tla_Row != 0)
+      {
+	tla_trace (false, "a=%s out=enq", tla_Row == 2 ? "SSelfEnq" : "SSelfFlushMid");
+	tla_Queued = 1;
       }
 ''')
 c = after(c, '''    if (m_front == m_rear)

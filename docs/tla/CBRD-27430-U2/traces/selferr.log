@@ -1,0 +1,117 @@
+TLATRACE seq=1 p=s a=SCreate e=e1
+TLATRACE seq=2 p=s a=SCreated
+TLATRACE seq=3 p=s a=SCreateWriter ok=1
+TLATRACE seq=4 p=s a=SFetchTest out=go
+TLATRACE seq=5 p=e1 a=ELoop out=get
+TLATRACE seq=6 p=e1 a=EGet out=empty
+TLATRACE seq=7 p=e1 a=ERecheck out=wait
+TLATRACE seq=8 p=w a=WLoop out=flush
+TLATRACE seq=9 p=w a=WFlush out=empty
+TLATRACE seq=10 p=s a=SFetch out=add
+TLATRACE seq=11 p=s a=SAdd
+TLATRACE seq=12 p=s a=SSignal
+TLATRACE seq=13 p=s a=SFetchTest out=go
+TLATRACE seq=14 p=e1 a=EWake
+TLATRACE seq=15 p=e1 a=ELoop out=get
+TLATRACE seq=16 p=e1 a=EGet out=got
+TLATRACE seq=17 p=s a=SFetch out=add
+TLATRACE seq=18 p=s a=SAdd
+TLATRACE seq=19 p=s a=SSignal
+TLATRACE seq=20 p=s a=SFetchTest out=go
+TLATRACE seq=21 p=e1 a=EPrint ok=1
+TLATRACE seq=22 p=e1 a=EEnq out=keep
+TLATRACE seq=23 p=e1 a=ELoop out=get
+TLATRACE seq=24 p=e1 a=EGet out=got
+TLATRACE seq=25 p=e1 a=EPrint ok=1
+TLATRACE seq=26 p=e1 a=EEnq out=keep
+TLATRACE seq=27 p=e1 a=ELoop out=get
+TLATRACE seq=28 p=s a=SFetch out=add
+TLATRACE seq=29 p=e1 a=EGet out=empty
+TLATRACE seq=30 p=e1 a=ERecheck out=wait
+TLATRACE seq=31 p=e1 a=EWake
+TLATRACE seq=32 p=e1 a=ELoop out=get
+TLATRACE seq=33 p=w a=WLoop out=flush
+TLATRACE seq=34 p=w a=WFlush out=empty
+TLATRACE seq=35 p=s a=SAdd
+TLATRACE seq=36 p=s a=SSignal
+TLATRACE seq=37 p=s a=SFetchTest out=go
+TLATRACE seq=38 p=e1 a=EGet out=got
+TLATRACE seq=39 p=s a=SFetch out=add
+TLATRACE seq=40 p=s a=SAdd
+TLATRACE seq=41 p=s a=SSignal
+TLATRACE seq=42 p=s a=SFetchTest out=go
+TLATRACE seq=43 p=s a=SFetch out=add
+TLATRACE seq=44 p=s a=SAdd
+TLATRACE seq=45 p=s a=SSignal
+TLATRACE seq=46 p=s a=SFetchTest out=go
+TLATRACE seq=47 p=w a=WLoop out=flush
+TLATRACE seq=48 p=w a=WFlush out=empty
+TLATRACE seq=49 p=s a=SFetch out=add
+TLATRACE seq=50 p=s a=SAdd
+TLATRACE seq=51 p=s a=SSignal
+TLATRACE seq=52 p=s a=SFetchTest out=go
+TLATRACE seq=53 p=e1 a=EPrint ok=1
+TLATRACE seq=54 p=e1 a=EEnq out=keep
+TLATRACE seq=55 p=e1 a=ELoop out=get
+TLATRACE seq=56 p=e1 a=EGet out=got
+TLATRACE seq=57 p=s a=SFetch out=add
+TLATRACE seq=58 p=s a=SAdd
+TLATRACE seq=59 p=s a=SSignal
+TLATRACE seq=60 p=s a=SFetchTest out=go
+TLATRACE seq=61 p=s a=SFetch out=add
+TLATRACE seq=62 p=s a=SSelf
+TLATRACE seq=63 p=w a=WLoop out=flush
+TLATRACE seq=64 p=w a=WFlush out=empty
+TLATRACE seq=65 p=e1 a=EPrint ok=1
+TLATRACE seq=66 p=e1 a=EEnq out=keep
+TLATRACE seq=67 p=e1 a=ELoop out=get
+TLATRACE seq=68 p=e1 a=EGet out=got
+TLATRACE seq=69 p=s a=SSelfPrint ok=1
+TLATRACE seq=70 p=s a=SSelfEnq out=keep
+TLATRACE seq=71 p=s a=SFetchTest out=go
+TLATRACE seq=72 p=s a=SFetch out=add
+TLATRACE seq=73 p=s a=SAdd
+TLATRACE seq=74 p=s a=SSignal
+TLATRACE seq=75 p=s a=SFetchTest out=go
+TLATRACE seq=76 p=w a=WLoop out=flush
+TLATRACE seq=77 p=w a=WFlush out=empty
+TLATRACE seq=78 p=s a=SFetch out=add
+TLATRACE seq=79 p=s a=SSelf
+TLATRACE seq=80 p=s a=SSelfPrint ok=0
+TLATRACE seq=81 p=s a=SSelfFail
+TLATRACE seq=82 p=s a=STerm
+TLATRACE seq=83 p=s a=SBroadcast
+TLATRACE seq=84 p=e1 a=EPrint ok=1
+TLATRACE seq=85 p=e1 a=EEnq out=keep
+TLATRACE seq=86 p=e1 a=ELoop out=drain
+TLATRACE seq=87 p=e1 a=EGet out=got
+TLATRACE seq=88 p=w a=WLoop out=flush
+TLATRACE seq=89 p=w a=WFlush out=empty
+TLATRACE seq=90 p=e1 a=EPrint ok=1
+TLATRACE seq=91 p=e1 a=EEnq out=keep
+TLATRACE seq=92 p=e1 a=EGet out=got
+TLATRACE seq=93 p=w a=WLoop out=flush
+TLATRACE seq=94 p=w a=WFlush out=empty
+TLATRACE seq=95 p=e1 a=EPrint ok=1
+TLATRACE seq=96 p=e1 a=EEnq out=keep
+TLATRACE seq=97 p=e1 a=EGet out=got
+TLATRACE seq=98 p=w a=WLoop out=flush
+TLATRACE seq=99 p=w a=WFlush out=empty
+TLATRACE seq=100 p=e1 a=EPrint ok=1
+TLATRACE seq=101 p=e1 a=EEnq out=keep
+TLATRACE seq=102 p=e1 a=EGet out=empty
+TLATRACE seq=103 p=e1 a=EExit err=0
+TLATRACE seq=104 p=s a=SJoin e=e1
+TLATRACE seq=105 p=w a=WLoop out=flush
+TLATRACE seq=106 p=s a=SRest out=enq
+TLATRACE seq=107 p=s a=SRest out=none
+TLATRACE seq=108 p=s a=SSelfRest out=enq
+TLATRACE seq=109 p=s a=SWriterTerm
+TLATRACE seq=110 p=w a=WFlush out=write
+TLATRACE seq=111 p=w a=WFlush out=write
+TLATRACE seq=112 p=w a=WFlush out=empty
+TLATRACE seq=113 p=w a=WLoop out=final
+TLATRACE seq=114 p=w a=WFlush out=empty
+TLATRACE seq=115 p=w a=WExit err=0
+TLATRACE seq=116 p=s a=SJoinWriter
+TLATRACE seq=117 p=s a=SLeave

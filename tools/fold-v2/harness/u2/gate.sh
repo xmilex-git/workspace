@@ -2,10 +2,10 @@
 # gate.sh: the gate of map ticket #668 (U2: thin command tools for compactdb, loaddb and unloaddb) on the two
 # installs already built. smoke_u2.sh on optdebug, release and under the memory check; its OBS lines against the
 # same script's run on the installs before the move (smoke/base-<mode>.log, made by base.sh from cas-fold-v2
-# 218feba273): the lines that differ must be exactly smoke/expected-diff-<mode>.txt (each with its reason in the
+# 2702fd0e00): the lines that differ must be exactly smoke/expected-diff-<mode>.txt (each with its reason in the
 # ticket's resolution). Then every tool the smoke looked at maps no libcubridcs, no new core, and the earlier gate
 # chain (u1/gate.sh, which runs u0/gate.sh and m664/gate.sh).
-WS=/home/cubrid/dev/workspace; S=$WS/.git_ignored_dir/scratch/fold-v2; U=$S/u2	# a copy of tools/fold-v2/harness/u2 is run from there
+WS=/home/cubrid/dev/workspace; S=$WS/.git_ignored_dir/scratch/fold-v2; U=$S/u2
 P=${PREFIX:-CUBRID-cas-fold-v2}
 cd $WS || exit 2
 FAIL=0

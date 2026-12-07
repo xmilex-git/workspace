@@ -9,6 +9,11 @@ class and lends its run to N extractor threads and one writer thread, which it s
 `unld_server_thread` array) and the class structure of the session's workspace. Engine: fork `cas-fold-v2`, the U2
 commit (sha in `## Result`).
 
+When the list of fetched areas is full the session's thread does not wait for an extractor: it prints the area it
+just fetched itself, into a text output of its own, and queues its blocks as an extractor does (ADR 0083 decision
+30, user 2026-12-07). What it still holds is queued after the extractors are joined, before the writer is told to
+end.
+
 This extends A4 (`docs/tla/CBRD-27430-A4`, "one workspace per session, one thread in its bracket"): the bracket's
 thread may lend what it owns to threads it starts, read-only for the workspace, as long as it joins them before it
 leaves the frame it lent. One module: `UnloadLend`.
@@ -44,13 +49,18 @@ thread flushes the text output after the join.
 | `SCreated`, `SCreateWriter` | `process_class`: the writer's `pthread_create`, or its failure with `error_occurred = true` | as above |
 | `SFetchTest` | `unload_fetcher`: the loop test `(nobjects != nfetched) && (error_occurred == false)` | one volatile read; whether more is left is what the last fetch told, so after the last area the test may still say go |
 | `SFetch` | `unload_fetcher`: `locator_fetch_all` gives an area, or none ("No more objects"), or an error, which leaves the loop and sets `error_occurred`; what the fetcher throws is caught in `process_class` (`fetcher_fatal`, `error_occurred = true`) | the fetch touches no state the threads share; apart from the test because an error flag set in between is not seen by this fetch |
-| `SAdd` | `copyarea_list::add`: the wait `while (m_max <= m_used && !error_occurred)` and the link under `m_cs_lock` | one lock section per test; the yield between tests changes nothing |
+| `SAdd`, `SSelf` | `unload_fetcher`: `copyarea_list::is_full ()` under `m_cs_lock`, then `add` (the link under `m_cs_lock`) or the area stays with the session's thread | only the session's thread adds, so a list seen with room still has it at the link (`add`'s wait loop is never entered in the server); a list seen full is `SSelf`'s step |
+| `shold`, `smid` | the area `unload_printer` is in on the session's thread, and the blocks it queued while in it | the thread's own |
+| `SSelfPrint` | `unload_fetcher`: `make_desc_obj` once, `unload_printer (fetch_area, desc_obj, g_uci->session_out)`; an error leaves the loop | touches the session thread's own desc object and text output and the class it owns; what it prints about an error goes to the tool's stream, which is the session thread's to write |
+| `SSelfFlushMid`, `SSelfEnq` | `unload_printer`: `text_print_request_flush` on the session thread's text output, as `EFlushMid` and `EEnq` | one queue lock section per try |
+| `SSelfFail` | `unload_fetcher` after the loop: `if (error != NO_ERROR) error_occurred = true` | one store |
+| `SSelfRest` | `process_class`: `text_print_request_flush (unld_cls_info.session_out, true)` after the extractor loop, before `writer_thread_proc_terminate = true` | one queue lock section per try |
 | `SSignal` | `unload_fetcher`: `signaled = true; pthread_cond_signal` under `g_uci->mtx` | one mutex section |
 | `STerm` | `process_class`: `extractor_thread_proc_terminate = true` | one store |
 | `SBroadcast` | `process_class`: `broadcasted = true; pthread_cond_broadcast` under `g_uci->mtx` | one mutex section |
 | `SJoin(e)` | `process_class`: `pthread_join` of a created extractor (`server_threads[i].tid != INVALID_THREAD_ID`) | returns only after the thread ended |
 | `SRest` | `process_class`: `text_print_request_flush (&g_thr_param[i].text_output, true)`: the enqueue, or `ER_FAILED` when the queue stays full and `error_occurred` | one queue lock section per try |
-| `SWriterTerm` | `process_class`: `writer_thread_proc_terminate = true` after the extractor loop | one store |
+| `SWriterTerm` | `process_class`: `writer_thread_proc_terminate = true` after the extractor loop and the session thread's own rest | one store |
 | `SJoinWriter` | `process_class`: `pthread_join (server_threads[nthreads].tid)` when created | returns only after the thread ended |
 | `SLeave` | `process_class` returns, or `UNLD_FATAL_EXIT ()` after the joins; at the request's end `unloaddb_server_request` deletes the run structures | the frame is gone at the return |
 | `Lent` (in every thread action) | the thread reads `unld_Main`/`unld_File`/`unld_Obj`, `g_uci`, `g_thr_param`, `server_threads[i]` | ghost |
@@ -69,9 +79,9 @@ thread flushes the text output after the join.
 
 Callers of the entry points (code-index `callers`): `process_class` ← `extract_objects` (once per class, on the
 session's thread); `unload_fetcher` ← `process_class`; `unload_server_thread` ← `pthread_create` in
-`process_class` only; `copyarea_list::add` ← `unload_fetcher`; `text_print_request_flush` ← `unload_printer`
-(threads, and the session's thread without `--thread-count`), `process_class` (`SRest`, headers before the
-threads start); `flushing_write_blk_queue` ← `unload_writer_thread`.
+`process_class` only; `copyarea_list::add` ← `unload_fetcher`; `unload_printer` ← `unload_extractor_thread`, `unload_fetcher` (without threads, and
+`SSelfPrint`); `text_print_request_flush` ← `unload_printer`, `process_class` (`SRest`, `SSelfRest`, headers
+before the threads start); `flushing_write_blk_queue` ← `unload_writer_thread`.
 
 Not modeled, with the code fact: classes with an object-typed column run without threads (`process_class` sets
 `nthreads = 0`), so no thread calls `locator_does_exist` or `locator_fetch_class`; `update_hash` for a
@@ -83,7 +93,7 @@ printed by the session's thread (`gauge_show` in `unload_fetcher`); `claim_entry
 
 | Fault | UnloadLend |
 |---|---|
-| error return | `SFetch` (fetch error), `EPrint` (a row cannot be printed, a compressed block cannot be built), `WFlush` (write error), `SCreateFail`, `SCreateWriter` (thread cannot be created) |
+| error return | `SFetch` (fetch error), `EPrint`, `SSelfPrint` (a row cannot be printed, a compressed block cannot be built), `WFlush` (write error), `SCreateFail`, `SCreateWriter` (thread cannot be created) |
 | interrupt / query cancel | the tool's SIGINT or hang-up interrupts the transaction: `locator_fetch_all` returns `ER_INTERRUPTED`, which is `SFetch`'s error branch; the threads call nothing that checks an interrupt |
 | OOM | `std::bad_alloc` or `unload_fatal` in the fetcher is `SFetch`'s error branch (caught, joined, rethrown); in a thread it is caught by `unload_server_thread` (`EPrint`'s error shape) |
 | crash / kill -9 | the tool: as the interrupt; the server: all state is memory, the object file is partial as before the move |
@@ -104,73 +114,95 @@ writer draining faster than that, as it did in the tool.
 | `UnloadLend.mutant-no-join-on-throw` | the `try`/`catch` around `unload_fetcher` in `process_class` | C1 `NoUseAfterLend` |
 | `UnloadLend.mutant-writer-first` | setting `writer_thread_proc_terminate` only after every extractor is joined and its rest flushed | C3 `AllWritten` |
 | `UnloadLend.mutant-thread-prints` | `util_server_thread_console` (a thread writes the request's capture) | C4 `CaptureBySession` |
-| `UnloadLend.mutant-add-no-err-check` | `&& !error_occurred` in `copyarea_list::add`'s wait | C5 `Ends` |
+| `UnloadLend.mutant-self-waits` | the session thread's own printing: it waits for room on a full list without looking at `error_occurred` (the wait loop as it was before the move) | C5 `Ends` |
+| `UnloadLend.mutant-no-session-rest` | the flush of the session thread's own text output before `writer_thread_proc_terminate = true` | C3 `AllWritten` |
 | `UnloadLend.mutant-no-broadcast` | `broadcasted = true` before the joins | C5 `Ends` |
 | `UnloadLend.mutant-enq-no-err-check` | `if (error_occurred) return ER_FAILED` in the enqueue retry | C5 `Ends` |
 
 ## Witnesses
 
 `witness-done-clean` (a class ends without a fault), `-writer-error`, `-create-fail`, `-extractor-error` (it
-ends after each fault), `-waited` (an extractor waits on the condition), `-add-past-full` (the session's thread
-adds to a full list after an error), `-rest-given-up` (the session's thread gives a joined extractor's rest up),
+ends after each fault), `-waited` (an extractor waits on the condition), `-self` (the session's thread prints an area
+itself), `-self-mid` (a class ends without a fault after it queued a block in the middle of an area), `-self-merged`
+(its text output holds two areas), `-self-rest` (it holds rows when the extractors are joined), `-self-given-up`
+(its enqueue meets a full queue after an error), `-rest-given-up` (the session's thread gives a joined extractor's rest up),
 `-merged` (a thread's text output holds two areas).
 
 Found while modeling: `copyarea_list::add` waited for room without looking at `error_occurred` (the wait loop
 is older than the move). When the last extractor ends with an error between the session thread's loop test and
-its add to a full list, nothing reads the list again; `mutant-add-no-err-check` is that code. In the tool the
-user killed the process; in the server the session's thread would spin for ever. Fixed in this commit.
+its add to a full list, nothing reads the list again; `mutant-self-waits` is that wait. In the tool the
+user killed the process; in the server the session's thread would spin for ever. The check is in `add` (the SA
+build still waits there); in the server the session's thread no longer waits on the list at all.
 
 ## Dead expressions
 
-Not read yet: the whole-directory run that lists them was stopped at the pause (see `## Result`).
+None: in the whole-directory run of 2026-12-08 no pass cfg (`UnloadLend`, the two liveness cfgs, `scale-1`) reports
+a sub-expression TLC never evaluated, and none reports an action that never fired.
 
 ## Bounds
 
-Main: 2 extractors, 3 areas, `Max = 1`, `QMax = 1`, `Keep = 2`, `MidMax = 1`. Scale: 3 extractors, 3 areas,
-`Max = 2`, `QMax = 2`. Liveness (its own cfgs): 2 extractors with 2 areas, and 1 extractor with 3 areas (the two
-mutants that need every extractor gone while areas are left). IndInv is inductive by Apalache for 2 extractors,
-3 areas, `Max`, `QMax`, `Keep` in 1..2, `MidMax` in 0..1.
+Main: 2 extractors, 3 areas, `Max = 1`, `QMax = 1`, `Keep = 2`, `MidMax = 1` (a list of one area is full after
+the first add, so the session's thread prints areas itself at this bound). Scale: 2 extractors, 3 areas,
+`Max = 2`, `QMax = 2`; with 3 extractors and 3 areas, and with 2 extractors and 4 areas, the check did not end in
+1800 s. Liveness (its own cfgs): 2 extractors with 2 areas, and 1 extractor with 3 areas (the mutants that need
+every extractor gone while areas are left). IndInv is inductive by Apalache for 2 extractors, 3 areas, `Max`,
+`QMax`, `Keep` in 1..2, `MidMax` in 0..1.
 
 ## Trace validation
 
-Instrumented build: scratch worktree of `cas-fold-v2` `218feba273` plus this ticket's change plus 262 added lines
-(`TLATRACE` events into `$CUBRID_TLA_TRACE_FILE` and `CUBRID_TLA_FAULT=<what>:<n>` fault points; the diff against
-the change only adds lines), optdebug, its own prefix. A flag read or write that the model takes as a step is
-logged under one trace mutex together with the access. Runs recorded on 2026-12-07: one class, `--thread-count 2`,
-one server start per run (the fault is the server's environment). The source the runs were built from differs
-from the commit in formatting, the TLS model of the three run pointers and the threads' names only.
+Instrumented build: scratch worktree of the commit this record names (`## Result`) plus 290 added lines
+(`TLATRACE` events into `$CUBRID_TLA_TRACE_FILE` and `CUBRID_TLA_FAULT=<what>:<n>` fault points; the diff,
+`tools/fold-v2/harness/u2/tla/u2-instrumented.diff`, only adds lines), optdebug, its own prefix. A flag read or
+write that the model takes as a step is logged under one trace mutex together with the access; the test of the
+full list is logged inside `is_full` under the list's lock. Runs recorded on 2026-12-08, one class, one server
+start per run (the fault is the server's environment); `--thread-count 2` except the two runs of the session's
+thread, which have one extractor.
 
 | cfg | Run | Verdict |
 |---|---|---|
-| `UnloadLendTrace.witness-trace-ok` | 330 rows, 4 areas (`--use-request-pages 1`), no fault | accepted (53 events) |
-| `UnloadLendTrace.witness-trace-mid` | 40,000 rows, 5 areas of 100 pages, each larger than a text buffer: 4 blocks queued in the middle of an area | accepted (1,262 events) |
-| `UnloadLendTrace.witness-trace-werr` | the writer's second block fails (`wflush:2`) | accepted (198 events) |
-| `UnloadLendTrace.witness-trace-midwerr` | large areas, the writer's third block fails: the session's thread stops fetching with an area left | accepted (1,900 events) |
-| `UnloadLendTrace.witness-trace-eprint` | an extractor's second area cannot be printed (`eprint:2`) | accepted (50 events) |
-| `UnloadLendTrace.witness-trace-fetch` | the second fetch fails (`fetch:2`) | accepted (89 events) |
-| `UnloadLendTrace.witness-trace-create` | the second extractor cannot be created (`create:2`) | accepted (21 events) |
-| `UnloadLendTrace.witness-trace-wcreate` | the writer cannot be created (`wcreate:1`) | accepted (28 events) |
+| `UnloadLendTrace.witness-trace-ok` | 330 rows, 4 areas (`--use-request-pages 1`), no fault | accepted (82 events) |
+| `UnloadLendTrace.witness-trace-mid` | 40,000 rows, 5 areas of 100 pages, each larger than a text buffer: 4 blocks queued in the middle of an area | accepted (375 events) |
+| `UnloadLendTrace.witness-trace-werr` | the writer's second block fails (`wflush:2`) | accepted (82 events) |
+| `UnloadLendTrace.witness-trace-midwerr` | large areas, the writer's third block fails: the session's thread stops fetching with an area left | accepted (490 events) |
+| `UnloadLendTrace.witness-trace-eprint` | an extractor's second area cannot be printed (`eprint:2`); the extractor that fails has printed nothing before | accepted (65 events) |
+| `UnloadLendTrace.witness-trace-fetch` | the second fetch fails (`fetch:2`) | accepted (48 events) |
+| `UnloadLendTrace.witness-trace-create` | the second extractor cannot be created (`create:2`) | accepted (19 events) |
+| `UnloadLendTrace.witness-trace-wcreate` | the writer cannot be created (`wcreate:1`) | accepted (20 events) |
+| `UnloadLendTrace.witness-trace-self` | one extractor, 8,000 rows, 88 areas: the list (3 areas) is full at 45 fetches and the session's thread prints those 45 areas, then queues its text after the join | accepted (679 events) |
+| `UnloadLendTrace.witness-trace-selferr` | one extractor, 10 areas, the second area the session's thread prints fails (`sprint:2`): `SSelfFail`, and the area it printed before is still queued and written | accepted (117 events) |
 | `UnloadLendTrace.reject-writer-not-created` | the first run with the writer's creation flipped to failed | refused (at the writer's first event) |
 
-Actions no run reaches: `SRest` and `EEnq`/`EFlushMid` giving up on a full queue, and `SAdd` past a full list (the
-queue holds 16 blocks and the list 5 areas with two extractors; the runs never fill them). `WFlush` is logged
-after the write, the dequeue being earlier: with a queue that is never full the order of a dequeue and an enqueue
-does not change what the model accepts.
+What the runs changed in the model: the `eprint` run was refused by the model as it stood, because a failed print
+always left the area in the thread's text and the join then had a rest to queue; in the run the print failed
+before the area's first row and the rest was empty. `EPrint` and `SSelfPrint` now leave the failed area in the
+text or nowhere (`lost`), and the whole directory was run again on that text.
+
+How the trace spec follows a run: the log does not name the area a step moves and the model does not tell areas
+apart, so `SAdd`, `SSelf` and `EGet` take the lowest area, and the writer's block (`BlockSets`, every subset of
+the queue's areas in the model) is the lowest k areas of the queue (`TraceBlockSets`, set by the trace cfgs). A
+run of 88 areas is checked in 44 s this way; following every choice did not end in 10 minutes.
+
+Actions no run reaches: `SRest`, `SSelfRest`, `EEnq`, `SSelfEnq`, `EFlushMid` and `SSelfFlushMid` giving up on a
+full queue (the queue holds 16 blocks; no run fills it), and `SSelfFlushMid` at all (the runs where the session's
+thread prints have areas smaller than a text buffer). The witness cfgs reach them in the model. `WFlush` is
+logged after the write, the dequeue being earlier: with a queue that is never full the order of a dequeue and an
+enqueue does not change what the model accepts. The session's thread printed an area in 3 of the 3 recordings of
+8,000 rows and in none of 6 recordings of 9 large areas and one of 33 small ones: a list of 3 areas fills only
+when the extractor falls behind for long enough.
 
 ## Result
 
-**미완 (paused 2026-12-07 on the user's instruction; map ticket #668 has the state).** No whole-directory
-`RESULT: OK` exists yet.
+**RESULT: OK** — whole directory, 2026-12-08, `tools/tla/tla-check docs/tla/CBRD-27430-U2 --workers 6`
+(run dir `.git_ignored_dir/scratch/tla/CBRD-27430-U2-20261208-023403-1462823`), 0 failed.
 
-- Last whole-directory run, 2026-12-07, stopped at the pause (`.git_ignored_dir/scratch/tla/CBRD-27430-U2-20261207-15*`):
-  main cfg pass (2,648,086 distinct states, depth 56), both liveness cfgs pass, the 7 mutants rejected as
-  expected, the 8 witnesses reached, trace cfgs `reject-writer-not-created`, `create`, `eprint`, `fetch`, `mid`
-  as expected; `midwerr` was running when stopped. In the run before it (the same spec) all 8 trace witnesses
-  were accepted and the reject cfg refused.
-- `UnloadLend.scale-1` (3 extractors, 3 areas, `Max = 2`, `QMax = 2`) timed out at 1800 s: to do, a smaller scale
-  bound or a `\* timeout:` line.
-- `UnloadLend.apalache-indinv` passed on its own (`--only`, 18 s) with this spec's IndInv before `SFetchTest`
-  was split from `SFetch`; it has not run since.
-- Dead expressions: not read. TLAPS 요청 없음.
-- Engine: fork `cas-fold-v2` branch `wip/668-u2` `e8655741c4` (not gated). The traces were recorded on the
-  instrumented build of an earlier state of that source (see Trace validation).
+- `UnloadLend` pass: 8,568,988 distinct states, depth 54. `liveness` and `liveness-one` pass. `scale-1` pass:
+  12,055,796 distinct states, depth 54.
+- 8 mutants rejected as expected (`create-fail-exit`, `no-join-on-throw`: `NoUseAfterLend`; `no-session-rest`,
+  `writer-first`: `AllWritten`; `thread-prints`: `CaptureBySession`; `enq-no-err-check`, `no-broadcast`,
+  `self-waits`: liveness).
+- 12 witnesses reached. 10 recorded runs accepted, the corrupted run refused.
+- `UnloadLend.apalache-indinv` pass (16 s).
+- Dead expressions: none. TLAPS 요청 없음.
+- Engine: fork `cas-fold-v2` `f40f72bd8e` (the tree the gate chain passed as `88e1d02d1b`; the commit message
+  differs). `UnloadLend.tla` sha256 `3b2f9b9cbe50…`.
+

@@ -1,5 +1,5 @@
 #!/bin/bash
-# mkbase.sh: keep the installs before the move (cas-fold-v2 218feba273) as real installs under <mode>/CUBRID-cas-fold-v2-u2base
+# mkbase.sh: keep the installs before the move (cas-fold-v2 2702fd0e00) as real installs under <mode>/CUBRID-cas-fold-v2-u2base
 # (a plain copy would run the original prefix's libraries through DT_RPATH).
 for m in optdebug release; do
   src=$HOME/$m/CUBRID-cas-fold-v2; dst=$HOME/$m/CUBRID-cas-fold-v2-u2base

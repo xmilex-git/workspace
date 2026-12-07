@@ -25,12 +25,16 @@ one() {
   : > "$OUT/trace.log"
   if [ -n "$fault" ]; then export CUBRID_TLA_FAULT=$fault; else unset CUBRID_TLA_FAULT; fi
   "$CTL" start "$DB" > "$OUT/start-$name.out" 2>&1 || { echo "ABORT: start $name"; exit 2; }
-  (cd "$OUT/cwd" && timeout 120 cub_admin unloaddb -C -O "$d" --thread-count 2 --use-request-pages ${PAGES:-1} -i "$OUT/cls" --input-class-only -d "$DB" > "$OUT/$name.out" 2>&1; echo "run $name rc=$? objects=$(stat -c %s "$d/${DB}_objects" 2>/dev/null)")
+  (cd "$OUT/cwd" && timeout 120 cub_admin unloaddb -C -O "$d" --thread-count ${THR:-2} --use-request-pages ${PAGES:-1} -i "$OUT/cls" --input-class-only -d "$DB" > "$OUT/$name.out" 2>&1; echo "run $name rc=$? objects=$(stat -c %s "$d/${DB}_objects" 2>/dev/null)")
   "$CTL" stop "$DB" > "$OUT/stop-$name.out" 2>&1
   /usr/bin/grep TLATRACE "$OUT/trace.log" > "$T/traces/$name.log"
-  echo "  $name: $(wc -l < "$T/traces/$name.log") events, areas $(/usr/bin/grep -c 'a=SAdd' "$T/traces/$name.log"), $(/usr/bin/grep -o 'a=[A-Za-z]* \(out\|ok\|err\)=[a-z0-9]*' "$T/traces/$name.log" | sort | uniq -c | awk '{printf "%s%s:%s ", $2, $3, $1}')"
+  echo "  $name: $(wc -l < "$T/traces/$name.log") events, areas $(/usr/bin/grep -c -E 'a=(SAdd|SSelf)$' "$T/traces/$name.log"), $(/usr/bin/grep -o 'a=[A-Za-z]* \(out\|ok\|err\)=[a-z0-9]*' "$T/traces/$name.log" | sort | uniq -c | awk '{printf "%s%s:%s ", $2, $3, $1}')"
 }
-if [ -n "${MID:-}" ]; then
+if [ -n "${SELF:-}" ]; then
+  # one extractor behind the fetch: the list fills and the session's thread prints areas itself
+  one self ""
+  one selferr sprint:2
+elif [ -n "${MID:-}" ]; then
   # areas larger than a text buffer: blocks are queued while an area is printed
   one mid ""
   one midwerr wflush:3

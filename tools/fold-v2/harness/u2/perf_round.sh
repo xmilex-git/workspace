@@ -13,10 +13,11 @@ fi
 t() { local s=$(date +%s%N); "$@" > $OUT/cmd.out 2>&1; local rc=$?; echo "$TAG $LABEL rc=$rc $(( ($(date +%s%N) - s) / 1000000 )) ms"; }
 cubrid server start $DB > $OUT/start.out 2>&1 || { echo "ABORT start"; tail -3 $OUT/start.out; exit 2; }
 csql -u dba -c "TRUNCATE TABLE pt" $DB > $OUT/sql.out 2>&1
-mkdir -p $OUT/ul $OUT/ul8; rm -f $OUT/ul/* $OUT/ul8/*
+mkdir -p $OUT/ul $OUT/ul8 $OUT/ul0; rm -f $OUT/ul/* $OUT/ul8/* $OUT/ul0/*
 LABEL="loaddb -C 5M rows" t cub_admin loaddb -C -u dba -d "$F" $DB
 LABEL="unloaddb -C -d" t cub_admin unloaddb -C -O $OUT/ul -d $DB
 LABEL="unloaddb -C -d --thread-count 8" t cub_admin unloaddb -C -O $OUT/ul8 --thread-count 8 -d $DB
-echo "$TAG rows $(wc -l < $OUT/ul/${DB}_objects) $(wc -l < $OUT/ul8/${DB}_objects) sorted-sum $(LC_ALL=C sort $OUT/ul/${DB}_objects | md5sum | cut -c1-12) $(LC_ALL=C sort $OUT/ul8/${DB}_objects | md5sum | cut -c1-12)"
+LABEL="unloaddb -C -d --thread-count 0" t cub_admin unloaddb -C -O $OUT/ul0 --thread-count 0 -d $DB
+echo "$TAG rows $(wc -l < $OUT/ul/${DB}_objects) $(wc -l < $OUT/ul8/${DB}_objects) $(wc -l < $OUT/ul0/${DB}_objects) sorted-sum $(LC_ALL=C sort $OUT/ul/${DB}_objects | md5sum | cut -c1-12) $(LC_ALL=C sort $OUT/ul8/${DB}_objects | md5sum | cut -c1-12) $(LC_ALL=C sort $OUT/ul0/${DB}_objects | md5sum | cut -c1-12)"
 cubrid server stop $DB > $OUT/stop.out 2>&1
 rm -f $OUT/${DB}_loaddb.log

@@ -1,7 +1,8 @@
 ------------------------------ MODULE UnloadLend ------------------------------
 (* unloaddb --thread-count inside the server (map ticket #668): the session's thread fetches the rows of a class
    and lends its run (the frame of process_class, the run structures, the class structure of its workspace) to
-   extractor threads and a writer thread, which are server threads it starts and joins for each class.
+   extractor threads and a writer thread, which are server threads it starts and joins for each class. When the
+   list of fetched areas is full the session's thread prints the area it fetched itself, as an extractor does.
    MAP.md has the claims and the code each action is read from. *)
 EXTENDS Naturals, FiniteSets
 
@@ -34,7 +35,7 @@ VARIABLES
     cur,        \* the extractor whose rest the session's thread is flushing, "none"
     \* @type: Int -> Str;
     loc,        \* an area's rows: "none" (not fetched), "list", an extractor's name (its desc object or its
-                \* text_output), "q", "file", "lost"
+                \* text_output), "sess" (the session thread's text_output), "q", "file", "lost"
     \* @type: Bool;
     signaled,
     \* @type: Bool;
@@ -54,6 +55,10 @@ VARIABLES
     \* @type: Str -> Int;
     mid,        \* the blocks it queued while printing that area
     \* @type: Int;
+    shold,      \* the area the session's thread is printing itself, 0 for none
+    \* @type: Int;
+    smid,       \* the blocks it queued while printing that area
+    \* @type: Int;
     qb,         \* blocks in the write queue; a block holds the rows of one area or more
     \* @type: Bool;
     frame,      \* the session's thread is still in process_class: what it lends is there
@@ -65,7 +70,7 @@ VARIABLES
     capBad      \* ghost: a thread wrote the tool's output itself
 
 vars == <<spc, epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
-          faulted, uaf, capBad, hold, mid>>
+          faulted, uaf, capBad, hold, mid, shold, smid>>
 
 At(x) == {a \in Areas : loc[a] = x}
 Used == Cardinality(At("list"))
@@ -78,7 +83,7 @@ Init ==
     /\ loc = [a \in Areas |-> "none"] /\ signaled = FALSE /\ broadcasted = FALSE /\ extTerm = FALSE
     /\ wrTerm = FALSE /\ err = FALSE /\ eerr = [e \in Ext |-> FALSE] /\ werr = FALSE
     /\ qb = 0 /\ frame = TRUE /\ faulted = FALSE /\ uaf = FALSE /\ capBad = FALSE
-    /\ hold = [e \in Ext |-> 0] /\ mid = [e \in Ext |-> 0]
+    /\ hold = [e \in Ext |-> 0] /\ mid = [e \in Ext |-> 0] /\ shold = 0 /\ smid = 0
 
 -------------------------------------------------------------------------------
 (* the session's thread: process_class, unload_fetcher *)
@@ -122,14 +127,50 @@ SFetch ==
           /\ spc' = IF Mutant = "no_join_on_throw" THEN "leave" ELSE "term"
     /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, eerr, werr, qb, frame, uaf,
                    capBad>>
-\* copyarea_list::add under m_cs_lock: waits while the list is full, unless no extractor reads it any more
+\* copyarea_list::add_if_room under m_cs_lock: the area is linked when the list has room ...
 SAdd ==
-    /\ spc = "add"
-    /\ Used < Max \/ (err /\ Mutant # "add_no_err_check")
+    /\ spc = "add" /\ Used < Max
     /\ \E a \in At("none") : loc' = Move({a}, "list")
     /\ spc' = "signal"
     /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
+                   faulted, uaf, capBad, shold, smid>>
+\* ... and stays with the session's thread when it is full: it prints the area itself (the same lock section)
+SSelf ==
+    /\ spc = "add" /\ Used >= Max /\ Mutant # "self_waits"
+    /\ \E a \in At("none") : loc' = Move({a}, "sess") /\ shold' = a
+    /\ smid' = 0 /\ spc' = "sprint"
+    /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
                    faulted, uaf, capBad>>
+\* unload_printer on the session's thread: the rows join its own text_output, or an error ends the fetch loop
+SSelfPrint ==
+    /\ spc = "sprint" /\ shold' = 0 /\ UNCHANGED <<qb, smid>>
+    /\ \/ spc' = "senq" /\ UNCHANGED <<faulted, loc>>
+       \/ spc' = "sfail" /\ faulted' = TRUE /\ (loc' = loc \/ loc' = Move({shold}, "lost"))
+    /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, frame, uaf,
+                   capBad>>
+\* unload_fetcher after the loop an error left: error_occurred = true
+SSelfFail ==
+    /\ spc = "sfail" /\ err' = TRUE /\ faulted' = TRUE /\ spc' = "term"
+    /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, eerr, werr, qb, frame, uaf,
+                   capBad, shold, smid>>
+\* text_print_request_flush in the middle of the area, as EFlushMid
+SSelfFlushMid ==
+    /\ spc = "sprint"
+    /\ \/ qb < QMax /\ smid < MidMax /\ qb' = qb + 1 /\ loc' = Move(At("sess") \ {shold}, "q")
+          /\ smid' = smid + 1 /\ UNCHANGED <<spc, shold>>
+       \/ qb >= QMax /\ err /\ Mutant # "enq_no_err_check"
+          /\ loc' = Move(At("sess"), "lost") /\ shold' = 0 /\ spc' = "sfail" /\ UNCHANGED <<qb, smid>>
+    /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, frame, faulted,
+                   uaf, capBad>>
+\* text_print_request_flush after the area's last row, as EEnq; then the next fetch
+SSelfEnq ==
+    /\ spc = "senq"
+    /\ \/ Cardinality(At("sess")) < Keep /\ spc' = "fetch" /\ UNCHANGED <<qb, loc>>
+       \/ qb < QMax /\ qb' = qb + 1 /\ loc' = Move(At("sess"), "q") /\ spc' = "fetch"
+       \/ qb >= QMax /\ err /\ Mutant # "enq_no_err_check"
+          /\ loc' = Move(At("sess"), "lost") /\ spc' = "sfail" /\ UNCHANGED qb
+    /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, frame, faulted,
+                   uaf, capBad, shold, smid>>
 \* signaled = true and pthread_cond_signal under g_uci->mtx
 SSignal ==
     /\ spc = "signal" /\ signaled' = TRUE /\ spc' = "fetch"
@@ -163,9 +204,16 @@ SRest ==
             ELSE err /\ Mutant # "enq_no_err_check" /\ loc' = Move(At(cur), "lost") /\ UNCHANGED <<spc, cur, qb>>
     /\ UNCHANGED <<epc, wpc, joined, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, frame, faulted, uaf,
                    capBad>>
-\* writer_thread_proc_terminate = true after every extractor is joined
+\* text_print_request_flush (force) of what the session thread's own text_output still holds, after the joins
+SSelfRest ==
+    /\ spc = "join" /\ joined = Created /\ At("sess") # {} /\ Mutant # "no_session_rest"
+    /\ \/ qb < QMax /\ qb' = qb + 1 /\ loc' = Move(At("sess"), "q")
+       \/ qb >= QMax /\ err /\ Mutant # "enq_no_err_check" /\ loc' = Move(At("sess"), "lost") /\ UNCHANGED qb
+    /\ UNCHANGED <<spc, epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, frame,
+                   faulted, uaf, capBad>>
+\* writer_thread_proc_terminate = true after every extractor is joined and every rest is queued
 SWriterTerm ==
-    /\ spc = "join" /\ joined = Created
+    /\ spc = "join" /\ joined = Created /\ (At("sess") = {} \/ Mutant = "no_session_rest")
     /\ wrTerm' = TRUE /\ spc' = "wjoin"
     /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, err, eerr, werr, qb, frame, faulted,
                    uaf, capBad>>
@@ -218,16 +266,18 @@ EWake(e) ==
     /\ UNCHANGED <<spc, wpc, joined, cur, loc, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame, faulted,
                    capBad>>
 \* unload_printer of an area: its rows join the thread's text_output, or an error ends the loop; what the thread
-\* prints about the error goes into its own text
+\* prints about the error goes into its own text. The area that failed leaves rows in the text or, failing before
+\* its first row, none
 EPrint(e) ==
     /\ epc[e] \in {"print", "dprint"} /\ Lent
     /\ hold' = [hold EXCEPT ![e] = 0] /\ UNCHANGED mid
     /\ \/ epc' = [epc EXCEPT ![e] = IF epc[e] = "print" THEN "enq" ELSE "denq"]
-          /\ UNCHANGED <<eerr, faulted, capBad>>
+          /\ UNCHANGED <<eerr, faulted, capBad, loc>>
        \/ eerr' = [eerr EXCEPT ![e] = TRUE] /\ faulted' = TRUE
           /\ capBad' = (capBad \/ Mutant = "thread_prints")
           /\ epc' = [epc EXCEPT ![e] = "drain"]
-    /\ UNCHANGED <<spc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, werr, qb, frame>>
+          /\ (loc' = loc \/ loc' = Move({hold[e]}, "lost"))
+    /\ UNCHANGED <<spc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, werr, qb, frame>>
 \* text_print_request_flush after a row that is not the area's last: the block, which holds the rows of the areas
 \* before and a part of this one, is queued; a full queue is retried until error_occurred
 EFlushMid(e) ==
@@ -267,11 +317,13 @@ WLoop ==
     /\ wpc' = IF wrTerm THEN "final" ELSE "flush"
     /\ UNCHANGED <<spc, epc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
                    faulted, capBad>>
+\* the areas a block may hold (a definition of its own: a recorded run's check replaces it, UnloadLendTrace.tla)
+BlockSets == SUBSET At("q")
 \* a block (the rows of some of the queue's areas) is dequeued and written, or the write fails
 WFlush ==
     /\ wpc \in {"flush", "final"} /\ Lent
     /\ IF qb > 0
-       THEN \E S \in SUBSET At("q") :
+       THEN \E S \in BlockSets :
                /\ (qb = 1 => S = At("q"))
                /\ qb' = qb - 1
                /\ \/ loc' = Move(S, "file") /\ UNCHANGED <<wpc, werr, faulted>>
@@ -291,13 +343,16 @@ Terminated ==
 SNext ==
   /\ UNCHANGED <<hold, mid>>
   /\
-    \/ SCreateFail \/ SCreated \/ SCreateWriter \/ SFetchTest \/ SFetch \/ SAdd \/ SSignal \/ STerm \/ SBroadcast \/ SRest
-    \/ SWriterTerm \/ SJoinWriter \/ SLeave
-    \/ \E e \in Ext : SCreate(e) \/ SJoin(e)
+    \/ SAdd \/ SSelf \/ SSelfPrint \/ SSelfFail \/ SSelfFlushMid \/ SSelfEnq
+    \/ /\ UNCHANGED <<shold, smid>>
+       /\ \/ SCreateFail \/ SCreated \/ SCreateWriter \/ SFetchTest \/ SFetch \/ SSignal \/ STerm \/ SBroadcast
+          \/ SRest \/ SSelfRest \/ SWriterTerm \/ SJoinWriter \/ SLeave
+          \/ \E e \in Ext : SCreate(e) \/ SJoin(e)
 ENext(e) ==
-    \/ EGet(e) \/ EPrint(e) \/ EFlushMid(e)
-    \/ (ELoop(e) \/ ERecheck(e) \/ EWake(e) \/ EEnq(e) \/ EExit(e)) /\ UNCHANGED <<hold, mid>>
-WNext == (WLoop \/ WFlush \/ WExit) /\ UNCHANGED <<hold, mid>>
+    /\ UNCHANGED <<shold, smid>>
+    /\ \/ EGet(e) \/ EPrint(e) \/ EFlushMid(e)
+       \/ (ELoop(e) \/ ERecheck(e) \/ EWake(e) \/ EEnq(e) \/ EExit(e)) /\ UNCHANGED <<hold, mid>>
+WNext == (WLoop \/ WFlush \/ WExit) /\ UNCHANGED <<hold, mid, shold, smid>>
 
 Next == SNext \/ WNext \/ Terminated \/ \E e \in Ext : ENext(e)
 
@@ -305,15 +360,15 @@ Spec == Init /\ [][Next]_vars
 \* every thread runs when it can (the scheduler); an extractor that can queue its block does so in the end
 FairSpec ==
     /\ Spec /\ WF_vars(SNext) /\ WF_vars(WNext)
-    /\ \A e \in Ext : WF_vars(ENext(e)) /\ SF_vars(EEnq(e) /\ qb' # qb /\ UNCHANGED <<hold, mid>>)
+    /\ \A e \in Ext : WF_vars(ENext(e)) /\ SF_vars(EEnq(e) /\ qb' # qb /\ UNCHANGED <<hold, mid, shold, smid>>)
 
 -------------------------------------------------------------------------------
 EPcs == {"none", "loop", "get", "recheck", "wait", "print", "enq", "drain", "dprint", "denq", "exit", "done"}
-Locs == {"none", "list", "q", "file", "lost"} \cup Ext
+Locs == {"none", "list", "sess", "q", "file", "lost"} \cup Ext
 
 TypeOK ==
-    /\ spc \in {"create", "wcreate", "fetch", "fetching", "add", "signal", "term", "bcast", "join", "rest", "wjoin",
-                "leave", "done"}
+    /\ spc \in {"create", "wcreate", "fetch", "fetching", "add", "signal", "sprint", "senq", "sfail", "term", "bcast", "join",
+                "rest", "wjoin", "leave", "done"}
     /\ epc \in [Ext -> EPcs]
     /\ wpc \in {"none", "loop", "flush", "final", "exit", "done"}
     /\ joined \in SUBSET Ext
@@ -326,6 +381,7 @@ TypeOK ==
     /\ frame \in BOOLEAN /\ faulted \in BOOLEAN /\ uaf \in BOOLEAN /\ capBad \in BOOLEAN
     /\ hold \in [Ext -> Areas \cup {0}]
     /\ mid \in [Ext -> 0..3] /\ \A e \in Ext : mid[e] <= MidMax
+    /\ shold \in Areas \cup {0} /\ smid \in 0..3 /\ smid <= MidMax
 
 \* C1: no thread runs on what the session's thread lent after it left process_class
 NoUseAfterLend == ~uaf
@@ -343,8 +399,9 @@ SPast(S) == spc \in S
 Shape ==
     /\ frame <=> spc # "done"
     /\ SPast({"create", "wcreate"}) => (wpc = "none" /\ \A a \in Areas : loc[a] = "none")
-    /\ SPast({"create", "wcreate", "fetch", "fetching", "add", "signal", "term"}) => ~extTerm
-    /\ SPast({"create", "wcreate", "fetch", "fetching", "add", "signal", "term", "bcast"}) => (~broadcasted /\ joined = {})
+    /\ SPast({"create", "wcreate", "fetch", "fetching", "add", "signal", "sprint", "senq", "sfail", "term"}) => ~extTerm
+    /\ SPast({"create", "wcreate", "fetch", "fetching", "add", "signal", "sprint", "senq", "sfail", "term", "bcast"})
+          => (~broadcasted /\ joined = {})
     /\ SPast({"bcast", "join", "rest", "wjoin", "leave", "done"}) => extTerm
     /\ SPast({"join", "rest", "wjoin", "leave", "done"}) => broadcasted
     /\ SPast({"wjoin", "leave", "done"}) <=> wrTerm
@@ -369,6 +426,11 @@ Shape ==
     /\ SPast({"add"}) => At("none") # {}
     /\ \A e \in Ext : (epc[e] \in {"print", "dprint"}) <=> hold[e] # 0
     /\ \A e \in Ext : hold[e] # 0 => loc[hold[e]] = e
+    /\ (spc = "sprint") <=> (shold # 0)
+    /\ shold # 0 => loc[shold] = "sess"
+    /\ spc = "senq" => At("sess") # {}
+    /\ spc = "sfail" => faulted
+    /\ Used <= Max
 \* where the rows are when nothing failed: the conjuncts AllWritten rests on
 Rows ==
     ~faulted =>
@@ -376,7 +438,7 @@ Rows ==
         /\ SPast({"term", "bcast", "join", "rest", "wjoin", "leave", "done"}) => At("none") = {}
         /\ (\E e \in Ext : epc[e] \in {"exit", "done"}) => At("list") = {}
         /\ \A e \in joined : e # cur => At(e) = {}
-        /\ SPast({"wjoin", "leave", "done"}) => (At("list") = {} /\ \A e \in Ext : At(e) = {})
+        /\ SPast({"wjoin", "leave", "done"}) => (At("list") = {} /\ At("sess") = {} /\ \A e \in Ext : At(e) = {})
         /\ (wpc \in {"exit", "done"}) => At("q") = {}
         /\ (wpc \in {"exit", "done"}) => wrTerm
 
@@ -395,7 +457,11 @@ NotDoneAfterWriterError == ~(spc = "done" /\ werr)
 NotDoneAfterCreateFail == ~(spc = "done" /\ Created # Ext /\ Created # {})
 NotDoneAfterExtractorError == ~(spc = "done" /\ \E e \in Ext : eerr[e])
 NotWaited == \A e \in Ext : epc[e] # "wait"
-NotAddPastFull == Used <= Max
+NotSelf == spc # "sprint"
+NotSelfRest == ~(spc = "join" /\ joined = Created /\ At("sess") # {})
+NotSelfGivenUp == ~(spc = "senq" /\ qb >= QMax /\ err)
+NotSelfMerged == Cardinality(At("sess")) <= 1
+NotDoneAfterSelf == ~(spc = "done" /\ ~faulted /\ smid > 0)
 NotRestGivenUp == ~(spc = "rest" /\ At(cur) # {} /\ qb >= QMax /\ err)
 NotMerged == ~(\E e \in Ext : Cardinality(At(e)) > 1)
 

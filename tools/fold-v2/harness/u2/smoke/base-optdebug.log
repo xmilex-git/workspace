@@ -5254,6 +5254,6 @@ OBS ul-down err: unloaddb: Failed to connect to database server, 'uN', on the fo
 OBS ul-down rc: 159
 OBS ul-sa rc: 0
 OBS ul-sa files: uN_indexes uN_objects uN_schema uN_trigger uN_unloaddb.log 
-INFO cores: 12 -> 13
-INFO fingerprint: 786663eabee9 sa 23c351dd6eba
-INFO out: /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/u2/smoke/out-base-optdebug-1796622731
+INFO cores: 16 -> 17
+INFO fingerprint: 4285a21646a4 sa 50deb14b5ea2
+INFO out: /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/u2/smoke/out-base-optdebug-1796649881

@@ -2,27 +2,19 @@ TLATRACE seq=1 p=s a=SCreate e=e1
 TLATRACE seq=2 p=s a=SCreate e=e2
 TLATRACE seq=3 p=s a=SCreated
 TLATRACE seq=4 p=s a=SCreateWriter ok=0
-TLATRACE seq=5 p=e1 a=ELoop out=get
-TLATRACE seq=6 p=e1 a=EGet out=empty
-TLATRACE seq=7 p=e1 a=ERecheck out=wait
-TLATRACE seq=8 p=e2 a=ELoop out=get
+TLATRACE seq=5 p=s a=SFetchTest out=term
+TLATRACE seq=6 p=s a=STerm
+TLATRACE seq=7 p=s a=SBroadcast
+TLATRACE seq=8 p=e2 a=ELoop out=drain
 TLATRACE seq=9 p=e2 a=EGet out=empty
-TLATRACE seq=10 p=e2 a=ERecheck out=wait
-TLATRACE seq=11 p=s a=SFetchTest out=term
-TLATRACE seq=12 p=s a=STerm
-TLATRACE seq=13 p=s a=SBroadcast
-TLATRACE seq=14 p=e1 a=EWake
-TLATRACE seq=15 p=e1 a=ELoop out=drain
-TLATRACE seq=16 p=e1 a=EGet out=empty
-TLATRACE seq=17 p=e1 a=EExit err=0
-TLATRACE seq=18 p=e2 a=EWake
-TLATRACE seq=19 p=e2 a=ELoop out=drain
-TLATRACE seq=20 p=e2 a=EGet out=empty
-TLATRACE seq=21 p=e2 a=EExit err=0
-TLATRACE seq=22 p=s a=SJoin e=e1
-TLATRACE seq=23 p=s a=SRest out=none
-TLATRACE seq=24 p=s a=SJoin e=e2
-TLATRACE seq=25 p=s a=SRest out=none
-TLATRACE seq=26 p=s a=SWriterTerm
-TLATRACE seq=27 p=s a=SJoinWriter
-TLATRACE seq=28 p=s a=SLeave
+TLATRACE seq=10 p=e2 a=EExit err=0
+TLATRACE seq=11 p=e1 a=ELoop out=drain
+TLATRACE seq=12 p=e1 a=EGet out=empty
+TLATRACE seq=13 p=e1 a=EExit err=0
+TLATRACE seq=14 p=s a=SJoin e=e1
+TLATRACE seq=15 p=s a=SRest out=none
+TLATRACE seq=16 p=s a=SJoin e=e2
+TLATRACE seq=17 p=s a=SRest out=none
+TLATRACE seq=18 p=s a=SWriterTerm
+TLATRACE seq=19 p=s a=SJoinWriter
+TLATRACE seq=20 p=s a=SLeave
