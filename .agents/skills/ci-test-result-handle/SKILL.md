@@ -47,6 +47,8 @@ A case that fails in most but not all runs of other PRs is checked for a sync mi
 
 A failure that appears only in a one-shard `/run rerun` is not a flake's second failure and gets no exclusion. A `/run rerun` runs every failed case's whole top-level directory in one shard (`par=1`, directories in name order), so a case that fails only there — it inherits session variables or server state from the directories ahead of it — is cleared by `/run sql sql_by_cci` (ten shards split by top-level directory), never by another rerun; read the rerun's `plan/cases.list` and the case in `failed.list` of recent full runs before calling it the PR's. (P9)
 
+Before a local reproduction of a case that newly fails on develop, look for work already on it: `gh pr list -R CUBRID/<tc repo> --search "<case name>" --state all` and a JQL `text ~ "<case name>"` over the last two weeks, because the author of the commit that broke it may already have filed the issue and revised the case. (P10)
+
 ## Temporary exclusion
 
 In a worktree of the bot branch (`~/dev/cubrid-tc-worktree/`, `~/dev/cubrid-tc-ex-worktree/`; add one for `tc/pr-<N>` rather than checking out in a peer's):
