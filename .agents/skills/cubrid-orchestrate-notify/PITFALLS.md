@@ -26,10 +26,11 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Source: the orchestrator session, routing those lines
 
 ### P4 — QA review-result comments came up as 확인 필요 and started work nobody asked for
-- Rule: A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent.
+- Rule: A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings, or a QA benchmark report such as the per-build `JOB 결과입니다`) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent.
 - Applies at: step 2 (judging a JIRA comment)
 - Case (2026-12-07): QA reviewer hikwon left review results ('추가 확인 필요') on CBRD-28429, CBRD-28345, CBRD-28243 and CBRD-28183. The tick sent four `확인 필요` lines and the orchestrator opened work sessions for the two issues that are mine; they wrote follow-up TC PRs and reply drafts. The user (2026-12-07): "저런 알림은 알릴 필요도 없어. 날 향한 말이 아니라 QA assignee를 향한 말이라서."
 - Case (2026-12-07, later): the two sessions opened for those comments produced three follow-up TC PRs (#5510, #4780, #5512) that then needed reviews and merges of their own. The user again: "이거는 우리가 대응 안해도된다고 말했자나, 이번 대응은 어쩔수 없지만 다음부턴 보지마." The exception for "asks the developer a question" was dropped.
+- Case (2026-12-08): Junseok Lee, who posts the routine per-build `JOB 결과입니다` comments on the issues of a build range (17 issues carry one), left one on CBRD-28345 (mine, Resolved): 12 queries faster, 6 slower, 10c and 19d over the noise gate, ending `확인 부탁드립니다` and `검토 부탁드립니다`, with no `[~<me.jira>]`. The tick sent it as `확인 필요`. A QA performance result is a QA review result too: skipped unless it names me.
 - Source: the user, to the orchestrator session
 
 ### P5 — an assignment before triage would have started the fix

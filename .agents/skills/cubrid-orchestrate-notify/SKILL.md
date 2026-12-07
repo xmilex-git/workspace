@@ -51,7 +51,7 @@ A comment that is only a CI command (`/run all`, `/run rerun <id>`, `/run <suite
 
 On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, their report that a finding of theirs is now fixed, review or approval, are skipped even when they `@`-mention me, say what they checked, or say 재요청 or ask for a fix to be looked at again (증분 리뷰 요청 comes only from the PR's author; a reviewer's 재요청 re-requests the author's fix): the request in them is to the PR author, and what the author does with it reaches me as 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
 
-A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent. (P4)
+A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings, or a QA benchmark report such as the per-build `JOB 결과입니다`) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent. (P4)
 
 On a PR I only review (`kind: review`), a comment about its CI — which failures are unrelated to the PR, a rerun, a run's result — and a request to merge it, force-merge it or bypass a check, addressed to whoever merges, are skipped even when they report failures: another author's CI is not a review item and the merge is not mine. Send 확인 필요 only when the comment `@`-mentions me and asks me something. (P6)
 
