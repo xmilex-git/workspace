@@ -39,6 +39,7 @@ trap cleanup EXIT
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
 echo "INFO install: $INST  libcubrid: $(sha256sum "$INST"/lib/libcubrid.so.11.5 | cut -c1-12)"
 echo "INFO host address $LANIP, namespace peer $NSIP -> $HOSTIP"
+echo "INFO server: $(cubrid paramdump "$DB" 2> /dev/null | /usr/bin/grep -m1 '^use_system_malloc'), MALLOC_CHECK_=${MALLOC_CHECK_:-unset}"
 
 # the command of a case, run inside the namespace as this user
 cat > "$OUT/in_ns.sh" <<EOF
@@ -73,6 +74,15 @@ phase() { # <tag>: the cases, with the DBA password as it is now; PWOPT is what 
   far  $t-far-killtran    cubrid killtran $KPWOPT --kill-transaction-index=9999 --force "$DB@$HOSTIP"
   far  $t-far-killtran-badpw cubrid killtran --dba-password=wrong --kill-transaction-index=9999 --force "$DB@$HOSTIP"
   far  $t-far-statdump    cubrid statdump "$DB@$HOSTIP"
+  far  $t-far-plandump    cubrid plandump "$DB@$HOSTIP"
+  far  $t-far-paramdump   cubrid paramdump "$DB@$HOSTIP"
+  far  $t-far-acldb       cubrid acldb "$DB@$HOSTIP"
+  far  $t-far-spacedb     cubrid spacedb "$DB@$HOSTIP"
+  far  $t-far-changemode  cubrid changemode "$DB@$HOSTIP"
+  far  $t-far-rkcheck     cubrid rkcheck "$DB@$HOSTIP"
+  far  $t-far-checkdb     cubrid checkdb -C "$DB@$HOSTIP"
+  far  $t-far-vacuumdb    cubrid vacuumdb -C --dump "$DB@$HOSTIP"
+  far  $t-far-tranlist-f  cubrid tranlist -f "$DB@$HOSTIP"
   here $t-lan-lockdb      cubrid lockdb "$DB@$LANIP"
   here $t-lan-csql-nopw   csql -u dba -c "SELECT a FROM r682t" "$DB@$LANIP"
   here $t-lan-csql-sysadm-nopw csql -u dba --sysadm -c "SELECT a FROM r682t" "$DB@$LANIP"

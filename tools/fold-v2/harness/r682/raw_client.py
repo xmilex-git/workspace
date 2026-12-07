@@ -22,7 +22,9 @@ def net_header(type_, func, rid, size):
 def packet(b):
     return struct.pack("!i", len(b)) + b
 
-s = socket.create_connection((host, port), timeout=5)
+import os
+bind = os.environ.get("RAW_BIND")
+s = socket.create_connection((host, port), timeout=5, source_address=(bind, 0) if bind else None)
 s.settimeout(20)
 arg = db.encode() + b"\0" + struct.pack("!i", ctype)
 magic = bytes([0, 0, 0, 1, 0x20, 0x08, 0x11, 0x22]) + bytes(24)
