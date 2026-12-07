@@ -92,6 +92,7 @@ A QA reviewer's review-result comment on a JIRA issue is not work: no session is
   `grill-with-docs`; unsure → `grill-with-docs`, and the session's first report states its concurrency judgment.
 - A finished CI run → `ci-test-result-handle`. A conflict with develop → `cubrid-pr-sync`.
 - A merge → `cubrid-pr-merge`, only after the user approves it (Merge below).
+- A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings that name Oracle go under `.git_ignored_dir/`. (P16)
 - Backports and manual writing are no longer this team's work; their skills sit in `.agents/skills-disabled/`.
 
 ## Handoff

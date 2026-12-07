@@ -93,3 +93,10 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Answering a work session
 - Case (2026-12-08): within a day the orchestrator brought the user a dozen questions (U3 Q1–Q3, #682 Q1/Q3, #691's CBRD filing and assignee, #683's dropped criterion, performance timing) and relayed each answer down without asking what made it. The user: "나한테 이런거 물어볼때 내 암묵지를 추출해서 자기개선할수있게 노력해. 애매하면 나한테 물어보면서 추출해". A four-question follow-up then gave the principles now in `principles.md`; two of them differed from the orchestrator's reading (the assignee rule is severity → `cubrid todo` and unclear severity → the user, not "is it our work area"; U3 Q2 was a provisional easiest-to-build choice, not a firm termination principle).
 - Source: the user, to the orchestrator session
+
+### P16 — a research handoff named a skill whose first step spawns a background agent
+- Rule: A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings that name Oracle go under `.git_ignored_dir/`.
+- Applies at: Starting skill
+- Case (2026-12-08): asked whether PostgreSQL and Oracle run independent hash builds concurrently (JOB 10c, CBRD-28345), the orchestrator opened `hashbuild-survey` with `/research`. The session reported that the skill says to spin up a background agent and that work-session rules forbid subagents, so it did the research itself.
+- Source: the orchestrator session, from the work session's report
+
