@@ -219,7 +219,7 @@ With no hits, no sanity items appear in the report.
 
 Building CUBRID and running TCs for the review is permitted without asking. That covers the PR head, its develop merge-base, CI build tarballs, the TC PRs' cases, a linked ticket's repro as a review-only case, and the CTP dirs the PR claims to fix. Posting to GitHub or JIRA still needs the user's confirmation.
 
-The severity of a finding and the review event are decided by the reviewing session, never asked of the user: Blocking (Request changes) when a reproducible case shows a wrong result, a crash or data loss, or measurably breaks a goal or acceptance criterion the PR or its issue states itself; everything else — a behaviour change with a spec-level reason, a documented limit, a suggestion — is Non-blocking, and the grill carries only questions the facts cannot settle. (P41)
+The severity of a finding and the review event are decided by the reviewing session, never asked of the user: Blocking (Request changes) when a reproducible case shows a wrong result, a crash or data loss, or measurably breaks a goal or acceptance criterion the PR or its issue states itself; everything else — a behaviour change with a spec-level reason, a documented limit, a suggestion — is Non-blocking, and the grill carries only questions the facts cannot settle. The scope of a TLA+ claim whose counterexample changes no result is the same kind of call: the reviewing session narrows it, records its source as "review session judgment (P41)", never as a user decision, and posts a code comment the counterexample contradicts as a Non-blocking inline. (P41)
 
 Whether another author's PR passes its CI is not a review item: a finished gha-ci run is evidence to reuse, a running or queued one is never waited for or watched, and the review is posted on what the reviewer read and ran, with no CI result named as a ground of the verdict. (P40)
 
@@ -302,7 +302,7 @@ Run it by invoking two skills with the Skill tool: `grilling` (the interview loo
 - **Design tree**: the reviewer's decisions.
   - For each finding: keep, drop, severity, wording.
   - The JIRA -> Engine PR verdict, the TC verdict and the TLA+ verdict.
-  - Each claim of the TLA+ model (the user owns the claims; a claim is never dropped or weakened to get a pass) and each fairness or environment assumption it needs.
+  - Each claim of the TLA+ model (the user owns the claims; a claim is never dropped or weakened to get a pass, except a narrowing P41 leaves to the reviewing session) and each fairness or environment assumption it needs.
   - The review event for the engine PR and for each TC PR (Approve / Comment / Request changes).
   - What gets posted.
 - **Rounds**: ask each round's frontier at once, numbered, in Korean. Give each question a recommended answer and the SQL or code it hinges on. A verdict question waits until the findings it depends on are settled.
