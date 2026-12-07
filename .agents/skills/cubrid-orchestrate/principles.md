@@ -30,10 +30,13 @@ its provisional status is carried into what it decides.
   one now on this host: `instructions:u` for serial work, a local YCSB or benchmark run with the host load
   recorded for concurrent work, and the report says it is this host's number. The perf-server measurement is
   done later and does not hold a ticket's other steps; a ticket whose verdict is a performance number stays
-  open for it with that one item.
+  open for it with that one item. A change whose only purpose is performance and whose local gain stays inside
+  the noise is not pushed: it waits, gated and rebased, for the perf-server verdict.
 - **Cases (2026-12-08):** "성능은 나중에 재고 다음티켓 진행해" (#668 U2), "684 그거 로컬기준으로 재서 성공했는지 봐"
   (#684), "일단 instruction 기준으로 분석하던가" (CBRD-28345 JOB 10c/19d). Asked for the principle, the user chose
   "로컬로 먼저, 서버는 나중".
+- **Case (2026-12-08):** #684 class-lock fastpath, local YCSB C +2.0% median inside 4.3% noise (fastpath used,
+  class-lock share 3.1% → 0.87%): "성능 서버 결과를 보고 정한다".
 
 ## A design question too unclear to call: the easiest to build, provisional
 
