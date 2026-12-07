@@ -1,0 +1,84 @@
+# The user's decision principles
+
+The tacit knowledge behind the user's answers to brought-up questions, written so the next question of the same
+kind is answered from the rules (SKILL.md "Answering a work session", P15). Each principle: the rule, how to
+apply it, and the answers it came from. A principle the user marked as provisional says so; it is applied, and
+its provisional status is carried into what it decides.
+
+## Who gets a new CBRD issue
+
+- **Rule:** a clearly severe defect goes to `cubrid todo` (the CTO's triage queue). A defect whose severity the
+  user cannot judge yet goes to the user, to be looked at later. Recommend by this; the assignee is still asked.
+- **Cases (2026-12-07/08):** workspace #688 → CBRD-28695 (serial drops leave keys in `_db_serial`, checkdb
+  -1180, recreate fails after a crash): `cubrid todo`. Workspace #691 (3+ HA nodes, a restarted applylogdb loses
+  its applier-table slot, failover loses committed rows): the user. The user: "너무 좀 심한 오류인 경우엔
+  cubrid-todo(CTO TRIAGE)로 넘기고, HA는 내가 이게 얼마나 심한건지 모르겠어서 일단 나로 올리고 나중에 보려고".
+
+## CAS fold keeps develop's behavior
+
+- **Rule:** in CAS fold work (map #618) admission, authentication, security and wire protocols stay as develop
+  has them. Tightening one or adding a new mechanism is a separate decision outside the fold, even when an
+  earlier locked line of a ticket said otherwise. A fold question of this kind is answered by measuring develop
+  and matching it; the spec-change list of the final gate (#662) records only what the fold cannot keep.
+- **Cases (2026-12-08):** #682 Q1, remote admission: develop's address trust kept, replacing the ticket's locked
+  "로그인은 비밀번호 검사". #682 Q3: the password travels in the driver protocol as is (plaintext without SSL), no
+  new challenge proof. Asked for the principle, the user chose "fold는 develop 동작 그대로".
+
+## Measure locally first, perf servers later
+
+- **Rule:** work never waits for the perf servers' hours (13:00–22:00 KST). A question that needs a number gets
+  one now on this host: `instructions:u` for serial work, a local YCSB or benchmark run with the host load
+  recorded for concurrent work, and the report says it is this host's number. The perf-server measurement is
+  done later and does not hold a ticket's other steps; a ticket whose verdict is a performance number stays
+  open for it with that one item.
+- **Cases (2026-12-08):** "성능은 나중에 재고 다음티켓 진행해" (#668 U2), "684 그거 로컬기준으로 재서 성공했는지 봐"
+  (#684), "일단 instruction 기준으로 분석하던가" (CBRD-28345 JOB 10c/19d). Asked for the principle, the user chose
+  "로컬로 먼저, 서버는 나중".
+
+## A design question too unclear to call: the easiest to build, provisional
+
+- **Rule:** when a design trade-off is too unclear for the user to judge, the option easiest to implement is
+  taken as provisional, recorded with "잠정: 구현 뒤 담당자와 협의", and the owner of that area is consulted after
+  the implementation. Recommend that option when the rules give no answer and the trade-off has no measurable
+  side; do not record its rationale as a firm principle.
+- **Cases (2026-12-08):** #669 U3 Q2, a receiver/applier thread that ignores a stop for 60 s: the user rejected
+  "it lingers until the server stops" and kept "cub_master SIGKILLs the server" after seeing its cost. Asked for
+  the principle: "그 부분은 너무 애매해서 일단 구현하기 쉬운쪽으로 가고 나중에 담당자랑 협의하려고".
+
+## Costs that follow from a locked decision are accepted
+
+- **Rule:** a consequence that follows mechanically from a decision the user already locked is accepted; the
+  question is still brought up once with "예" recommended, and the cost goes into the ticket's accepted costs.
+- **Cases (2026-12-08):** #669 U3 Q1 (no log receiving while the slave server is down, from "the receiver is a
+  server thread") and Q3 (`ha_apply_max_mem_size` measures the applier session's memory): both yes.
+
+## An unmet expectation is fixed where it was found
+
+- **Rule:** when the user's expectation of a change is not met (it should be faster, it should reach the
+  target), the fix goes into the same ticket or PR, not a follow-up issue. The exception is a fix that greatly
+  enlarges the author's burden and the review's scope: that part becomes its own issue with an assignee.
+- **Cases:** #668 U2 (2026-12-07): "직접 읽으면 더 빨라져야 하는 거 아냐?" → session-thread extraction inside U2.
+  PR 8906 (2026-12-07): "후속이슈가 아니라 여기서 해결하게 리뷰달아"; then the sort-output pipelining, which
+  would greatly enlarge the PR, went to CBRD-28697 (cubrid-dev4).
+
+## A measurement that cannot show its effect is not required
+
+- **Rule:** an acceptance criterion asking for a measurement whose expected effect is inside the measurement's
+  noise is dropped by a ticket-body edit with the reason, not run.
+- **Case (2026-12-07):** #683, the per-item cumulative-build YCSB table: five items together were C +5.2% /
+  A +3.6%, one item within two runs' noise → dropped.
+
+## A claim that my change made something slower is checked
+
+- **Rule:** a report on my issue that names a slowdown of my change and asks for a check is checked on the code
+  and the traces and answered on the issue, even when no code change follows (cubrid-orchestrate P8).
+- **Case (2026-12-08):** Junseok Lee's JOB report on CBRD-28345 (10c, 19d): "확인은 해야해. 실제 코드수정까지
+  이어지진 않더라도."
+
+## A new cause goes to the issue that owns the symptom
+
+- **Rule:** a newly found cause of a symptom an open issue already covers goes to that issue as a comment
+  addressed to its owner, not into a new issue. An issue whose premise a measurement contradicts is not filed.
+- **Cases (2026-12-07/08):** the histogram FK NDV overestimate behind the SF100 NL plans → a comment on
+  CBRD-28459 for shpark ("아니 이슈에 댓글 ㄱ"). The "read-ahead has no effect" split issue → not filed after the
+  on/off measurement showed hints halve the cold time.

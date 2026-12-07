@@ -121,6 +121,8 @@ a TC PR, and the severity of a review finding with its review event (cubrid-pr-r
 session asks, your recommendation — every such question of the moment in one Korean batch. Send each answer down
 with `herdr agent prompt <route> "<answer>"`, and keep routing other sessions while a question is open.
 
+Every answer the user gives to a brought-up question is mined for the tacit knowledge behind it: the principle goes into `principles.md` (rule, how to apply, the answers it came from), so the next question of that kind is answered from the rules, and `principles.md` is read before any question goes to the user. When the answer does not show its principle — two readings fit, it departs from an earlier answer, or it looks provisional — ask one short follow-up that offers the candidate readings, and write the one the user picks. (P15)
+
 A JIRA issue assigned to someone else stays as it is until that assignee confirms the work: its assignee, status, body and attachments are not changed, and nothing past the engine PR and its TC PRs goes ahead — those two may be opened beforehand, but the JIRA changes and the merge wait for the assignee's confirmation, and the orchestrator never answers such a request with yes on its own. The assignee confirms by assigning the issue to the user, and nothing is asked of them (no comment, no mention): a session whose work waits only for that is closed as in P6, and the notifier's `새 배정` or `미확정 배정` line for the issue, routed to its session or to a new one that reads the open PR, is the go-ahead for the JIRA changes and the merge (P9's analysis-only rule is for an issue with no work yet). (P12)
 
 ## Merge
