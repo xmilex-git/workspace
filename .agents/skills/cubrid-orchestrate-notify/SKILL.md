@@ -41,7 +41,7 @@ Judging a comment or review — pick exactly one label:
 
 - **증분 리뷰 요청**: on a PR I review (`kind: review`), the author says they addressed findings, pushed fixes, or asks me to look again — in any words, even without a re-request.
 - **리뷰** (`review` with state `CHANGES_REQUESTED` or `APPROVED`, or a review body with findings) on my PR (`kind: mine` or `tc`): always send, with the state.
-- **확인 필요**: it asks me something, asks me to do something (it mentions me — `[~<me.jira>]`, `@<me.github>` from the JSON's `me` — or questions the assignee), or reports a failed or questionable review or CI result.
+- **확인 필요**: it asks me something, asks me to do something (it mentions me — `[~<me.jira>]`, `@<me.github>` from the JSON's `me` — or questions the assignee), or reports a failed or questionable review or CI result on my own PR or issue (P6).
 - **skip**: a QA result that only reports success, an FYI or progress share that asks nothing of me, a comment addressed to someone else that needs nothing from me, thanks or acknowledgements.
 
 When unsure between 확인 필요 and skip, send it: a missed request costs more than one extra line.
@@ -51,6 +51,8 @@ A comment that is only a CI command (`/run all`, `/run rerun <id>`, `/run <suite
 On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
 
 A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent. (P4)
+
+On a PR I only review (`kind: review`), a comment about its CI — which failures are unrelated to the PR, a rerun, a run's result — and a request to merge it, force-merge it or bypass a check, addressed to whoever merges, are skipped even when they report failures: another author's CI is not a review item and the merge is not mine. Send 확인 필요 only when the comment `@`-mentions me and asks me something. (P6)
 
 ## 3. Send
 
