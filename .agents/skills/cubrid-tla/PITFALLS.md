@@ -55,6 +55,16 @@ line under "Folded" at the end.
 - Case (2026-11-10, CBRD-27993 grill): one whole-directory run took about 15 min (scale 6 min 50 s, four comparison cfgs at main size with IndInv about 5 min 30 s, main 1 min 52 s); it ran six times, several only to refresh MAP.md explanations, and three runs were stopped midway. `--only A --only B` ran B alone. A session-variable cfg started at main size reached 15 M distinct states in 13 min before it was cut to 2 x rows and 1 execution (380 k states, 18 s). The user: "tlaps 까지 하는것도 아닌데 왤캐느림? pitfall 보고 작업한거맞음?"
 - Case (2026-11-24, CBRD-28032): the directory's run takes about 4 hours (130 cfgs, `BitmapHash.scale-3h` alone 6,323 s). `BitmapShare.tla` was edited while that run was going; no other module names it, and its 12 cfgs passed in 2 minutes by `--only 'BitmapShare*'`. The old wording asked for the 4-hour run again to re-check six modules whose files had not changed since before that run started (`git log`, mtime). The user: "전체기록을 왜 꼭 해야 해?"
 
+### P93 — cfg header lines are not written with sed
+- Rule: A cfg's header lines (`\* expect:`, `\* timeout:`, `\* uncovered-ok:`) are written with a here-document or an editor, never with `sed`'s `a`/`i` commands: in this host's zsh the backslash is consumed, the line becomes `* timeout: 7200`, and TLC fails that cfg with an unexpected exception at second 0.
+- Applies at: Toolchain
+- Case (2026-12-07, PR #8943 r2 `ArchiveHold`): `sed -i '1a \\* timeout: 7200'` wrote `* timeout: 7200` into the scale and head-torn cfgs; the whole-directory record run (47 minutes) ended `RESULT: FAILED (3)` with both cfgs at `error rc=255 ... 0s`, and the run had to be repeated.
+
+### P94 — each long check is its own background job
+- Rule: Each long `tools/tla/tla-check` run is its own background job of the harness; a group of runs started with `&` inside one Bash call and joined with `wait` ends when the first one ends, and the harness then stops the rest without a result line.
+- Applies at: Toolchain
+- Case (2026-12-07, PR #8943 r2): four `tla-check --only` groups started as `( ... ) &` and joined with `wait $p1 $p2 $p3 $p4` returned when the main cfg ended (537 s); head-torn (13 M distinct states) and scale-arv (7.4 M) were cut off mid-run with no PASS/FAIL line.
+
 ## Step 2 — refinement map
 
 ### P77 — the inputs of a reused result come from the code, not the model
