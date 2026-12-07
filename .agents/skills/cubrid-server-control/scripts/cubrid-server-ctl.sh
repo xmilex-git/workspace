@@ -111,7 +111,8 @@ fi
 
 # --- stop: also stop the master `server start` spawned (P4) ---------------------
 # `cubrid server stop` leaves cub_master listening on the port.  Once no cub_server of
-# this install is left, SIGTERM the install's masters — only this user's, in this
+# this install is left, SIGTERM the install's masters whatever the stop returned (after a
+# failed start the stop fails with no server, and the master the start spawned holds the port) — only this user's, in this
 # shell's pid/net namespace (namespace jobs keep theirs) and with the same CUBRID_TMP
 # (another session's socket dir is its own).  ~/CUBRID is the shared install: never.
 proc_env() { tr '\0' '\n' < "/proc/$1/environ" 2>/dev/null | sed -n "s/^$2=//p"; }
@@ -126,7 +127,7 @@ install_pids() {  # <binary name>: pids of this install's <binary>, same namespa
     echo "$p"
   done
 }
-if [ "$action" = stop ] && [ "$rc" -eq 0 ]; then
+if [ "$action" = stop ]; then
   root="$(dirname "$(dirname "$(readlink -f "$CUBRID_BIN")")")"
   if [ "$root" = "$(readlink -f "$HOME/CUBRID")" ]; then
     echo "MASTER: kept (shared install $root)"
