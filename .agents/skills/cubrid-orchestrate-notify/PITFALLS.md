@@ -17,9 +17,10 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Source: the orchestrator session, routing that line
 
 ### P3 — eight 확인 필요 lines for another reviewer agreeing with my review
-- Rule: On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, are skipped even when they `@`-mention me: the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question.
+- Rule: On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question.
 - Applies at: step 2 (judging a comment)
 - Case (2026-12-07): on PR #8906 and TC PR cubrid-testcases-private-ex#5450, both reviewed by me, reviewer hornetmj replied to each of my threads with `@xmilex-git ... 동의합니다` plus detail for the author, replied to youngjinj's bug report, and left a review holding the earlier approval. One tick sent eight `확인 필요` lines (5 for #8906, 3 for #5450). None asked me anything; the orchestrator read the threads with `gh api .../pulls/<N>/comments` and routed nothing.
+- Case (2026-12-07, later): reviewer soheejung-cs approved cubrid-testcases#4603 ("b56014803 확인, Case 9·10 추가"), a TC PR I had approved an hour earlier, and the tick sent it as `증분 리뷰 요청`. The approval came from another reviewer, not from the author, and asked nothing of me.
 - Source: the orchestrator session, routing those lines
 
 ### P4 — QA review-result comments came up as 확인 필요 and started work nobody asked for

@@ -45,7 +45,7 @@ When unsure between 확인 필요 and skip, send it: a missed request costs more
 
 A comment that is only a CI command (`/run all`, `/run rerun <id>`, `/run <suite>`) is skipped on any PR: it asks nothing of me, and its result arrives as CI 실패 or CI green on my PRs. (P2)
 
-On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, are skipped even when they `@`-mention me: the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
+On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
 
 A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is skipped, on my issues too: it is written to the QA assignee, not to me. Send it only when it mentions me (`[~<me.jira>]`) or asks the developer a question. (P4)
 
