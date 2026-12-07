@@ -21,6 +21,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-09-28, release triage filing): "나랑 제목만 정하고" — body writing and the upload were handed to one subagent per issue, each with its own draft dir; "제목 초안 빨리 들고와". The JQL search found #350 = CBRD-27492 and #326 = CBRD-27482 already filed.
 - Case (2026-10-04, mid-draft): "빌드는 브랜치말고 develop 빌드로만 기록해야해." — a defect reported against a branch build invites "is it your PR?"; the stamp number is not the first-parent commit count.
 - Case (2026-10-08, CBRD-27590/27591): "그 cached_scan 기능의 회귀라는 점을 제목에 표시하고, 좀 더 짧게"; Affects Version/s (`versions` in REST) lists every line that reproduced, and *Test Build* lists every build tested, non-reproducing ones included.
+- Case (2026-12-07, workspace #688 → CBRD-28695): the triage comment kept counts but not the checkdb `.err` text (it stayed in the namespace job's volatile install overlay) and its 10.2/11.0 row did not say which N went with which line; the filing session re-ran the body's exact repro on develop d4aef363ca and on 11.4.7, 11.0.17, 10.2.19: after kill -9 checkdb reports -545 per key + -698, not -1180, and 11.4.7 re-create fails -670, not -1002 — two claims the triage had never measured.
 - Source: memory:jira-filing-workflow, memory:jira-evidence-develop-builds-only
 
 ### P3 — the REST facts
