@@ -40,3 +40,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: section 2 step 3 (TC PRs, changed files)
 - Case (2026-12-04, found 2026-12-07): the merge of PR #8912 (CBRD-28243) squash-merged cubrid-testcases-private-ex#5391 while shparkcubrid's inline suggestion 4794177360 ("print serial.log when the serial check fails") had no reply and no commit. The QA review of CBRD-28243 (comment 4780455) listed it as "reviewer finding, not applied", and a follow-up TC PR had to carry it.
 - Source: work session cbrd-28243, answering that QA review
+
+### P11 — a gate rerun reads queued with 0 jobs before its job is created
+- Rule: A rerun reads `queued` with 0 jobs for its first seconds, so the gate is judged by `gh run watch`: a stale gate result pinned to the head, or a rerun that the watch leaves queued with 0 jobs, is a stop: no admin merge, no check manipulation.
+- Applies at: section 2 step 3 (re-run the failed `Check TC PRs` gate)
+- Case (2026-12-07, PR #8937): right after `gh run rerun 47300233018 --failed`, `gh run view` printed `queued` with 0 jobs, which the old wording ("a rerun queued with 0 jobs is a stop") made a stop. The `gh run watch --exit-status` started next saw the `Check TC PRs` job created and passed (exit 0), and the PR went CLEAN.
+- Source: work session cbrd-28201, merging PR #8937
