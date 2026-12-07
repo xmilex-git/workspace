@@ -45,9 +45,10 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user, to the orchestrator session
 
 ### P8 — work sessions opened for QA review-result comments
-- Rule: A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them.
+- Rule: A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them. A QA benchmark report on my issue that names a slowdown of my change past the noise gate and asks for it to be checked is work: a session checks the cause on the code and the report's traces (perf servers when a number decides it), answers on the issue in the voice guide, and opens no PR unless the user decides on a fix.
 - Applies at: Routing a notification
 - Case (2026-12-07): four `확인 필요` lines reported QA reviewer hikwon's '추가 확인 필요' results on CBRD-28429, 28345, 28243 and 28183. The orchestrator routed them as "확인 필요 on an issue with work" and opened cbrd-28345 and cbrd-28243; they wrote three follow-up TC PRs, JIRA replies and attachment changes, and the PRs later needed review rounds and a merge each. The user had said such comments address the QA assignee, and when the merges came up: "이거는 우리가 대응 안해도된다고 말했자나, 이번 대응은 어쩔수 없지만 다음부턴 보지마. 자기개선 해."
+- Case (2026-12-08): Junseok Lee's per-build `JOB 결과입니다` on CBRD-28345 (mine) named 10c (+8.38%) and 19d (+6.63%) past the noise gate, traced them to two large build inputs now running one after the other instead of together, and asked "확인 부탁드립니다" and whether independent builds could overlap. The orchestrator skipped it under this rule and told the user; the user: "저거 순서대로 실행되는 차이로 보입니다. 확인 부탁드립니다 << 이래서 확인은 해야해. 실제 코드수정까지 이어지진 않더라도."
 - Source: the user, to the orchestrator session
 
 ### P9 — an issue assigned before triage goes to analysis, not to a fix
