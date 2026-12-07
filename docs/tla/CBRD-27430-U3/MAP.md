@@ -9,7 +9,7 @@ trace-exempt: design spec verified before its implementation (grill-with-tla); t
 
 Modules: `HaGroup` (the control plane: cub_master's process entries, the server's thread groups, the connection
 between them), `ApplyOwner` (which applier may apply to the database), `ApplySlots` (the server's table of
-applier states and the promotion it gates). Planned, not written: the receiver's copy-log descriptor.
+applier states and the promotion it gates), `CopyLogFd` (the receiver's copy-log descriptor).
 
 Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are the ones of `2702fd0e00`).
 
@@ -29,6 +29,7 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are t
 | S1 | `PromoteAfterApply` | safety | The server becomes active only when every peer has a registered applier session whose last word is done. | `server_support.c` `css_check_ha_log_applier_done` ("check all log appliers have done"), called from `css_change_ha_server_state` and `css_notify_ha_log_applier_state` |
 | S2 | `NoLostState` | safety | What a running applier last told the server is in the table. | `log_applier.c` `la_change_state`: `la_Info.apply_state` is set only after `boot_notify_ha_log_applier_state` returned no error, and a state is told once |
 | S3 | `NoStaleSlot` | safety | A table entry that is not unregistered is the last word of a live applier session, one entry per applier. | `boot_sr.c` (`xboot_unregister_client` and the connection-close path): an applier that leaves is told as `HA_LOG_APPLIER_STATE_UNREGISTERED` |
+| F1 | `OwnLogOnly` | safety | The server's lookup of its own active log by volume number is never answered with a copy log. | `file_io.c` `fileio_cache`, `fileio_get_volume_descriptor` (a system volume is found by its number in a list); `log_writer.c` `logwr_initialize`, `logwr_writev_append_pages` (the copy log is mounted and formatted as `LOG_DBLOG_ACTIVE_VOLID`); ADR 0083 decision 40 |
 
 Fairness C4–C6 need (`Fairness`): cub_master's resource jobs run (`Restart`, `MasterRecv`,
 `MasterSeesServerGone`, `MasterStart`), the server reads its requests and registers (`ServerRecv`,
@@ -86,9 +87,41 @@ the server; `FairStop`: a group told to stop ends).
 | `AppEnd`, `AppUnreg` | the applier's session ends: `xboot_unregister_client` → `css_notify_ha_log_applier_state (UNREGISTERED)` | design rule: the group leaves the server's group table (HaGroup's `GroupFails`/`GroupStopped`, the ended notice) only after its session unregistered |
 | `AppStart` | HaGroup's start of the next group: a new session, a new client id | — |
 
+## Refinement map — CopyLogFd
+
+| Model | Code today | In the design | One step because |
+|---|---|---|---|
+| `cached` | `file_io.c` `fileio_Sys_vol_info_header` (the list of system volumes) | the server's own log only | written under `fileio_Sys_vol_info_header.mutex` |
+| `ReceiverOpen`, `ReceiverClose` | `log_writer.c`: `fileio_mount`/`fileio_format`/`fileio_dismount` with `LOG_DBLOG_ACTIVE_VOLID`, `LOG_DBLOG_ARCHIVE_VOLID`, `LOG_DBLOG_BG_ARCHIVE_VOLID` | `fileio_open`/`fileio_close` on descriptors of the receiver's run structure; the format writes go through those descriptors | the receiver's own state |
+| `ServerLookup` | `fileio_get_volume_descriptor`, `fileio_get_volume_label`, `fileio_synchronize_all` | unchanged | one walk of the list under its mutex |
+
+## Wait points of a group (decision 33: every one answers the stop)
+
+The stop is the group's shutdown flag, an interrupt of the applier session's transaction and a shutdown of the
+receiver's socket. A sleep becomes a timed wait on the group's stop condition, so the flag is seen at once.
+Listed from `log_applier.c`, `log_writer.c` and `util_cs.c` at `f40f72bd8e`; the recorded runs of the
+implementation stop a group at each row.
+
+| Wait | Code today | Answers a stop today | In the design |
+|---|---|---|---|
+| applier: the owner record is another peer's | `la_lock_dbname`: `while (1)` with `LA_SLEEP (3, 0)` | no: the loop does not read the flag (the process was killed) | the loop reads the flag; timed wait |
+| applier: after the owner record is cleared | `la_unlock_dbname`: `LA_SLEEP (60, 0)` | no (as long as the whole confirm budget) | timed wait |
+| applier: replica time bound reached | `la_apply_log_file` tail (`select (0, NULL, NULL, NULL, NULL)`, "waits indefinitely") | only by a signal | wait on the stop condition |
+| applier: replica delay | `while ((time (NULL) - eot_time) < replica_delay) LA_SLEEP` | no | the loop reads the flag |
+| applier: retry of a failed item | `la_apply_repl_log`: `LA_SLEEP (10, 0); continue` | after the sleep | timed wait, flag read before the retry |
+| applier: the copy log is not there, not formatted, marked for delete | `la_find_log_pagesize` and its helpers: `LA_SLEEP` 0.2 s to 3 s in loops on `la_applier_need_shutdown` | yes, after the sleep | timed wait |
+| applier: no new log, page not there yet | `la_apply_log_file` main loop: `usleep` 0.1 s to 0.3 s, `LA_SLEEP (1, 0)` | yes, after the sleep | unchanged (shorter than the confirm interval) |
+| applier: log rebuilt on the peer | `la_apply_log_file` tail: `LA_SLEEP (10, 0)` before the group ends | after the sleep | timed wait |
+| applier: lock wait (lock timeout is infinite), log flush at commit, page latch | the server, now in the same process | — | the transaction interrupt wakes the lock wait; the flush and a latch end by themselves |
+| receiver: the next log pages of the peer | `logwr_get_log_pages` → the request's receive; in sync mode the peer answers only when it has log | by a signal | shutdown of the socket ends the receive |
+| receiver: cannot reach the peer | `util_cs.c` `copylogdb`: `sleep` 1 s to 30 s, then retry | no | timed wait |
+| receiver: TDE key not loaded yet | `logwr_writev_append_pages`: `sleep (1)`, a bounded number of retries | bounded | unchanged |
+| receiver: write and sync of the copy log | `fileio_write`, `fileio_synchronize` | ends by itself | unchanged |
+
 ## Fault table
 
-ApplyOwner and ApplySlots: an error return, an interrupt, the memory limit and a stop all end the group
+CopyLogFd: a receiver that ends in any way closes its own descriptors (`ReceiverClose`); a server crash closes
+everything. ApplyOwner and ApplySlots: an error return, an interrupt, the memory limit and a stop all end the group
 (`GroupEnd`; `AppEnd` then `AppUnreg`); a crash of the server is `ServerCrash` (ApplyOwner) and an empty table
 (ApplySlots: the table is memory). The rows below are HaGroup's.
 
@@ -116,6 +149,7 @@ Environment: user commands, failures and crashes are bounded counters with no fa
 | `HaGroup.mutant-no-escalation` | the last step of a deregistration (`Escalate = "none"`, no `FairStop`) | C5 `StopDone` |
 | `ApplyOwner.mutant-no-mutex` | the server mutex around the record (what is left is the fcntl lock, which two threads of one process both get) | A1 `OneHolder` |
 | `ApplyOwner.mutant-no-owner-check` | the refusal when the record names another peer | A2 `NoSteal` |
+| `CopyLogFd.mutant-volume-cache` | the receiver's own descriptors (it mounts its copy log into the volume cache as today) | F1 `OwnLogOnly` |
 | `ApplySlots.mutant-old-loop` | looking for the client's own entry before taking an unregistered one (the loop as it is in the code today, H1) | S1 `PromoteAfterApply` |
 | `ApplySlots.mutant-old-loop-lost` | the same | S2 `NoLostState` |
 | `ApplySlots.mutant-end-before-unreg` | the order "session unregistered, then the group is gone" | S3 `NoStaleSlot` |
@@ -132,7 +166,7 @@ another group of that server, which was started again: the price of `kill_server
 
 `ApplyOwner.witness-handover` (the other peer's applier holds after the owner cleared its record), `-retaken`
 (an applier holds again after its group ended with the record left), `-refused`. `ApplySlots.witness-waited` (the
-server stays to-be-active while an applier is off), `-promoted-after-restart`.
+server stays to-be-active while an applier is off), `-promoted-after-restart`. `CopyLogFd.witness-both-open`.
 
 ## Holes
 
@@ -175,12 +209,10 @@ crash.
 ## Result
 
 미완 (2026-12-08). `tools/tla/tla-check docs/tla/CBRD-27430-U3` prints `RESULT: OK` in run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-004051-1079895` (38 cfgs: `HaGroup.cfg` 5245 distinct
+`.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-004617-1098269` (43 cfgs: `HaGroup.cfg` 5245 distinct
 states depth 27, `HaGroup.scale-1` 82730 depth 38, `HaGroup.liveness` 665 depth 27, `ApplyOwner.cfg` 764 depth
-25, `ApplySlots.cfg` 4640 depth 18, `ApplySlots.scale-1` 446640 depth 26; Apalache: `ApplyOwner.apalache-indinv`
-and `ApplySlots.apalache-indinv` passed). The model is still not a verified model:
-- `HaGroup` has TLC runs inside its bounds and no inductive invariant yet (`ApplyOwner` and `ApplySlots` have
-  theirs);
-- the receiver's copy-log descriptor (decision 40) has no module;
-- the wait points of the receiver and the applier (decision 33's duty) are not listed yet.
+25, `ApplySlots.cfg` 4640 depth 18, `ApplySlots.scale-1` 446640 depth 26; Apalache: `ApplyOwner.apalache-indinv`,
+`ApplySlots.apalache-indinv` and `CopyLogFd.apalache-indinv` passed). The model is still not a verified model:
+- `HaGroup` has TLC runs inside its bounds and no inductive invariant yet (`ApplyOwner`, `ApplySlots` and
+  `CopyLogFd` have theirs).
 TLAPS 요청 없음. Trace validation: exempt (`trace-exempt` above).
