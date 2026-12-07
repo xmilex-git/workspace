@@ -73,7 +73,6 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 | CI 실패, CI green | the PR's session: `/ci-test-result-handle <N>` |
 | 첫 리뷰 요청 | new session: `/cubrid-pr-review <PR URL>` |
 | 증분 리뷰 요청 | the review's session (a new one reads the previous round in `.claude/review/PR-<N>/`): `/cubrid-pr-review <PR URL>` |
-| 새 커밋 | the review's session, as context only; the incremental review starts at a 증분 리뷰 요청 |
 | 리뷰, 확인 필요 on a PR or issue with work | its session, to answer under its skill |
 | 확인 필요 that only asks the user something | answer it yourself when the rules do, else bring it to the user |
 | 새 배정 | Handoff with the starting skill below |

@@ -27,7 +27,6 @@ prints is new since the last tick.
 |---|---|---|
 | `ci_finished` | gha-ci finished on my engine PR | always: `CI 실패` (name `failed_checks`, run URL) or `CI green` |
 | `review_request` | I was asked to review | always: `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
-| `new_commits` | a PR I reviewed got commits after my last review | always: `새 커밋` |
 | `jira_assigned` | an issue newly mine in `Confirmed`, or mine before triage and `Confirmed` now | always: `새 배정` (with `status`) |
 | `jira_assigned_unconfirmed` | an issue newly mine in a status other than `Confirmed` | always: `미확정 배정` (with `status`) |
 | `review`, `thread`, `comment` | a human's review or comment on a PR in view | judge (below) |
@@ -35,7 +34,9 @@ prints is new since the last tick.
 
 An issue newly assigned to me becomes work only in status `Confirmed` (triage done): `jira_assigned` — newly mine in `Confirmed`, or mine before triage and `Confirmed` now — is `새 배정`; `jira_assigned_unconfirmed` — newly mine in any other status (Open, Analysis, Develop, ...) — is `미확정 배정`, which starts an analysis of the situation, not the fix. (P5)
 
-The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it, so my own pushes to `tc/pr-<N>` raise no `새 커밋`; `new_commits` is only for PRs someone else authored. (P1)
+The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it: what happens on it is judged as on my own PR, not as on a PR I review. (P1)
+
+A push to a PR I review is not sent, and `collect.py` raises no event for it: a new head asks nothing of me, and the incremental review starts only when the author asks for it — a re-request or a comment saying the findings were addressed, sent as 증분 리뷰 요청. (P7)
 
 Judging a comment or review — pick exactly one label:
 
@@ -48,7 +49,7 @@ When unsure between 확인 필요 and skip, send it: a missed request costs more
 
 A comment that is only a CI command (`/run all`, `/run rerun <id>`, `/run <suite>`) is skipped on any PR: it asks nothing of me, and its result arrives as CI 실패 or CI green on my PRs. (P2)
 
-On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, their report that a finding of theirs is now fixed, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
+On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, their report that a finding of theirs is now fixed, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
 
 A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Only a comment that mentions me by name (`[~<me.jira>]`) is sent. (P4)
 

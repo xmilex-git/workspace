@@ -134,9 +134,7 @@ def pr_events(pr, kind, prev, me, baseline, events):
     if kind == "review":
         if requested and (fresh or not prev.get("requested")):
             events.append({**base, "type": "review_request", "incremental": bool(my_reviews)})
-        last = my_reviews[-1]["commit"]["oid"] if my_reviews and my_reviews[-1]["commit"] else None
-        if last and not fresh and pr["headRefOid"] != prev.get("head") and pr["headRefOid"] != last:
-            events.append({**base, "type": "new_commits", "head": pr["headRefOid"][:10], "my_last_review_on": last[:10]})
+        # a push alone is no event: the author's re-request or 'fixed' comment is (P7)
     if fresh:
         return rec  # a PR newly in view brings its whole history; only what comes after is news
     seen = set(prev.get("seen", []))

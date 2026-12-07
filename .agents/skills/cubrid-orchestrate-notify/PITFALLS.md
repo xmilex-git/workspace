@@ -5,7 +5,7 @@ operation becomes an entry here and its rule a line in SKILL.md step 2; the noti
 the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 
 ### P1 — my own TC push came back as 새 커밋
-- Rule: The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it, so my own pushes to `tc/pr-<N>` raise no `새 커밋`; `new_commits` is only for PRs someone else authored.
+- Rule: The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it: what happens on it is judged as on my own PR, not as on a PR I review.
 - Applies at: step 2, `scripts/collect.py` (PR grouping)
 - Case (2026-12-06, first day of operation): work session cbrd-28629 pushed `193fe205a0` to `tc/pr-8938` (cubrid-testcases#4714, the bot TC PR of my engine PR #8938) and the next tick sent `[cbrd-28629] 새 커밋: CUBRID/cubrid-testcases#4714 (리뷰 중 PR)`. `collect.py` built `tc` as the bot TC PRs not already in `review`, and #4714 matched `reviewed-by:@me -author:@me` (author `app/cubrid-tc-sync-bot`, an earlier review of mine at `23a23e0915`). The grouping now removes my engine PRs' bot TC PRs from `review`.
 - Source: the orchestrator session, routing that line
@@ -17,7 +17,7 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Source: the orchestrator session, routing that line
 
 ### P3 — eight 확인 필요 lines for another reviewer agreeing with my review
-- Rule: On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, their report that a finding of theirs is now fixed, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 새 커밋 or 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question.
+- Rule: On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, their report that a finding of theirs is now fixed, review or approval, are skipped even when they `@`-mention me or say what they checked (증분 리뷰 요청 comes only from the PR's author): the request in them is to the PR author, and what the author does with it reaches me as 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question.
 - Applies at: step 2 (judging a comment)
 - Case (2026-12-07): on PR #8906 and TC PR cubrid-testcases-private-ex#5450, both reviewed by me, reviewer hornetmj replied to each of my threads with `@xmilex-git ... 동의합니다` plus detail for the author, replied to youngjinj's bug report, and left a review holding the earlier approval. One tick sent eight `확인 필요` lines (5 for #8906, 3 for #5450). None asked me anything; the orchestrator read the threads with `gh api .../pulls/<N>/comments` and routed nothing.
 - Case (2026-12-07, later): reviewer soheejung-cs approved cubrid-testcases#4603 ("b56014803 확인, Case 9·10 추가"), a TC PR I had approved an hour earlier, and the tick sent it as `증분 리뷰 요청`. The approval came from another reviewer, not from the author, and asked nothing of me.
@@ -41,4 +41,10 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Rule: On a PR I only review (`kind: review`), a comment about its CI — which failures are unrelated to the PR, a rerun, a run's result — and a request to merge it, force-merge it or bypass a check, addressed to whoever merges, are skipped even when they report failures: another author's CI is not a review item and the merge is not mine. Send 확인 필요 only when the comment `@`-mentions me and asks me something.
 - Applies at: step 2 (judging a PR comment)
 - Case (2026-12-07): on PR #8862 (CBRD-28451, author HyunukLee, my r2 Approve posted that morning), the author commented that the three failures of the last `/run all` (run 47735552319) were unrelated to the PR and asked mhoh3963 to force-merge it. The tick sent `[cbrd-28451] 확인 필요` because step 2's 확인 필요 covered any comment that "reports a failed or questionable ... CI result"; the orchestrator opened nothing (cubrid-orchestrate P7) and told the user. The user: "이건 이제 알리지 않게 notifier 쪽 자기개선해". The CI clause of 확인 필요 now covers only my own PRs and issues.
+- Source: the user, to the orchestrator session
+
+### P7 — a push to a PR I review came up as 새 커밋
+- Rule: A push to a PR I review is not sent, and `collect.py` raises no event for it: a new head asks nothing of me, and the incremental review starts only when the author asks for it — a re-request or a comment saying the findings were addressed, sent as 증분 리뷰 요청.
+- Applies at: step 2, `scripts/collect.py` (`pr_events`, `kind == "review"`)
+- Case (2026-12-07): author pushes to the TC PRs of PR #8525 (CBRD-28060), cubrid-testcases-private-ex#4897 (head 52dd6b9d6e after my review at 41a13f7e03) and cubrid-testcases#4190 (head 8a60aede59 after e966954129), came as `[cbrd-28060] 새 커밋` lines with no request from the author. The orchestrator had no live session for the route and only told the user that nothing would start until a 증분 리뷰 요청. The user: "커밋만 올라온건 알림왜오는거야? 자기개선해". The collector no longer emits `new_commits`, and the orchestrator's routing table has no `새 커밋` row.
 - Source: the user, to the orchestrator session
