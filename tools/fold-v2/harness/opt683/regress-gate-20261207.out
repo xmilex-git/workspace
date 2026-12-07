@@ -1,0 +1,120 @@
+u0 optdebug rc=0: 3123 OBS lines, 203 differ from the baseline, 165 not in expected-diff.txt; INFO maps: libcubridcs=0 libcubridsa=4; INFO cores: 11 -> 11; INFO fingerprint: b964d435354e sa c1bb99369ffa
+u0 release rc=0: 3272 OBS lines, 60 differ from the baseline, 22 not in expected-diff.txt; INFO maps: libcubridcs=0 libcubridsa=4; INFO cores: 11 -> 11; INFO fingerprint: 3342ee4c81aa sa 4dfffe2d94d6
+u0 mc rc=0: 3272 OBS lines, 60 differ from the baseline, 22 not in expected-diff.txt; INFO maps: libcubridcs=0 libcubridsa=4; INFO cores: 11 -> 11; INFO fingerprint: b964d435354e sa c1bb99369ffa
+uid 350001: connect reply, length 36
+uid 65534: connect refused by the socket file: Permission denied
+uid 0: adoption frame op 11 reason 7
+m664/gate rc=2
+m664 optdebug rc=1 SMOKE_M664: 4 passed, 1 failed
+m664 release rc=0 SMOKE_M664: 4 passed, 0 failed
+m664 mc rc=0 SMOKE_M664: 4 passed, 0 failed
+m664 optdebug vs develop CAS: 4 OBS lines, 0 differ
+m664 release vs develop CAS: 4 OBS lines, 0 differ
+m664 mc vs develop CAS: 4 OBS lines, 0 differ
+m661/gate rc=3
+m661 probe optdebug: 0 OBS lines, 10 differ from develop CAS; 
+m661 probe mc: 0 OBS lines, 10 differ from develop CAS; 
+m659/gate rc=4
+m659 optdebug rc=0 SMOKE_M659: 3 passed, 0 failed
+stream optdebug rc=2 error: recipe `conf` failed with exit code 1
+m659 release rc=0 SMOKE_M659: 3 passed, 0 failed
+stream release rc=2 error: recipe `conf` failed with exit code 1
+m659 mc rc=0 SMOKE_M659: 3 passed, 0 failed
+stream mc rc=2 error: recipe `conf` failed with exit code 1
+m659 optdebug vs release: 0 lines differ
+m659 optdebug vs mc: 0 lines differ
+m650/gate rc=4
+m650 optdebug rc=1 PASS=3 FAIL=1
+m650 release rc=1 PASS=3 FAIL=1
+m650 mc rc=1 PASS=3 FAIL=1
+m650 optdebug vs release: 0 lines differ
+m650 optdebug vs mc: 0 lines differ
+m648/gate rc=2
+m648 optdebug rc=0 SMOKE_M648: 4 passed, 0 failed
+m648 optdebug vs develop: 0 lines differ (46 OBS lines)
+m648 release rc=0 SMOKE_M648: 4 passed, 0 failed
+m648 release vs develop: 0 lines differ (46 OBS lines)
+m648 mc rc=0 SMOKE_M648: 4 passed, 0 failed
+m648 mc vs develop: 0 lines differ
+b5/run-gate rc=2
+=== 1. smoke_b5 on release ===
+smoke_b5 release rc=0 SMOKE_B5: 12 passed, 0 failed 
+=== 2. smoke_b5 on optdebug memory check ===
+smoke_b5 mc rc=0 SMOKE_B5: 12 passed, 0 failed 
+=== 3. b4/gate-all.sh (wire51, B1a, B1b, B2, m647, B3, B4, repro_entry on optdebug, release, mc) ===
+b4/gate-all rc=0
+== gate optdebug rc=1
+wire51 b5-optdebug rc=0 pass=51 fail=0
+b1a b5-optdebug rc=1
+b1b b5-optdebug rc=0
+b2 b5-optdebug rc=0
+cores named cub_: 13
+m647 b5-optdebug rc=0 SMOKE_M647: 4 passed, 0 failed
+b3 b5-optdebug rc=0 SMOKE_B3: 5 passed, 0 failed
+b4 b5-optdebug rc=0 SMOKE_B4: 11 passed, 0 failed
+INFO 7 with altHosts=127.0.0.1:37401: 1 OK 1|
+b964d435354ea026b2280ece950631b22c226230dc661c54599323305d7dfd5a  /home/cubrid/optdebug/CUBRID-opt683/lib/libcubrid.so.11.5
+repro_entry optdebug rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+== gate release rc=0
+wire51 b5-release rc=0 pass=51 fail=0
+b1a b5-release rc=0
+b1b b5-release rc=0
+b2 b5-release rc=0
+cores named cub_: 13
+m647 b5-release rc=0 SMOKE_M647: 4 passed, 0 failed
+b3 b5-release rc=0 SMOKE_B3: 5 passed, 0 failed
+b4 b5-release rc=0 SMOKE_B4: 11 passed, 0 failed
+INFO 7 with altHosts=127.0.0.1:37401: 1 OK 1|
+3342ee4c81aa994164cefa1142adadca4c25eb1b62a93bccd0bfe4d9ec6e0693  /home/cubrid/release/CUBRID-opt683/lib/libcubrid.so.11.5
+repro_entry release rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+== mc b4 rc=1 SMOKE_B4: 7 passed, 4 failed
+CASE 5 FAIL wrong: 1 ROW 3295602 1 b4 127.0.0.1 dba 3 1 0 1 0 0 0 0 0 0 0 1  JDBC 0 0 0 11.4.0.0102|1 OK rows|2 OK 0| REPLY -1019 right: 1 ROW 3295680 0 __direct__ 127.0.0.1 DBA 4 2 0 0 0 0 0 0 0 0 0 0  CCI 0 0 0 PROTOCOL V13|1 ROW 3295892 0 __direct__ 127.0.0.1 DBA 6 3 0 0 0 0 0 0 0 0 0 0  CCI 0 0 
+CASE 8 FAIL waited 0s a: CONNECT ERR -677 Failed to connect to database server, 'foldv2s0', on the following host(s): localhost,[URL-jdbc:cubrid:127.0.0.1:37402:foldv2s0:dba:********:?connectTimeout=90].| b: 1 OK 0|2 OK commit|3 OK sleep|4 OK 8|
+CASE 10 FAIL changer: OK|OK| log: 2
+CASE 11 FAIL 1 ERR -493 Syntax: before '  VALUES (?)' Unknown class "dba.b4big". insert into [dba.b4big] values ( ?:0 ),[URL-jdbc:cubrid:127.0.0.1:37401:foldv2s0:dba:********:?connectTimeout=30].|2 ERR -493 Syntax: Unknown class "dba.b4big". select  char_length(s) from [dba.b4big],[URL-jdbc:cubrid:1
+mc m647 rc=0 SMOKE_M647: 4 passed, 0 failed 
+mc repro_entry rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+mc cores 99 -> 99; use_system_malloc lines left in install conf: 0
+LISTEN 0      1024              0.0.0.0:36802      0.0.0.0:*          
+LISTEN 0      1024              0.0.0.0:36801      0.0.0.0:*          
+LISTENER LEFT
+optdebug b964d435354e
+release 3342ee4c81aa
+=== 4. smoke_m653 on optdebug, release, mc ===
+m653 optdebug rc=0 SMOKE_M653: 7 passed, 0 failed
+m653 release rc=1 SMOKE_M653: 0 passed, 7 failed
+m653 mc rc=0 SMOKE_M653: 7 passed, 0 failed
+=== 5. Hygiene ===
+use_system_malloc left: 0
+LISTEN 0      1024              0.0.0.0:36802      0.0.0.0:*          
+LISTEN 0      1024              0.0.0.0:36801      0.0.0.0:*          
+LISTENER LEFT
+optdebug b964d435354e
+release 3342ee4c81aa
+GATE_TOTAL_FAIL=2
+b5/verify-final-gate rc=1
+=== 1. repro_entry (optdebug, release, mc) ===
+repro_entry optdebug rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+repro_entry release rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+repro_entry mc rc=0 REPRO_ENTRY: 3 passed, 0 failed 
+=== 2. smoke_b5 (optdebug, release, mc) ===
+smoke_b5 optdebug rc=0 SMOKE_B5: 12 passed, 0 failed 
+smoke_b5 release rc=0 SMOKE_B5: 12 passed, 0 failed 
+smoke_b5 mc rc=0 SMOKE_B5: 12 passed, 0 failed 
+=== 3. smoke_b1b with python3.11 (optdebug) ===
+smoke_b1b optdebug rc=1 CASE 3 FAIL PROBE: resumed the same session 8 PROBE FAIL: the idle session was not yielded by the reset  CASE 4 FAIL B1B_JDBC: after the timeout A read null[CAS INFO-127.0.0.1:37401,1,3349180],[SESSION-3],[URL-jdbc:cubrid:127.0.0.1:37401:foldv2s0:dba:********:?connectTimeout=90]. Exception in thread "main" java.lang.RuntimeException: the expired session's variable: null[CAS INFO-127.0.0.1:37401,1,3349180],[SESSION-3],[URL-jdbc:cubrid:127.0.0.1:37401:foldv2s0:dba:********:?connectTimeout=90]. 	at B1bJdbc.main(B1bJdbc.java:69)  SMOKE_B1B: 3 passed, 2 failed 
+=== 4. Hygiene ===
+cores: 99 -> 99
+use_system_malloc left: 0
+listeners: clean
+b964d435354ea026b2280ece950631b22c226230dc661c54599323305d7dfd5a  /home/cubrid/optdebug/CUBRID-opt683/lib/libcubrid.so.11.5
+3342ee4c81aa994164cefa1142adadca4c25eb1b62a93bccd0bfe4d9ec6e0693  /home/cubrid/release/CUBRID-opt683/lib/libcubrid.so.11.5
+FINAL_GATE_FAIL=1
+M648_GATE_FAIL=2
+M650_GATE_FAIL=4
+M659_GATE_FAIL=4
+M661_GATE_FAIL=3
+listeners left: 0
+M664_GATE_FAIL=2
+listeners left: 0
+U0_GATE_FAIL=4

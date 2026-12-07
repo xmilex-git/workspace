@@ -1,0 +1,17 @@
+OBS c1: rows=300 hash=-8015089945702297722
+OBS c2 forward: rows=6000 hash=-6728764798659124149
+OBS c2 scroll: 0,4999,0,5999,5998,90,5999,0
+OBS c3: rows=0
+OBS c4: hash=8288663818022719718
+OBS c5: 1 2 3 4 5 | 5 5 k4
+OBS c6: 10:true 1000:true 65000:true 65536:true 70000:true 12:true 300000:true 2000:true 65530:true 1:true 
+OBS c7: hash=2819083976194932653
+OBS c8: 1688415355 1136521852 3071641 -1916245636 | batch=40 var=-186448369 n=40 batch139
+OBS c9: 100 dup=-670 after-rollback=100 upd-dup=-670 final=100/100 w0 w99
+OBS c10: 2:-6338224210353637674 3:-2321982097601886627 4:-8494293104047642920 | 5 d2
+OBS c11: rows=3000 hash=-5056468741862730850
+OBS c12: -578623371 1157639334 849344767 inline#9
+DONE
+INFO fingerprint: b964d435354e fold=1
+INFO cores: 11 -> 11; server alive at end: yes; stop rc=0; err-log assert/leak/fatal lines: 0
+SMOKE PASS 13 OBS lines
