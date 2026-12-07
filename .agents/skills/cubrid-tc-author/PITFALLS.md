@@ -52,6 +52,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-09-30, PR 8009's shell TC cbrd_27484.sh): a helper assigned `result_file="$2"` without `local`, so every later verdict went to that file and the case's `rm -f *.log` deleted them; the `.result` had 1 line for 7 checks while the xtrace in `out/result/shell/current_runtime_logs/test_local.log` showed all 7 `write_ok` calls. CTP reads only the `.result`, so the case reported `[OK]` whatever the later checks found.
 - Source: memory:ctp-shell-result-file-global
 
+### P15 — a hint name the engine no longer has was written, ignored, and merged
+- Rule: Every optimizer hint a case writes is checked before the first run against the hint table of the engine base it runs on (`git -C <engine worktree> grep -n INIT_PT_HINT <base> -- src/parser/csql_grammar.y`), and after the run each traced query's `rewritten query` line shows it: the parser drops an unknown hint without a warning, and retired names live on in merged TCs and old PR text (`NO_PARALLEL_HEAP_SCAN`, renamed `NO_PARALLEL_SCAN` by CBRD-26722 on 2026-05-27, is still in cbrd_26711, cbrd_26722 and cbrd_28244).
+- Applies at: Step 3 (writing), Step 4 (reading the answer)
+- Case (2026-12-04 written, 2026-12-07 caught by reviewer soheejung-cs on cubrid-testcases#4780 and cubrid-testcases-private-ex#5512): cbrd_28345_review_fixes.sql used `NO_PARALLEL_HEAP_SCAN` for the serial twins of Cases 1-3; it merged with cubrid-testcases#4605 on 12-04 and nobody saw it, and the 12-07 follow-up copied it into Case 9 and into the new shell TC cbrd_28345_list_io. develop's grammar has only `INIT_PT_HINT("NO_PARALLEL_SCAN", ...)` (csql_grammar.y:24615; 54 hints in the table); CBRD-26722 (PR #7062) renamed the hint. The answer's `rewritten query` printed `ORDERED USE_HASH NO_PARALLEL_HASH_JOIN` without it, and the cases passed only because `NO_PARALLEL_HASH_JOIN` kept the driving scan serial too. The old name came from text, not from the engine: it is still in merged TCs (sql/_36_guava/cbrd_26711, cbrd_26722, shell/_40_guava/cbrd_28244, medium 6165d.sql) and in the PR corpus of cubrid-pr-create (5850.md, 6141.md, 6241.md), and no step compared a written hint with the grammar or looked for it in the rewritten query.
+- Source: the user, to the orchestrator session ("이런 지적을 도대체 우린 왜 받는거야? ... 자기 개선시켜"); origin traced with `git log -S` on csql_grammar.y and GitHub code search
+
 ## The bot branch (Step 5)
 
 ### P6 — push to `tc/pr-<N>` only after the bot's chore commit

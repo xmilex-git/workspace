@@ -90,6 +90,8 @@ every row has a case number or an exclusion reason. Verdict `out of scope` → g
 Done when the file(s) exist in the TC worktree, `<rundir>/pitfalls.md` has its 7 rows per sql file
 with no open `hit`, the checklist has no miss, and `git status` in that worktree shows only the new files.
 
+- Every optimizer hint a case writes is checked before the first run against the hint table of the engine base it runs on (`git -C <engine worktree> grep -n INIT_PT_HINT <base> -- src/parser/csql_grammar.y`), and after the run each traced query's `rewritten query` line shows it: the parser drops an unknown hint without a warning, and retired names live on in merged TCs and old PR text (`NO_PARALLEL_HEAP_SCAN`, renamed `NO_PARALLEL_SCAN` by CBRD-26722 on 2026-05-27, is still in cbrd_26711, cbrd_26722 and cbrd_28244). (P15)
+
 ## Step 4 — verify on three builds
 
 Follow [references/verify.md](references/verify.md): obtain the pre-fix, fix and latest-develop
