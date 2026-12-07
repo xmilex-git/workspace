@@ -58,3 +58,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: section 2 step 8 (clean up)
 - Case (2026-12-07, private-ex #5510 / CBRD-28243): the cleanup after the merge removed the two TC worktrees with plain `git worktree remove`, but the engine worktrees `CBRD-28634`, `develop-8af5558c64` and `CBRD-28243` all failed with that message. All three had empty status in the worktree and in both submodules, and `--force` removed them.
 - Source: cubrid-pr-merge run, work session cbrd-28243
+
+### P14 — a watch started with the gate rerun read the previous attempt's failure
+- Rule: A `gh run watch` started in the same command as the rerun can still read the previous attempt and print `has already completed with 'failure'`, so the watch starts only after `gh run view <run id> --json attempt,status` shows the new attempt, and its own exit code is read, not that of a pipe after it.
+- Applies at: section 2 step 3 (re-run the failed `Check TC PRs` gate)
+- Case (2026-12-07, PR #8960): `gh run rerun 47640159560 --failed; gh run watch 47640159560 --exit-status | tail` printed `Run TC Merge Gate (47640159560) has already completed with 'failure'`, and the `exit=0` that followed was `tail`'s. `gh run view` then showed attempt 2 `queued`; a second watch, its exit code read directly, ended 0 with `Check TC PRs` success and the PR went CLEAN.
+- Source: work session cbrd-28627, merging PR #8960
