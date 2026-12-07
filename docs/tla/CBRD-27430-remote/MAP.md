@@ -31,6 +31,7 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the conne
 | R1 | `CancelNeedsNoSeat`, `IdleNotInterrupted` | safety | A tool's Ctrl-C reaches its session through cub_master whatever the connection seats are: the cancel connection takes no seat, and it interrupts only a request that runs. | ADR 0083 decision 8 ("Ctrl-C는 thin csql의 취소 경로로 서버 작업을 멈추며"); the admin utility seat is one beyond `max_clients` (`connection_globals.c` `css_Conn_rules`) and the tool's own session holds it; B5 C1, C3 |
 | R2 | `NoBrokerOp` | safety | A remote channel takes a `DIRECT_CONNECT` or a `CANCEL` and no other op: the ops of a broker's channel (`HELLO`, `HANDOFF`, `RESYNC`, `YIELD_TRY`, `IDLE_WATCH`, `RESET`, `SESSION_CONFIG`, `STATUS`) are for the local socket, which the file mode keeps to the server's OS user. | `adoption.cpp` `start` ("restrict the adoption socket to owner-only"); ADR 0083 decision 47 |
 | R3 | `NoSeatBeforeFrame` | safety | A handed-over connection holds a seat only after its `DIRECT_CONNECT` frame; one that sends nothing within `tcp_connection_timeout` is closed. | ADR 0083 decision 46 |
+| R4 | `CancelNeedsSessionId` | safety | From another host a cancel interrupts a session only when it carries that session's id; one that names the session by its token alone (a thread id, which the transaction table shows) is not taken, whatever the session's protocol requires. | review of `174981f260`: `adoption.cpp` `binding_is_named_by` accepts a cancel without a session id for a session whose driver is older than `PROTOCOL_V13`, which on the local socket only a broker sends after it checked the peer |
 | A1 | `NoPasswordOnlyNear`, `NearToolGoesIn` | safety | The admission is develop's (`boot_check_client_admission`). Without the declared user's password a connection becomes a session only when it is a log receiver from this host or an HA node, or an admin tool that asks for DBA on the word of its OS user (the connect header's mark, decision 16) and comes from this host or an HA node; and such a tool does go in. | user 2026-12-08 (round 1 Q1: "develop 규칙 그대로"), which replaces the ticket's locked decision 3 for this path; develop run `tools/fold-v2/harness/r682/probe_admission.sh` cases `pw-lan-lockdb`, `pw-lan-statdump` (in), `pw-far-lockdb`, `pw-far-statdump`, `pw-lan-csql-sysadm-nopw` (refused) |
 | A2 | `CopierByAddress` | safety | A log receiver (`LOG_COPIER`) becomes a session from this host's or an HA node's address without a password, and from any other address is refused with `ER_INACCESSIBLE_IP`, password or not. | ADR 0083 decision 35; `boot_sr.c` `boot_check_client_admission` ("a log replicator is let in only from this host or an HA node; a password does not stand in for that") |
 | A3 | `ProvenGoesIn` | safety | A csql or a thin command tool with the right password becomes a session from any address (from elsewhere than this host and the HA nodes, a client type that writes on a standby: only for the DBA group). | `boot_check_client_admission` ("an admin client with the proof goes in from anywhere"); develop run cases `pw-far-csql`, `pw-far-csql-sysadm`, `nopw-far-lockdb` |
@@ -81,6 +82,7 @@ Not in the model, by a code fact:
 |---|---|
 | `Frame` | `adoption.cpp` `channel_thread_run`: `recv_with_fd` of the header and the body (design: with a receive time limit on a remote channel) |
 | `Connect`, `free`, `chSeat` | `handle_direct_connect`: `css_increment_num_conn` (`CLIENTS_EXCEEDED` reject otherwise) |
+| `TokenCancel` | `adoption.cpp` `channel_thread_run`: a remote channel leaves a `CANCEL` whose `has_session_id` is 0 unread by `handle_cancel` |
 | `Cancel`, `interrupted`, `hit` | `adoption.cpp` `handle_cancel`: under `binding->mutex`, `executing || upload_open` sets the transaction interrupt; `CANCEL_REPLY` |
 | `Broker` | the `switch` of `channel_thread_run` (design: a remote channel leaves it for every op but the two) |
 | `Timeout` | the read of the first frame fails with the time limit: `channel_done:` |
@@ -131,6 +133,7 @@ No liveness claim, so no fairness assumption.
 | `RemoteChannel.mutant-cancel-takes-seat` | the cancel connection needing no seat (with the tool's session on the only seat the cancel is refused) | R1 `CancelNeedsNoSeat` |
 | `RemoteChannel.mutant-broker-ops` | the two-op limit of a remote channel | R2 `NoBrokerOp` |
 | `RemoteChannel.mutant-seat-before-frame` | the seat being taken after the first frame | R3 `NoSeatBeforeFrame` |
+| `RemoteChannel.mutant-cancel-by-token` | the session id a remote cancel must carry | R4 `CancelNeedsSessionId` |
 | `RemoteAdmit.mutant-policy-password` | (the option the user refused in Q1) the tool's word for DBA from this host or an HA node: every login checks the password | A1 `NearToolGoesIn` |
 | `RemoteAdmit.mutant-policy-addr-and-pw` | (option of Q1) the address and the password both | A3 `ProvenGoesIn` |
 | `RemoteAdmit.mutant-trust-remote` | the address condition of the OS-user mark | A1 `NoPasswordOnlyNear` |
@@ -158,11 +161,12 @@ neither this one nor an HA node), `-request-refused`.
 | MasterAdopt.tla:282 | the branch of `MasterAdopt.mutant-no-close-on-refuse` only |
 | MasterAdopt.tla:342, MasterAdopt.tla:343 | `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only |
 | MasterAdopt.tla:391, MasterAdopt.tla:392, MasterAdopt.tla:393, MasterAdopt.tla:394, MasterAdopt.tla:400, MasterAdopt.tla:401, MasterAdopt.tla:402, MasterAdopt.tla:403, MasterAdopt.tla:404, MasterAdopt.tla:405, MasterAdopt.tla:406 | `SessCloseEarly`, `SessUnregLate`: `MasterAdopt.mutant-close-before-unreg` only |
-| RemoteChannel.tla:59, RemoteChannel.tla:60 | `EarlySeat`: `RemoteChannel.mutant-seat-before-frame` only |
-| RemoteChannel.tla:71 | `Connect` with the seat already held: `RemoteChannel.mutant-seat-before-frame` only |
-| RemoteChannel.tla:72 | a free seat for the second session: none at `Seats = 1`; `RemoteChannel.scale-2` fires it |
-| RemoteChannel.tla:73 | no free seat: `RemoteChannel.cfg` (`Seats = 1`) fires it, `scale-2` has one |
-| RemoteChannel.tla:80 | the branch of `RemoteChannel.mutant-cancel-takes-seat` only |
+| RemoteChannel.tla:62, RemoteChannel.tla:63 | `EarlySeat`: `RemoteChannel.mutant-seat-before-frame` only |
+| RemoteChannel.tla:74 | `Connect` with the seat already held: `RemoteChannel.mutant-seat-before-frame` only |
+| RemoteChannel.tla:75 | a free seat for the second session: none at `Seats = 1`; `RemoteChannel.scale-2` fires it |
+| RemoteChannel.tla:76 | no free seat: `RemoteChannel.cfg` (`Seats = 1`) fires it, `scale-2` has one |
+| RemoteChannel.tla:83 | the branch of `RemoteChannel.mutant-cancel-takes-seat` only |
+| RemoteChannel.tla:91 | the branch of `RemoteChannel.mutant-cancel-by-token` only |
 
 ## Bounds
 
@@ -244,9 +248,17 @@ Design spec verified and the shared understanding confirmed (2026-12-08, orchest
 there is no implementation yet, so this is the abstract spec the implementation spec must refine (cubrid-tla
 step 9), not a verification of code.
 
-- 2026-12-08, after the revision: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
-  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-012535-1318990`. `MasterAdopt.cfg` 20362 distinct
-  states / depth 24, `MasterAdopt.scale-3` 1396421 / 31, `RemoteChannel.cfg` 19 / 4, `RemoteAdmit.cfg` 282 / 3;
-  18 mutants rejected by the property their row names, 14 witnesses reached; `IndInv` inductive by Apalache for
-  the three modules.
+- 2026-12-08, with the implementation: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`,
+  run dir `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-025105-1488245`, 48 cfgs. `MasterAdopt.cfg`
+  28602 distinct states / depth 27, `MasterAdopt.scale-3` 2351852 / 35, `RemoteChannel.cfg` 23 / 4,
+  `RemoteAdmit.cfg` 282 / 3; 19 mutants rejected by the property their row names, 15 witnesses reached; `IndInv`
+  inductive by Apalache for the three modules; 4 recorded runs accepted, 2 tampered runs refused.
+- The runs were recorded on `174981f260`. The local commit was amended afterwards to `14dffcbaa8` (a remote
+  channel takes no cancel without a session id, R4: one condition in `channel_thread_run` before the dispatch,
+  a `ChanEnd` in the model); the runs are recorded again on the head the branch is pushed with.
+- Smoke on `14dffcbaa8` (optdebug `97f838c0067e`, release `73d5940a1531`):
+  `tools/fold-v2/harness/r682/probe_admission.sh` against develop `7ccb5bc867`, 208 OBS lines each; the lines
+  of the tools and of csql are equal, the 24 that differ are the 12 `raw_client.py` cases (develop has no such
+  request). `probe_ha.sh`: from an HA node's address develop and the fold both run `cubrid lockdb` and
+  `statdump` without the DBA password.
 - TLAPS 요청 없음.

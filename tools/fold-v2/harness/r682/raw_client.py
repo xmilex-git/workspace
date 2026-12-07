@@ -2,6 +2,7 @@
 """raw_client.py <host> <master port> <db> <mode> [client_type user passwd mark] -- map ticket #682.
 A hand-made client of the remote adoption path: cub_master's magic and FOLD_REQUEST, then one first frame.
 Modes: silent (no frame), hello (a broker's op), badcancel (a CANCEL that names no session),
+nosidcancel (a CANCEL by the token alone),
 connect (a DIRECT_CONNECT with the given client type; mark 2 = "DBA on the word of my OS user"),
 utility (connect, then a lockdb request on the session).
 Prints one line: what came back and how long it took, as a class (fast < 2 s, limit 3..9 s, slow)."""
@@ -32,6 +33,8 @@ s.sendall(packet(magic) + packet(net_header(1, 6, 1, len(arg))) + packet(net_hea
 
 if mode == "hello":
     s.sendall(struct.pack("=III", MAGIC, 1, 36) + struct.pack("=I32s", 3, b"probe"))
+elif mode == "nosidcancel":
+    s.sendall(struct.pack("=III", MAGIC, 3, 12) + struct.pack("=IIHBB", 1, 0, 0, 0, 0))
 elif mode == "badcancel":
     s.sendall(struct.pack("=III", MAGIC, 3, 12) + struct.pack("=IIHBB", 1, 1, 0, 1, 0))
 elif mode in ("connect", "utility"):

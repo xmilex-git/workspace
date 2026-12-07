@@ -113,6 +113,7 @@ farint int-far-statdump 3 cubrid statdump -i 1 "$DB@$HOSTIP"
 rawfar raw-far-silent silent
 rawfar raw-far-hello hello
 rawfar raw-far-badcancel badcancel
+rawfar raw-far-nosidcancel nosidcancel
 rawfar raw-far-copier connect 9
 rawhere raw-lan-copier connect 9
 # a utility request on a session of a user outside the DBA group, and of DBA

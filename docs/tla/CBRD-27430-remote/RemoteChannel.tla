@@ -10,7 +10,9 @@
      Mutant  "none"
              | "cancel_takes_seat"  a cancel connection takes a seat like a session
              | "broker_ops"         a remote channel takes the ops of a broker's channel
-             | "seat_before_frame"  the seat is taken when the descriptor arrives, before the first frame *)
+             | "seat_before_frame"  the seat is taken when the descriptor arrives, before the first frame
+             | "cancel_by_token"    a cancel that carries no session id is taken (the session's protocol does
+                                    not require one), as on the local socket where a broker checked the peer *)
 EXTENDS Naturals
 
 CONSTANTS
@@ -27,7 +29,8 @@ VARIABLES
     \* @type: Bool;
     interrupted,\* the request's transaction was interrupted
     \* @type: Str;
-    frame,      \* "wait" | "connect" | "cancel" | "broker" | "timeout": the channel's first frame
+    frame,      \* "wait" | "connect" | "cancel" | "tokencancel" | "broker" | "timeout": the channel's first frame
+                \* ("tokencancel": a CANCEL that names the session by its token alone)
     \* @type: Bool;
     chSeat,     \* the channel's connection holds a seat
     \* @type: Str;
@@ -40,7 +43,7 @@ vars == <<free, exec, interrupted, frame, chSeat, outcome, hit>>
 TypeOK ==
     /\ free \in 0..Seats
     /\ exec \in BOOLEAN /\ interrupted \in BOOLEAN /\ chSeat \in BOOLEAN /\ hit \in BOOLEAN
-    /\ frame \in {"wait", "connect", "cancel", "broker", "timeout"}
+    /\ frame \in {"wait", "connect", "cancel", "tokencancel", "broker", "timeout"}
     /\ outcome \in {"pending", "session", "cancelled", "exceeded", "closed", "broker_op"}
 
 Init ==
@@ -81,6 +84,14 @@ Cancel ==
        ELSE outcome' = "cancelled" /\ interrupted' = (interrupted \/ exec) /\ hit' = (hit \/ exec)
     /\ UNCHANGED <<free, exec, frame, chSeat>>
 
+\* a cancel without the session id: anyone who saw the session's token (a thread id) could send it
+TokenCancel ==
+    /\ frame = "tokencancel" /\ outcome = "pending"
+    /\ IF Mutant = "cancel_by_token"
+       THEN outcome' = "cancelled" /\ interrupted' = (interrupted \/ exec) /\ hit' = (hit \/ exec)
+       ELSE outcome' = "closed" /\ UNCHANGED <<interrupted, hit>>
+    /\ UNCHANGED <<free, exec, frame, chSeat>>
+
 \* an op of a broker's channel (HELLO, HANDOFF, RESYNC, YIELD_TRY, RESET, SESSION_CONFIG ...)
 Broker ==
     /\ frame = "broker" /\ outcome = "pending"
@@ -105,8 +116,8 @@ RequestEnd ==
 
 Next ==
     \/ EarlySeat
-    \/ (\E k \in {"connect", "cancel", "broker", "timeout"} : Frame(k))
-    \/ Connect \/ Cancel \/ Broker \/ Timeout \/ RequestEnd
+    \/ (\E k \in {"connect", "cancel", "tokencancel", "broker", "timeout"} : Frame(k))
+    \/ Connect \/ Cancel \/ TokenCancel \/ Broker \/ Timeout \/ RequestEnd
 Spec == Init /\ [][Next]_vars
 
 \* R1 (ADR 0083 decision 8): a cancel is answered whatever the seats are
@@ -115,7 +126,9 @@ CancelNeedsNoSeat == frame = "cancel" => outcome # "exceeded"
 NoBrokerOp == outcome # "broker_op"
 \* R3: a connection holds a seat only after its DIRECT_CONNECT frame
 NoSeatBeforeFrame == chSeat => frame = "connect"
-\* R4 (B5 C1): no interrupt is left on a session that runs nothing
+\* R4: from another host only a cancel that carries the session's id interrupts it
+CancelNeedsSessionId == frame = "tokencancel" => ~hit /\ outcome # "cancelled"
+\* R1 (B5 C1): no interrupt is left on a session that runs nothing
 IdleNotInterrupted == interrupted => exec
 
 IndInv ==
@@ -124,10 +137,12 @@ IndInv ==
     /\ NoBrokerOp
     /\ NoSeatBeforeFrame
     /\ IdleNotInterrupted
+    /\ CancelNeedsSessionId
+    /\ (hit => frame = "cancel")
     /\ (outcome = "session" => chSeat)
     /\ (outcome \in {"cancelled", "exceeded", "closed"} => ~chSeat)
     /\ (outcome # "pending" => frame # "wait")
-    /\ (frame \in {"wait", "cancel", "broker", "timeout"} => ~chSeat)
+    /\ (frame \in {"wait", "cancel", "tokencancel", "broker", "timeout"} => ~chSeat)
     /\ free + (IF chSeat THEN 1 ELSE 0) = Seats - 1
 
 \* witnesses
