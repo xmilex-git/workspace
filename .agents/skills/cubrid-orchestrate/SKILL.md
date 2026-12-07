@@ -75,11 +75,14 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 | 리뷰, 확인 필요 on a PR or issue with work | its session, to answer under its skill |
 | 확인 필요 that only asks the user something | answer it yourself when the rules do, else bring it to the user |
 | 새 배정 | Handoff with the starting skill below |
+| 미확정 배정 | new session for analysis only (`/jira <KEY>`), never the starting skill: see P9 below |
 | 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`) |
 
 The orchestrator never watches the CI of a PR I only review, and a review session's request to be told when such a run ends is answered with "post without it": CI results are routed only for my own PRs, from the notifier. (P7)
 
 A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them. (P8)
+
+`미확정 배정` opens a session that analyses the situation and does not fix: it reads the issue, its comments, links and history (who assigned it, when, from which status, why before triage), may probe the reported behaviour on a develop build (`cubrid-diagnose`), and reports `완료` with what the issue is, whether it reproduces, and what it waits for — no grilling, design, code change, PR or JIRA write. Its tab closes on that report; the fix starts only at the `새 배정` that `Confirmed` brings. (P9)
 
 ## Starting skill
 

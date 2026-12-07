@@ -49,3 +49,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Routing a notification
 - Case (2026-12-07): four `확인 필요` lines reported QA reviewer hikwon's '추가 확인 필요' results on CBRD-28429, 28345, 28243 and 28183. The orchestrator routed them as "확인 필요 on an issue with work" and opened cbrd-28345 and cbrd-28243; they wrote three follow-up TC PRs, JIRA replies and attachment changes, and the PRs later needed review rounds and a merge each. The user had said such comments address the QA assignee, and when the merges came up: "이거는 우리가 대응 안해도된다고 말했자나, 이번 대응은 어쩔수 없지만 다음부턴 보지마. 자기개선 해."
 - Source: the user, to the orchestrator session
+
+### P9 — an issue assigned before triage goes to analysis, not to a fix
+- Rule: `미확정 배정` opens a session that analyses the situation and does not fix: it reads the issue, its comments, links and history (who assigned it, when, from which status, why before triage), may probe the reported behaviour on a develop build (`cubrid-diagnose`), and reports `완료` with what the issue is, whether it reproduces, and what it waits for — no grilling, design, code change, PR or JIRA write. Its tab closes on that report; the fix starts only at the `새 배정` that `Confirmed` brings.
+- Applies at: Routing a notification
+- Case (2026-12-07): the user asked how CBRD-28684 would be handled once triage moved it to `Confirmed` and assigned it to them, and that an issue assigned in another status be analysed first and not fixed at once ("뭔상황인지 분석부터하게끔, 바로 이슈 해결로 돌입하지 않게끔"). The notifier now sends `미확정 배정` for those (cubrid-orchestrate-notify P5).
+- Source: the user, to the orchestrator session

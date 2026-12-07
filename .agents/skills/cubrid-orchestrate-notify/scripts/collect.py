@@ -25,6 +25,8 @@ ORG = "org:CUBRID"
 BODY_MAX = 700
 # Checks whose state says nothing about the PR's tests: the TC gate stays red until the TC PRs merge.
 IGNORED_CHECKS = {"Check TC PRs", "Greptile Review"}
+# JIRA status a triaged issue reaches; an issue becomes work only in it (P5).
+CONFIRMED = "Confirmed"
 
 PR_FIELDS = """
   number title url headRefOid
@@ -155,10 +157,16 @@ def jira_events(prev, now, baseline, events):
     assigned = jira_jql("assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC", "summary,status,assignee")
     me = next((i["fields"]["assignee"]["name"] for i in assigned if i["fields"].get("assignee")), prev.get("me"))
     keys = {i["key"]: i["fields"]["summary"] for i in assigned}
+    status = {i["key"]: (i["fields"].get("status") or {}).get("name", "") for i in assigned}
     if not baseline:
-        for k in keys.keys() - set(prev.get("assigned", [])):
-            events.append({"type": "jira_assigned", "route": k.lower(), "issue": k, "summary": keys[k],
-                           "url": f"https://jira.cubrid.org/browse/{k}"})
+        prev_assigned, prev_status = set(prev.get("assigned", [])), prev.get("assigned_status", {})
+        for k in keys:
+            ev = {"route": k.lower(), "issue": k, "summary": keys[k], "status": status[k],
+                  "url": f"https://jira.cubrid.org/browse/{k}"}
+            if k not in prev_assigned:  # newly mine: work starts only once triage confirmed it (P5)
+                events.append({**ev, "type": "jira_assigned" if status[k] == CONFIRMED else "jira_assigned_unconfirmed"})
+            elif prev_status.get(k, CONFIRMED) != CONFIRMED and status[k] == CONFIRMED:
+                events.append({**ev, "type": "jira_assigned"})  # mine before triage, confirmed now
     since_ts = prev.get("since") or now.strftime("%Y/%m/%d %H:%M")
     since = datetime.strptime(since_ts, "%Y/%m/%d %H:%M").replace(tzinfo=KST)
     window = (since - timedelta(minutes=5)).strftime("%Y/%m/%d %H:%M")
@@ -176,7 +184,7 @@ def jira_events(prev, now, baseline, events):
                                    "author": c["author"].get("name"), "created": c["created"], "body": (c.get("body") or "")[:BODY_MAX * 2],
                                    "url": f"https://jira.cubrid.org/browse/{k}?focusedCommentId={cid}"})
                 maxid[k] = max(maxid.get(k, 0), cid)
-    return {"me": me, "assigned": sorted(keys), "since": now.strftime("%Y/%m/%d %H:%M"), "comment_max": maxid}
+    return {"me": me, "assigned": sorted(keys), "assigned_status": status, "since": now.strftime("%Y/%m/%d %H:%M"), "comment_max": maxid}
 
 
 def diff():

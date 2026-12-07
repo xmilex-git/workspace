@@ -28,9 +28,12 @@ prints is new since the last tick.
 | `ci_finished` | gha-ci finished on my engine PR | always: `CI 실패` (name `failed_checks`, run URL) or `CI green` |
 | `review_request` | I was asked to review | always: `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
 | `new_commits` | a PR I reviewed got commits after my last review | always: `새 커밋` |
-| `jira_assigned` | an issue newly assigned to me | always: `새 배정` |
+| `jira_assigned` | an issue newly mine in `Confirmed`, or mine before triage and `Confirmed` now | always: `새 배정` (with `status`) |
+| `jira_assigned_unconfirmed` | an issue newly mine in a status other than `Confirmed` | always: `미확정 배정` (with `status`) |
 | `review`, `thread`, `comment` | a human's review or comment on a PR in view | judge (below) |
 | `jira_comment` | someone else's comment on an issue I watch | judge (below) |
+
+An issue newly assigned to me becomes work only in status `Confirmed` (triage done): `jira_assigned` — newly mine in `Confirmed`, or mine before triage and `Confirmed` now — is `새 배정`; `jira_assigned_unconfirmed` — newly mine in any other status (Open, Analysis, Develop, ...) — is `미확정 배정`, which starts an analysis of the situation, not the fix. (P5)
 
 The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it, so my own pushes to `tc/pr-<N>` raise no `새 커밋`; `new_commits` is only for PRs someone else authored. (P1)
 
