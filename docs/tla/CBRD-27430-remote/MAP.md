@@ -38,7 +38,8 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the conne
 | A4 | `StandbyWriteDbaOnly` | safety | From elsewhere than this host and the HA nodes, a client type that writes on a standby becomes a session only for a user of the DBA group (`ER_AU_DBA_ONLY` otherwise). | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`; the address branch has no group check); ADR 0062 records the group mark as true because an admin type reached a session only through the local socket, which this path ends |
 | A5 | `DbaOnlyRequest` | safety | A utility request that develop gives to the DBA group alone runs only for a session whose user is in the DBA group. | ticket #682 "참고 사실"; `network_sr.c` `CHECK_AUTHORIZATION` |
 | A6 | `SameErrors` | safety | A refused connection gets develop's error: `ER_AU_INVALID_PASSWORD` for a missing or wrong password, `ER_INACCESSIBLE_IP` for a log receiver from elsewhere, `ER_AU_DBA_ONLY` for a standby writer outside the DBA group. | ticket #682 resolution condition 2; develop run cases `pw-far-csql-nopw`, `nopw-far-csql-badpw` ("Invalid username or password.") |
-| A7 | `NoToolFilesRemote` | safety | A session that came through cub_master, whatever its address, runs no utility request that makes the server open files by the paths its tool names (loaddb, unloaddb): only the local socket vouches for the OS user who names a path. | review of the change on `f40f72bd8e` (2026-12-08); `load_db.c` `loaddb_server_request`, `unloaddb.c` `unloaddb_server_request` (`util_server_set_tool`); open: whether such a request gets another way (확인 요청 2026-12-08) |
+| A7 | `NoToolFilesRemote` | safety | For a session that came through cub_master, whatever its address, the server opens no file by a path its tool names: only the local socket vouches for the OS user who names a path. | review of the change on `f40f72bd8e` (2026-12-08); `load_db.c` `loaddb_server_request`, `unloaddb.c` `unloaddb_server_request` (`util_server_set_tool`); ADR 0083 decision 48 |
+| A8 | `FilesRunRemote` | safety | A loaddb or unloaddb request of such a session runs, for any user as on develop, and the files it names are opened by the tool on its own host. | [#693](https://github.com/xmilex-git/workspace/issues/693) (user 2026-12-08: the goal is develop's behavior), round 1 R1 (orchestrator 2026-12-08); develop run `far-loaddb`, `far-unloaddb` of `tools/fold-v2/harness/r682/probe_admission.sh`; how the files travel: `docs/tla/CBRD-27430-files` |
 | G1 | — (gate, not a model property) | equivalence | A utility moved in U0 prints the same stdout, stderr and exit code with `db@otherhost` as the build before the move. | ticket #682 resolution condition 1; ADR 0083 decision 8 |
 
 ## Refinement map — MasterAdopt
@@ -99,7 +100,7 @@ Not in the model, by a code fact:
 | `trust` | `driver_session.cpp` `run`: `UTIL_CONNECT_TRUST_OS_USER` in the connect header (`AU_DISABLE_PASSWORDS`), today only for `params.direct` |
 | `wos`, `dba` | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`); the fold boundary's proof record (ADR 0062) |
 | `Request`, `reqDba` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY` -> `util_cs.c` `util_server_request`; develop's list is `network_sr.c` `CHECK_AUTHORIZATION` and `flashback_check_requester` |
-| `reqFiles` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY`: `UTIL_OPTION_LOADDB`, `UTIL_OPTION_UNLOADDB` refused when the session's conn entry has `fold_remote` (set in `driver_session.cpp` from `params.remote`); these two skip the DBA check, as develop gives them to any user; the tool ends before the connect (`csql_wire.c` `csql_wire_connect`) |
+| `reqFiles`, `opens` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY`: `UTIL_OPTION_LOADDB`, `UTIL_OPTION_UNLOADDB`, which skip the DBA check, as develop gives them to any user. At `26f2e65d2c` they are refused when the session's conn entry has `fold_remote` (set in `driver_session.cpp` from `params.remote`) and the tool ends before the connect (`csql_wire.c` `csql_wire_connect`): that is `mutant-files-refused`. The design of #693 runs them with `util_cs.c` `util_server_open` and its siblings sending a file operation to the tool instead of opening the path (`docs/tla/CBRD-27430-files`) |
 
 ## Fault model
 
@@ -142,7 +143,8 @@ No liveness claim, so no fairness assumption.
 | `RemoteAdmit.mutant-copier-by-password` | "a password does not stand in for the address" of a log receiver | A2 `CopierByAddress` |
 | `RemoteAdmit.mutant-no-dba-group` | the real DBA-group mark in the proof record | A4 `StandbyWriteDbaOnly` |
 | `RemoteAdmit.mutant-no-request-auth` | the DBA check of a utility request | A5 `DbaOnlyRequest` |
-| `RemoteAdmit.mutant-files-remote` | the refusal of a loaddb or unloaddb request on a session that came through cub_master | A7 `NoToolFilesRemote` |
+| `RemoteAdmit.mutant-files-remote` | the tool's opening of the files of a loaddb or unloaddb request: the server opens them by the tool's paths | A7 `NoToolFilesRemote` |
+| `RemoteAdmit.mutant-files-refused` | (the boundary of #682, the code at `26f2e65d2c`) the run of such a request: it ends as not supported | A8 `FilesRunRemote` |
 
 ## Witnesses
 
@@ -155,7 +157,8 @@ tool reads EOF), `-session-outlives-master` (a session runs on after cub_master 
 seat is free), `-second-session`, `-exceeded` (a second session is refused for seats).
 `RemoteAdmit.witness-copier-in` (a log receiver without a password), `-near-without-password` (an admin tool
 from this host or an HA node without a password), `-tool-from-other` (a tool's request runs from a host that is
-neither this one nor an HA node), `-request-refused`, `-files-refused`.
+neither this one nor an HA node), `-request-refused`, `-files-by-tool` (a loaddb or unloaddb request runs with
+the tool opening its files).
 
 ## Dead expressions
 
@@ -271,4 +274,11 @@ the implementation refines it (refinement map, trace validation).
   the install copy, default false) and `MALLOC_CHECK_=3 MALLOC_PERTURB_=165` in its environment.
 - A7 is this ticket's boundary, not the end state: remote loaddb and unloaddb get the tool host's files in
   workspace #693 (ADR 0083 decision 48, user 2026-12-08).
+- 2026-12-08, [#693](https://github.com/xmilex-git/workspace/issues/693) round 1: A7 reworded and A8 added in
+  `RemoteAdmit` (new variable `opens`, mutant `files_refused`, witness `files-by-tool` in place of
+  `files-refused`). This part is design ahead of the code: at `26f2e65d2c` the code is `mutant-files-refused`,
+  until #693 is implemented. `tools/tla/tla-check --only 'RemoteAdmit*' docs/tla/CBRD-27430-remote`: 15 cfgs,
+  0 failed, run dir 
+  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-160608-1308920`; `MasterAdopt` and `RemoteChannel` are not edited and
+  keep the whole-directory run above.
 - TLAPS 요청 없음.

@@ -13,8 +13,9 @@
      dba    the declared user is DBA or in the DBA group
      wos    the client type writes on a standby (BOOT_WRITE_ON_STANDY_CLIENT_TYPE)
      reqDba the utility request the session then sends is DBA-only on develop (CHECK_AUTHORIZATION)
-     reqFiles the utility request makes the server open files by the paths its tool names (loaddb, unloaddb);
-            such a request is for any user, so reqFiles excludes reqDba
+     reqFiles the utility request works on files its tool names by path (loaddb, unloaddb); such a request is
+            for any user, so reqFiles excludes reqDba. Since #693 it runs, and the tool opens the files on its
+            own host (docs/tla/CBRD-27430-files)
 
    Policy (round 1 Q1, user 2026-12-08: develop's rule as it is):
      "develop"      with the password from anywhere; without it an admin tool that asks for DBA on the word of
@@ -22,7 +23,9 @@
      "password"     the login checks the password of every connection; only a log receiver goes by address
      "addr_and_pw"  from this host or an HA node only, and the password too
 
-   Mutant: "none" | "trust_remote" | "copier_by_password" | "no_dba_group" | "no_request_auth" | "files_remote" *)
+   Mutant: "none" | "trust_remote" | "copier_by_password" | "no_dba_group" | "no_request_auth"
+           | "files_remote"   the server opens the files of a loaddb or unloaddb request by the tool's paths
+           | "files_refused"  such a request is refused (the boundary of #682, before #693) *)
 EXTENDS Naturals
 
 CONSTANTS
@@ -51,9 +54,11 @@ VARIABLES
     \* @type: Str;
     outcome,   \* "pending" | "session" | "ER_AU_INVALID_PASSWORD" | "ER_INACCESSIBLE_IP" | "ER_AU_DBA_ONLY"
     \* @type: Str;
-    req        \* "none" | "run" | "ER_AU_DBA_ONLY" | "not_supported"
+    req,       \* "none" | "run" | "ER_AU_DBA_ONLY" | "not_supported"
+    \* @type: Str;
+    opens      \* who opens the files the request's tool names: "none" | "tool" | "server"
 
-vars == <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, outcome, req>>
+vars == <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, outcome, req, opens>>
 
 Outcomes == {"pending", "session", "ER_AU_INVALID_PASSWORD", "ER_INACCESSIBLE_IP", "ER_AU_DBA_ONLY"}
 
@@ -64,6 +69,7 @@ TypeOK ==
     /\ outcome \in Outcomes
     /\ req \in {"none", "run", "ER_AU_DBA_ONLY", "not_supported"}
     /\ reqFiles \in BOOLEAN
+    /\ opens \in {"none", "tool", "server"}
     /\ (reqFiles => ~reqDba)
     /\ (wos => ctype = "admin")
     /\ (trust => ctype = "admin" /\ dba)
@@ -78,6 +84,7 @@ Init ==
     /\ (reqFiles => ~reqDba)
     /\ outcome = "pending"
     /\ req = "none"
+    /\ opens = "none"
 
 Near == addr \in {"this", "ha"}
 GroupOk == ~wos \/ dba \/ Mutant = "no_dba_group"
@@ -113,16 +120,19 @@ Verdict ==
 Decide ==
     /\ outcome = "pending"
     /\ outcome' = Verdict
-    /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, req>>
+    /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, req, opens>>
 
 \* the session sends a utility request (cas_csql.cpp CAS_CSQL_SUB_UTILITY)
 Request ==
     /\ outcome = "session"
     /\ ctype = "admin"
     /\ req = "none"
-    /\ req' = IF reqFiles /\ Mutant # "files_remote" THEN "not_supported"
+    /\ req' = IF reqFiles /\ Mutant = "files_refused" THEN "not_supported"
               ELSE IF reqDba /\ ~dba /\ Mutant # "no_request_auth" THEN "ER_AU_DBA_ONLY"
               ELSE "run"
+    /\ opens' = IF ~reqFiles \/ Mutant = "files_refused" THEN "none"
+                ELSE IF Mutant = "files_remote" THEN "server"
+                ELSE "tool"
     /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, outcome>>
 
 Next == Decide \/ Request
@@ -147,7 +157,9 @@ StandbyWriteDbaOnly == outcome = "session" /\ wos /\ ~Near => dba
 DbaOnlyRequest == req = "run" /\ reqDba => dba
 \* A7: every session here came by cub_master, whatever its address: the server opens no file a tool names for
 \* it (the local socket alone vouches for the OS user who names the path)
-NoToolFilesRemote == req = "run" => ~reqFiles
+NoToolFilesRemote == opens # "server"
+\* A8 (#693, develop: loaddb and unloaddb of another host run for any user, with the files of the tool's host)
+FilesRunRemote == req # "none" /\ reqFiles => req = "run" /\ opens = "tool"
 \* A6: the errors are develop's
 SameErrors ==
     /\ (outcome = "ER_AU_INVALID_PASSWORD" => ctype # "copier" /\ ~pw)
@@ -163,15 +175,17 @@ IndInv ==
     /\ StandbyWriteDbaOnly
     /\ DbaOnlyRequest
     /\ NoToolFilesRemote
+    /\ FilesRunRemote
     /\ SameErrors
     /\ (req # "none" => outcome = "session" /\ ctype = "admin")
+    /\ (req = "none" => opens = "none")
 
 \* witnesses
 NotCopierIn == ~(outcome = "session" /\ ctype = "copier" /\ ~pw)
 NotToolFromOther == ~(req = "run" /\ addr = "other")
 NotNearWithoutPassword == ~(outcome = "session" /\ ctype = "admin" /\ ~pw)
 NotRequestRefused == req # "ER_AU_DBA_ONLY"
-NotFilesRefused == req # "not_supported"
+NotFilesByTool == opens # "tool"
 
 CInit == Policy = "develop" /\ Mutant = "none"
 ================================================================================
