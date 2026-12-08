@@ -115,6 +115,7 @@ Answer every row of this checklist in MAP.md's fault table as modeled, or not ap
 - A liveness PROPERTY runs in its own cfg at the smallest bound that still reaches the behavior, never beside the invariants and a refinement PROPERTY in the main cfg: the tableau check slows TLC by an order of magnitude or more. (P68)
 - A mutant cfg that expects `liveness` and whose failing state has no step carries `CHECK_DEADLOCK FALSE` with its `\* deadlock-off:` line: with the deadlock check on, TLC reports whichever of the deadlock and the liveness failure it reaches first, and that order changes with the host's load. (P79)
 - A nondeterministic environment action (a cache invalidation, a thread-pointer swap, a DML stream) is enabled only in the configurations whose claims read the state it writes, and the fault table names, for each configuration it is left out of, why no claim there reads that state: enabled everywhere, it multiplies states no property looks at and the scale cfg does not finish. (P96)
+- A cost claim's size metric counts a unit the code stores raw as the code counts it, never by the value the model's encoding gives that unit: a model that codes a record type or a flag as 0 reads a raw header word as a zero word, and a writer that counts raw units whatever they hold then fails the claim on a pair no real record has. (P99)
 
 Spec traps — each a wrong verdict TLC or Apalache reports silently, or a parse error far from its cause; read the spec against them before the first run:
 

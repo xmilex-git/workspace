@@ -518,6 +518,12 @@ line under "Folded" at the end.
 - Case (2026-12-08, PR #8940 r2 `RedoDiffBodyTrace`): the head chose the body-to-body XOR by counting the bytes, so an eligible class needed a canonical pair that aligns (`CanonB`, body `<<2, 3, 2, 3>>`) beside one that keeps `log_diff` (`Canon`, body `<<1, 0>>`). Added for every class, `CanonB` gave the 24 -> 24 records two matching pairs with the same decision; `reject-al` ran at 34,000 states a minute with its queue still growing after 12 minutes (240,035 distinct states). Restricted to pairs of different header lengths, `witness-trace-run1` was accepted in 166 s (43,540 states), but under `Mutant = "always_body"` both pairs of an eligible class align and `witness-trace-mut-always-body` had 482,902 distinct states after 30 minutes; with `EvPair` picking one pair by the logged decision it was accepted at once.
 - Source: PR 8940 r2 review
 
+### P99 — a model code of 0 read as a zero word
+- Rule: A cost claim's size metric counts a unit the code stores raw as the code counts it, never by the value the model's encoding gives that unit: a model that codes a record type or a flag as 0 reads a raw header word as a zero word, and a writer that counts raw units whatever they hold then fails the claim on a pair no real record has.
+- Applies at: Step 4 (Spec and cfgs)
+- Case (2026-12-08, PR #8940 r2 `RedoDiffBody`): the size metric of C3 and C5 was the number of nonzero model units, and the model codes `REC_HOME` as 0 and the shortest header flag as 0. With the head's writer, which counts the type and header units a body-to-body XOR leaves raw as left whatever they hold, the record run failed `Shrinks` on `P8` (header shrinks, same body): `log_diff` stored 2 nonzero units against 0 body to body, only because the redo's raw type and flag units were 0. A real record's first word holds the type, the representation id and the flags. Counting raw header units as nonzero (`NZH`), the main cfg passed (4,459,898 states) and every mutant was still killed.
+- Source: PR 8940 r2 review
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
