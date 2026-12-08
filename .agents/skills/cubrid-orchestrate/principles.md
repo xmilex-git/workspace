@@ -143,3 +143,16 @@ its provisional status is carried into what it decides.
   `i = '1.5'` / setString("1.5") returning the row `i = 2` went into the same reply as a spec decision for the
   author, not a new issue. Asked for the principles, the user chose "같은 영역 스펙은 PR 저자에게" and wrote the
   first rule down as a principle.
+
+## A shorthand form answers as the form it is defined by
+
+- **Rule:** a SQL shorthand (NATURAL JOIN, USING, and the like) gives the same result, and the same semantic
+  error, as the explicit form it is defined by. A develop result that differs from the explicit form, or that
+  changes with the plan, has nothing to keep: the fix aligns the shorthand, and a statement that develop ran
+  but the explicit form already rejects becomes that same error.
+- **Case (2026-12-08):** CBRD-28680 (regression from CBRD-28345: NATURAL JOIN's generated column references had
+  no data_type, so the streaming hash join read NUMERIC keys as NUMERIC(40,0)). Giving them the bound type also
+  gives them their collation. Q1, `utf8_en_ci` natural join `utf8_bin`: develop 1 row, ON join and fix 2 rows.
+  Q1b, `utf8_en_ci` natural join `utf8_ko_cs`: develop 2 rows (NL) or 1 row (hash), ON join and fix the error
+  `'=' requires arguments with compatible collations`. The user: "Q1Q2 추천대로"; Q1b was taken as following
+  from Q1.
