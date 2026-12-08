@@ -106,3 +106,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels, Handoff
 - Case (2026-12-08): opening ws-669 (#669 U3 implementation), the orchestrator sent the handoff block with `herdr agent prompt --wait` and `/wayfinder 618` right after it in the same command. The first call printed no JSON, and the pane showed `/wayfinder 618` as the session's first input with no handoff. The block was sent again without `--wait`, and it waited queued behind the running wayfinder turn.
 - Source: the orchestrator session
+
+### P18 — a merge command typed into a working session arrived as text
+- Rule: A skill command (`/cubrid-pr-merge`, any `disable-model-invocation` skill) is typed only into a session whose `herdr agent get <name>` shows it idle (`done` or `idle`): typed while it works, the line lands as text inside the running turn, and the Skill tool refuses that skill.
+- Applies at: Channels, Merge
+- Case (2026-12-08): after the user approved PR #9011, the orchestrator typed `/cubrid-pr-merge 9011` with the approval into cbrd-28684 while it was still running `/ci-test-result-handle 9011`. The line joined the running turn as text, and the Skill tool refused `cubrid-pr-merge` because of `disable-model-invocation`. The session merged by following SKILL.md by hand, since the approval was written in the message, and reported the lesson.
+- Source: the work session's report

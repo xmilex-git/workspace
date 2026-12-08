@@ -47,6 +47,16 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-08):** #684 class-lock fastpath, local YCSB C +2.0% median inside 4.3% noise (fastpath used,
   class-lock share 3.1% → 0.87%): "성능 서버 결과를 보고 정한다".
 
+## Concurrency over a few percent of performance
+
+- **Rule:** an optimization that holds a page (or another shared resource) longer, so that another session's DML
+  waits or a wait cycle becomes possible, is given up for the few percent it gains. The fix that removes the
+  hold is taken even when another fix would also break the cycle and keep the gain; the gain is looked for again
+  by a way that holds nothing. Recommend by this.
+- **Case (2026-12-08):** CBRD-28689, a LIMIT-stopped hash join worker holding a heap page deadlocks with an
+  UPDATE. Offered (b) release at the wave barrier (keeps CBRD-28627's keep, JOB 3a/3b/3c −4~7%), (a) revert the
+  keep, (c) both. The user chose (c). Asked for the principle: "동시성 > 몇 % 성능".
+
 ## A design question too unclear to call: the easiest to build, provisional
 
 - **Rule:** when a design trade-off is too unclear for the user to judge, the option easiest to implement is
