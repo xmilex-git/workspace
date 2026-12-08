@@ -1,0 +1,20 @@
+# --- run 20261208-203100-249 node 192.168.1.249 2026-12-08 20:31:01 ---
+PUSH base sha=a18087a32e12 GCC: GCC: (GNU) 4.4.7 20120313 (Red Hat 4.4.7-23);GCC: (GNU) 8.3.1 20190311 (Red Hat 8.3.1-3);
+PUSH head sha=ffb2bc1fa85b GCC: GCC: (GNU) 4.4.7 20120313 (Red Hat 4.4.7-23);GCC: (GNU) 8.3.1 20190311 (Red Hat 8.3.1-3);
+kit local e1d69c904a80 8620721cb14f remote e1d69c904a80 8620721cb14f 
+LOAD [OVERALL], Throughput(ops/sec), 24099.86986070275 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 1000000  rows=1000000
+PRISTINE 6.3G lob ycsb ycsb_keys ycsb_lgar000 ycsb_lgar001 ycsb_lgar002 ycsb_lgar_t ycsb_lgat ycsb_lginf ycsb_vinf 
+RESULT base C round=1 tput=45086.5 read_ops=5414252.0 read_avg_us=2204.2 read_p95_us=6167.0 read_p99_us=63391.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT head C round=1 tput=57151.7 read_ops=6859456.0 read_avg_us=1739.5 read_p95_us=5567.0 read_p99_us=53695.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT base A round=1 tput=34301.6 read_ops=2059255.0 read_avg_us=553.0 read_p95_us=1831.0 read_p99_us=3819.0 upd_ops=2058005.0 upd_avg_us=5258.1 upd_p99_us=12175.0 errors=[] cas=0 server_threads=76
+RESULT head A round=1 tput=39223.3 read_ops=2352507.0 read_avg_us=487.7 read_p95_us=1650.0 read_p99_us=3347.0 upd_ops=2355578.0 upd_avg_us=4590.5 upd_p99_us=10375.0 errors=[] cas=0 server_threads=76
+RESULT head C round=2 tput=58707.4 read_ops=7046885.0 read_avg_us=1694.4 read_p95_us=4627.0 read_p99_us=57087.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT base C round=2 tput=46905.8 read_ops=5629729.0 read_avg_us=2121.7 read_p95_us=4991.0 read_p99_us=64511.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT head A round=2 tput=39136.9 read_ops=2349298.0 read_avg_us=486.7 read_p95_us=1636.0 read_p99_us=3343.0 upd_ops=2348303.0 upd_avg_us=4607.6 upd_p99_us=10367.0 errors=[] cas=0 server_threads=75
+RESULT base A round=2 tput=34651.8 read_ops=2080496.0 read_avg_us=554.4 read_p95_us=1850.0 read_p99_us=3851.0 upd_ops=2079031.0 upd_avg_us=5198.2 upd_p99_us=11927.0 errors=[] cas=0 server_threads=76
+RESULT base C round=p tput=46472.2 read_ops=5577917.0 read_avg_us=2140.3 read_p95_us=3973.0 read_p99_us=65663.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+PERF base C:  11.23% cub_server libcubrid.so.11.5 [.] logtb_find_thread_by_tran_index| 0.14% cub_server libcubrid.so.11.5 [.] logtb_set_tran_index_interrupt| 0.05% cub_server libcubrid.so.11.5 [.] cubconn::adoption::registry_request_end|
+RESULT head C round=p tput=56739.8 read_ops=6810477.0 read_avg_us=1751.5 read_p95_us=4243.0 read_p99_us=61695.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+PERF head C:  0.10% cub_server libcubrid.so.11.5 [.] logtb_set_tran_index_interrupt| 0.08% cub_server libcubrid.so.11.5 [.] cubconn::adoption::registry_request_end|
+CLEANUP OK
+RELEASED 송일한 | 2026-12-08 20:32 | 2026-12-08 20:59
