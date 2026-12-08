@@ -70,9 +70,10 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:windows-unsupported-from-guava
 
 ### P8 — prototypes sit in definition order
-- Rule: In a CUBRID `.c` file the static prototype block lists functions in definition order, grouped by topic with blank lines — a relocated declaration goes where its definition falls, and the whole PR is grepped for the same pattern so one comment fixes every instance.
+- Rule: In a CUBRID `.c` file the static prototype block lists functions in definition order, grouped by topic with blank lines — a relocated declaration goes where its definition falls, and the whole PR is grepped for the same pattern so one comment fixes every instance; a new struct or typedef in a header goes into the header's structure section with the others, never between the function prototypes.
 - Applies at: Step 3b
 - Case (2026-09-22, PR 7866, youngjinj: "함수 선언 위치가 적절하지 않아 보이는데"): I moved the prototype to the end of the block; the user: "그게 기존 큐브리드 코드 컨벤션과 맞아?? 좀 자세히 보고 처리하지". An amend, a force-push and a reply edit to fix. Check: dump `^static .*\(` order against `^[a-z_0-9]+ \(` order with awk.
+- Case (2026-12-08, PR 8943 r3, hgryoo 4836899282: "이러한 구조체는 헤더의 중간에 들어가지 않고 ... 헤더 시작 지점에 정의합니다"): `LOG_TRAN_CLIENT_NAMES` sat among the `logtb_*` prototypes of `log_impl.h` since r1; rounds 1 and 2 ran the Step 3b scan and did not look at where a new type was defined. Check: list the new `struct`/`typedef` lines of each changed header and compare their position with the header's other type definitions.
 - Source: memory:prototype-placement-follows-definition-order
 
 ### P9 — develop's behavior is a measurement

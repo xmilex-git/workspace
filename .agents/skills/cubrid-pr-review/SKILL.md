@@ -206,7 +206,7 @@ The scan checks **only** these categories (logic/concurrency/memory belong to th
 4. **Commented-out code blocks** — `#if 0` or large `/* ... */` dead code blocks in new code.
 5. **`#include` order violations** — `config.h` must come first, then system, then CUBRID headers.
 6. **Magic numbers** — bare numeric literals (other than 0, 1, -1, NULL) without a named constant.
-7. **Prototype order** — In a CUBRID `.c` file the static prototype block lists functions in definition order, grouped by topic with blank lines — a relocated declaration goes where its definition falls, and the whole PR is grepped for the same pattern so one comment fixes every instance. (P8)
+7. **Prototype order** — In a CUBRID `.c` file the static prototype block lists functions in definition order, grouped by topic with blank lines — a relocated declaration goes where its definition falls, and the whole PR is grepped for the same pattern so one comment fixes every instance; a new struct or typedef in a header goes into the header's structure section with the others, never between the function prototypes. (P8)
 
 Merge its hits (file:line + one sentence) into the main report's Findings section under the appropriate severity:
 - Stale file:line refs and incomprehensible comments -> **Non-blocking (should consider)**
