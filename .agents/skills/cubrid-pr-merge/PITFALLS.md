@@ -70,3 +70,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: §2 step 1 (Review), Stops
 - Case (2026-12-07): CBRD-28684's PR #9011 was opened as a draft with no reviewer, and its work session laid out its plan as CI result → develop sync → new-TC `/run` → '머지 준비 완료'; the orchestrator relayed that plan to the user, having told the session "머지는 '머지 준비 완료' 로 올리면 사용자에게 묻는다". Nothing on the path took the PR out of draft or waited for a review. The user: "머지를 어캐하냐? 스킬 개선해. draft 해제 및 리뷰 1건이상 받아야 머지 가능하게끔."
 - Source: the user, to the orchestrator session
+
+### P16 — the merge path had no step for a PR that came without a TC
+- Rule: **No TC in the change set** (both TC PRs have 0 changed files): before closing them, run `cubrid-tc-author` for the issue. When it judges sql or shell, its TC PR joins the change set once its new cases pass in every one of three containerized CTP runs on the PR head's build — neither flaky nor always failing — and is merged like any TC PR with changed files; no `/run all` follows the added TC, the engine checks keep their green. When it judges the change out of scope, close both as below.
+- Applies at: §2 step 3 (TC PRs)
+- Case (2026-12-08): approving the merge of PR #9011 (CBRD-28684, TC PR cubrid-testcases#4797 approved), the user set the rule for every merge: "TC 포함, TC 없으면 tc author로 추가한다음 flaky하거나 always false 한지 보고 머지 진행, TC 추가 후 run all은 안함, 이 사항들 스킬 자기개선해". Until then step 3 closed two empty TC PRs with `No TC changes needed`, whether or not the change could carry a case.
+- Source: the user, to the orchestrator session
