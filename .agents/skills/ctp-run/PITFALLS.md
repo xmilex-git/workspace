@@ -175,3 +175,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: choosing a run
 - Case (2026-12-06, user decision with the orchestration skills, ADR 0081): one work session per issue now shares this host with the others, and a 16-shard whole suite of one session starves the builds and smokes of the rest, while the PR's gha-ci `/run all` runs the same suites off this host. The user: "pr이 있는경우 여기서 테스트하지말고 ci run all 에 맡기라고 적어놓자."
 - Source: cubrid-orchestrate grilling session, 2026-12-06
+
+### P25 — a flat cases directory is one shard's unit
+- Rule: A subset of one flat `cases/` directory (`_13_issues/_26_2h`) is one unit and runs on shard 0 whatever `SHARDS=` says; the other shards test nothing and end `CRASHED` ("no summary_info ... nothing was tested"), so the run prints `RESULT: FAILED` although every case passed: run such a subset with one shard, and read a multi-shard run by the shard table's fail and success counts, not by its RESULT line.
+- Applies at: Small runs
+- Case (2026-12-08, CBRD-28680 TC parent-directory run): `SHARDS=4 just ctp sql _13_issues/_26_2h` put all 240 cases on shard 0 (240 success, 0 fail, 0 cores) and left shards 1-3 empty; each ended rc=1 with "no summary_info under /home/cubrid-testtools/CTP/sql/result; nothing was tested", the table marked them CRASHED, and the runner printed `ERROR: one or more shards crashed.` / `RESULT: FAILED`.
+- Source: work session cbrd-28680, 2026-12-08

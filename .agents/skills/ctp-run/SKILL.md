@@ -167,7 +167,7 @@ upstream cubridci image (2026-09) so that image updates never require a local im
 
 A **subset defaults to 1 shard** whatever the suite: each shard costs a full copy
 of the install and a container, which pays for itself over 17k cases and not over
-a handful of dirs. `SHARDS=N` splits a big subset anyway.
+a handful of dirs. `SHARDS=N` splits a big subset anyway. A subset of one flat `cases/` directory (`_13_issues/_26_2h`) is one unit and runs on shard 0 whatever `SHARDS=` says; the other shards test nothing and end `CRASHED` ("no summary_info ... nothing was tested"), so the run prints `RESULT: FAILED` although every case passed: run such a subset with one shard, and read a multi-shard run by the shard table's fail and success counts, not by its RESULT line. (P25)
 
 A small CTP check runs candidate and control at the same time, puts `CTP_KEEP_COPIES=1` in the first command whenever the `.result` is needed, and passes `EXCLUDE=''` when the case is in `dirsplit_exclusions.txt`. (P17) A single-case run costs ≈45 s of container setup around a 1 s case; sequencing A then B, or repeating A for a missing `.result`, is what makes "one case" take ten minutes.
 
