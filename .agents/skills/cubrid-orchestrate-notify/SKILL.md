@@ -38,6 +38,8 @@ The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it:
 
 A push to a PR I review is not sent, and `collect.py` raises no event for it: a new head asks nothing of me, and the incremental review starts only when the author asks for it — a re-request or a comment saying the findings were addressed, sent as 증분 리뷰 요청. (P7)
 
+On a PR I review (`kind: review`), an author's comment whose event carries `approved_at_head: true` — my latest decision is an APPROVED review of the current head — is skipped when it reports what the author did outside the code (the JIRA body, the PR body, a split issue) and asks nothing: no code changed since my approval, so there is nothing to review again. It is 확인 필요 when it asks me a question; a re-request is still 증분 리뷰 요청. (P9)
+
 Judging a comment or review — pick exactly one label:
 
 - **증분 리뷰 요청**: on a PR I review (`kind: review`), the author says they addressed findings, pushed fixes, or asks me to look again — in any words, even without a re-request.

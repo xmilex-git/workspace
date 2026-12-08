@@ -114,6 +114,10 @@ def pr_events(pr, kind, prev, me, baseline, events):
     base = {"route": route_of(pr["title"], repo, num), "pr": f"{repo}#{num}", "url": pr["url"], "title": pr["title"], "kind": kind}
     items = items_of(pr)
     my_reviews = [r for r in pr["reviews"]["nodes"] if r["author"] and r["author"]["login"] == me]
+    if kind == "review":  # my latest decision approves the current head: an author's report asks nothing (P9)
+        decided = [r for r in my_reviews if r["state"] in ("APPROVED", "CHANGES_REQUESTED")]
+        base["approved_at_head"] = bool(decided) and decided[-1]["state"] == "APPROVED" \
+            and (decided[-1]["commit"] or {}).get("oid") == pr["headRefOid"]
     requested = any((n["requestedReviewer"] or {}).get("login") == me for n in pr["reviewRequests"]["nodes"])
     rec = {"kind": kind, "head": pr["headRefOid"], "seen": sorted(i[0] for i in items), "requested": requested,
            "ci_sig": prev.get("ci_sig")}

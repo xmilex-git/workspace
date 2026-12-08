@@ -56,3 +56,9 @@ the user from `ticks.log` and the notifier transcript's token counts (ADR 0080).
 - Applies at: step 2, `scripts/collect.py` (`jira_events`, field `reporter`)
 - Case (2026-12-08): work session ws-691 filed CBRD-28704 (reporter and assignee the user, status Open) at the user's request; the next tick sent `[cbrd-28704] 미확정 배정: ... triage 전이라 분석만 필요`. The analysis was the work that filed it; the orchestrator opened nothing.
 - Source: the orchestrator session, routing that line
+
+### P9 — the author's report on an approved, unchanged PR came up as 증분 리뷰 요청
+- Rule: On a PR I review (`kind: review`), an author's comment whose event carries `approved_at_head: true` — my latest decision is an APPROVED review of the current head — is skipped when it reports what the author did outside the code (the JIRA body, the PR body, a split issue) and asks nothing: no code changed since my approval, so there is nothing to review again. It is 확인 필요 when it asks me a question; a re-request is still 증분 리뷰 요청.
+- Applies at: step 2 (judging a PR comment), `scripts/collect.py` (`pr_events`, field `approved_at_head`)
+- Case (2026-12-08): PR #8962 (CBRD-28639, author soheejung-cs), my engine Approve 6236438818 at head eb17bc1560 suggested splitting the `mr_setval_string ()` site into its own issue and correcting the JIRA cause. The author answered "제안하신 대로 정리했습니다": CBRD-28740 split off, the JIRA title, body and Repro rewritten, the PR Remarks edited, no push, no question. The tick sent `[cbrd-28639] 증분 리뷰 요청`; the orchestrator opened nothing and told the user. The user: "이런 경우엔 알림을 안보내야하는거아냐? haiku가?". The collector now marks each `kind: review` event with `approved_at_head`.
+- Source: the user, to the orchestrator session
