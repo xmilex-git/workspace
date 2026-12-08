@@ -14,7 +14,7 @@ CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
 HERE=$WS/.git_ignored_dir/scratch/fold-v2/b1a/smoke
 OUT=$HERE/out-$(basename "$(dirname "$INST")")
 SESSCONF=$WS/.git_ignored_dir/conf/foldv2s0.conf
-PORT=36821
+PORT=${B1A_BROKER_PORT:-36821}	# another port when a process of the host holds this one
 rm -rf "$OUT"; mkdir -p "$OUT"
 export CUBRID="$INST" CUBRID_DATABASES="$DBDIR" PATH="$INST/bin:$PATH"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
