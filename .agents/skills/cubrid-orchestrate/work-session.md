@@ -21,7 +21,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
 - **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and JIRA comments drafted in the same voice — `.agents/skills/cubrid-pr-review/voice-guide.md`, cubrid-jira-issue-write P5 —,
   pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green,
   the PR is out of draft (a green draft is made ready with `gh pr ready <N>`, ci-test-result-handle P11) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
-  orchestrator types after the user approves.
+  orchestrator types after the user approves. Green and out of draft with no APPROVED review yet is not a wait: finish as **Done**, with what the merge still owes (TEMP reverts, TC PRs) in your auto-memory state; the orchestrator closes your tab, and the notifier's line for the review opens a new session that reads it (cubrid-orchestrate P6).
 - **Lessons** from your skill's run go into that skill's PITFALLS.md and SKILL.md yourself, per
   `.agents/AGENTS.md`; send `교훈` only for a lesson about orchestration or about another skill.
 - **State** lives in your auto-memory state file, per `.agents/AGENTS.md`. On `오케스트레이터 재시작`, send one
