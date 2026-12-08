@@ -216,6 +216,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-09-23 → 2026-10-17, four reminders): "코어 분석된건 지우면서 진행좀" (170 cores, 393 G from one crash-looping shard; 539 G of diagnosed cores in the dpin store); "코어 정리 잘해가면서 작업해 … CTP 결과도 분석끝났으면 좀 지우고!!"; "core 랑 CTP 결과 분석바로바로 해서 정리/제거"; "코어 지워가면서 작업중이지? 디스크 얼마나 사용중이야" (432 smoke DB dirs, 89 G; 65 G of cores from builds whose binaries were gone). After a rebuild of the install the old cores cannot be symbolized anyway. `rm -rf` takes only literal absolute paths written out in full.
 - Source: memory:delete-analyzed-cores
 
+### P32 — an overlay work directory refuses rm -rf
+- Rule: A namespace job's overlay work directory (the `work` dir overlayfs creates inside the workdir, mode 000) refuses `rm -rf` with Permission denied: run `chmod -R u+rwx <the same literal path>` first, then `rm -rf` that literal path.
+- Applies at: Cleanup
+- Case (2026-12-09, CBRD-28689): cleaning up before `완료`, the session's `rm -rf` of its namespace probe directories failed with Permission denied on the overlay work dirs the probes left. `chmod -R u+rwx` on the same literal path, then `rm -rf`, removed them.
+- Source: work session cbrd-28689, 2026-12-09
+
 ### P27 — a memory check covers statements that compile more than once
 - Rule: The memory-check smoke of a change in client-side query compilation (parser, semantic check, XASL generation) also runs statements that compile several times in one parser — `CREATE TABLE ... PARTITION BY ... AS SELECT`, a function index, `INSERT ... VALUES` followed by `INSERT ... SELECT`, `ON DUPLICATE KEY UPDATE`, `ALTER ... ADD PARTITION` — and a sample of the sql suite's DDL and INSERT cases through `csql -S` with `MALLOC_CHECK_=3 MALLOC_PERTURB_=165`, because a pointer a previous compilation left in `PARSER_CONTEXT` is read only by the next one, and whole-suite CTP passes while the freed block still holds its old content.
 - Applies at: Instrumenting
