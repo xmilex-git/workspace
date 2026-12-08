@@ -35,6 +35,7 @@ trace-exempt: a design with no implementation yet; the implementation spec and i
 | C9 | `OnlyOwnFiles` | safety | The tool does a file operation only on a file its own command line names: an input it named, a file its list of schema files names, `unloaddb.cfg` of its directory, a name with its output prefix in its output directory. | round 1 Q5 (orchestrator 2026-12-08, by `principles.md` "CAS fold keeps develop's behavior": security stays as develop has it); develop's client opens its files itself (`load_db.c` `loaddb_internal`, `unload_object.c` `open_object_file`) |
 | C10 | `InputsNotWritten` | safety | A file the command line names for reading is never written or removed. | the same answer; develop opens them `"r"` / `"rb"` (`load_db.c`'s `fopen` of the schema, index and trigger files, `unload_object.c` `get_requested_classes`) |
 | C11 | `OwnFilesServed` | safety | Every operation develop's utility does on those files is done: the check refuses nothing but a path of no class and a write to an input. | #693 resolution (the same files as develop) |
+| C12 | `HashNotOnTool` | safety | The pages of unloaddb's hash file never travel: for the path `--hash-file` names the tool creates and removes the name, no more, and the hash file is the server's own temporary file. | round 1 Q6 (user 2026-12-08: "서버 임시 영역 … --hash-file로 준 경로는 도구가 만들 수 있는지만 확인해 develop의 오류를 지킨다"); `file_hash.c` `fh_create` (a work file read and written a page at a time) |
 
 Not claimed here: what the files contain byte for byte, their modes and the messages (the gate compares them with
 develop's), the speed of the transfer, and the order of rows in an object file (any order, as before the move).
@@ -112,6 +113,7 @@ and each thread sends a bounded number of frames, so no fair mutex is needed.
 | `ToolFiles.mutant-no-abandon` | the look at the interrupt in a wait and in a send | C8 `InterruptEnds` |
 | `ToolPaths.mutant-trust-server` | the tool's check of the path | C9 `OnlyOwnFiles` |
 | `ToolPaths.mutant-write-inputs` | "a file named for reading is read only" | C10 `InputsNotWritten` |
+| `ToolPaths.mutant-hash-on-tool` | "the hash file is the server's": its pages are read back from the tool's host | C12 `HashNotOnTool` |
 | `ToolPaths.mutant-refuse-listed` | the files the list of schema files names being the tool's own | C11 `OwnFilesServed` |
 
 ## Witnesses
@@ -121,7 +123,8 @@ ends with the connection in order), `-given-up` (a wait is given up, the final f
 closes), `-late-answer` (an answer arrives after its wait was given up and the session is closed),
 `-tool-died`, `-torn-send` (a frame is given up half sent), `-contended` (the session's thread wants the mutex
 while the writer waits for an answer).
-`ToolPaths.witness-refused` (a path of no class is refused), `-output-written`, `-listed-read`.
+`ToolPaths.witness-refused` (a path of no class is refused), `-output-written`, `-listed-read`,
+`-hash-checked` (the tool creates the name `--hash-file` gives).
 
 ## Dead expressions
 
@@ -163,26 +166,28 @@ Answered (orchestrator 2026-12-08, by `principles.md` "CAS fold keeps develop's 
   `mutant-no-poison`).
 - Q4 yes: C7's environment assumption, a tool that is not gone does the operation it was sent.
 - Q5 yes: the tool opens only the files its own command line names (`ToolPaths`, C9–C11).
-- Q6 open: unloaddb's hash file (`--hash-file`, `file_hash.c` `fh_create`) as the server's own temporary file
-  for a remote session. It shows differently from develop (the file is on the tool's host while develop runs,
-  and stays after a `kill -9`), so the orchestrator put it to the user. No model property depends on it: the
-  hash file is read and written by the session's thread alone, either on the server's host or as file
-  operations of `ToolFiles`.
+- Q6 yes (user 2026-12-08): for a remote session unloaddb's hash file is the server's own temporary file, and
+  the tool only checks that it can create the path `--hash-file` names, so that develop's error for such a path
+  stays (`ToolPaths` C12, class `hash`). A spec change for the final gate's list: on develop the file is on the
+  tool's host while the unload runs and stays there after a `kill -9` of the tool; in the fold it never holds
+  the hash pages.
+
+The frontier is empty after these answers; the shared understanding is put to the orchestrator for
+confirmation.
 
 ## Result
 
-Design spec. Round 1 is answered but for Q6 (the hash file, with the user), which no model property depends on;
-the shared understanding is not confirmed yet, so this is the record of the model as it stands.
+Design spec, round 1 answered in full; confirmation of the shared understanding asked 2026-12-08.
 
 - 2026-12-08: `tools/tla/tla-check docs/tla/CBRD-27430-files` prints `RESULT: OK`, run dir
-  `.git_ignored_dir/scratch/tla/CBRD-27430-files-20261208-160739-1315566`, 31 cfgs, 0 failed.
+  `.git_ignored_dir/scratch/tla/CBRD-27430-files-20261208-161226-1336262`, 33 cfgs, 0 failed.
   `ToolFiles.cfg` 39033 states (15893 distinct), depth 56; `scale-3` 80454 (32254), depth 65; `liveness-ends`
-  (C7, `FairToolSpec`) and `liveness-interrupt` (C8, `FairSpec`) pass at the main bounds; `ToolPaths.cfg` 42
-  states. 14 mutants rejected by the property their row names (two of them the options of Q1 and Q2 that were
-  not taken), 10 witnesses reached; `IndInv` inductive by Apalache for both modules (`ToolFiles` over the
+  (C7, `FairToolSpec`) and `liveness-interrupt` (C8, `FairSpec`) pass at the main bounds; `ToolPaths.cfg` 48
+  states. 15 mutants rejected by the property their row names (two of them the options of Q1 and Q2 that were
+  not taken), 11 witnesses reached; `IndInv` inductive by Apalache for both modules (`ToolFiles` over the
   constant ranges of `CInit`).
 - sha256: `ToolFiles.tla` `db7de2f606f66d5402cb421ab7e7c1ebc2378c3a6de8b18fb2403d310fd6059c`, `ToolPaths.tla`
-  `a3c945812279a579da33ff9f85af8efabe2be2c9ad573a24f6f7fd957d44dd64`.
+  `7a32a5be16c470099da638d2ff9346c9c5718034793abc43d7ca66899099f6ab`.
 - The admission half: `docs/tla/CBRD-27430-remote` `RemoteAdmit` A7 reworded, A8 added (its MAP.md `## Result`).
 - Trace validation: trace-exempt (a design with no implementation yet).
 - TLAPS 요청 없음.
