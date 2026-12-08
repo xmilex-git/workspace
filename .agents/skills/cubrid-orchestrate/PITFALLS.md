@@ -101,3 +101,8 @@ Incidents behind this skill's rules (ADR 0033).
 - Case (2026-12-08): asked whether PostgreSQL and Oracle run independent hash builds concurrently (JOB 10c, CBRD-28345), the orchestrator opened `hashbuild-survey` with `/research`. The session reported that the skill says to spin up a background agent and that work-session rules forbid subagents, so it did the research itself.
 - Source: the orchestrator session, from the work session's report
 
+### P17 — a fresh session started on its second prompt without the handoff block
+- Rule: A handoff block is typed without `--wait` and read back with `herdr pane read` before the next prompt goes in: on a session `$O/open-session.sh` just opened, `herdr agent prompt --wait` with the block can return without submitting it, and the next prompt then starts the session without its handoff.
+- Applies at: Channels, Handoff
+- Case (2026-12-08): opening ws-669 (#669 U3 implementation), the orchestrator sent the handoff block with `herdr agent prompt --wait` and `/wayfinder 618` right after it in the same command. The first call printed no JSON, and the pane showed `/wayfinder 618` as the session's first input with no handoff. The block was sent again without `--wait`, and it waited queued behind the running wayfinder turn.
+- Source: the orchestrator session
