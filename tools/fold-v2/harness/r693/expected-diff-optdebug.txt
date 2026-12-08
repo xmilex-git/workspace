@@ -1,0 +1,9 @@
+< OBS ul51 scratch files: 2
+> OBS ul51 scratch files: 0
+< OBS ul71 err: cubrid: /__w/cubrid/cubrid/cubrid/src/executables/unload_object_file.c:N: int write_object_file(TEXT_BUFFER_BLK*): Assertion `_errno == N || _errno == N' failed.
+< OBS ul71 rc: 254
+> OBS ul71 rc: 1
+< OBS x2 err: Server no longer responding.
+< OBS x2 err: Server no longer responding.
+< OBS x2 err: Server no longer responding.
+> OBS x2 out: Server no longer responding.

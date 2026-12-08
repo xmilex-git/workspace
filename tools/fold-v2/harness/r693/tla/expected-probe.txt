@@ -1,0 +1,13 @@
+TLAPROBE op=1 arg=2 path=/etc/hostname result=-13
+TLAPROBE op=1 arg=1 path=OUT/evil result=-13
+TLAPROBE op=5 arg=0 path=OUT/obj result=-13
+TLAPROBE op=6 arg=0 path=/etc/hostname result=-13
+TLAPROBE op=7 arg=0 path=OUT/evil result=-13
+TLAPROBE op=1 arg=1 path=OUT/cls-small result=-13
+TLAPROBE op=5 arg=0 path=OUT/cls-small result=-13
+TLAPROBE op=1 arg=1 path=OUT/ul-probe/PREFIX_/../../evil result=-13
+TLAPROBE op=1 arg=2 path=OUT/ul-probe/hf result=-13
+TLAPROBE op=1 arg=2 path=OUT/cls-small result=0
+TLAPROBE op=1 arg=1 path=OUT/ul-probe/PREFIX_probe result=1
+TLAPROBE op=7 arg=0 path=OUT/ul-probe/hf result=0
+PROBE files: evil none, class list dba.ts , object file kept, probe made, hash file none

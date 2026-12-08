@@ -1,0 +1,221 @@
+diff --git a/src/broker/cas_csql.cpp b/src/broker/cas_csql.cpp
+index 85790a9ec7..ee14d31b1f 100644
+--- a/src/broker/cas_csql.cpp
++++ b/src/broker/cas_csql.cpp
+@@ -260,11 +260,100 @@ struct csql_tool_wire
+ 
+ static thread_local csql_tool_wire *csql_Wire = nullptr;
+ 
++/* TLATRACE: evidence tooling of docs/tla/CBRD-27430-files, events into $CUBRID_TLA_TRACE_FILE */
++#include <stdarg.h>
++#include <atomic>
++static std::mutex tla_Mutex;
++static thread_local char tla_Who = 'S';
++static thread_local bool tla_Intr = false;	/* the last csql_wire_wait () ended at the interrupt */
++static void
++tla_trace (const char *fmt, ...)
++{
++  static unsigned long long seq = 0;
++  static FILE *fp = NULL;
++  char body[PATH_MAX + 128];
++  va_list ap;
++  const char *path = getenv ("CUBRID_TLA_TRACE_FILE");
++
++  if (path == NULL)
++    {
++      return;
++    }
++  va_start (ap, fmt);
++  vsnprintf (body, sizeof (body), fmt, ap);
++  va_end (ap);
++  std::lock_guard<std::mutex> hold (tla_Mutex);
++  if (fp == NULL)
++    {
++      fp = fopen (path, "a");
++    }
++  if (fp != NULL)
++    {
++      fprintf (fp, "%s seq=%llu p=%c %s\n", strncmp (body, "probe ", 6) == 0 ? "TLAPROBE" : "TLATRACE", ++seq, tla_Who,
++	       body);
++      fflush (fp);
++    }
++}
++
++static void
++tla_interrupt_later (int tran_index, int ms)
++{
++  std::thread ([tran_index, ms] ()
++  {
++    /* as csql_hangup_watch::interrupt (): a foreign thread needs an entry and its error context */
++    cubthread::entry *entry_p;
++
++    usleep (ms * 1000);
++    entry_p = cubthread::get_manager ()->claim_entry ();
++    if (entry_p == NULL)
++      {
++	return;
++      }
++    entry_p->register_id ();
++    entry_p->type = TT_SERVER;
++    entry_p->tran_index = -1;
++    entry_p->m_status = cubthread::entry::status::TS_RUN;
++    entry_p->shutdown = false;
++    entry_p->get_error_context ().register_thread_local ();
++    (void) logtb_set_tran_index_interrupt (NULL, tran_index, true);
++    entry_p->tran_index = NULL_TRAN_INDEX;
++    entry_p->m_status = cubthread::entry::status::TS_DEAD;
++    entry_p->private_lru_index = -1;
++    entry_p->m_is_private_lru_enabled = false;
++    entry_p->get_error_context ().deregister_thread_local ();
++    entry_p->unregister_id ();
++    cubthread::get_manager ()->retire_entry (*entry_p);
++  }).detach ();
++}
++
++static void
++tla_probe (const char *path)
++{
++  FILE *list = fopen (path, "r");
++  char line[PATH_MAX + 32], name[PATH_MAX], answer[8];
++  int op, arg1, got;
++
++  while (list != NULL && fgets (line, sizeof (line), list) != NULL)
++    {
++      if (sscanf (line, "%d %d %s", &op, &arg1, name) == 3)
++	{
++	  int result = csql_tool_file_op (op, 0, arg1, 0644, 0, name, (int) strlen (name) + 1, answer, sizeof (answer), &got);
++
++	  tla_trace ("probe op=%d arg=%d path=%s result=%d", op, arg1, name, result);
++	}
++    }
++  if (list != NULL)
++    {
++      fclose (list);
++    }
++}
++
+ /* wait for the tool's side of the connection; false when the request was interrupted meanwhile (the tool hung up,
+  * a kill, the server stopping): a tool that is stopped does not hold the request */
+ static bool
+ csql_wire_wait (csql_tool_wire *w, short events)
+ {
++  tla_Intr = false;
+   THREAD_ENTRY *thread_p = thread_get_thread_entry_info ();
+   bool continue_checking = true;
+ 
+@@ -279,6 +368,7 @@ csql_wire_wait (csql_tool_wire *w, short events)
+ 	}
+       if ((n < 0 && errno != EINTR) || logtb_is_interrupted_tran (thread_p, false, &continue_checking, w->tran_index))
+ 	{
++	  tla_Intr = n >= 0 || errno == EINTR;
+ 	  return false;
+ 	}
+     }
+@@ -294,8 +384,11 @@ csql_wire_send (csql_tool_wire *w, const struct iovec *part, int parts)
+ {
+   if (w->gave_up)
+     {
++      tla_trace ("a=Head out=fail");
+       return false;
+     }
++  tla_trace ("a=Head out=mid");
++  tla_Intr = false;
+   for (int i = 0; i < parts; i++)
+     {
+       for (size_t done = 0; done < part[i].iov_len;)
+@@ -310,10 +403,12 @@ csql_wire_send (csql_tool_wire *w, const struct iovec *part, int parts)
+ 	  else if (errno != EINTR && ((errno != EAGAIN && errno != EWOULDBLOCK) || !csql_wire_wait (w, POLLOUT)))
+ 	    {
+ 	      w->gave_up = w->torn = true;
++	      tla_trace (tla_Intr ? "a=AbandonSend" : "a=Body out=fail");
+ 	      return false;
+ 	    }
+ 	}
+     }
++  tla_trace ("a=Body out=sent");
+   return true;
+ }
+ 
+@@ -322,6 +417,7 @@ csql_wire_recv (csql_tool_wire *w, char *buf, size_t size)
+ {
+   for (size_t done = 0; done < size;)
+     {
++      tla_Intr = false;
+       ssize_t n = csql_wire_wait (w, POLLIN) ? recv (w->fd, buf + done, size - done, 0) : 0;
+ 
+       if (n > 0)
+@@ -331,6 +427,7 @@ csql_wire_recv (csql_tool_wire *w, char *buf, size_t size)
+       else if (n == 0 || errno != EINTR)
+ 	{
+ 	  w->gave_up = true;
++	  tla_trace (tla_Intr ? "a=Abandon" : "a=Eof");
+ 	  return false;
+ 	}
+     }
+@@ -367,6 +464,7 @@ void
+ csql_tool_wire_set (void *wire)
+ {
+   csql_Wire = (csql_tool_wire *) wire;
++  tla_Who = wire != NULL ? 'W' : 'S';
+ }
+ 
+ /*
+@@ -420,7 +518,28 @@ csql_tool_file_op (int op, int handle, int arg1, int arg2, INT64 offset, const v
+   put_int ((int) (offset & 0xffffffff));
+   assert (p == frame + sizeof (frame));
+ 
++  /* CUBRID_TLA_W_DELAY_MS: a frame of a thread the session's thread started waits before it begins */
++  if (tla_Who == 'W' && getenv ("CUBRID_TLA_W_DELAY_MS") != NULL)
++    {
++      static std::atomic<bool> armed (false);
++
++      if (getenv ("CUBRID_TLA_INTR_MS") != NULL && !armed.exchange (true))
++	{
++	  tla_interrupt_later (w->tran_index, atoi (getenv ("CUBRID_TLA_INTR_MS")));
++	}
++      usleep (atoi (getenv ("CUBRID_TLA_W_DELAY_MS")) * 1000);
++    }
++  if (tla_Who == 'S' && getenv ("CUBRID_TLA_PROBE_FILE") != NULL)
++    {
++      static std::atomic<bool> probed (false);
++
++      if (!probed.exchange (true))
++	{
++	  tla_probe (getenv ("CUBRID_TLA_PROBE_FILE"));
++	}
++    }
+   std::lock_guard<std::recursive_mutex> hold (w->mutex);
++  tla_trace ("a=Begin k=%s", tla_Who == 'W' ? "wr" : "op");
+   if (!csql_wire_send (w, parts, 3) || !csql_wire_recv (w, head, sizeof (head))
+       || !csql_wire_recv (w, (char *) &status, sizeof (status)))
+     {
+@@ -437,6 +556,7 @@ csql_tool_file_op (int op, int handle, int arg1, int arg2, INT64 offset, const v
+     {
+       return -EINTR;
+     }
++  tla_trace ("a=Wait res=%s", (int) ntohl (status) < 0 ? "err" : "ok");
+   *answer_got = size;
+   return ntohl (status);
+ }
+@@ -471,8 +591,10 @@ csql_send_partial (SOCKET fd, csql_chunk_vec &chunks)
+       const struct iovec part = { &frame[0], frame.size () };
+       std::lock_guard<std::recursive_mutex> hold (csql_Wire->mutex);
+ 
++      tla_trace ("a=Begin k=out");
+       if (csql_Wire->gave_up && !csql_Wire->torn)
+ 	{
++	  tla_trace ("a=Head out=fail");
+ 	  return true;		/* the chunks stay for the last reply */
+ 	}
+       chunks.clear ();
+@@ -1010,6 +1132,10 @@ fn_csql_request (SOCKET sock_fd, int argc, void **argv, T_NET_BUF *net_buf, T_RE
+ 		}
+ 	      status = util_server_request (name, int_args, str_args, out_fp, stdout_fp, err_fp, util_log_fp);
+ 	      /* the utility joined its threads: the connection is this thread's alone again */
++	      if (csql_Wire != nullptr)
++		{
++		  tla_trace ("a=SEndR closed=%d", wire.gave_up);
++		}
+ 	      if (csql_Wire != nullptr && wire.torn)
+ 		{
+ 		  /* nothing follows a frame that went out in part: the session ends here, without a reply */

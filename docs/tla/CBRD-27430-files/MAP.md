@@ -10,15 +10,15 @@ so its file operations travel on the session's connection: inside the utility re
 operation frame (open, read at an offset, write, close, remove, access check), the tool does it on its own host
 and answers, as a prompt is asked and answered today (decision 19).
 
-This directory is the design's ledger (grill-with-tla). Modules: `ToolFiles`, the sharing of the session's
+This directory is the design's ledger (grill-with-tla) and, since the implementation (fork `cas-fold-v2`), the
+model of its code: `ToolFilesTrace` checks runs the instrumented build recorded. Modules: `ToolFiles`, the sharing of the session's
 connection by the session's thread and unloaddb's writer thread, against a tool that dies, a tool that stops
 answering, an interrupt and a failed write on the tool's host; `ToolPaths`, the decision table of which
 operation the tool does when the server asks for it. The admission half (such a session runs these requests and
 the server opens no path for it) is `RemoteAdmit` A7 and A8 in `docs/tla/CBRD-27430-remote`.
 
-Code read at fork `cas-fold-v2` `26f2e65d2c` (read-only: `git show fork/cas-fold-v2:<path>`).
-
-trace-exempt: a design with no implementation yet; the implementation spec and its recorded runs follow in the implementation step of #693
+Design: code read at fork `cas-fold-v2` `26f2e65d2c`. Implementation: the refinement map below names the code of
+the implementing commit (the last section).
 
 ## Claim and sources
 
@@ -26,7 +26,7 @@ trace-exempt: a design with no implementation yet; the implementation spec and i
 |---|---|---|---|---|
 | C1 | `FrameWhole` | safety | The tool reads whole frames: no frame of one thread starts inside a frame of another, and none follows a frame that was given up half sent. | #693 "실어 나르는 형식과 흐름 제어 … 스레드 여러 개"; `csql_wire.c` `wire_roundtrip` parses one frame at a time and ends on a framing error |
 | C2 | `AnswerToAsker` | safety | The answer of a file operation is read by the thread that asked for it. | #693 Question ("세션 스레드와 도구가 한 접속을 나눠 쓰는 일"); ADR 0083 decision 19 (the server waits for the tool's answer frame) |
-| C3 | `NoStaleParse`, `AlignedAtEnd` | safety | The session reads no late answer as its next request: a request that ends without having given up a wait leaves nothing on the connection, and one that gave up ends its session. | `cas_csql.cpp` `csql_capture_ask` ("the frames no longer line up: the reply ends the request as failed"), which today keeps the connection (`FN_KEEP_CONN`) |
+| C3 | `NoStaleParse`, `AlignedAtEnd` | safety | The session reads no late answer as its next request: a request that ends without having given up a wait leaves nothing on the connection, and one that gave up ends its session. | `cas_csql.cpp` `fn_csql_request`: a request whose wire gave up returns `FN_CLOSE_CONN` (after its last reply, or after the socket's `shutdown` when a frame went out in part) |
 | C4 | `StopsAtFailedWrite` | safety | After a write failed on the tool's host no further write is sent for that file. | develop: `unload_object_file.c` `write_object_file` (`ER_IO_WRITE` -> `error_occurred`); #693 resolution ("stdout, stderr, 종료 코드, 생기는 파일이 develop과 같다") |
 | C5 | `QuietAfterEnd` | safety | Nothing is sent on the connection after the request's final frame. | `docs/tla/CBRD-27430-U2` C1, C2 (the session's thread joins the threads it started before it leaves); `cas_csql.cpp` `csql_reply_chunks` is the request's last write |
 | C6 | `AllDelivered` | safety | Without an error every block the session's thread queued is in the tool's file when the request is over. | `docs/tla/CBRD-27430-U2` C3 `AllWritten`; #693 resolution (the files' contents equal develop's) |
@@ -42,39 +42,46 @@ develop's), the speed of the transfer, and the order of rows in an object file (
 
 ## Refinement map
 
-A design spec: the rows name where each step will live. Existing code is named at `26f2e65d2c`.
+Code at the implementing commit (the last section); `cas_csql.cpp` is `src/broker/cas_csql.cpp`, `util_cs.c`
+`src/executables/util_cs.c`.
 
 | Model step / variable | Code site | One step because |
 |---|---|---|
-| `Issue`, `kind` | new: the remote branch of `util_cs.c` `util_server_open` / `util_server_fopen` / `util_server_remove` / `util_server_access` and of the object file's `write` (`unload_object_file.c` `write_object_file`, `unload_object.c` `open_object_file`, `close_object_file`), the reader of `load_common.cpp` `split` and of `load_db.c`'s schema, index and trigger files | the calling thread alone decides it |
-| `Begin`, `mtx` | new: a wire mutex of the request, taken by `cas_csql.cpp` `csql_send_partial`, `csql_capture_send_now`, `csql_capture_ask` and the file operation | a mutex |
-| `Head`, `Body`, `mid` | `net_write_stream` of one frame (`csql_send_partial`'s single write of the framed bytes); two steps because a frame larger than the socket buffer goes out in parts | under the mutex; split so that a second sender can land in between (`mutant-no-mutex`) |
-| `Wait` | the answer's read, as `csql_capture_ask`'s `read_exact` | under the mutex |
-| `Eof` | `read_exact`: `recv` returns 0 or an error | under the mutex |
-| `Abandon`, `AbandonSend` | `read_exact`: `poll` for a second, then `logtb_is_interrupted`; the same loop around the send | under the mutex; the flag is read between two polls |
-| `poisoned`, `downTorn` | `csql_capture_cookie.overflow` ("the client is gone; the final reply fails the same way"), read under the wire mutex | written and read under the mutex |
-| `ToolDo` | `csql_wire.c` `wire_roundtrip`'s chunk loop: a file operation chunk is done on the tool's own descriptor and answered with `wire_write_exact`, as `CAS_CSQL_CHUNK_PROMPT` is | the tool reads frames on one thread |
+| `Issue`, `kind` | `util_cs.c` `util_tool_op` and its callers: `util_tool_fopen` (the streams of `util_server_fopen`: `unload_schema.c`'s output files, `unload_object.c`'s log and class list, `load_db.c`'s schema, index and trigger files, `load_common.cpp` `tool_ifstream` for the object file and the ignored classes), `util_server_open` / `util_server_write` / `util_server_close` (the object file: `unload_object.c` `open_object_file`, `close_object_file`, `unload_object_file.c` `write_object_file`), `util_server_remove`, `util_server_access`, `util_server_create_check`; an output frame is `cas_csql.cpp` `csql_send_partial` | the calling thread alone decides it |
+| `Begin`, `mtx` | `cas_csql.cpp` `csql_tool_wire::mutex`, taken by `csql_tool_file_op` (the frame and its answer), `csql_send_partial` and `csql_capture_ask` | a mutex (recursive: `csql_capture_ask` sends its frame through `csql_send_partial`) |
+| `Head` | `csql_wire_send`: the look at `gave_up` before the first byte | under the mutex |
+| `Body`, `mid` | `csql_wire_send`: `send` of the frame's parts until all went out; a frame larger than the socket buffer goes out in parts | under the mutex; split from `Head` so that a second sender can land in between (`mutant-no-mutex`) |
+| `Wait` | `csql_tool_file_op`: `csql_wire_recv` of the answer's head, status and data | under the mutex |
+| `Eof` | `csql_wire_recv`: `recv` returns 0 or an error (the tool is gone; a kill shut the session's read side down, `adoption.cpp` `registry_shutdown_session`) | under the mutex |
+| `Abandon`, `AbandonSend` | `csql_wire_wait`: `poll` for a second, then `logtb_is_interrupted_tran` of the request's transaction; called by `csql_wire_recv` and by `csql_wire_send` when the socket takes no more | under the mutex; the flag is read between two polls |
+| `poisoned` | `csql_tool_wire::gave_up`, written by `csql_wire_send` and `csql_wire_recv` | under the mutex |
+| `downTorn` | `csql_tool_wire::torn`, written by `csql_wire_send` when a send failed or was given up | under the mutex |
+| `ToolDo` | `csql_wire.c` `wire_roundtrip`'s chunk loop: `CAS_CSQL_CHUNK_FILE` -> `wire_file_op`, answered with `wire_write_exact` | the tool reads frames on one thread |
 | `ToolDie` | the tool's process ends, its host or the network goes away | kernel |
 | `Hangup` | `cas_csql.cpp` `csql_hangup_watch` (`POLLRDHUP` -> `logtb_set_tran_index_interrupt`) | its own thread |
-| `Interrupt` | `adoption.cpp` `handle_cancel` (the tool's Ctrl-C on a second connection, R1 of `CBRD-27430-remote`), killtran, the server's stop | one flag write |
-| `SOpen` .. `SClose` | `unloaddb.c` `unloaddb_server_request` -> `unload_object.c` `extract_objects`: `open_object_file`, `process_class`, the unload log's `fprintf`, `close_object_file` | the session's thread |
+| `Interrupt` | `adoption.cpp` `handle_cancel` (the tool's Ctrl-C on a second connection), killtran (`log_tran_table.c` `logtb_slam_transaction`, which also shuts the read side down: `Eof`), the server's stop | one flag write |
+| `SOpen`, `SPreOp`, `SRunLog`, `SClose`, `SPostOp` and their `R` steps | the session thread's file operations in the utility's order: `unloaddb.c` `unloaddb_server_request` -> `unload_object.c` `extract_objects` (`get_requested_classes`, `open_object_file`, the log's `fopen`, `process_class`, `close_object_file`, the log's `fclose`), `load_db.c` `loaddb_load` | the session's thread |
 | `SRunEnq`, `SEnq`, `q` | `unload_object_file.c` `text_print_request_flush` -> `write_block_queue::enqueue`, tried again until `error_occurred` (`docs/tla/CBRD-27430-U2` `SSelfEnq`, `SRest`) | one queue lock section per try |
-| `SRunOut` | `csql_capture_write` past `CSQL_CAPTURE_FLUSH`, `csql_capture_send_now` | the session's thread |
+| `SRunOut` | `csql_capture_write` past `CSQL_CAPTURE_FLUSH`, `csql_capture_send_now` (`unload_object.c`'s verbose gauge, `load_db.c` `print_log_msg`) -> `csql_send_partial` | the session's thread |
 | `SRunIntr`, `err` | `error_occurred` set where the unload reads the interrupt | one store |
 | `SRunTerm`, `SJoin`, `wterm` | `unload_object.c` `process_class`: `writer_thread_proc_terminate = true`, `pthread_join` (`CBRD-27430-U2` `SWriterTerm`, `SJoinWriter`) | one store; the join returns after the thread ended |
-| `SEnd`, `ended` | `cas_csql.cpp` `fn_csql_request`: `csql_reply_chunks` and the dispatcher's write of the reply | the session's thread |
-| `SEndR`, `closed` | `fn_csql_request` returning `FN_CLOSE_CONN` for a request that gave up (today `FN_KEEP_CONN`) | the session's thread |
+| `SEnd`, `ended` and the final frame's `Begin` / `Head` / `Body` | `cas_csql.cpp` `fn_csql_request`: `csql_reply_chunks` and the dispatcher's write of the reply (`cas_dispatch.c`), after the utility's threads were joined; for a wire that gave up the reply ends with `CAS_CSQL_CHUNK_LOST`, and for one whose frame went out in part there is no reply (`shutdown` of the socket) | the session's thread |
+| `SEndR`, `closed` | `fn_csql_request`: `FN_CLOSE_CONN` for a wire that gave up (`goto mem_error` after the `shutdown` for a torn one: the dispatcher closes a connection whose reply is an error), else `FN_KEEP_CONN` | the session's thread |
 | `NextRead` | `driver_session.cpp` `run`: the read of the next request | the session's thread |
-| `WDeq`, `WWrR`, `WExit` | `unload_object.c` `unload_writer_thread`: dequeue, `unload_object_file.c` `write_object_file`, the terminate flag (`CBRD-27430-U2` `WLoop`, `WFlush`, `WExit`) | one queue lock section; the write is the frame |
+| `WDeq`, `WWrR`, `WExit` | `unload_object.c` `unload_writer_thread`: dequeue, `unload_object_file.c` `write_object_file` -> `util_server_write`, the terminate flag (`CBRD-27430-U2` `WLoop`, `WFlush`, `WExit`); the writer has the session thread's wire from `unload_server_thread` (`csql_tool_wire_set`) | one queue lock section; the write is the frame |
 | `SPump`, `WHandR`, `hand` | the option `Carrier = "session_only"` only: no code | not taken |
 | `fbad`, `fileBlocks` | the tool host's file | ghost |
 
-`ToolPaths`: `util`, `op`, `cls` are what the new file operation chunk of `csql_wire.c` `wire_roundtrip` reads
-from the frame and from the tool's own arguments (`load_db.c` `loaddb_thin`'s `load_args`, `unloaddb.c`
-`unloaddb_thin`'s names); `Decide` is the check before the operation is done. A design row: no code yet.
+`ToolPaths`: `util` is the tool (`load_db.c` `loaddb_thin`, `unloaddb.c` `unloaddb_thin`), `op` what the chunk asks
+(`csql_wire.c` `wire_file_op`), `cls` what the tool's checker says of the path: `loaddb_thin_file` (the files its
+arguments name and the ones its list of schema files names: `CSQL_WIRE_FILE_INPUT`), `unloaddb_thin_file` (the
+class list: `INPUT`; a name with the output prefix in the output directory: `OUTPUT`; the path of `--hash-file`:
+`WORK`), `CSQL_WIRE_FILE_OTHER` for anything else; `Decide` is `wire_file_op`'s refusal with `EACCES`. `config`
+(`unloaddb.cfg`) has no code: `read_unload_cfg` is compiled out (`USE_CFG_FILE_TUNNING_TEST`), so the tool refuses
+that path as any other.
 
-loaddb has no second thread on the connection: its files are read by the session's thread (`load_db.c`
-`loaddb_load`, `load_common.cpp` `split`), which is this module with the writer never started.
+loaddb has no second thread on the connection: its files are read by the session's thread before the writer's
+start (`SPreOp`), which is this module with a writer that has nothing to write (`NB = 0`).
 
 ## Fault model
 
@@ -130,17 +137,17 @@ while the writer waits for an answer).
 
 | Lines | Why |
 |---|---|
-| ToolFiles.tla:188, ToolFiles.tla:189, ToolFiles.tla:190 | `Issue` as `SPump` calls it: the option `Carrier = "session_only"` only (the other callers fire) |
-| ToolFiles.tla:194, ToolFiles.tla:195, ToolFiles.tla:196, ToolFiles.tla:241, ToolFiles.tla:242, ToolFiles.tla:243, ToolFiles.tla:244 | `Body`'s branch of a write nobody answers, and `Fin` as it calls it: the option `Ack = "close"` only (`mutant-option-ack-at-close`) |
-| ToolFiles.tla:200 | `Begin` without the mutex: `mutant-no-mutex` only |
-| ToolFiles.tla:233, ToolFiles.tla:292 | a second operation and a second answer on the connection: `mutant-ack-outside-mutex` only (`IndInv` `OneOut`: one operation is out at a time) |
-| ToolFiles.tla:388, ToolFiles.tla:389, ToolFiles.tla:393, ToolFiles.tla:394, ToolFiles.tla:395, ToolFiles.tla:449, ToolFiles.tla:460, ToolFiles.tla:461, ToolFiles.tla:462, ToolFiles.tla:463 | `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-option-session-only`) |
-| ToolFiles.tla:430, ToolFiles.tla:431 | `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session) |
+| ToolFiles.tla:191, ToolFiles.tla:192, ToolFiles.tla:193 | `Issue` as `SPump` calls it: the option `Carrier = "session_only"` only (the other callers fire) |
+| ToolFiles.tla:197, ToolFiles.tla:198, ToolFiles.tla:199, ToolFiles.tla:244, ToolFiles.tla:245, ToolFiles.tla:246, ToolFiles.tla:247 | `Body`'s branch of a write nobody answers, and `Fin` as it calls it: the option `Ack = "close"` only (`mutant-option-ack-at-close`) |
+| ToolFiles.tla:203 | `Begin` without the mutex: `mutant-no-mutex` only |
+| ToolFiles.tla:236, ToolFiles.tla:296 | a second operation and a second answer on the connection: `mutant-ack-outside-mutex` only (`IndInv` `OneOut`: one operation is out at a time) |
+| ToolFiles.tla:422, ToolFiles.tla:423, ToolFiles.tla:427, ToolFiles.tla:428, ToolFiles.tla:429, ToolFiles.tla:483, ToolFiles.tla:494, ToolFiles.tla:495, ToolFiles.tla:496, ToolFiles.tla:497 | `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-option-session-only`) |
+| ToolFiles.tla:464, ToolFiles.tla:465 | `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session) |
 
 ## Bounds
 
 `ToolFiles.cfg`: 2 blocks, a queue of 1, one output frame, one log operation, the two threads; scale: 3 blocks,
-a queue of 2. `IndInv` by Apalache for 1 to 3 blocks, a queue of 1 or 2, 0 or 1 output frames and log
+a queue of 2. `IndInv` by Apalache for 0 to 3 blocks, a queue of 1 or 2, 0 or 1 output frames and log
 operations. The option `session_only` is checked at 3 blocks and a queue of 1, the smallest size where the
 session's thread finds the queue full while the writer waits for it. Liveness by TLC inside these bounds.
 `ToolPaths`: every input combination (2 utilities, 3 operations, their path classes); it has no size to scale.
@@ -174,23 +181,89 @@ Answered (orchestrator 2026-12-08, by `principles.md` "CAS fold keeps develop's 
 
 The frontier is empty after these answers; the orchestrator confirmed the shared understanding (2026-12-08).
 
+## Implementation (2026-12-08)
+
+The implementation (fork `cas-fold-v2`, the commit of `## Result`) is this model's code. What it changed in the
+model, each found by measuring develop or by a recorded run the earlier model refused:
+
+- **The final frame after a give-up tells the tool that it lost its server.** As in the design, a connection
+  whose wait was given up still carries the request's final frame, and the session is closed after it. What the
+  frame says was settled by measuring develop (`7ccb5bc867`) and by the user (2026-12-09): a stopped remote
+  `unloaddb` that is `killtran`ned ends with `unloaddb: Your transaction has been aborted by the system due to
+  server failure or mode change.`, exit 1, and a remote `loaddb` prints its total line, then `Server no longer
+  responding.`, exit 3. So the frame carries what the utility printed and a mark (`CAS_CSQL_CHUNK_LOST`); the
+  tool shows the output and ends as a client that lost its server. A load whose tool is lost does not take the
+  interrupt for the tool's own (no `interrupt ...` lines), and what a utility writes to its error stream after
+  the tool is lost is dropped (`csql_capture_write`). The frame's content is below the model: `Head`, `Body` and
+  `SEndR` are the design's. (An implementation of 2026-12-08 that sent no final frame at all lost the load's
+  total line and was replaced.)
+- **The session thread's file operations around the writer.** The code opens the unload log and reads the class
+  list before it starts the writer, and writes and closes the log after it closed the object file: `SPreOp`,
+  `SPostOp`. A utility goes on after some failed operations (a log it cannot open), so their result steps set
+  `err` or not. An output frame is sent wherever the utility prints (`SRunOut` in `start`, `run`, `end`).
+- **Any operation can fail on the tool's host**, not only a write (`ToolDo`): the recorded run `loaderr` (an
+  object file the tool cannot read) and `full` (the session thread's own write to a full device) were refused by
+  the model that failed writes only. A close after a failed write answers what `close ()` answers (the run
+  `wfull`); it tells the failure only in the option `Ack = "close"`.
+- `NB = 0` is in `CInit`: a load has a writer with nothing to write.
+
+Trace validation (`ToolFilesTrace`): the instrumented build logs every step on the wire (`Begin`, `Head`, `Body`,
+`AbandonSend`, `Wait`, `Eof`, `Abandon`) under the wire's mutex and the request's end (`SEndR`); the utility's own
+steps, the tool, the interrupt and the final frame's steps are hidden. Runs (`traces/`, recorded by
+`tools/fold-v2/harness/r693/tla/record.sh` on `tools/fold-v2/harness/r693/tla/instrument.py`'s build, every tool
+in a network namespace against `db@host`):
+
+| Run | What it is | Events of the fault |
+|---|---|---|
+| `ok`, `verbose` | unloaddb, two extractors, one class of 4 blocks | 11 operations of the session's thread, 4 writes of the writer |
+| `full` | the object file is `/dev/full` | the session thread's own write answers an error (`S Wait res=err`) |
+| `wfull` | the tool's file size limit ends the object file at 1.5 MB | the writer's second write answers an error (`W Wait res=err`), no further write |
+| `sendstop` | the tool is stopped before the writer's megabyte block, the request is interrupted | `W AbandonSend`, then `Head out=fail` for 3 operations of the session's thread, `SEndR closed=1` |
+| `waitstop` | the same with a block that fits the connection's buffers | `W Abandon`, `Head out=fail` x3, `SEndR closed=1` |
+| `killed` | the tool is killed (`kill -9`) inside the writer's delay | `W Body out=fail`, `SEndR closed=1` |
+| `killtran` | `killtran` of the running unload (the session's read side is shut down) | `W Eof`, `SEndR closed=1` |
+| `load` | loaddb of an object file | 7 operations and 2 output frames of the session's thread |
+| `loaderr` | loaddb of a file the tool cannot read | the open answers an error |
+
+Rejected: `ok-answer-dropped` (the writer's first answer removed) and `ok-begin-inside` (the writer's first frame
+begun while the session's thread waits for an answer).
+
+Not reached by a run: an output frame of the session's thread while the writer works (the verbose gauge sent
+none in these runs; `load` has the output frames), so the contention `witness-contended` shows is the model's;
+`NextRead` (the mutant `keep_conn` only).
+
+The tool's side of `ToolPaths` (`tools/fold-v2/harness/r693/tla/expected-probe.txt`, the run `probe`: the
+instrumented server sends operations the command line did not ask for before the unload's first one): open for
+reading and for writing, remove, access and create-check of a path of no argument, open for writing and remove
+of the class list, a name below the output prefix's directory (`<prefix>_/../../evil`) and a read of the hash
+file's path all answer `EACCES` (-13); the class list opens for reading, a name with the output prefix opens
+for writing, and the hash file's name is created and removed (0).
+
 ## Result
 
-Design spec verified and the shared understanding confirmed (2026-12-08, orchestrator: Q1–Q5 by the rules, Q6
-the user's answer). The implementation, a later session of #693, refines it.
-
-- 2026-12-08: `tools/tla/tla-check docs/tla/CBRD-27430-files` prints `RESULT: OK`, run dir
-  `.git_ignored_dir/scratch/tla/CBRD-27430-files-20261208-161226-1336262`, 33 cfgs, 0 failed.
-  `ToolFiles.cfg` 39033 states (15893 distinct), depth 56; `scale-3` 80454 (32254), depth 65; `liveness-ends`
+- 2026-12-08, design: `RESULT: OK`, 33 cfgs (run dir `…/CBRD-27430-files-20261208-161226-1336262`, deleted),
+  `ToolFiles.tla` sha256 `db7de2f6…`; shared understanding confirmed (orchestrator: Q1–Q5 by the rules, Q6 the
+  user's answer).
+- 2026-12-09, implementation: `tools/tla/tla-check docs/tla/CBRD-27430-files` prints `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-files-20261209-011849-3345138`, 45 cfgs, 0 failed.
+  `ToolFiles.cfg` 61009 states (23935 distinct), depth 55; `scale-3` 121497 (47012), depth 64; `liveness-ends`
   (C7, `FairToolSpec`) and `liveness-interrupt` (C8, `FairSpec`) pass at the main bounds; `ToolPaths.cfg` 48
-  states. 15 mutants rejected by the property their row names (two of them the options of Q1 and Q2 that were
-  not taken), 11 witnesses reached; `IndInv` inductive by Apalache for both modules (`ToolFiles` over the
-  constant ranges of `CInit`).
-- sha256: `ToolFiles.tla` `db7de2f606f66d5402cb421ab7e7c1ebc2378c3a6de8b18fb2403d310fd6059c`, `ToolPaths.tla`
+  states. 15 mutants rejected by the property their row names, 11 witnesses reached; `IndInv` inductive by
+  Apalache for both modules (`ToolFiles` over the constant ranges of `CInit`, `NB` from 0).
+- Trace validation: 10 recorded runs accepted (`witness-trace-*`: `ok` 61 events, `verbose` 61, `full` 41,
+  `wfull` 53, `sendstop` 42, `waitstop` 43, `killed` 42, `killtran` 43, `load` 35, `loaderr` 8), 2 corrupted
+  runs refused (`reject-ok-answer-dropped`, `reject-ok-begin-inside`). Engine: fork `cas-fold-v2` commit
+  `3a9052f037` plus `tools/fold-v2/harness/r693/tla/r693-instrumented.diff` (adds lines only), optdebug,
+  `libcubrid.so.11.5` sha256 `b6103235554f0ec7…`. The pushed commit `261b5f5827` differs from it in one thing: the
+  two flags of `csql_tool_wire` get their `false` as default values instead of at the point where a remote
+  session sets the wire up (a session of the local socket read them unset); the runs were not recorded again.
+- sha256: `ToolFiles.tla` `d0b8c1f28338c63d280784fb2ff6fde94325b173e14237d01fd5c2a23dc1b386`, `ToolFilesTrace.tla`
+  `5dd60974c38e1b92525fe56a46268b4430a3903161afac08037a24241c250202`, `ToolFilesTraceData.tla`
+  `5d627ed4fa3f81191df3e75bdf57d43d41517cc5a3203f5b42ef79542b60925e`, `ToolPaths.tla`
   `7a32a5be16c470099da638d2ff9346c9c5718034793abc43d7ca66899099f6ab`.
 - The admission half: `docs/tla/CBRD-27430-remote` `RemoteAdmit` A7 reworded, A8 added (its MAP.md `## Result`).
-- Trace validation: trace-exempt (a design with no implementation yet).
 - TLAPS 요청 없음.
-- Not covered: more than one writer thread on the connection (unloaddb has one per class), the bytes and modes
-  of the files and the messages (the gate compares them with develop's), and develop's own behavior at Ctrl-C, a
-  full disk and a killed tool, which is read from the code here and measured in the implementation step.
+- Not covered: more than one writer thread on the connection at once (unloaddb has one per class, one after the
+  other), the bytes and modes of the files and the messages, the content of the last reply of a request that
+  gave up (the gate `tools/fold-v2/harness/r693/gate.sh` compares them with develop's), a server crash (the
+  server keeps no file of a remote tool).

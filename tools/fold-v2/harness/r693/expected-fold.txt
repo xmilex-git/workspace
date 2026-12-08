@@ -1,0 +1,15 @@
+FOLD x7 unloaddb refused: ASKED open OUT/x/srv/rawul_schema
+FOLD x7 unloaddb refused: REPLY status N unloaddb: Permission denied.
+FOLD x7 files in the directory the request named: 0
+FOLD x8 loaddb refused: ASKED open OUT/x/srv/secret
+FOLD x8 loaddb refused: REPLY status N Can't open file 'OUT/x/srv/secret' | Can't open file 'OUT/x/srv/secret'
+FOLD x9 loaddb answered: ASKED open OUT/x/srv/secret
+FOLD x9 loaddb answered: ASKED close handle N, N bytes
+FOLD x9 loaddb answered: ASKED open OUT/x/srv/secret
+FOLD x9 loaddb answered: ASKED read handle N, N bytes
+FOLD x9 loaddb answered: ASKED read handle N, N bytes
+FOLD x9 loaddb answered: ASKED close handle N, N bytes
+FOLD x9 loaddb answered: REPLY status N Start object loading. | Start object loading. | Total N object(s) inserted, N object(s) failed. | Total N object(s) inserted, N object(s) failed. | *** Closing the database ***
+FOLD x9 rows: <00001> count(*): 1
+FOLD x9-after out: There are no transactions
+FOLD x9-after rc: 0

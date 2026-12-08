@@ -1,0 +1,6 @@
+< OBS ul51 scratch files: 2
+> OBS ul51 scratch files: 0
+< OBS x2 err: Server no longer responding.
+< OBS x2 err: Server no longer responding.
+< OBS x2 err: Server no longer responding.
+> OBS x2 out: Server no longer responding.

@@ -7,7 +7,10 @@
 
    One request: the session's thread S opens the object file, starts the writer thread W, queues NB blocks for
    it, prints output frames and writes the unload log, joins W, closes the file and sends the final frame. W
-   writes each block it takes from the queue. loaddb is the same module without W (its files are read by S).
+   writes each block it takes from the queue. The session's thread also does file operations before it starts W
+   (the unload log's open, the list of classes) and after it closed the object file (the log's last write and
+   close): the code's order, which the recorded runs follow. loaddb is the same module with a writer that has
+   nothing to write (NB = 0): its files are read by S, before the writer's start.
 
    Constants:
      NB, QMax    blocks the session's thread queues, room of the write queue
@@ -145,8 +148,8 @@ WSt == {"idle", "want", "locked", "mid", "wait"}
 Owner == {"none", "S", "W"}
 
 TypeOK ==
-    /\ pcS \in {"open", "open_r", "start", "run", "enq", "log_r", "pump_r", "join", "close", "close_r", "end",
-                "end_r", "done"}
+    /\ pcS \in {"open", "open_r", "start", "pre_r", "run", "enq", "log_r", "pump_r", "join", "close", "close_r",
+                "end", "post_r", "end_r", "done"}
     /\ retS \in {"run", "join"}
     /\ pcW \in {"off", "loop", "wr_r", "hand_w", "done"}
     /\ w \in [Thr -> WSt]
@@ -202,7 +205,7 @@ Begin(t) ==
     /\ UNCHANGED <<kind, res, mid, vP, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
 
 \* under the mutex: a connection that was given up carries nothing more, but its final frame when no frame was
-\* left half sent
+\* left half sent (that frame tells the tool that it lost its server, and the session is closed after it)
 Head(t) ==
     /\ w[t] = "locked"
     /\ IF \/ tool = "dead"
@@ -285,8 +288,9 @@ Wire(t) == Begin(t) \/ Head(t) \/ Body(t) \/ AbandonSend(t) \/ Wait(t) \/ Eof(t)
 ToolDo ==
     /\ tool = "up" /\ o1 # "none" /\ u2 = "none"
     /\ \E f \in BOOLEAN :
-         /\ f => ow1
-         /\ LET e == (ow1 /\ (fbad \/ f)) \/ (o1 = "S" /\ pcS = "close_r" /\ fbad)
+         \* any operation can fail on the tool's host (no such file, no permission, no space); a file that
+         \* failed a write fails the later ones, and tells it by its close only where writes are not answered
+         /\ LET e == f \/ (ow1 /\ fbad) \/ (Ack = "close" /\ o1 = "S" /\ pcS = "close_r" /\ fbad)
             IN IF u1 = "none"
                THEN u1' = o1 /\ ue1' = e /\ UNCHANGED <<u2, ue2>>
                ELSE u2' = o1 /\ ue2' = e /\ UNCHANGED <<u1, ue1>>
@@ -331,6 +335,36 @@ SOpenR ==
     /\ IF res["S"] = "ok" THEN pcS' = "start" /\ err' = err ELSE pcS' = "end" /\ err' = TRUE
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
 
+\* a file operation before the writer starts (the unload log's open, a file a load reads). The utility goes on
+\* after some failures (a log file it cannot open) and gives up after others
+SPreOp ==
+    /\ pcS = "start" /\ Si /\ logs < NLog
+    /\ Issue("S", "op")
+    /\ logs' = logs + 1
+    /\ pcS' = "pre_r"
+    /\ UNCHANGED <<retS, pcW, vL, vO, vU, vE, vF, q, produced, outs, hand, vD, vZ, vG>>
+
+SPreOpR ==
+    /\ pcS = "pre_r" /\ Si
+    /\ \E e \in BOOLEAN :
+         /\ err' = (err \/ (e /\ res["S"] # "ok"))
+         /\ pcS' = IF err' THEN "end" ELSE "start"
+    /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
+
+\* a file operation after the object file was closed (the log's last write and its close)
+SPostOp ==
+    /\ pcS = "end" /\ Si /\ logs < NLog
+    /\ Issue("S", "op")
+    /\ logs' = logs + 1
+    /\ pcS' = "post_r"
+    /\ UNCHANGED <<retS, pcW, vL, vO, vU, vE, vF, q, produced, outs, hand, vD, vZ, vG>>
+
+SPostOpR ==
+    /\ pcS = "post_r" /\ Si
+    /\ \E e \in BOOLEAN : err' = (err \/ (e /\ res["S"] # "ok"))
+    /\ pcS' = "end"
+    /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
+
 SStart ==
     /\ pcS = "start" /\ Si
     /\ pcS' = "run" /\ pcW' = "loop"
@@ -349,9 +383,9 @@ SEnq ==
        ELSE q < QMax /\ q' = q + 1 /\ produced' = produced + 1 /\ pcS' = "run"
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, vF, outs, logs, hand, vD, vZ, vG>>
 
-\* what the utility prints goes to the tool in a frame nobody answers
+\* what the utility prints goes to the tool in a frame nobody answers, wherever it prints
 SRunOut ==
-    /\ pcS = "run" /\ Si /\ outs < NOut
+    /\ pcS \in {"start", "run", "end"} /\ Si /\ outs < NOut
     /\ Issue("S", "out")
     /\ outs' = outs + 1
     /\ UNCHANGED <<vP, vL, vO, vU, vE, vF, q, produced, logs, hand, vD, vZ, vG>>
@@ -431,7 +465,7 @@ NextRead ==
     /\ UNCHANGED <<vP, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, torn, stolen, wasted, late>>
 
 SProg ==
-    \/ SOpen \/ SOpenR \/ SStart \/ SRunEnq \/ SEnq \/ SRunOut \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm
+    \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SRunEnq \/ SEnq \/ SRunOut \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm
     \/ SPump \/ SPumpR \/ SJoin \/ SClose \/ SCloseR \/ SEnd \/ SEndR
 
 -----------------------------------------------------------------------------
@@ -533,19 +567,19 @@ PoisonQuiet ==
 \* which frame a thread is in follows from where its program is
 PcKind ==
     /\ w["S"] # "idle" =>
-         \/ pcS \in {"open_r", "log_r", "close_r"} /\ kind["S"] = "op"
-         \/ pcS = "run" /\ kind["S"] = "out"
+         \/ pcS \in {"open_r", "pre_r", "log_r", "close_r", "post_r"} /\ kind["S"] = "op"
+         \/ pcS \in {"start", "run", "end"} /\ kind["S"] = "out"
          \/ pcS = "end_r" /\ kind["S"] = "end"
     /\ w["W"] # "idle" => pcW = "wr_r" /\ kind["W"] = "wr"
     /\ pcS # "pump_r" /\ pcW # "hand_w" /\ hand = "none" /\ retS = "run"
     /\ \A t \in Thr : w[t] = "wait" => kind[t] \in {"op", "wr"}
 \* the writer exists from the start of the class to the join
 PcOrder ==
-    /\ pcS \in {"open", "open_r", "start"} => (pcW = "off" /\ produced = 0 /\ q = 0 /\ ~wterm)
-    /\ pcW = "off" => (pcS \in {"open", "open_r", "start"} \/ (pcS \in {"end", "end_r", "done"} /\ err))
-    /\ pcS \in {"close", "close_r", "end", "end_r", "done"} => pcW \in {"off", "done"}
-    /\ wterm => pcS \in {"join", "close", "close_r", "end", "end_r", "done"}
-    /\ pcS \in {"join", "close", "close_r", "end", "end_r", "done"} => (err \/ produced = NB)
+    /\ pcS \in {"open", "open_r", "start", "pre_r"} => (pcW = "off" /\ produced = 0 /\ q = 0 /\ ~wterm)
+    /\ pcW = "off" => (pcS \in {"open", "open_r", "start", "pre_r"} \/ (pcS \in {"end", "post_r", "end_r", "done"} /\ err))
+    /\ pcS \in {"close", "close_r", "end", "post_r", "end_r", "done"} => pcW \in {"off", "done"}
+    /\ wterm => pcS \in {"join", "close", "close_r", "end", "post_r", "end_r", "done"}
+    /\ pcS \in {"join", "close", "close_r", "end", "post_r", "end_r", "done"} => (err \/ produced = NB)
     /\ pcW = "done" => (wterm /\ q = 0)
     /\ pcS = "enq" => produced < NB
 \* the final frame is the last thing on the connection
@@ -594,6 +628,6 @@ IndInv ==
   /\ NoGhost
 
 CInit ==
-    /\ NB \in 1..3 /\ QMax \in 1..2 /\ NOut \in 0..1 /\ NLog \in 0..1
+    /\ NB \in 0..3 /\ QMax \in 1..2 /\ NOut \in 0..1 /\ NLog \in 0..1
     /\ Carrier = "mutex" /\ Ack = "each" /\ Mutant = "none"
 ================================================================================

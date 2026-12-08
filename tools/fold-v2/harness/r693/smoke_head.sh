@@ -1,0 +1,60 @@
+#!/bin/bash
+# smoke_r693.sh <install> — map ticket #693: loaddb and unloaddb of a database on another host (db@host). Written
+# by mksmoke.py from smoke_head.sh, the loaddb and unloaddb sections of ../u2/smoke/smoke_u2.sh and smoke_tail.sh.
+# Every tool runs inside a network namespace whose address is not one of this host's, against <db>@HOSTIP (the
+# veth's host end): the namespace shares this host's file system, so the files a command line names are the same
+# on both sides, and the OBS lines tell whether they were read and written as on develop. Every run creates its
+# own database (r693) under its output directory. The same script on a develop install is the baseline:
+#   diff <(grep '^OBS' base.log) <(grep '^OBS' new.log)
+# Rewrites the install's cubrid.conf (restored on exit). Needs sudo for the namespace.
+# ONLY="ld ul x" runs some of the sections (the default is all; x: the cases this ticket adds).
+set -u
+INST="${1:?install}"; DB=r693
+WS=/home/cubrid/dev/workspace
+CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
+HERE=$WS/.git_ignored_dir/scratch/fold-v2/r693/smoke
+OUT=$HERE/out-${TAG:-x}-$(date +%s)
+SESSCONF=${SESSCONF:-$WS/.git_ignored_dir/conf/r693.conf}
+ONLY=" ${ONLY:-ld ul x} "
+NS=ws693; HOSTIP=10.93.0.1; NSIP=10.93.0.2
+T="$DB@$HOSTIP"; OP=$DB; LP=$DB
+mkdir -p "$OUT/cwd" "$OUT/db/$DB"
+# (an install unpacked from a CI archive finds its libraries by LD_LIBRARY_PATH)
+export CUBRID="$INST" CUBRID_DATABASES="$OUT/db" PATH="$INST/bin:$PATH" LD_LIBRARY_PATH="$INST/lib:${LD_LIBRARY_PATH:-}"
+[ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
+cp "$INST/conf/cubrid.conf" "$OUT/cubrid.conf.bak"
+cleanup() {
+  pkill -P $$ > /dev/null 2>&1
+  "$CTL" stop "$DB" > "$OUT/final.stop" 2>&1
+  cp "$OUT/cubrid.conf.bak" "$INST/conf/cubrid.conf"
+  /usr/bin/sudo /usr/sbin/ip netns del $NS > /dev/null 2>&1
+  /usr/bin/sudo /usr/sbin/ip link del ${NS}h > /dev/null 2>&1
+}
+trap cleanup EXIT
+/usr/bin/sudo /usr/sbin/ip netns add $NS || { echo "ABORT: netns"; exit 2; }
+/usr/bin/sudo /usr/sbin/ip link add ${NS}h type veth peer name ${NS}n
+/usr/bin/sudo /usr/sbin/ip link set ${NS}n netns $NS
+/usr/bin/sudo /usr/sbin/ip addr add $HOSTIP/24 dev ${NS}h
+/usr/bin/sudo /usr/sbin/ip link set ${NS}h up
+/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/sbin/ip addr add $NSIP/24 dev ${NS}n
+/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/sbin/ip link set ${NS}n up
+/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/sbin/ip link set lo up
+# far <command...>: the command inside the namespace, as this user, in this directory, with this umask
+cat > "$OUT/ns.sh" <<EOF
+#!/bin/bash
+umask "\$1"; cd "\$2" || exit 97; shift 2
+export CUBRID="$INST" CUBRID_DATABASES="$OUT/db" PATH="$INST/bin:\$PATH" LD_LIBRARY_PATH="$INST/lib:\${LD_LIBRARY_PATH:-}"
+exec "\$@"
+EOF
+chmod +x "$OUT/ns.sh"
+far() { /usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/bin/sudo -u "$(id -un)" "$OUT/ns.sh" "$(umask)" "$PWD" "$@"; }
+# toolpid: the tool a far in the background started: the cub_admin inside the namespace (other sessions and
+# containers of this user run tools too, and sudo does not hand a kill -9 on)
+toolpid() { local i p; for i in $(seq 1 100); do for p in $(/usr/bin/sudo /usr/sbin/ip netns pids $NS 2> /dev/null); do [ "$(cat /proc/$p/comm 2> /dev/null)" = cub_admin ] && { echo "$p"; return; }; done; sleep 0.05; done; echo 0; }
+cp "$SESSCONF" "$OUT/session.conf"
+(cd $WS && CONF=$OUT/session.conf CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
+(cd "$OUT/db/$DB" && cubrid createdb --db-volume-size=64M --log-volume-size=64M $DB en_US.utf8 > "$OUT/createdb.out" 2>&1) || { echo "ABORT: createdb"; exit 2; }
+cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+"$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
+echo "INFO namespace peer $NSIP -> $HOSTIP, port $(sed -n 's/^cubrid_port_id=//p' "$OUT/session.conf")"
+
