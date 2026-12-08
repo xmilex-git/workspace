@@ -92,6 +92,7 @@ A QA reviewer's review-result comment on a JIRA issue is not work: no session is
 - TC only → `cubrid-tc-author`. Review request → `cubrid-pr-review` (it runs TLA+ only on a 동시성에 닿는 변경, ADR 0082).
 - A bug, an improvement or a design → `grill-with-tla` when the issue is a 동시성에 닿는 변경, else
   `grill-with-docs`; unsure → `grill-with-docs`, and the session's first report states its concurrency judgment.
+  `grill-with-docs` is the plugin skill `mattpocock-skills:grill-with-docs`, whose `disable-model-invocation` keeps it out of a session's Skill tool: send `/mattpocock-skills:grill-with-docs <KEY>` as the second prompt while the session is idle, or tell a session already working to call `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling` with the Skill tool, which is all that skill does. (P20)
 - A finished CI run → `ci-test-result-handle`. A conflict with develop → `cubrid-pr-sync`.
 - A merge → `cubrid-pr-merge`, only after the user approves it (Merge below).
 - A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings that name Oracle go under `.git_ignored_dir/`. (P16)

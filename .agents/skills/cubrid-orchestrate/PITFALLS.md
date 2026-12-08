@@ -120,3 +120,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: work-session.md (CI)
 - Case (2026-12-08): cbrd-28689 posted `/run all` (comment 7509272243) on draft PR #9039 and started a background task "Wait for the /run all CI run to finish" on run 48008957591. It reported "백그라운드에서 이 CI가 끝나는 것을 지켜보고 있습니다" and then sat idle with the shell running; the harness compacted it while idle. work-session.md already said to send `CI 대기` and end the turn. The user: "28689 쟤는 haiku가 보고해줄거를 왜 기다리고있는데??". The orchestrator told the session to stop the task.
 - Source: the user, to the orchestrator session
+
+### P20 — a handoff named grill-with-docs, which a session's Skill tool cannot reach
+- Rule: `grill-with-docs` is the plugin skill `mattpocock-skills:grill-with-docs`, whose `disable-model-invocation` keeps it out of a session's Skill tool: send `/mattpocock-skills:grill-with-docs <KEY>` as the second prompt while the session is idle, or tell a session already working to call `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling` with the Skill tool, which is all that skill does.
+- Applies at: Starting skill, Handoff
+- Case (2026-12-08): commit 63341af removed the local `.agents/skills/grill-with-docs` as a byte-identical copy of the mattpocock-skills plugin's. The plugin's copy carries `disable-model-invocation: true`, so it is not in a session's skill listing. The orchestrator handed CBRD-28680 (new assignment, concurrency unsure) off with `grill-with-docs` named in the handoff block; the session started on the block alone, found no such skill under `.agents/skills` or `~/.claude/skills`, and reported it as a lesson candidate while substituting plain grilling with GLOSSARY/ADR writing.
+- Source: the work session's report
