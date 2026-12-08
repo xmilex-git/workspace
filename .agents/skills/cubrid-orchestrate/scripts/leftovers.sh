@@ -12,7 +12,10 @@ named() { [[ "$(basename "$1")" =~ (^|[^0-9])$2([^0-9]|$) ]]; }
 for p in "$HOME/ctp-run-out/$(basename "$root")"/*/provenance.txt; do
   install=$(/usr/bin/grep -o -m1 'install=[^ ]*' "$p" || true)
   for n in "${nums[@]}"; do
-    named "${install#install=}" "$n" || continue
+    # any directory of the install path may carry the number (a CI tarball unpacks to scratch/pr<N>/runtime/<label>/CUBRID)
+    hit=0; IFS=/ read -ra parts <<< "${install#install=}"
+    for part in "${parts[@]}"; do [[ -n "$part" ]] && named "$part" "$n" && { hit=1; break; }; done
+    (( hit )) || continue
     run=$(basename "$(dirname "$p")")
     echo "$(dirname "$p")"
     [[ -e "/bench/hdd/core/ctp/$run" ]] && echo "/bench/hdd/core/ctp/$run"
