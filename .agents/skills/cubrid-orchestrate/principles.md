@@ -23,6 +23,15 @@ its provisional status is carried into what it decides.
 - **Cases (2026-12-08):** #682 Q1, remote admission: develop's address trust kept, replacing the ticket's locked
   "로그인은 비밀번호 검사". #682 Q3: the password travels in the driver protocol as is (plaintext without SSL), no
   new challenge proof. Asked for the principle, the user chose "fold는 develop 동작 그대로".
+- **Rule, when the fold cannot keep a develop behavior yet:** if keeping it needs a new design, the current
+  ticket closes that path with the fold's existing "not supported" message. A new ticket that restores develop's
+  behavior blocks #662 and gets its own grilling. Neither of these is taken instead: an earlier accepted spec
+  change that would now expose more than develop did, or a narrower stopgap such as DBA-only. Recommend this.
+- **Case (2026-12-08):** #682 after U2. U2's server opens the data files of `loaddb` and `unloaddb` (ADR 0083
+  decision 23). With remote admission by password from any address (decision 43), that would let a remote
+  non-DBA read and write any path on the server host. The user chose "새 티켓으로 분리": #682 refuses remote
+  `loaddb`/`unloaddb`, and a new ticket carries the tool-side files over the connection. Rejected: DBA-only
+  remote within #682 (a spec-change line), and file transfer within #682 (re-grilling).
 
 ## Measure locally first, perf servers later
 
