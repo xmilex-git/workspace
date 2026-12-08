@@ -1,0 +1,29 @@
+start 08:04:07 load=66.53 63.72 31.30 cores=108
+1176921d0e6b  /home/cubrid/optdebug/CUBRID-fp684/lib/libcubrid.so.11.5
+ea55114f7563  /home/cubrid/release/CUBRID-fp684/lib/libcubrid.so.11.5
+fp684 smoke optdebug rc=0: 30 OBS lines, 0 differ from the baseline; INFO cores: 17 -> 17; server alive at end: yes; stop rc=0; err-log assert/leak/fatal lines: 0
+fp684 smoke release rc=0: 30 OBS lines, 0 differ from the baseline; INFO cores: 17 -> 17; server alive at end: yes; stop rc=0; err-log assert/leak/fatal lines: 0
+fp684 smoke mc rc=0: 30 OBS lines, 0 differ from the baseline; INFO cores: 17 -> 17; server alive at end: yes; stop rc=0; err-log assert/leak/fatal lines: 0
+end 09:29:10 rc=1 load=1.10 1.46 1.61 cores=108
+listeners left:
+LISTEN 0      4096            127.0.0.1:37415      0.0.0.0:*          
+u2 optdebug rc=0: 5259 OBS lines, 33 differ from the baseline, 0 not in expected-diff-optdebug.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 17 -> 17; INFO fingerprint: 1176921d0e6b sa d1cf99b71b95
+u2 release rc=0: 5259 OBS lines, 30 differ from the baseline, 0 not in expected-diff-release.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 17 -> 17; INFO fingerprint: ea55114f7563 sa 0f163cd2affe
+u2 mc rc=0: 5259 OBS lines, 33 differ from the baseline, 0 not in expected-diff-optdebug.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 17 -> 17; INFO fingerprint: 1176921d0e6b sa d1cf99b71b95
+u1/gate rc=1
+listeners: clean
+1176921d0e6bcc2714b4df510714a512a422804a40d75751845d03d307beabbb  /home/cubrid/optdebug/CUBRID-fp684/lib/libcubrid.so.11.5
+ea55114f7563277c79fbaedcbb15ad0277b946b3555028a8e7c9bf415ebe13bb  /home/cubrid/release/CUBRID-fp684/lib/libcubrid.so.11.5
+FINAL_GATE_FAIL=0
+M648_GATE_FAIL=0
+M650_GATE_FAIL=0
+M659_GATE_FAIL=0
+M661_GATE_FAIL=0
+listeners left: 0
+M664_GATE_FAIL=0
+listeners left: 0
+U0_GATE_FAIL=3
+listeners left: 0
+U1_GATE_FAIL=1
+listeners left: 1
+U2_GATE_FAIL=1

@@ -245,3 +245,7 @@ Spec sha256 (`summary.txt`): `ClassLockFp.tla` f8557de54d2e5b14dc7fcf78ce1d29dbb
 
 Engine: fork `xmilex-git/cubrid` branch `cas-fold-v2-fp684` f36ddbc682 (on `cas-fold-v2` 2702fd0e00). The traces ran on
 the optdebug build of that sha plus the instrumentation, `libcubrid.so.11.5` 6f55bfa6c22f.
+
+Rebased 2026-12-08 onto `cas-fold-v2` f40f72bd8e as cfb31c8fce (fork branch `wip/cas-fold-v2-fp684`): the same patch
+(`git patch-id` dd993ee0a8d1 before and after; f40f72bd8e does not touch `lock_manager.c` or `lock_manager.h`), so the
+map's coordinates and the recorded traces stand.
