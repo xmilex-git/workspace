@@ -56,7 +56,7 @@ Each pass:
      Translate the Korean PR body, add what later commits changed, turn flow diagrams into Purpose prose, end Remarks with the TC paths when a TC PR added cases. Test history (exclusions) stays out of it.
 5. **Merge.** `gh pr merge <N> -R CUBRID/cubrid --squash --match-head-commit <headOid> --subject "..." --body-file <file>`, then `gh api repos/CUBRID/cubrid/commits/<mergeOid>`.
    - BLOCKED with green checks: `gh api -X PUT repos/CUBRID/cubrid/pulls/<N>/merge -f sha=<head> -f merge_method=squash` names the reason. `All comments must be resolved` → resolve every open review thread (GraphQL `resolveReviewThread`) and merge.
-6. **Exclusion comment.** When anything was excluded, post one Korean comment on the engine PR right after the merge: per case its path, verdict, the reason with the evidence run URL, the TEMP and revert shas.
+6. **Exclusion comment.** When anything was excluded, post one Korean comment on the engine PR right after the merge: per case its path, verdict, the reason with the evidence run URL, the TEMP and revert shas. A PR or issue of another repository is written `CUBRID/<repo>#<n>` in it, never a bare `#<n>`, which GitHub links to the engine repository. (P17)
 7. **Jira.** For every CBRD key the PR body says it fixes:
 
    ```bash

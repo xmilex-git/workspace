@@ -76,3 +76,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: §2 step 3 (TC PRs)
 - Case (2026-12-08): approving the merge of PR #9011 (CBRD-28684, TC PR cubrid-testcases#4797 approved), the user set the rule for every merge: "TC 포함, TC 없으면 tc author로 추가한다음 flaky하거나 always false 한지 보고 머지 진행, TC 추가 후 run all은 안함, 이 사항들 스킬 자기개선해". Until then step 3 closed two empty TC PRs with `No TC changes needed`, whether or not the change could carry a case.
 - Source: the user, to the orchestrator session
+
+### P17 — the exclusion comment linked a private-ex PR to an engine PR of the same number
+- Rule: A PR or issue of another repository is written `CUBRID/<repo>#<n>` in it, never a bare `#<n>`, which GitHub links to the engine repository.
+- Applies at: §2 step 6 (exclusion comment)
+- Case (2026-12-08): the exclusion comment on PR #9011 (CBRD-28684) cited the private-ex answer commit as `00d286c3e(#5270)`; on CUBRID/cubrid that is engine PR #5270, not cubrid-testcases-private-ex#5270. The session saw it on reading the comment back and edited it to `CUBRID/cubrid-testcases-private-ex#5270` (issuecomment-7505932656).
+- Source: this session, on reading back its own comment
