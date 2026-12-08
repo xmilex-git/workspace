@@ -114,6 +114,7 @@ Answer every row of this checklist in MAP.md's fault table as modeled, or not ap
 - Fairness: weak fairness on a process covers a step that stays enabled; a mutex retake enabled only intermittently is not covered, and a lock or latch is fair only when the code queues waiters in order. Environment processes get no fairness unless a claim needs it, and MAP.md says so. TLC refuses SYMMETRY with PROPERTY (liveness is unsound under it).
 - A liveness PROPERTY runs in its own cfg at the smallest bound that still reaches the behavior, never beside the invariants and a refinement PROPERTY in the main cfg: the tableau check slows TLC by an order of magnitude or more. (P68)
 - A mutant cfg that expects `liveness` and whose failing state has no step carries `CHECK_DEADLOCK FALSE` with its `\* deadlock-off:` line: with the deadlock check on, TLC reports whichever of the deadlock and the liveness failure it reaches first, and that order changes with the host's load. (P79)
+- A nondeterministic environment action (a cache invalidation, a thread-pointer swap, a DML stream) is enabled only in the configurations whose claims read the state it writes, and the fault table names, for each configuration it is left out of, why no claim there reads that state: enabled everywhere, it multiplies states no property looks at and the scale cfg does not finish. (P96)
 
 Spec traps — each a wrong verdict TLC or Apalache reports silently, or a parse error far from its cause; read the spec against them before the first run:
 

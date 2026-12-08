@@ -502,6 +502,11 @@ line under "Folded" at the end.
 - Applies at: TRACE.md
 - Case (2026-12-08, CBRD-27430-U3 `ApplyOwnerTrace`, workspace #669): the "stop while the owner record is another peer's" scenario wrote a foreign owner record, started the applier and stopped it 5 s later; the stop ended in 0.09 s and the row was reported as covered. The applier asks for the record only when it applies its first commit, and no transaction came in that window: the trace held 0 `LockCheck r=refused` events in both recorded runs. With a commit on the master before the stop (3 refusals in the trace), the stop took 15.4 s and the optdebug server aborted at `la_apply_repl_log`'s `assert_release (error == NO_ERROR)`: the wait returned the stop's error and the caller applied the transaction without the record.
 
+### P96 — an environment action runs only where a claim reads what it writes
+- Rule: A nondeterministic environment action (a cache invalidation, a thread-pointer swap, a DML stream) is enabled only in the configurations whose claims read the state it writes, and the fault table names, for each configuration it is left out of, why no claim there reads that state: enabled everywhere, it multiplies states no property looks at and the scale cfg does not finish.
+- Applies at: Step 4 (Spec and cfgs); Step 3 (Fault model)
+- Case (2026-12-08, PR #8968 review `PxCloneSource`): the cache invalidation process D (`xcache_drop_all ()` marks) and the main thread's partition-pointer swap were enabled for both query kinds, although only a cached query's workers fix entries and only a one-shot query's workers read the pointer. The main cfg had 734,231 distinct states and `scale-3-workers` was stopped after 26 minutes at 21.7 M generated states. Gated by `kind`, with the reason in the fault table, the main cfg fell to 304,710 states and the scale cfg passed in 167 s (4,033,446 states); every mutant was still killed.
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
