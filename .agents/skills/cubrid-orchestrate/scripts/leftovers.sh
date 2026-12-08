@@ -7,10 +7,12 @@ route="${1:?usage: leftovers.sh <route> [<PR number>...]}"; shift
 nums=("${route##*-}" "$@")
 root=$(cd "$(dirname "$0")/../../../.." && pwd)
 shopt -s nullglob nocaseglob
+# a number names a path only as a whole number: 682 is not in a comment id like 4768267710
+named() { [[ "$(basename "$1")" =~ (^|[^0-9])$2([^0-9]|$) ]]; }
 for p in "$HOME/ctp-run-out/$(basename "$root")"/*/provenance.txt; do
   install=$(/usr/bin/grep -o -m1 'install=[^ ]*' "$p" || true)
   for n in "${nums[@]}"; do
-    [[ "$install" == *"$n"* ]] || continue
+    named "${install#install=}" "$n" || continue
     run=$(basename "$(dirname "$p")")
     echo "$(dirname "$p")"
     [[ -e "/bench/hdd/core/ctp/$run" ]] && echo "/bench/hdd/core/ctp/$run"
@@ -20,7 +22,7 @@ done
 for n in "${nums[@]}"; do
   for d in "$HOME"/optdebug/*"$n"* "$HOME"/release/*"$n"* "$HOME"/dev/cubrid-worktree/*"$n"* "$HOME"/dev/tc-worktree/*"$n"* \
     "$root"/.git_ignored_dir/scratch/*"$n"*; do
-    echo "$d"
+    named "$d" "$n" && echo "$d"
   done
   # tla-check names a run dir after its spec dir: <spec dir basename>-<stamp>-<pid>
   for spec in "$root"/.claude/review/PR-"$n"/tla/*/ "$root"/docs/tla/*"$n"*/; do
