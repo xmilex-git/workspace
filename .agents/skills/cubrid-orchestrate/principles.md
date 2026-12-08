@@ -128,3 +128,18 @@ its provisional status is carried into what it decides.
 - **Cases (2026-12-07/08):** the histogram FK NDV overestimate behind the SF100 NL plans → a comment on
   CBRD-28459 for shpark ("아니 이슈에 댓글 ㄱ"). The "read-ahead has no effect" split issue → not filed after the
   on/off measurement showed hints halve the cold time.
+
+## A spec question in another author's PR goes to that author
+
+- **Rule:** when another author's PR changes a behavior and whether the new behavior is the right spec is
+  unclear, it is not Blocking: the review event stays, and a reply asks the author to reconsider the spec. Only a
+  clearly wrong spec is Blocking.
+- **Rule:** a pre-existing develop behavior found in the very area the PR changes (here, comparing a constant
+  with a column of another type) is raised in that PR's review, asking its author to decide the spec, instead of
+  a new CBRD issue. A pre-existing defect outside that area stays out of the review.
+- **Case (2026-12-08):** PR 8855 (CBRD-28449) r4. Binds now overflow like literals (`i = ? and i * i > 0`, 2e9:
+  develop 1 row with setBigDecimal/setDouble/setString, PR overflow error): the user, "이건 애매한데", chose to
+  keep the r3 Approve and ask the author to reconsider whether it is the right spec. The develop defect
+  `i = '1.5'` / setString("1.5") returning the row `i = 2` went into the same reply as a spec decision for the
+  author, not a new issue. Asked for the principles, the user chose "같은 영역 스펙은 PR 저자에게" and wrote the
+  first rule down as a principle.
