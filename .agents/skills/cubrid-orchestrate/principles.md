@@ -73,6 +73,16 @@ its provisional status is carried into what it decides.
   PR 8906 (2026-12-07): "후속이슈가 아니라 여기서 해결하게 리뷰달아"; then the sort-output pipelining, which
   would greatly enlarge the PR, went to CBRD-28697 (cubrid-dev4).
 
+## A TC workaround travels with the engine behavior it works around
+
+- **Rule:** when TCs were changed to work around an engine behavior (an open or merged TC PR), a later engine
+  change that touches that behavior revises those TCs in its own work: each candidate fix states what happens to
+  them, and its TC PR carries the revision. They are never left to break again or to keep a workaround the
+  engine no longer needs.
+- **Case (2026-12-08):** cubrid-testcases#4812 wrapped `sleep()` of 12 isolation TCs in a correlated subquery,
+  because CBRD-28627 holds the heap page while a row sleeps. CBRD-28689 (a LIMIT worker holds that page) was
+  opened the same day. The user: "28689에서 뭔가 바꿀거라면, #4812 여기서 바꾼것들도 같이 바꿔야해."
+
 ## A measurement that cannot show its effect is not required
 
 - **Rule:** an acceptance criterion asking for a measurement whose expected effect is inside the measurement's
