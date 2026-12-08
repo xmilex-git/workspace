@@ -156,3 +156,19 @@ its provisional status is carried into what it decides.
   Q1b, `utf8_en_ci` natural join `utf8_ko_cs`: develop 2 rows (NL) or 1 row (hash), ON join and fix the error
   `'=' requires arguments with compatible collations`. The user: "Q1Q2 추천대로"; Q1b was taken as following
   from Q1.
+
+## An incremental review waits for the author's whole round
+
+- **Rule:** when the author of a PR I review reports some fixes and names more commits still to come in the same
+  PR, without re-requesting my review, no review session is opened: the round starts when the author re-requests
+  or says the remaining items are up. Recommend waiting.
+- **Case (2026-12-08):** PR 8906 (CBRD-28360) comment 7515087828: fixes in e36fa3fd22, and "이 PR에서 이어서 올릴
+  것" (loser tree + offset-value code, fixed-length keys, window rebuild, 3-column window). The user: "전부추천대로".
+
+## A handover between other people on my issue needs nothing from me
+
+- **Rule:** on my issue, a triager's comment proposing to hand it to another owner and asking that owner to
+  confirm needs no action from me: nothing is posted or changed, and the assignee change, when it comes, arrives
+  through the notifier. Recommend waiting.
+- **Case (2026-12-08):** CBRD-28704, shpark (asked by the user to triage) → "[~mhoh] 2팀에서 수정중인 applylogdb등과
+  관련이 있어보여 이관하는 것이 좋아보입니다." The user: "전부추천대로".
