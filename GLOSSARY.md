@@ -1732,3 +1732,9 @@ _Avoid_: CI 통과(승인 조건이 빠짐), 머지 가능(GitHub의 mergeable �
 **동시성에 닿는 변경 (concurrency-touching change)**:
 둘 이상의 스레드, 프로세스, 트랜잭션이 함께 보는 상태나, 그들이 그 상태에 손대는 순서를 바꾸는 변경이다. latch, lock, mutex와 atomic, MVCC와 vacuum, 병렬 쿼리 워커가 리더와 함께 쓰는 자료, page buffer, WAL·recovery·crash 경로, 스레드 사이의 상태 기계, 공유 캐시가 해당한다. 한 스레드 안의 쿼리 의미, parser와 optimizer, 타입과 도메인 결정, 에러 메시지는 해당하지 않는다. TLA+ 검증은 이런 변경에만 쓴다(ADR 0082).
 _Avoid_: 동시성 PR(판정 근거가 diff가 아닌 인상으로 읽힘), stateful 변경
+
+### NATURAL JOIN의 조인 조건 (CBRD-28680 그릴링 2026-12-08, ADR 0086)
+
+**NATURAL JOIN 조인 항 (natural join term)**:
+NATURAL JOIN이 두 입력의 같은 이름 컬럼 쌍마다 만드는 `l.c = r.c` 등치 조건이다. 양쪽 컬럼 참조는 ON 절에 직접 쓴 참조와 같은 타입(정밀도, scale, 정렬규칙)을 가진다. 그래서 NATURAL JOIN은 어느 조인 방법에서나 같은 컬럼의 명시 ON 등치 조인과 같은 결과를 내고, 정렬규칙이 맞지 않으면 같은 에러를 낸다.
+_Avoid_: 자연 조인 조건(만들어진 항인지 사용자가 쓴 조건인지 가리지 못함)
