@@ -302,3 +302,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c
 - Case (2026-12-08, cubrid-testcases#4812, CBRD-28627): QA's 11.5.0.3266 isolation run listed 7 failing cases where a sleeping index-scan SELECT now holds its heap page. On the optdebug tarballs of 87306c1 and its parent, the other client's DML waited 1.7 to 29.0 s against 0.0 s. Timing 171 SELECT-with-sleep plus other-client-DML pairs of the isolation suite on both builds found 5 more cases (DML 1.7 to 28.0 s on 87306c1 only) that QA did not list: their DML ends when the SELECT's scan ends, so the answer order is a race the retries hide.
 - Source: this review
+
+### P47 — a Fix/Unfix delta that carried the insert path's offset
+- Rule: A counter delta a comment quotes (`cubrid plandump` Fix/Unfix, perfmon statistics) is recorded with every counter that feeds the same total (Lookups, Hits, Inserts beside Fix and Unfix) and quoted on runs where only the path the PR changes differs, because a run that inserts or misses adds another path's offset (`xcache_insert ()` starts a new entry at fix count 1 without counting a fix), which reads as an imbalance develop also has.
+- Applies at: Step 3c, Step 6
+- Case (2026-12-08, PR #8968 r1 -> r2, CBRD-28602): r1 posted "one cached parallel run with 4 workers: develop Fix +7 / Unfix +8, PR Fix +3 / Unfix +8" from a run measured right after loading the database, with Lookups +5 and Hits +3 and Inserts not recorded. The finding was right (4 worker fixes uncounted), but develop looked unbalanced too. r2 on head b98ecba26e recorded Inserts: runs with Inserts +0 gave Fix +8 / Unfix +8 four times, a run after `cubrid plandump -d` gave Inserts +3, Fix +7, Unfix +10. The difference is the new entry's first fix, which `xcache_insert ()` sets as `cache_flag = 1` without `XCACHE_STAT_INC`, and the r2 reply had to explain the r1 number.
+- Source: this review
