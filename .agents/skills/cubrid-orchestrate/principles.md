@@ -56,6 +56,11 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-08):** CBRD-28689, a LIMIT-stopped hash join worker holding a heap page deadlocks with an
   UPDATE. Offered (b) release at the wave barrier (keeps CBRD-28627's keep, JOB 3a/3b/3c −4~7%), (a) revert the
   keep, (c) both. The user chose (c). Asked for the principle: "동시성 > 몇 % 성능".
+- **Case (2026-12-08, later):** measured per item, CBRD-28627's JOB gain came 100% from the parallel-worker
+  decision and the #4812 waits 100% from the serial one. Offered D (revert only the serial decision, keep the whole
+  JOB gain, workers still hold within one OID batch) against A (revert all). The user chose A, although A does not
+  make workers hold nothing either (their inner heap scan already holds across rows). A narrow residual hold does
+  not buy back a few percent.
 
 ## A design question too unclear to call: the easiest to build, provisional
 
@@ -82,6 +87,10 @@ its provisional status is carried into what it decides.
 - **Cases:** #668 U2 (2026-12-07): "직접 읽으면 더 빨라져야 하는 거 아냐?" → session-thread extraction inside U2.
   PR 8906 (2026-12-07): "후속이슈가 아니라 여기서 해결하게 리뷰달아"; then the sort-output pipelining, which
   would greatly enlarge the PR, went to CBRD-28697 (cubrid-dev4).
+- **Case (2026-12-08):** PR 7799 (CBRD-27187, another author's PR, already approved by us). Its author proposed
+  closing it unmerged. Measurement found shapes where join GROUP BY skip without LIMIT is 1.2–2.3× faster, but the
+  PR cannot pick them (cost) and gives wrong group counts under parallel skip joins. The user chose "닫지 말고 이
+  PR에서 고치자" over closing it or a follow-up issue, even though the fix spans the executor and the cost model.
 
 ## A TC workaround travels with the engine behavior it works around
 
