@@ -32,6 +32,14 @@ its provisional status is carried into what it decides.
   non-DBA read and write any path on the server host. The user chose "새 티켓으로 분리": #682 refuses remote
   `loaddb`/`unloaddb`, and a new ticket carries the tool-side files over the connection. Rejected: DBA-only
   remote within #682 (a spec-change line), and file transfer within #682 (re-grilling).
+- **Rule, output on a failure path:** a line develop prints when a utility fails (a summary such as loaddb's
+  `Total N object(s) inserted, N object(s) failed.`) is kept, with a count the tool really holds; the fold's
+  internal reason for losing it (the server ran the work, the request was abandoned) does not make it a
+  spec-change line. A repetition that only echoes develop's internals (the same error once per failed request)
+  need not be copied. Recommend printing the line.
+- **Case (2026-12-09):** #693, a remote `loaddb` stopped (SIGSTOP) and `killtran`ed: develop prints the total line
+  and "Server no longer responding." three times, the fold only the message once; both exit 3. Recommended to
+  accept it as a #662 spec-change line; the user: "줄 출력하게 ㄱㄱ".
 
 ## Measure locally first, perf servers later
 
