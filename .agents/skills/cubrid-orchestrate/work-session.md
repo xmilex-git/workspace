@@ -13,7 +13,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
   comes in as user input.
 - **CI**: after a push or a `/run ...` comment, send `CI 대기` with the PR and the comment or run URL and end the
   turn. Your skill's CI waiting step (a `ScheduleWakeup`, a background watcher) is replaced by the notifier: the
-  orchestrator types the finished run in as `/ci-test-result-handle <N>`.
+  orchestrator types the finished run in as `/ci-test-result-handle <N>`. A work session starts no CI watcher of its own — no `run_in_background` loop over `gh pr checks` or `gh run watch`, no Monitor, no `ScheduleWakeup` — even when nothing else is left to do: the watcher wakes the session when the run ends, so the run is handled twice (once by the watcher's turn, once by the orchestrator's `/ci-test-result-handle`), and the idle session holding it is compacted for nothing. (P19)
 - **Concurrency judgment**: the first report states whether the change is a 동시성에 닿는 변경 (GLOSSARY) and the
   diff or issue locations behind the judgment; that decides whether TLA+ runs (ADR 0082).
 - **Another person's JIRA issue** (assigned to someone else) stays as it is until that assignee confirms the work: no change to its assignee, status, body or attachments; the engine PR and TC PRs may be opened beforehand, and the JIRA changes and the merge wait for the confirmation, which comes as the assignee assigning the issue to the user — ask them nothing; report `완료` with what waits for it (cubrid-orchestrate P12).

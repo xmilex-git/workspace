@@ -114,3 +114,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels, Merge
 - Case (2026-12-08): after the user approved PR #9011, the orchestrator typed `/cubrid-pr-merge 9011` with the approval into cbrd-28684 while it was still running `/ci-test-result-handle 9011`. The line joined the running turn as text, and the Skill tool refused `cubrid-pr-merge` because of `disable-model-invocation`. The session merged by following SKILL.md by hand, since the approval was written in the message, and reported the lesson.
 - Source: the work session's report
+
+### P19 — a work session watched its own CI that the notifier reports
+- Rule: A work session starts no CI watcher of its own — no `run_in_background` loop over `gh pr checks` or `gh run watch`, no Monitor, no `ScheduleWakeup` — even when nothing else is left to do: the watcher wakes the session when the run ends, so the run is handled twice (once by the watcher's turn, once by the orchestrator's `/ci-test-result-handle`), and the idle session holding it is compacted for nothing.
+- Applies at: work-session.md (CI)
+- Case (2026-12-08): cbrd-28689 posted `/run all` (comment 7509272243) on draft PR #9039 and started a background task "Wait for the /run all CI run to finish" on run 48008957591. It reported "백그라운드에서 이 CI가 끝나는 것을 지켜보고 있습니다" and then sat idle with the shell running; the harness compacted it while idle. work-session.md already said to send `CI 대기` and end the turn. The user: "28689 쟤는 haiku가 보고해줄거를 왜 기다리고있는데??". The orchestrator told the session to stop the task.
+- Source: the user, to the orchestrator session
