@@ -248,8 +248,7 @@ address. HA is off, so the HA-node half of `css_peer_is_this_host || css_is_ha_n
 ## Result
 
 Design spec verified and the shared understanding confirmed (2026-12-08, orchestrator on the user's answers);
-there is no implementation yet, so this is the abstract spec the implementation spec must refine (cubrid-tla
-step 9), not a verification of code.
+the implementation refines it (refinement map, trace validation).
 
 - 2026-12-08, on the pushed head's tree (`cas-fold-v2-r682` `1265c60c84` on `f40f72bd8e`):
   `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
@@ -264,4 +263,12 @@ step 9), not a verification of code.
   server on another host is not supported", A7). `cubrid compactdb -C db@host` and loaddb / unloaddb of `public`
   by the local socket are equal to develop. No new core. `probe_ha.sh`: from an HA node's address the fold runs
   `cubrid lockdb` and `statdump` without the DBA password, as develop does (develop's run: the earlier baseline).
+- Pushed as fork `cas-fold-v2` `8fe013239b` (2026-12-08): `1265c60c84` plus one line join by the CI formatter
+  in `csql_wire.c` (`indent -l120 -lc120`; no token changed). Rebuilt (optdebug `588b1b5a66ed`, release
+  `349edff3fa6e`); the optdebug probe run again: 253 OBS lines, 0 differ from the run above. The traces and the
+  other runs are those of `1265c60c84`.
+- The memory-check run's server had `use_system_malloc` true (read with gdb from `prm_Def` of a live server of
+  the install copy, default false) and `MALLOC_CHECK_=3 MALLOC_PERTURB_=165` in its environment.
+- A7 is this ticket's boundary, not the end state: remote loaddb and unloaddb get the tool host's files in
+  workspace #693 (ADR 0083 decision 48, user 2026-12-08).
 - TLAPS 요청 없음.
