@@ -85,11 +85,13 @@ else:
             recvn(28)
             arg_int = lambda v: struct.pack("!ii", 4, v)
             arg_str = lambda b: struct.pack("!i", len(b) + 1) + b + b"\0"
-            req = bytes([52]) + arg_int(7) + arg_str(b"lockdb") + arg_int(0) * 8 + arg_str(b"") * 3
+            util = os.environ.get("RAW_UTIL", "lockdb").encode()
+            req = bytes([52]) + arg_int(7) + arg_str(util) + arg_int(0) * 8 + arg_str(b"") * 3
             s.sendall(struct.pack("!i", len(req)) + bytes(4) + req)
             n = struct.unpack("!i", recvn(4))[0]
             reply = recvn(4 + n)
-            print("UTILITY", "refused: DBA only" if b"DBA" in reply and b"Lock Table" not in reply else
+            print("UTILITY", "refused: not from another host" if b"another host" in reply else
+                  "refused: DBA only" if b"DBA" in reply and b"Lock Table" not in reply else
                   ("ran" if b"Lock Table" in reply else "other %d bytes" % n))
         else:
             print("REPLY", "session" if length == 36 else "error %d" % code, when)

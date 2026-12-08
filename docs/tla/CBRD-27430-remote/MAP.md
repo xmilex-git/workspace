@@ -8,7 +8,7 @@ its peer server (decision 35) and `applyinfo -r` (decision 37) of
 [U3](https://github.com/xmilex-git/workspace/issues/669).
 
 This directory is the design's ledger (grill-with-tla) and, since the implementation (fork `cas-fold-v2`
-worktree branch `cas-fold-v2-r682`, `174981f260`), the model of that code: `MasterAdopt`'s steps are the code's
+worktree branch `cas-fold-v2-r682`, `1265c60c84` on `f40f72bd8e`), the model of that code: `MasterAdopt`'s steps are the code's
 (refinement map below) and recorded runs of the build are checked against it (Trace validation).
 
 Modules: `MasterAdopt` (the descriptor's references and owners from the tool's connect to the session's end,
@@ -38,12 +38,13 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (read-only; the conne
 | A4 | `StandbyWriteDbaOnly` | safety | From elsewhere than this host and the HA nodes, a client type that writes on a standby becomes a session only for a user of the DBA group (`ER_AU_DBA_ONLY` otherwise). | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`; the address branch has no group check); ADR 0062 records the group mark as true because an admin type reached a session only through the local socket, which this path ends |
 | A5 | `DbaOnlyRequest` | safety | A utility request that develop gives to the DBA group alone runs only for a session whose user is in the DBA group. | ticket #682 "참고 사실"; `network_sr.c` `CHECK_AUTHORIZATION` |
 | A6 | `SameErrors` | safety | A refused connection gets develop's error: `ER_AU_INVALID_PASSWORD` for a missing or wrong password, `ER_INACCESSIBLE_IP` for a log receiver from elsewhere, `ER_AU_DBA_ONLY` for a standby writer outside the DBA group. | ticket #682 resolution condition 2; develop run cases `pw-far-csql-nopw`, `nopw-far-csql-badpw` ("Invalid username or password.") |
+| A7 | `NoToolFilesRemote` | safety | A session that came through cub_master, whatever its address, runs no utility request that makes the server open files by the paths its tool names (loaddb, unloaddb): only the local socket vouches for the OS user who names a path. | review of the change on `f40f72bd8e` (2026-12-08); `load_db.c` `loaddb_server_request`, `unloaddb.c` `unloaddb_server_request` (`util_server_set_tool`); open: whether such a request gets another way (확인 요청 2026-12-08) |
 | G1 | — (gate, not a model property) | equivalence | A utility moved in U0 prints the same stdout, stderr and exit code with `db@otherhost` as the build before the move. | ticket #682 resolution condition 1; ADR 0083 decision 8 |
 
 ## Refinement map — MasterAdopt
 
 The first-column steps at their code sites; rows read at `f40f72bd8e` before the implementation name the same
-functions in `174981f260` (`adoption.cpp` `adopt_remote`, `channel_start`, `channel_thread_run`,
+functions in `1265c60c84` (`adoption.cpp` `adopt_remote`, `channel_start`, `channel_thread_run`,
 `handle_direct_connect`; `master_connector.cpp` `request_new_client`; `master.c` `css_process_new_connection`).
 
 | Model step / variable | Code site (`f40f72bd8e`) | One step because |
@@ -98,6 +99,7 @@ Not in the model, by a code fact:
 | `trust` | `driver_session.cpp` `run`: `UTIL_CONNECT_TRUST_OS_USER` in the connect header (`AU_DISABLE_PASSWORDS`), today only for `params.direct` |
 | `wos`, `dba` | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`); the fold boundary's proof record (ADR 0062) |
 | `Request`, `reqDba` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY` -> `util_cs.c` `util_server_request`; develop's list is `network_sr.c` `CHECK_AUTHORIZATION` and `flashback_check_requester` |
+| `reqFiles` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY`: `UTIL_OPTION_LOADDB`, `UTIL_OPTION_UNLOADDB` refused when the session's conn entry has `fold_remote` (set in `driver_session.cpp` from `params.remote`); these two skip the DBA check, as develop gives them to any user; the tool ends before the connect (`csql_wire.c` `csql_wire_connect`) |
 
 ## Fault model
 
@@ -140,6 +142,7 @@ No liveness claim, so no fairness assumption.
 | `RemoteAdmit.mutant-copier-by-password` | "a password does not stand in for the address" of a log receiver | A2 `CopierByAddress` |
 | `RemoteAdmit.mutant-no-dba-group` | the real DBA-group mark in the proof record | A4 `StandbyWriteDbaOnly` |
 | `RemoteAdmit.mutant-no-request-auth` | the DBA check of a utility request | A5 `DbaOnlyRequest` |
+| `RemoteAdmit.mutant-files-remote` | the refusal of a loaddb or unloaddb request on a session that came through cub_master | A7 `NoToolFilesRemote` |
 
 ## Witnesses
 
@@ -152,7 +155,7 @@ tool reads EOF), `-session-outlives-master` (a session runs on after cub_master 
 seat is free), `-second-session`, `-exceeded` (a second session is refused for seats).
 `RemoteAdmit.witness-copier-in` (a log receiver without a password), `-near-without-password` (an admin tool
 from this host or an HA node without a password), `-tool-from-other` (a tool's request runs from a host that is
-neither this one nor an HA node), `-request-refused`.
+neither this one nor an HA node), `-request-refused`, `-files-refused`.
 
 ## Dead expressions
 
@@ -201,10 +204,10 @@ Claims C1–C5 and A1–A6 are unchanged; R1–R3 are added.
 
 ## Trace validation
 
-Recorded 2026-12-08 from the optdebug build of `cas-fold-v2-r682` `174981f260` with
-`tools/fold-v2/harness/r682/tla/instrument.py` applied (`libcubrid.so.11.5` `8349fe61e236`; the patch is
+Recorded 2026-12-08 from the optdebug build of `cas-fold-v2-r682` `1265c60c84` (on `f40f72bd8e`) with
+`tools/fold-v2/harness/r682/tla/instrument.py` applied (`libcubrid.so.11.5` `0032ed18e336`; the patch is
 `r682-instrumented.diff` beside it, reverted after the capture; gated builds of the same commit: optdebug
-`1b479a23ea95`, release `5731de53b658`). `capture.sh` runs the cases from a network namespace as the other host;
+`8c5af107e351`, release `1271ecd1abde`). `capture.sh` runs the cases from a network namespace as the other host;
 `convert.py` numbers connections by peer port and descriptor numbers by first appearance, and makes
 `MasterAdoptTraceData.tla`. Events of cub_master and cub_server carry `CLOCK_MONOTONIC` stamps; no hidden step.
 One normalization: cub_master stamps `MasterTransfer` after `sendmsg` returned, so when the server stamped its
@@ -248,17 +251,17 @@ Design spec verified and the shared understanding confirmed (2026-12-08, orchest
 there is no implementation yet, so this is the abstract spec the implementation spec must refine (cubrid-tla
 step 9), not a verification of code.
 
-- 2026-12-08, with the implementation: `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`,
-  run dir `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-025105-1488245`, 48 cfgs. `MasterAdopt.cfg`
-  28602 distinct states / depth 27, `MasterAdopt.scale-3` 2351852 / 35, `RemoteChannel.cfg` 23 / 4,
-  `RemoteAdmit.cfg` 282 / 3; 19 mutants rejected by the property their row names, 15 witnesses reached; `IndInv`
-  inductive by Apalache for the three modules; 4 recorded runs accepted, 2 tampered runs refused.
-- The runs were recorded on `174981f260`. The local commit was amended afterwards to `14dffcbaa8` (a remote
-  channel takes no cancel without a session id, R4: one condition in `channel_thread_run` before the dispatch,
-  a `ChanEnd` in the model); the runs are recorded again on the head the branch is pushed with.
-- Smoke on `14dffcbaa8` (optdebug `97f838c0067e`, release `73d5940a1531`):
-  `tools/fold-v2/harness/r682/probe_admission.sh` against develop `7ccb5bc867`, 208 OBS lines each; the lines
-  of the tools and of csql are equal, the 24 that differ are the 12 `raw_client.py` cases (develop has no such
-  request). `probe_ha.sh`: from an HA node's address develop and the fold both run `cubrid lockdb` and
-  `statdump` without the DBA password.
+- 2026-12-08, on the pushed head's tree (`cas-fold-v2-r682` `1265c60c84` on `f40f72bd8e`):
+  `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-094520-1859505`, 50 cfgs, 0 failed: 20 mutants rejected
+  by the property their row names, 16 witnesses reached, `IndInv` inductive by Apalache for the three modules,
+  4 recorded runs accepted, 2 tampered runs refused. The runs were recorded again on this tree.
+- Smoke (optdebug `8c5af107e351`, release `1271ecd1abde`, the optdebug copy under `use_system_malloc=yes` with
+  `MALLOC_CHECK_=3 MALLOC_PERTURB_=165`): `tools/fold-v2/harness/r682/probe_admission.sh` against develop
+  `7ccb5bc867`, 253 OBS lines each, 48 lines differ (24 a side), the same 24 in the three fold runs: 14
+  `raw_client.py` cases (develop has no such request) and `cubrid loaddb db@host` / `cubrid unloaddb -C db@host`
+  in both phases (develop loads and unloads with the tool's files; the fold ends with "connecting to a database
+  server on another host is not supported", A7). `cubrid compactdb -C db@host` and loaddb / unloaddb of `public`
+  by the local socket are equal to develop. No new core. `probe_ha.sh`: from an HA node's address the fold runs
+  `cubrid lockdb` and `statdump` without the DBA password, as develop does (develop's run: the earlier baseline).
 - TLAPS 요청 없음.

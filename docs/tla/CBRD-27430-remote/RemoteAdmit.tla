@@ -13,6 +13,8 @@
      dba    the declared user is DBA or in the DBA group
      wos    the client type writes on a standby (BOOT_WRITE_ON_STANDY_CLIENT_TYPE)
      reqDba the utility request the session then sends is DBA-only on develop (CHECK_AUTHORIZATION)
+     reqFiles the utility request makes the server open files by the paths its tool names (loaddb, unloaddb);
+            such a request is for any user, so reqFiles excludes reqDba
 
    Policy (round 1 Q1, user 2026-12-08: develop's rule as it is):
      "develop"      with the password from anywhere; without it an admin tool that asks for DBA on the word of
@@ -20,7 +22,7 @@
      "password"     the login checks the password of every connection; only a log receiver goes by address
      "addr_and_pw"  from this host or an HA node only, and the password too
 
-   Mutant: "none" | "trust_remote" | "copier_by_password" | "no_dba_group" | "no_request_auth" *)
+   Mutant: "none" | "trust_remote" | "copier_by_password" | "no_dba_group" | "no_request_auth" | "files_remote" *)
 EXTENDS Naturals
 
 CONSTANTS
@@ -44,12 +46,14 @@ VARIABLES
     wos,
     \* @type: Bool;
     reqDba,
+    \* @type: Bool;
+    reqFiles,
     \* @type: Str;
     outcome,   \* "pending" | "session" | "ER_AU_INVALID_PASSWORD" | "ER_INACCESSIBLE_IP" | "ER_AU_DBA_ONLY"
     \* @type: Str;
-    req        \* "none" | "run" | "ER_AU_DBA_ONLY"
+    req        \* "none" | "run" | "ER_AU_DBA_ONLY" | "not_supported"
 
-vars == <<ctype, addr, pw, trust, dba, wos, reqDba, outcome, req>>
+vars == <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, outcome, req>>
 
 Outcomes == {"pending", "session", "ER_AU_INVALID_PASSWORD", "ER_INACCESSIBLE_IP", "ER_AU_DBA_ONLY"}
 
@@ -58,7 +62,9 @@ TypeOK ==
     /\ addr \in {"this", "ha", "other"}
     /\ pw \in BOOLEAN /\ trust \in BOOLEAN /\ dba \in BOOLEAN /\ wos \in BOOLEAN /\ reqDba \in BOOLEAN
     /\ outcome \in Outcomes
-    /\ req \in {"none", "run", "ER_AU_DBA_ONLY"}
+    /\ req \in {"none", "run", "ER_AU_DBA_ONLY", "not_supported"}
+    /\ reqFiles \in BOOLEAN
+    /\ (reqFiles => ~reqDba)
     /\ (wos => ctype = "admin")
     /\ (trust => ctype = "admin" /\ dba)
 
@@ -68,6 +74,8 @@ Init ==
     /\ pw \in BOOLEAN /\ trust \in BOOLEAN /\ dba \in BOOLEAN /\ wos \in BOOLEAN /\ reqDba \in BOOLEAN
     /\ (wos => ctype = "admin")
     /\ (trust => ctype = "admin" /\ dba)
+    /\ reqFiles \in BOOLEAN
+    /\ (reqFiles => ~reqDba)
     /\ outcome = "pending"
     /\ req = "none"
 
@@ -105,15 +113,17 @@ Verdict ==
 Decide ==
     /\ outcome = "pending"
     /\ outcome' = Verdict
-    /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, req>>
+    /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, req>>
 
 \* the session sends a utility request (cas_csql.cpp CAS_CSQL_SUB_UTILITY)
 Request ==
     /\ outcome = "session"
     /\ ctype = "admin"
     /\ req = "none"
-    /\ req' = IF reqDba /\ ~dba /\ Mutant # "no_request_auth" THEN "ER_AU_DBA_ONLY" ELSE "run"
-    /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, outcome>>
+    /\ req' = IF reqFiles /\ Mutant # "files_remote" THEN "not_supported"
+              ELSE IF reqDba /\ ~dba /\ Mutant # "no_request_auth" THEN "ER_AU_DBA_ONLY"
+              ELSE "run"
+    /\ UNCHANGED <<ctype, addr, pw, trust, dba, wos, reqDba, reqFiles, outcome>>
 
 Next == Decide \/ Request
 Spec == Init /\ [][Next]_vars
@@ -135,6 +145,9 @@ ProvenGoesIn == outcome # "pending" /\ ctype # "copier" /\ pw /\ (wos => dba) =>
 StandbyWriteDbaOnly == outcome = "session" /\ wos /\ ~Near => dba
 \* A5 (develop CHECK_AUTHORIZATION): a DBA-only utility request runs for the DBA group alone
 DbaOnlyRequest == req = "run" /\ reqDba => dba
+\* A7: every session here came by cub_master, whatever its address: the server opens no file a tool names for
+\* it (the local socket alone vouches for the OS user who names the path)
+NoToolFilesRemote == req = "run" => ~reqFiles
 \* A6: the errors are develop's
 SameErrors ==
     /\ (outcome = "ER_AU_INVALID_PASSWORD" => ctype # "copier" /\ ~pw)
@@ -149,6 +162,7 @@ IndInv ==
     /\ ProvenGoesIn
     /\ StandbyWriteDbaOnly
     /\ DbaOnlyRequest
+    /\ NoToolFilesRemote
     /\ SameErrors
     /\ (req # "none" => outcome = "session" /\ ctype = "admin")
 
@@ -157,6 +171,7 @@ NotCopierIn == ~(outcome = "session" /\ ctype = "copier" /\ ~pw)
 NotToolFromOther == ~(req = "run" /\ addr = "other")
 NotNearWithoutPassword == ~(outcome = "session" /\ ctype = "admin" /\ ~pw)
 NotRequestRefused == req # "ER_AU_DBA_ONLY"
+NotFilesRefused == req # "not_supported"
 
 CInit == Policy = "develop" /\ Mutant = "none"
 ================================================================================

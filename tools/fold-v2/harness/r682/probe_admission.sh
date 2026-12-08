@@ -62,6 +62,9 @@ far() { local c=$1; shift
 
 csql -u dba -c "DROP TABLE IF EXISTS r682t; CREATE TABLE r682t (a INT); INSERT INTO r682t VALUES (682)" "$DB" > "$OUT/setup" 2>&1
 
+csql -u dba -c "DROP TABLE IF EXISTS r682l; CREATE TABLE r682l (a INT)" "$DB" >> "$OUT/setup" 2>&1
+printf '%%class r682l (a)\n1\n2\n' > "$OUT/l.obj"
+
 phase() { # <tag>: the cases, with the DBA password as it is now; PWOPT is what a caller who knows it passes
   local t=$1
   far  $t-far-csql        csql -u dba $PWOPT -c "SELECT a FROM r682t" "$DB@$HOSTIP"
@@ -83,6 +86,11 @@ phase() { # <tag>: the cases, with the DBA password as it is now; PWOPT is what 
   far  $t-far-checkdb     cubrid checkdb -C "$DB@$HOSTIP"
   far  $t-far-vacuumdb    cubrid vacuumdb -C --dump "$DB@$HOSTIP"
   far  $t-far-tranlist-f  cubrid tranlist -f "$DB@$HOSTIP"
+  far  $t-far-compactdb   cubrid compactdb -C $KPWOPT "$DB@$HOSTIP"
+  far  $t-far-loaddb      cubrid loaddb -C -u dba $PWOPT -d "$OUT/l.obj" "$DB@$HOSTIP"
+  far  $t-far-loaddb-check csql -u dba $PWOPT -c "SELECT COUNT(*) FROM r682l" "$DB@$HOSTIP"
+  far  $t-far-unloaddb    cubrid unloaddb -C -u dba $PWOPT --output-prefix=ul$t "$DB@$HOSTIP"
+  echo "OBS $t-far-unloaddb files: $(ls "$OUT/cwd" | /usr/bin/grep "^ul$t" | sort | tr '\n' ' ')"
   here $t-lan-lockdb      cubrid lockdb "$DB@$LANIP"
   here $t-lan-csql-nopw   csql -u dba -c "SELECT a FROM r682t" "$DB@$LANIP"
   here $t-lan-csql-sysadm-nopw csql -u dba --sysadm -c "SELECT a FROM r682t" "$DB@$LANIP"
@@ -119,6 +127,13 @@ rawhere raw-lan-copier connect 9
 # a utility request on a session of a user outside the DBA group, and of DBA
 rawfar raw-far-util-public utility 7 public
 rawfar raw-far-util-dba utility 7 dba
+# a request whose files the server opens, on a session that did not come by the local socket
+echo "OBS raw-far-util-unloaddb raw: $(/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/bin/sudo -u "$(id -un)" RAW_UTIL=unloaddb /usr/bin/python3 -I "$RAW" $HOSTIP "$PORT" "$DB" utility 7 dba 2>&1 | tail -1)"
+echo "OBS raw-far-util-loaddb raw: $(/usr/bin/sudo /usr/sbin/ip netns exec $NS /usr/bin/sudo -u "$(id -un)" RAW_UTIL=loaddb /usr/bin/python3 -I "$RAW" $HOSTIP "$PORT" "$DB" utility 7 dba 2>&1 | tail -1)"
+# loaddb and unloaddb of a user outside the DBA group, by the local socket
+here loc-unloaddb-public cubrid unloaddb -C -u public --output-prefix=ulpub "$DB"
+echo "OBS loc-unloaddb-public files: $(ls "$OUT/cwd" | /usr/bin/grep '^ulpub' | sort | tr '\n' ' ')"
+here loc-loaddb-public cubrid loaddb -C -u public -d "$OUT/l.obj" "$DB"
 here alive-after-raw csql -u dba -c "SELECT a FROM r682t" "$DB"
 csql -u dba -c "ALTER USER dba PASSWORD 'r682pw'" "$DB" > "$OUT/pw.set" 2>&1 && PW_SET=1
 PWOPT="-p r682pw"; KPWOPT="--dba-password=r682pw"

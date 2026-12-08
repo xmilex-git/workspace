@@ -1,5 +1,5 @@
 diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
-index 60b626846e..ca023a6e9a 100644
+index 9a6382cd37..9a873f93cc 100644
 --- a/src/connection/adoption.cpp
 +++ b/src/connection/adoption.cpp
 @@ -75,6 +75,44 @@
@@ -72,7 +72,7 @@ index 60b626846e..ca023a6e9a 100644
  	  m->active_finishers.fetch_sub (1);
  	  return;
  	}
-@@ -1503,6 +1545,8 @@ namespace cubconn
+@@ -1502,6 +1544,8 @@ namespace cubconn
        binding->config = params.config;
        if (ch.remote)
  	{
@@ -81,7 +81,7 @@ index 60b626846e..ca023a6e9a 100644
  	  /* the first frame's time limit ends here: the session waits for its client as long as it takes */
  	  struct timeval no_limit = { 0, 0 };
  	  (void) setsockopt (ch.fd, SOL_SOCKET, SO_RCVTIMEO, &no_limit, sizeof (no_limit));
-@@ -1537,10 +1581,12 @@ namespace cubconn
+@@ -1536,10 +1580,12 @@ namespace cubconn
  	    entry.fn_status = FN_STATUS_PROBE_BUSY;
  	    entry.direct = true;
  	    m.registry.emplace (token, entry);
@@ -94,7 +94,7 @@ index 60b626846e..ca023a6e9a 100644
  	  session_start_release (start, NULL);
  	  css_decrement_num_conn ((BOOT_CLIENT_TYPE) client_type);
  	  reject.reason = (std::int32_t) reject_reason::SHUTDOWN;
-@@ -1936,6 +1982,7 @@ channel_done:
+@@ -1940,6 +1986,7 @@ channel_done:
         * DIRECT_CONNECT transferred ownership to the session thread */
        {
  	std::lock_guard<std::mutex> guard (ch->send_mutex);
@@ -102,7 +102,7 @@ index 60b626846e..ca023a6e9a 100644
  	if (ch->fd >= 0)
  	  {
  	    close (ch->fd);
-@@ -2066,6 +2113,8 @@ channel_done:
+@@ -2070,6 +2117,8 @@ channel_done:
  		  ch = std::make_shared<channel> ();
  		  ch->fd = fd;
  		  ch->remote = true;
@@ -111,7 +111,7 @@ index 60b626846e..ca023a6e9a 100644
  		}
  	      catch (const std::bad_alloc &)
  		{
-@@ -2081,6 +2130,7 @@ channel_done:
+@@ -2085,6 +2134,7 @@ channel_done:
  	{
  	  msg_header header;
  	  reject_body reject;
@@ -119,7 +119,7 @@ index 60b626846e..ca023a6e9a 100644
  
  	  header.magic = PROTO_MAGIC;
  	  header.op = (std::uint32_t) msg_op::HANDOFF_REJECT;
-@@ -2178,6 +2228,7 @@ channel_done:
+@@ -2182,6 +2232,7 @@ channel_done:
  	  return;
  	}
        m->stopping.store (true);
@@ -127,7 +127,7 @@ index 60b626846e..ca023a6e9a 100644
  
        /* wake the accept thread */
        shutdown (m->listen_fd, SHUT_RDWR);
-@@ -2201,6 +2252,7 @@ channel_done:
+@@ -2205,6 +2256,7 @@ channel_done:
  	  }
        }
  
@@ -135,7 +135,7 @@ index 60b626846e..ca023a6e9a 100644
        /* wake every adopted session (their loops block on the client fd) and
         * wait for the sign-offs — sessions must unregister their trans while
         * the server infrastructure is still up.  A handoff registering
-@@ -2224,6 +2276,7 @@ channel_done:
+@@ -2228,6 +2280,7 @@ channel_done:
  		(void) logtb_set_tran_index_interrupt (NULL, pin.tran_index, true);
  	      }
  	  }
@@ -143,7 +143,7 @@ index 60b626846e..ca023a6e9a 100644
  	drained = m->registry_cv.wait_for (lock, std::chrono::seconds (wait_secs),
  					   [m] { return m->registry.empty (); });
        }
-@@ -2239,6 +2292,7 @@ channel_done:
+@@ -2243,6 +2296,7 @@ channel_done:
  	  return;
  	}
  
@@ -151,7 +151,7 @@ index 60b626846e..ca023a6e9a 100644
        /* a sign-off may still be inside the manager after its registry erase
         * (SESSION_END notify); don't free the manager under it (codex F2) */
        while (m->active_finishers.load () > 0)
-@@ -2246,6 +2300,7 @@ channel_done:
+@@ -2250,6 +2304,7 @@ channel_done:
  	  std::this_thread::sleep_for (std::chrono::milliseconds (10));
  	}
  
@@ -159,7 +159,7 @@ index 60b626846e..ca023a6e9a 100644
        /* join the channel threads outside channels_mutex: a handler that is
         * still running (HELLO, an undone handoff's sign-off) takes it */
        std::unordered_map<std::uint64_t, std::shared_ptr<channel>> channels;
-@@ -2262,6 +2317,7 @@ channel_done:
+@@ -2266,6 +2321,7 @@ channel_done:
  	}
        channels.clear ();
  
@@ -168,7 +168,7 @@ index 60b626846e..ca023a6e9a 100644
        adoption_Manager = NULL;
        delete m;
 diff --git a/src/connection/driver_session.cpp b/src/connection/driver_session.cpp
-index 1dea7593f1..af21d7d9fb 100644
+index 81858d57e3..4fe6f064a5 100644
 --- a/src/connection/driver_session.cpp
 +++ b/src/connection/driver_session.cpp
 @@ -81,6 +81,9 @@

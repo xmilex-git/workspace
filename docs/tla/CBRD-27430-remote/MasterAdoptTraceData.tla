@@ -48,8 +48,8 @@ RunLifecycle == <<
   [a |-> "StopShutRegistry", c |-> 0, f |-> 0],
   [a |-> "SessUnregister", c |-> 6, f |-> 0],
   [a |-> "SessSignOff", c |-> 6, f |-> 0],
-  [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "SessClose", c |-> 6, f |-> 0],
+  [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "StopWaitFinishers", c |-> 0, f |-> 0],
   [a |-> "StopJoinFree", c |-> 0, f |-> 0],
   [a |-> "ProcClose", c |-> 0, f |-> 0]
@@ -100,8 +100,8 @@ RunMaster == <<
   [a |-> "StopShutRegistry", c |-> 0, f |-> 0],
   [a |-> "SessUnregister", c |-> 1, f |-> 0],
   [a |-> "SessSignOff", c |-> 1, f |-> 0],
-  [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "SessClose", c |-> 1, f |-> 0],
+  [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "StopWaitFinishers", c |-> 0, f |-> 0],
   [a |-> "StopJoinFree", c |-> 0, f |-> 0],
   [a |-> "ProcClose", c |-> 0, f |-> 0]
@@ -168,8 +168,8 @@ BadCloseBeforeUnreg == <<
   [a |-> "StopShutRegistry", c |-> 0, f |-> 0],
   [a |-> "SessUnregister", c |-> 6, f |-> 0],
   [a |-> "SessSignOff", c |-> 6, f |-> 0],
-  [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "SessClose", c |-> 6, f |-> 0],
+  [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "StopWaitFinishers", c |-> 0, f |-> 0],
   [a |-> "StopJoinFree", c |-> 0, f |-> 0],
   [a |-> "ProcClose", c |-> 0, f |-> 0]
@@ -220,9 +220,9 @@ BadLateCommit == <<
   [a |-> "StopShutRegistry", c |-> 0, f |-> 0],
   [a |-> "SessUnregister", c |-> 6, f |-> 0],
   [a |-> "SessSignOff", c |-> 6, f |-> 0],
+  [a |-> "SessClose", c |-> 6, f |-> 0],
   [a |-> "StopWaitReg", c |-> 0, f |-> 0],
   [a |-> "Commit", c |-> 6, f |-> 0],
-  [a |-> "SessClose", c |-> 6, f |-> 0],
   [a |-> "StopWaitFinishers", c |-> 0, f |-> 0],
   [a |-> "StopJoinFree", c |-> 0, f |-> 0],
   [a |-> "ProcClose", c |-> 0, f |-> 0]
