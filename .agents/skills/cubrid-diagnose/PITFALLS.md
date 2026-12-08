@@ -73,6 +73,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-12-08, workspace #691): three nodes `hanode1..3` from the cubridci image ran develop e85f8a019b archive builds; `getent hosts` inside showed the peers only through the `--add-host` lines. The applier-slot table of hanode2 was rebuilt from its `css_notify_ha_log_applier_state: client N state S` lines; a sixth kill trial read as HIT because that restart began in minute 01:06 like the one before, appended to `hadb_20261208_0106.err`, and the replay carried the earlier broken table into it; reset at the `ha_Server_state idle state` line, it was a MISS. On release (r5) the applier applied a 500k-row commit 3.25 s before the failover promoted the node, so the run could not discriminate; r6/r7 stopped the applier with SIGSTOP before the commit and continued it 30 s after the master crash.
 - Source: work session ws-691, 2026-12-08
 
+### P31 — a reused baseline measured under another conf
+- Rule: A baseline reused in an A/B carries the conf it ran under: when an install's conf changed after the baseline was measured (a parameter added for a later probe, such as `supplemental_log=1` for flashback), the new arm gets the baseline's lines that change the measured quantity, not the current conf of a sibling install, or the baseline is rerun; `ls -l --time-style=+%T` of each conf against the baseline's output file shows the order.
+- Applies at: Where to run the probe
+- Case (2026-12-08, PR #8940 r3 review): the develop and head release installs logged their per-row sizes at 22:33 without `supplemental_log`; at 22:42 the head installs got `supplemental_log=1` for the flashback and trace probes. The fix variant's session conf copied the head's current conf, so every variant shape logged about 64 bytes a row more than the head (X1 448 against 384, the supplemental record), which read as the fix making things worse. With the baseline's conf the variant logged X1 384 and Y1 546, equal to develop.
+- Source: PR 8940 r3 review
+
 ## Designing the probe
 
 ### P6 — discriminate, and probe the no-key cases

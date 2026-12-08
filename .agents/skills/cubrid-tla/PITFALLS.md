@@ -530,6 +530,12 @@ line under "Folded" at the end.
 - Case (2026-12-08, PR #8940 r2 `RedoDiffBody`): round 2's head chooses body to body only when it leaves fewer units. On SmallPairs the only aligned pair became `P1`, whose undo flag is 0, and the relocation pairs `P6`, `P7` kept `log_diff`, so `mutant-xor-header` (the XOR leaves flag 0 as it is) and `mutant-no-type-check` passed with 4,459,898 states each. On all 119 images they were killed (`NoBadRcv`, `AlignedIffEligible`). `mutant-no-len-check` and `mutant-no-hdr-len-check` passed on all pairs too: an image shorter than its header gets `LeftBody > r.n >= LeftFirst`, equal offsets give `LeftBody - LeftFirst` = header units minus differing header units >= 0, so neither check decides an encoding any more; both were removed with that reason in MAP.md.
 - Source: PR 8940 r2 review
 
+### P101 — per-pair values recomputed in every state
+- Rule: A value the spec derives from constants alone (a pair's split lengths, its encoding, a decision table) is a table over its constant set, `Tab == [p \in Pairs |-> F(p)]`, read at each use with the direct computation as the fallback for a key outside the set: TLC evaluates a constant-level definition once, while an operator applied to a state's fields runs again in every state, action and invariant; an entry is computed only under the guard its use site has, or filling the table for every key can index outside an image.
+- Applies at: Step 4 (Spec and cfgs)
+- Case (2026-12-08, PR #8940 r3 `RedoDiffSplit`): the split lengths (`SplitLen`: the backward count as a set filter, 8 probes counted twice) and the split and `log_diff` encodings were operators on each record's images, so every state re-ran them for each record in each invariant and read. The main cfg (14 pairs, MaxRecs 2) ran at 150,000 to 270,000 distinct states a minute on a host at load 48 to 66 and was stopped by its 1,800 s timeout at 4.7 million states, depth 13, queue still growing. With `SLTab` and `EncTab` over `Pairs` (the split entry guarded by `SplitOK`, as `Sp` guards it at the use; the pair definitions moved above the writer, since a table is defined after its set) it ran at about 900,000 a minute and passed with 7,221,494 states, depth 16, in 681 s; the trace's long canonical pairs, outside `Pairs`, take the fallback.
+- Source: PR 8940 r3 review
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
