@@ -1,7 +1,3 @@
-< OBS cmp-remote err: compactdb: Failed to connect to database server, 'uN', on the following host(s): N.N.
-< OBS cmp-remote rc: 136
-> OBS cmp-remote err: compactdb: connecting to a database server on another host (N.N) is not supported.
-> OBS cmp-remote rc: 255
 < OBS cmp21 out: COMPACTDB already started.
 < OBS cmp21 err: Couldn't compact database.
 < OBS cmp21 rc: 255
@@ -18,12 +14,6 @@
 > OBS cmp21 out: Class dba.tN
 > OBS cmp21 out: Heap compact succeeded...
 > OBS cmp21 rc: 0
-< OBS ld-remote out: Failed to connect to database server, 'uN', on the following host(s): N.N
-> OBS ld-remote out: connecting to a database server on another host (N.N) is not supported
-< OBS ul-remote err: unloaddb: Failed to connect to database server, 'uN', on the following host(s): N.N
-< OBS ul-remote rc: 136
-> OBS ul-remote err: unloaddb: connecting to a database server on another host (N.N) is not supported
-> OBS ul-remote rc: 255
 < OBS ul71 err: cubrid: /home/cubrid/dev/cubrid-worktree/cas-fold-vN/src/executables/unload_object_file.c:N: int write_object_file(TEXT_BUFFER_BLK*): Assertion `_errno == N || _errno == N' failed.
 < OBS ul71 rc: 254
 > OBS ul71 rc: 1

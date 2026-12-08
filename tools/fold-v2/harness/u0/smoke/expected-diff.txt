@@ -34,5 +34,3 @@
 > OBS param3 file: [C ] intl_collation="" ("")
 < OBS param3 file: [C*] timezone="Asia/Seoul" ("")
 > OBS param3 file: [C ] timezone="" ("")
-< OBS remote1 err: Failed to connect to database server, 'uN', on the following host(s): N.N
-> OBS remote1 err: connecting to a database server on another host (N.N) is not supported

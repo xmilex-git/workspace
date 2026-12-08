@@ -1,0 +1,16 @@
+=== /home/cubrid/optdebug/CUBRID-develop-7ccb5bc867-gha
+cubrid compactdb -C nodb@10.94.0.1 rc=91 5.1s | compactdb: Failed to connect to database server, 'nodb', on the following host(s): 10.94.0.1. 
+cubrid lockdb nodb@10.94.0.1 rc=1 5.1s | Failed to connect to database server, 'nodb', on the following host(s): 10.94.0.1 
+cubrid checkdb -C nodb@10.94.0.1 rc=1 5.1s | Failed to connect to database server, 'nodb', on the following host(s): 10.94.0.1 
+cubrid unloaddb -C -s -O /home/cubrid/dev/workspace/.git_ignored_dir/scratch/ws694/ul nodb@10.94.0.1 rc=91 5.1s | unloaddb: Failed to connect to database server, 'nodb', on the following host(s): 10.94.0.1 
+cubrid loaddb -C -u dba -d /dev/null nodb@10.94.0.1 rc=3 5.1s | Failed to connect to database server, 'nodb', on the following host(s): 10.94.0.1 
+csql -u dba -c select 1 nodb@10.94.0.1 rc=1 5.1s |  ERROR: Failed to connect to database server, 'nodb', on the following host(s): 10.94.0.1  
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/ws694/t_silent.sh: line 7: 3746823 Terminated              python3 $O/silent.py $HOSTIP 1523
+=== /home/cubrid/optdebug/CUBRID-cas-fold-v2
+cubrid compactdb -C nodb@10.94.0.1 rc=124 40.0s | 
+cubrid lockdb nodb@10.94.0.1 rc=124 40.0s | 
+cubrid checkdb -C nodb@10.94.0.1 rc=124 40.0s | 
+cubrid unloaddb -C -s -O /home/cubrid/dev/workspace/.git_ignored_dir/scratch/ws694/ul nodb@10.94.0.1 rc=124 40.0s | 
+cubrid loaddb -C -u dba -d /dev/null nodb@10.94.0.1 rc=124 40.0s | 
+csql -u dba -c select 1 nodb@10.94.0.1 rc=124 40.0s | 
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/ws694/t_silent.sh: line 7: 3746985 Terminated              python3 $O/silent.py $HOSTIP 1523

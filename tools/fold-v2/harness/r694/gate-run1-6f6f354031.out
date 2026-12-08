@@ -1,0 +1,26 @@
+r693 optdebug: 4195 OBS lines, 9 differ from develop's, 0 not in expected-diff-optdebug.txt; 15 FOLD lines, 0 not as expected-fold.txt; INFO cores: 21 -> 21; INFO fingerprint: ec0968b1a4f3 sa 69299b276882
+r693 release: 4195 OBS lines, 6 differ from develop's, 0 not in expected-diff-release.txt; 15 FOLD lines, 0 not as expected-fold.txt; INFO cores: 21 -> 21; INFO fingerprint: c8e2560cdaa2 sa 4a98efafe031
+r693 mc: 4195 OBS lines, 9 differ from develop's, 0 not in expected-diff-optdebug.txt; 15 FOLD lines, 0 not as expected-fold.txt; INFO cores: 21 -> 21; INFO fingerprint: ec0968b1a4f3 sa 69299b276882
+u2/gate rc=0
+u2 optdebug rc=0: 5259 OBS lines, 23 differ from the baseline, 0 not in expected-diff-optdebug.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 21 -> 21; INFO fingerprint: ec0968b1a4f3 sa 69299b276882
+u2 release rc=0: 5259 OBS lines, 20 differ from the baseline, 0 not in expected-diff-release.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 21 -> 21; INFO fingerprint: c8e2560cdaa2 sa 4a98efafe031
+u2 mc rc=0: 5259 OBS lines, 23 differ from the baseline, 0 not in expected-diff-optdebug.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 21 -> 21; INFO fingerprint: ec0968b1a4f3 sa 69299b276882
+u1/gate rc=0
+listeners: clean
+ec0968b1a4f3f0e7b10d69c89807a5735f615c85c8ef4dda3e95909323aa1716  /home/cubrid/optdebug/CUBRID-cas-fold-v2/lib/libcubrid.so.11.5
+c8e2560cdaa2f02c1f65d79c116808ac398c012da29f35ee3859c1472af5a15c  /home/cubrid/release/CUBRID-cas-fold-v2/lib/libcubrid.so.11.5
+FINAL_GATE_FAIL=0
+M648_GATE_FAIL=0
+M650_GATE_FAIL=0
+M659_GATE_FAIL=0
+M661_GATE_FAIL=0
+listeners left: 0
+M664_GATE_FAIL=0
+listeners left: 0
+U0_GATE_FAIL=0
+listeners left: 0
+U1_GATE_FAIL=0
+listeners left: 0
+U2_GATE_FAIL=0
+listeners left: 0
+R693_GATE_FAIL=0
