@@ -497,6 +497,11 @@ line under "Folded" at the end.
 - Applies at: TRACE.md
 - Case (2026-11-26, CBRD-27430-B4 `DomainCacheTrace`): the run of a kept session that expires was recorded as `expire`, so the data module got an operator `Expire` beside the model's action `Expire(s)`; `witness-trace-expire` ended with "The configuration file substitutes for TraceLog with Expire of different number of arguments" (rc 151) before reading an event. Renamed `kept-expire` (`KeptExpire`), the cfg accepted the run (50 states).
 
+### P95 — a wait the scenario names is proved by an event inside it
+- Rule: A scenario that claims it stopped, failed or crashed the code at a named wait or branch proves it with an event the code emits inside that wait or branch, counted in the run's own trace before the fault is applied; a run whose count is 0 did not reach it and is not listed as covering it.
+- Applies at: TRACE.md
+- Case (2026-12-08, CBRD-27430-U3 `ApplyOwnerTrace`, workspace #669): the "stop while the owner record is another peer's" scenario wrote a foreign owner record, started the applier and stopped it 5 s later; the stop ended in 0.09 s and the row was reported as covered. The applier asks for the record only when it applies its first commit, and no transaction came in that window: the trace held 0 `LockCheck r=refused` events in both recorded runs. With a commit on the master before the stop (3 refusals in the trace), the stop took 15.4 s and the optdebug server aborted at `la_apply_repl_log`'s `assert_release (error == NO_ERROR)`: the wait returned the stop's error and the caller applied the transaction without the record.
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
