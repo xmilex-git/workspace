@@ -512,6 +512,12 @@ line under "Folded" at the end.
 - Applies at: TRACE.md
 - Case (2026-12-08, PR #8985 review `SubListCacheTrace`): the reviewed head had a gha-ci optdebug tarball, so the runs were recorded on it with 9 uprobes instead of a rebuilt scratch worktree. `thread_p->tran_index` failed with "thread_p is not a data structure nor a union"; the locals `tran_index` at `qfile_lookup_list_cache_entry:122`, `qfile_update_list_cache_entry:69/179` and `qfile_end_use_of_list_cache_entry:38` worked, and `marker` had to come from a second probe at the function entry. The thread id was no transaction: session A's server thread also served session C's INSERT. `tools/perf2tlatrace.py` grouped each thread's runs of end events into `EndLents`/`EndQ`/`CommitInv`; the race run (9 events) and the six-subquery run (40 events) were accepted and the run without C's invalidation refused.
 
+### P98 — a second canonical pair doubled the trace per event
+- Rule: A trace event whose decision depends on data below the model's classes maps to one canonical pair per decision only in the classes where both decisions occur: a second canonical pair in a class with one possible decision lets every event of that class match two pairs, and the trace search doubles per such event.
+- Applies at: TRACE.md
+- Case (2026-12-08, PR #8940 r2 `RedoDiffBodyTrace`): the head chose the body-to-body XOR by counting the bytes, so an eligible class needed a canonical pair that aligns (`CanonB`, body `<<2, 3, 2, 3>>`) beside one that keeps `log_diff` (`Canon`, body `<<1, 0>>`). Added for every class, `CanonB` gave the 24 -> 24 records two matching pairs with the same decision; `reject-al` ran at 34,000 states a minute with its queue still growing after 12 minutes (240,035 distinct states). Restricted to pairs of different header lengths, `witness-trace-run1` was accepted in 166 s (43,540 states).
+- Source: PR 8940 r2 review
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
