@@ -245,7 +245,7 @@ for writing, and the hash file's name is created and removed (0).
   `ToolFiles.tla` sha256 `db7de2f6…`; shared understanding confirmed (orchestrator: Q1–Q5 by the rules, Q6 the
   user's answer).
 - 2026-12-09, implementation: `tools/tla/tla-check docs/tla/CBRD-27430-files` prints `RESULT: OK`, run dir
-  `.git_ignored_dir/scratch/tla/CBRD-27430-files-20261209-011849-3345138`, 45 cfgs, 0 failed.
+  `…/CBRD-27430-files-20261209-011849-3345138` (deleted), 45 cfgs, 0 failed.
   `ToolFiles.cfg` 61009 states (23935 distinct), depth 55; `scale-3` 121497 (47012), depth 64; `liveness-ends`
   (C7, `FairToolSpec`) and `liveness-interrupt` (C8, `FairSpec`) pass at the main bounds; `ToolPaths.cfg` 48
   states. 15 mutants rejected by the property their row names, 11 witnesses reached; `IndInv` inductive by
