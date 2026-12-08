@@ -67,7 +67,7 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 
 ## U3에서 정한 것 (2026-12-08, [U3 HA 데몬](https://github.com/xmilex-git/workspace/issues/669))
 
-**상태: 그릴링 중.** 구현은 [원격 지정 티켓](https://github.com/xmilex-git/workspace/issues/682) 뒤다(36). 31–33은 사용자 결정, 34–42는 작업 세션이 잠긴 규칙이나 모델로 정하고 오케스트레이터가 받은 것이다. TLA+ 모델은 `docs/tla/CBRD-27430-U3/`(`HaGroup` 제어면, `ApplyOwner` 적용기 간 배타, `ApplySlots` 승격 조건의 상태표)이고 검증은 끝나지 않았다(MAP.md `## Result`).
+**상태: 그릴링 끝, 구현은 아래 "U3 구현에서 정한 것".** 구현은 [원격 지정 티켓](https://github.com/xmilex-git/workspace/issues/682) 뒤다(36). 31–33은 사용자 결정, 34–42는 작업 세션이 잠긴 규칙이나 모델로 정하고 오케스트레이터가 받은 것이다. TLA+ 모델은 `docs/tla/CBRD-27430-U3/`(`HaGroup` 제어면, `ApplyOwner` 적용기 간 배타, `ApplySlots` 승격 조건의 상태표)이고 결과는 MAP.md `## Result`에 있다.
 
 31. **이 노드의 서버가 떠 있지 않으면 로그 수신기도 없다. 결정 12의 받아들인 대가에 더한다.** 옮기기 전 `copylogdb`는 로컬 `cub_server`와 무관하게 돌아서, slave 서버가 죽었거나 복구 중이어도 로그가 slave 호스트 디스크에 쌓였고 sync 모드의 master 커밋은 그 기록을 기다렸다. 옮긴 뒤 master는 `copylogdb`가 죽었을 때처럼 혼자 커밋하고, slave 서버가 뜬 뒤 수신기가 사본 로그의 마지막 페이지부터 따라잡는다. `cubrid heartbeat copylogdb start`도 로컬 서버가 떠 있어야 된다. (사용자 2026-12-08)
 32. **`ha_apply_max_mem_size`는 그 적용기 세션이 잡은 메모리에 건다.** 세션 워크스페이스와 적용기의 로그 페이지 캐시·레코드 풀이다. 옮기기 전에는 프로세스 전체 크기였고(`la_check_mem_size`), "시작 때 크기의 2배" 조건은 프로세스 크기 전용이라 없앤다. (사용자 2026-12-08)
@@ -92,6 +92,22 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 46. **접속 프레임에는 제한 시간이 있다.** 마스터가 넘긴 연결의 첫 프레임이 `tcp_connection_timeout` 안에 오지 않으면 서버가 닫는다. 그동안 그 연결은 채널 하나를 쓸 뿐 자리를 쥐지 않는다(결정 47). develop에는 이 제한이 없다(등록하지 않은 연결이 자리를 쥔다).
 47. **마스터가 넘긴 소켓은 원격 입양 채널이 된다.** 서버의 마스터 연결 스레드는 받은 소켓을 입양 관리자의 채널로 넣기만 하고, 로컬 UNIX 소켓의 연결과 같은 채널 스레드가 첫 프레임을 읽는다. `DIRECT_CONNECT`면 로컬과 같은 순서(`docs/tla/CBRD-27430-B5` `DirectConnectFd`가 검증한 것: 채널이 fd를 쥐다가 `send_mutex` → `registry_mutex` 아래에서 `stopping`을 다시 보고 넘긴다)로 세션이 되고, `CANCEL`이면 `handle_cancel`이 처리하고 닫는다. 원격 채널은 이 두 가지만 받는다(브로커 채널의 op는 로컬 소켓 전용). 접속 자리는 `DIRECT_CONNECT` 프레임을 읽은 뒤에 [I5](https://github.com/xmilex-git/workspace/issues/671) 결정 1의 규칙으로 잡으므로 결정 46의 제한 시간 동안 자리를 쥐는 연결이 없고, 이 세션은 브로커 자리가 없어 `SESSION_END`를 보내지 않는다. 채널을 넣는 스레드가 루프를 끝낸 뒤 `stop()`도 부르므로(`server_support.c` `css_init`) 둘은 겹치지 않고, 채널 스레드는 `stop()`이 join한다(`MasterAdopt.mutant-late-insert`·`mutant-no-join`). 처음 확인한 설계("마스터 연결 스레드가 자리를 잡고 세션을 직접 시작한다")를 그릴링 뒤에 고친 것이다(오케스트레이터 2026-12-08): 그 설계에는 결정 8의 Ctrl-C가 갈 길이 없었다. 취소는 두 번째 연결인데, 관리 유틸리티 자리는 `max_clients` 밖 1개이고 도구 자신의 세션이 그것을 쥐고 있어 자리가 필요한 취소 연결은 거절된다(`RemoteChannel.mutant-cancel-takes-seat`).
 48. **원격 지정의 `loaddb`·`unloaddb`는 [파일 처리 티켓](https://github.com/xmilex-git/workspace/issues/693) 전까지 "not supported"이고, 결정 23의 원격 부분은 그 티켓이 대체한다.** 사용자(2026-12-08): 새 티켓으로 분리, 목표는 develop 동작(명령을 실행한 호스트의 파일). 결정 23대로 원격에서 서버 호스트의 파일을 여는 길은 택하지 않았다: 로컬 소켓은 `SO_PEERCRED`로 서버와 같은 OS 사용자만 받지만 `cub_master`가 넘긴 접속은 DB 비밀번호만 알고, 그 접속이 서버 OS 사용자 권한으로 서버 호스트의 경로를 읽고 쓰게 된다. 그때까지 도구는 U0의 문구("connecting to a database server on another host (...) is not supported")로 끝나고, 서버는 `cub_master`로 온 세션의 이 두 요청을 거절한다(`docs/tla/CBRD-27430-remote` claim A7 `NoToolFilesRemote`, `RemoteAdmit.mutant-files-remote`). 이 둘은 develop처럼 DBA 그룹이 아닌 사용자도 쓰므로 유틸리티 요청의 DBA 그룹 검사에서 뺀다. 스펙 변화 목록에는 넣지 않는다: 그 티켓이 [최종 게이트](https://github.com/xmilex-git/workspace/issues/662)를 막고, 머지 전에 develop 동작을 되찾는다. `compactdb`의 원격 지정은 열려 있다(develop과 같은 출력, 실측).
+
+## U3 구현에서 정한 것 (2026-12-08, [U3 HA 데몬](https://github.com/xmilex-git/workspace/issues/669))
+
+작업 세션이 결정 31–42와 모델 위에서 정한 것이다. 구현 스펙 `HaGroupImpl`이 설계 스펙 `HaGroup`을 정제하고, 계측 빌드의 기록 실행을 `HaGroupImpl`·`ApplySlots`·`ApplyOwner`·`CopyLogFd`가 받아들인다(`docs/tla/CBRD-27430-U3/MAP.md`).
+
+49. **master–서버 사이의 요청과 통지는 그 묶음의 인자 문자열만 싣는다.** `cub_master` 항목의 인자(`cub_admin copylogdb -L <경로> -m <모드> <db>@<host>`)가 묶음의 이름이고, 서버는 그 안의 종류와 사본 로그 경로로 "한 peer에 한 종류 하나"를 지킨다. 통지는 묶음 스레드가 큐에 넣고 서버의 master 연결 스레드가 요청과 요청 사이에 보낸다.
+50. **멈추는 서버는 통지를 보내지 않는다.** HA 서버는 `cub_master`를 잃으면 스스로 끝나고(다시 등록하지 않는다), 그때와 정상 종료 때 묶음을 모두 멈춘 뒤 내려간다. `cub_master`는 연결이 닫힌 것으로 그 서버의 수신기·적용기 항목을 dead로 만든다. 멈추는 중에 통지를 보내면 `cub_master`가 곧 사라질 서버에 다시 시작을 요청한다(`HaGroupImpl.mutant-notice-while-stopping`).
+51. **다시 시작해도 같은 에러를 만나는 묶음은 "영영 끝남"을 알리고 `cub_master`는 그 항목을 지운다.** 옮기기 전 프로세스가 스스로 deregister하고 끝나던 세 경우다: 사용자가 시작 페이지를 준 한 번짜리 복사, 형식이 틀린 `ha_replica_time_bound`, peer가 그 로그 페이지를 더는 줄 수 없는 수신기(`ER_HA_LW_FAILED_GET_LOG_PAGE`). 설계 스펙에 통지 종류와 C7 `QuitRemoves`를 더했다(`HaGroup.mutant-quit-as-ended`).
+52. **중지 요청은 항목을 deregister하는 구간 안에서 나간다.** 뒤의 job이 보내면 그 사이에 온 "끝남" 통지가 항목을 다시 시작시킨다(`HaGroupImpl.mutant-stop-from-job`).
+53. **중지가 인터럽트한 트랜잭션 뒤에는 아무것도 커밋하지 않는다.** 중지 요청은 적용기 세션 트랜잭션의 인터럽트라 적용 중이던 트랜잭션이 적용 목록에서 빠진다. 그 뒤에 시간 주기 커밋이 반영 위치를 저장하면 재시작한 적용기가 그 트랜잭션을 건너뛴다(락 대기 중 중지에서 `ALTER TABLE` 하나가 slave에 빠지는 것을 재현했다). 중지를 본 적용기는 반영 위치를 저장하지 않고 끝난다. 옮기기 전에는 SIGTERM이 트랜잭션을 끊지 않아 없던 경로다.
+54. **손으로 실행한 도구는 `cub_commdb`로 `cub_master`와 말한다.** 시작 요청 뒤 1초마다 항목이 있는지 묻고, SIGTERM·SIGINT를 받으면 deregister를 요청한다. 종료 코드는 옮기기 전처럼 중지된 뒤 1이다. 출력되던 "signal을 받아 스스로 종료" 메시지는 묶음 스레드의 에러 로그 파일로만 간다.
+55. **`applyinfo`의 로컬 부분은 이 노드의 서버가 떠 있어야 한다.** 옮기기 전에는 서버 없이 사본 로그 파일을 읽었다(`-L`만 준 경우). 결정 31과 같은 대가다.
+56. **`LOG_COPIER`는 서버의 HA 상태와 무관하게 받는다.** 옮기기 전 빌드에서 maintenance 모드 서버의 로그를 `copylogdb`가 받는 것을 실측했다(2노드 컨테이너, `logwr_get_log_pages` 응답). 폴드 세션의 HA 상태 판정에 그 예외를 둔다.
+57. **락 파일의 `fcntl` 락은 서버 프로세스가 쥔다.** 한 서버의 두 적용기는 결정 40의 뮤텍스가 막고, 락 파일은 옮기기 전 버전의 프로세스와 겹쳐 도는 것을 막는 데만 남는다.
+
+스펙 변화 목록에 더하는 것: `applyinfo`가 서버를 요구하는 것(55), 손 실행 도구의 종료 메시지가 표준 출력에 없는 것(54).
 
 테스트에 미치는 것: HA 셸 TC 27개가 `ps`·`kill`로 `copylogdb`·`applylogdb` 프로세스를 직접 찾거나 죽인다. 프로세스가 없어지므로(결정 12) TC PR에서 바꾼다.
 

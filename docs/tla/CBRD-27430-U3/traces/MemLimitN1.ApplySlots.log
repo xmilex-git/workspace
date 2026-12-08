@@ -1,0 +1,27 @@
+TLATRACE seq=7079622459447195 a=ChangeState p=server from=idle req=standby srv=standby
+TLATRACE seq=7079623451506149 a=Notify p=hadb_hanode2 s=unregistered srv=standby
+TLATRACE seq=7079623452246104 a=AppStart p=hadb_hanode2
+TLATRACE seq=7079633484536931 a=ChangeState p=server from=standby req=active srv=to-be-active
+TLATRACE seq=7079641490601572 a=AppEnd p=hadb_hanode2
+TLATRACE seq=7079641490749542 a=NotifySame p=hadb_hanode2 s=unregistered
+TLATRACE seq=7079653561922372 a=Notify p=hadb_hanode2 s=unregistered srv=to-be-active
+TLATRACE seq=7079653562898469 a=AppStart p=hadb_hanode2
+TLATRACE seq=7079657159385911 a=Notify p=hadb_hanode2 s=done srv=active
+TLATRACE seq=7079664479274687 a=AppEnd p=hadb_hanode2
+TLATRACE seq=7079664479465811 a=Notify p=hadb_hanode2 s=unregistered srv=active
+TLATRACE seq=7079665487918127 a=Notify p=hadb_hanode2 s=unregistered srv=active
+TLATRACE seq=7079665488940408 a=AppStart p=hadb_hanode2
+TLATRACE seq=7079665530323719 a=Notify p=hadb_hanode2 s=done srv=active
+TLATRACE seq=7079668924569154 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079669995075624 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079671327089758 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079676500205997 a=AppEnd p=hadb_hanode2
+TLATRACE seq=7079676500499176 a=Notify p=hadb_hanode2 s=unregistered srv=active
+TLATRACE seq=7079678274094016 a=Notify p=hadb_hanode2 s=unregistered srv=active
+TLATRACE seq=7079678275353737 a=AppStart p=hadb_hanode2
+TLATRACE seq=7079678339808019 a=Notify p=hadb_hanode2 s=done srv=active
+TLATRACE seq=7079679766333000 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079680821714391 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079682206140391 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079686538060062 a=AppEnd p=hadb_hanode2
+TLATRACE seq=7079686538236287 a=Notify p=hadb_hanode2 s=unregistered srv=active

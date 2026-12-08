@@ -60,9 +60,12 @@ VARIABLES
     \* @type: Int;
     nUser,
     \* @type: Set(Str);
-    ev         \* ghost: outcomes seen, for the witnesses
+    ev,        \* ghost: outcomes seen, for the witnesses
+    \* @type: Str -> Bool;
+    quitRead   \* ghost: the master read that the group ended for good, and no user started it since
 
-vars == <<ent, entGen, mUp, mEp, link, srvUp, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev>>
+vars == <<ent, entGen, mUp, mEp, link, srvUp, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev,
+          quitRead>>
 
 Msg(t, n) == [t |-> t, n |-> n]
 NoMsgs == [g \in Groups |-> <<>>]
@@ -75,6 +78,8 @@ MasQ(g, m) == IF link = "up" THEN [toMas EXCEPT ![g] = Append(@, m)] ELSE toMas
 \* the end of a group is told only on the connection the group was started on
 \* @type: (Str, {c: Int, n: Int}) => Str -> Seq({t: Str, n: Int});
 EndQ(g, id) == IF id.c = sConn \/ Mutant = "orphan_reports" THEN MasQ(g, Msg("ended", id.n)) ELSE toMas
+\* @type: (Str, {c: Int, n: Int}) => Str -> Seq({t: Str, n: Int});
+QuitQ(g, id) == IF id.c = sConn THEN MasQ(g, Msg("quit", id.n)) ELSE toMas
 
 Init ==
     /\ ent = [g \in Groups |-> "none"]
@@ -87,6 +92,7 @@ Init ==
     /\ toSrv = NoMsgs /\ toMas = NoMsgs
     /\ nFail = 0 /\ nSCrash = 0 /\ nUser = 0
     /\ ev = {}
+    /\ quitRead = [g \in Groups |-> FALSE]
 
 MasterSeesServer == mUp /\ link \in {"up", "srvGone"}
 
@@ -102,13 +108,14 @@ UserStart(g) ==
     /\ MasterSeesServer /\ ent[g] = "none" /\ nUser < MaxUser
     /\ AskStart(g)
     /\ nUser' = nUser + 1
+    /\ quitRead' = [quitRead EXCEPT ![g] = FALSE]
     /\ UNCHANGED <<mUp, mEp, link, srvUp, sConn, alive, stopReq, toMas, nFail, nSCrash, ev>>
 
 \* the restart rule: an entry whose group ended by itself is started again
 Restart(g) ==
     /\ MasterSeesServer /\ ent[g] = "dead" /\ Mutant # "no_restart"
     /\ AskStart(g)
-    /\ UNCHANGED <<mUp, mEp, link, srvUp, sConn, alive, stopReq, toMas, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<mUp, mEp, link, srvUp, sConn, alive, stopReq, toMas, nFail, nSCrash, nUser, ev, quitRead>>
 
 \* cubrid heartbeat copylogdb|applylogdb stop: deregister
 UserStop(g) ==
@@ -118,7 +125,7 @@ UserStop(g) ==
        THEN ent' = [ent EXCEPT ![g] = "none"] /\ UNCHANGED toSrv
        ELSE ent' = [ent EXCEPT ![g] = "dereg"] /\ toSrv' = SrvQ(g, Msg("stop", entGen[g]))
     /\ nUser' = nUser + 1
-    /\ UNCHANGED <<entGen, mUp, mEp, link, srvUp, sConn, alive, stopReq, toMas, nFail, nSCrash, ev>>
+    /\ UNCHANGED <<entGen, mUp, mEp, link, srvUp, sConn, alive, stopReq, toMas, nFail, nSCrash, ev, quitRead>>
 
 \* the master reads one notice
 MasterRecv(g) ==
@@ -128,9 +135,15 @@ MasterRecv(g) ==
        IN /\ toMas' = [toMas EXCEPT ![g] = Tail(@)]
           /\ IF m.t = "started"
              THEN ent' = IF ent[g] = "started" /\ match THEN [ent EXCEPT ![g] = "registered"] ELSE ent
+             ELSE IF m.t = "quit" /\ Mutant # "quit_as_ended"
+             THEN \* the group ended for good: its entry goes away, whatever was asked of it
+                  ent' = IF match /\ ent[g] \in {"started", "registered", "dereg"}
+                         THEN [ent EXCEPT ![g] = "none"] ELSE ent
              ELSE ent' = IF match /\ ent[g] \in {"started", "registered"} THEN [ent EXCEPT ![g] = "dead"]
                          ELSE IF match /\ ent[g] = "dereg" THEN [ent EXCEPT ![g] = "none"]
                          ELSE ent
+          /\ quitRead' = IF m.t = "quit" /\ match /\ ent[g] \in {"started", "registered", "dereg"}
+                         THEN [quitRead EXCEPT ![g] = TRUE] ELSE quitRead
     /\ UNCHANGED <<entGen, mUp, mEp, link, srvUp, sConn, alive, stopReq, toSrv, nFail, nSCrash, nUser, ev>>
 
 \* the master sees the server's connection closed: every group of that server is gone with it
@@ -142,7 +155,7 @@ MasterSeesServerGone ==
                  IF ent[g] = "dereg" THEN "none"
                  ELSE IF ent[g] \in {"started", "registered"} /\ Mutant # "no_dead_on_close" THEN "dead"
                  ELSE ent[g]]
-    /\ UNCHANGED <<entGen, mUp, mEp, srvUp, sConn, alive, stopReq, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<entGen, mUp, mEp, srvUp, sConn, alive, stopReq, nFail, nSCrash, nUser, ev, quitRead>>
 
 \* the last step of a deregistration: the group was told to stop and has not ended within the confirm retries
 \* (hb_resource_job_confirm_dereg sent SIGKILL to the process here). The master kills the server process.
@@ -155,7 +168,7 @@ MasterEscalate(g) ==
     /\ toSrv' = NoMsgs
     /\ link' = IF link = "up" THEN "srvGone" ELSE link
     /\ ev' = ev \cup {"escalated"}
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, sConn, toMas, nFail, nSCrash, nUser>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, sConn, toMas, nFail, nSCrash, nUser, quitRead>>
 
 MasterCrash ==
     /\ mUp /\ mEp < MaxMCrash
@@ -165,18 +178,18 @@ MasterCrash ==
     /\ toMas' = NoMsgs
     /\ link' = IF link = "up" THEN "masGone" ELSE IF link = "srvGone" THEN "none" ELSE link
     /\ toSrv' = IF link = "up" THEN toSrv ELSE NoMsgs
-    /\ UNCHANGED <<mEp, srvUp, sConn, alive, stopReq, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<mEp, srvUp, sConn, alive, stopReq, nFail, nSCrash, nUser, ev, quitRead>>
 
 MasterStart ==
     /\ ~mUp
     /\ mUp' = TRUE /\ mEp' = mEp + 1
-    /\ UNCHANGED <<ent, entGen, link, srvUp, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<ent, entGen, link, srvUp, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev, quitRead>>
 
 \* the server registers with the master (boot, or after it lost the old master)
 ServerRegister ==
     /\ srvUp /\ mUp /\ link = "none"
     /\ link' = "up" /\ sConn' = sConn + 1
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, srvUp, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, srvUp, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev, quitRead>>
 
 \* the server reads one request
 ServerRecv(g) ==
@@ -193,7 +206,7 @@ ServerRecv(g) ==
                     /\ UNCHANGED <<alive, stopReq>>
           ELSE /\ stopReq' = [stopReq EXCEPT ![g] = @ \cup {id \in alive[g] : ~UseGen \/ id.n = m.n}]
                /\ UNCHANGED <<alive, toMas, ev>>
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, nFail, nSCrash, nUser>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, nFail, nSCrash, nUser, quitRead>>
 
 \* a group ends by itself: an error, the memory limit, the peer's log rebuilt
 \* @type: (Str, {c: Int, n: Int}) => Bool;
@@ -203,7 +216,7 @@ GroupFails(g, id) ==
     /\ toMas' = EndQ(g, id)
     /\ nFail' = nFail + 1
     /\ ev' = ev \cup {"failed"}
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, stopReq, toSrv, nSCrash, nUser>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, stopReq, toSrv, nSCrash, nUser, quitRead>>
 
 \* a group told to stop has ended
 \* @type: (Str, {c: Int, n: Int}) => Bool;
@@ -213,7 +226,19 @@ GroupStopped(g, id) ==
     /\ stopReq' = [stopReq EXCEPT ![g] = @ \ {id}]
     /\ toMas' = EndQ(g, id)
     /\ ev' = ev \cup {"stopped"}
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, toSrv, nFail, nSCrash, nUser>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, toSrv, nFail, nSCrash, nUser, quitRead>>
+
+\* a group ends for good: an error a restart cannot cure, or a copy a user asked for once. The process
+\* deregistered itself before it exited (hb_deregister_from_master); the server says so in the notice of its end.
+\* @type: (Str, {c: Int, n: Int}) => Bool;
+GroupQuits(g, id) ==
+    /\ srvUp /\ id \in alive[g] /\ nFail < MaxFail
+    /\ alive' = [alive EXCEPT ![g] = @ \ {id}]
+    /\ stopReq' = [stopReq EXCEPT ![g] = @ \ {id}]
+    /\ toMas' = QuitQ(g, id)
+    /\ nFail' = nFail + 1
+    /\ ev' = ev \cup {"quit"}
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, sConn, toSrv, nSCrash, nUser, quitRead>>
 
 \* the server sees the master's connection closed: its groups stop, as the processes did
 ServerSeesMasterGone ==
@@ -221,7 +246,7 @@ ServerSeesMasterGone ==
     /\ link' = "none"
     /\ toSrv' = NoMsgs
     /\ stopReq' = IF Mutant = "no_stop_on_masgone" THEN stopReq ELSE alive
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, srvUp, sConn, alive, toMas, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, srvUp, sConn, alive, toMas, nFail, nSCrash, nUser, ev, quitRead>>
 
 ServerCrash ==
     /\ srvUp /\ nSCrash < MaxSCrash
@@ -231,12 +256,12 @@ ServerCrash ==
     /\ toSrv' = NoMsgs
     /\ link' = IF link = "up" THEN "srvGone" ELSE IF link = "masGone" THEN "none" ELSE link
     /\ nSCrash' = nSCrash + 1
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, sConn, toMas, nFail, nUser, ev>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, sConn, toMas, nFail, nUser, ev, quitRead>>
 
 ServerStart ==
     /\ ~srvUp
     /\ srvUp' = TRUE
-    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev>>
+    /\ UNCHANGED <<ent, entGen, mUp, mEp, link, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev, quitRead>>
 
 \* nothing is in flight, or the model ran out of generation numbers
 Terminated ==
@@ -250,7 +275,7 @@ Next ==
     \/ \E g \in Groups : MasterRecv(g) \/ ServerRecv(g)
     \/ MasterSeesServerGone \/ MasterCrash \/ MasterStart
     \/ ServerRegister \/ ServerSeesMasterGone \/ ServerCrash \/ ServerStart
-    \/ \E g \in Groups : \E id \in alive[g] : GroupFails(g, id) \/ GroupStopped(g, id)
+    \/ \E g \in Groups : \E id \in alive[g] : GroupFails(g, id) \/ GroupStopped(g, id) \/ GroupQuits(g, id)
     \/ Terminated
 
 Fairness ==
@@ -283,14 +308,15 @@ TypeOK ==
           /\ stopReq[g] \subseteq alive[g]
           /\ Len(toSrv[g]) <= 3 /\ Len(toMas[g]) <= 2
           /\ \A i \in DOMAIN toSrv[g] : MsgOK(toSrv[g][i], {"start", "stop"})
-          /\ \A i \in DOMAIN toMas[g] : MsgOK(toMas[g][i], {"started", "ended"})
+          /\ \A i \in DOMAIN toMas[g] : MsgOK(toMas[g][i], {"started", "ended", "quit"})
     /\ nFail \in 0..MaxFail /\ nSCrash \in 0..MaxSCrash /\ nUser \in 0..MaxUser
-    /\ ev \in SUBSET {"refused", "failed", "stopped", "escalated"}
+    /\ ev \in SUBSET {"refused", "failed", "stopped", "escalated", "quit"}
+    /\ quitRead \in [Groups -> BOOLEAN]
 
 \* C1: a server never runs two thread groups of one kind for one peer
 OneGroup == \A g \in Groups : Cardinality(alive[g]) <= 1
 
-EndedInFlight(g) == \E i \in DOMAIN toMas[g] : toMas[g][i].t = "ended"
+EndedInFlight(g) == \E i \in DOMAIN toMas[g] : toMas[g][i].t \in {"ended", "quit"}
 
 \* C2: an entry shown as registered has its group, or the notice of its end is on the way
 TruthfulEntry ==
@@ -303,6 +329,9 @@ TruthfulEntry ==
 NoOrphanGroup ==
     \A g \in Groups : \A id \in alive[g] \ stopReq[g] :
         link = "up" => ent[g] \in {"started", "registered", "dereg"} /\ entGen[g] = id.n /\ id.c = sConn
+
+\* C7: an entry whose group ended for good is gone until a user starts it again
+QuitRemoves == \A g \in Groups : quitRead[g] => ent[g] = "none"
 
 \* C4: an entry whose group ended by itself does not stay dead
 Restarted == \A g \in Groups : (ent[g] = "dead") ~> (ent[g] # "dead")
@@ -350,7 +379,7 @@ MasShape ==
         /\ \A i \in DOMAIN toMas[g] :
               /\ toMas[g][i].n = entGen[g]
               /\ toMas[g][i].t = "started" => i = 1 /\ ent[g] \in {"started", "dereg"}
-              /\ toMas[g][i].t = "ended" => i = Len(toMas[g]) /\ NoCurrent(g)
+              /\ toMas[g][i].t \in {"ended", "quit"} => i = Len(toMas[g]) /\ NoCurrent(g)
         /\ toMas[g] # <<>> => ent[g] \in {"started", "registered", "dereg"}
 
 \* the group of the current connection is the one the entry asked for
@@ -373,8 +402,10 @@ IndInv ==
     /\ SrvShape
     /\ MasShape
     /\ CurrentShape
+    /\ QuitRemoves
 
 \* witnesses
+NotQuit == ~(\E g \in Groups : quitRead[g])
 NotRestartedAfterFail == ~(\E g \in Groups : ent[g] = "registered" /\ entGen[g] >= 2 /\ "failed" \in ev)
 NotRefused == "refused" \notin ev
 NotStopped == ~("stopped" \in ev /\ \E g \in Groups : entGen[g] >= 1 /\ ent[g] = "none" /\ mEp = 0)

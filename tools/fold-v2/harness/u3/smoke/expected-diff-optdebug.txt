@@ -1,0 +1,2 @@
+< OBS hand-copylogdb-exit: log writer: log writer shut itself down by signal.
+< OBS hand-applylogdb-exit: log applier: log applier shut itself down by signal.

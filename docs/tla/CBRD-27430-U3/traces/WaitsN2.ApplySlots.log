@@ -1,0 +1,29 @@
+TLATRACE seq=7080899028171937 a=ChangeState p=server from=idle req=standby srv=standby
+TLATRACE seq=7080900029377348 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7080900030380764 a=AppStart p=hadb_hanode1
+TLATRACE seq=7080906747687265 a=Notify p=hadb_hanode1 s=working srv=standby
+TLATRACE seq=7080912849997801 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7080912850146845 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7080916787059206 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7080916787943340 a=AppStart p=hadb_hanode1
+TLATRACE seq=7080916812454304 a=Notify p=hadb_hanode1 s=recovering srv=standby
+TLATRACE seq=7080916859486652 a=Notify p=hadb_hanode1 s=working srv=standby
+TLATRACE seq=7080938742072006 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7080938742179956 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7080943692298937 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7080943693294812 a=AppStart p=hadb_hanode1
+TLATRACE seq=7080958024181914 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7080958024310854 a=NotifySame p=hadb_hanode1 s=unregistered
+TLATRACE seq=7080969304676793 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7080969305719662 a=AppStart p=hadb_hanode1
+TLATRACE seq=7080969408544986 a=Notify p=hadb_hanode1 s=recovering srv=standby
+TLATRACE seq=7080969691958927 a=Notify p=hadb_hanode1 s=working srv=standby
+TLATRACE seq=7080987876999171 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7080987877213150 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7081006224860632 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7081006225852148 a=AppStart p=hadb_hanode1
+TLATRACE seq=7081006462841132 a=Notify p=hadb_hanode1 s=working srv=standby
+TLATRACE seq=7081018430638001 a=Notify p=hadb_hanode1 s=done srv=standby
+TLATRACE seq=7081024178127705 a=ChangeState p=server from=standby req=active srv=active
+TLATRACE seq=7081027018377795 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7081027018561166 a=Notify p=hadb_hanode1 s=unregistered srv=active

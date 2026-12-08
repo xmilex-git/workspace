@@ -1,0 +1,162 @@
+INFO install: /home/cubrid/optdebug/CUBRID-cas-fold-v2-u3base libcubrid dacba7b05930
+OBS start-mode-n1: The server 'hadb@localhost''s current HA running mode is active.
+OBS start-mode-n2: The server 'hadb@localhost''s current HA running mode is standby.
+OBS start-procs-n1:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode2 (pid N, state registered)
+OBS start-procs-n1:  Copylogdb hadb@hanode2:/home/CUBRID/databases/hadb_hanode2 (pid N, state registered)
+OBS start-procs-n1:  Server hadb (pid N, state registered_and_active)
+OBS start-procs-n2:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS start-procs-n2:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS start-procs-n2:  Server hadb (pid N, state registered_and_standby)
+INFO malloc env of the servers: n1 0 n2 0, use_system_malloc lines in cubrid.conf 0
+OBS applyinfo-start-n2: Insert count : 0
+OBS applyinfo-start-n2: Update count : 0
+OBS applyinfo-start-n2: Delete count : 0
+OBS applyinfo-start-n2: Schema count : 0
+OBS applyinfo-start-n2: Commit count : N
+OBS applyinfo-start-n2: Fail count : 0
+OBS applyinfo-start-n2: Delayed log page count : 0
+OBS applyinfo-start-n2: rc=0
+OBS repl-count-n2: 1000
+INFO commit counts n2: start 4, after the statements 10
+INFO commit delta n2: 6 (not compared: when the master's applier commits its own catalog rows depends on timing)
+OBS applyinfo-n2:  *** Applied Info. *** 
+OBS applyinfo-n2: Insert count : 1000
+OBS applyinfo-n2: Update count : 0
+OBS applyinfo-n2: Delete count : 0
+OBS applyinfo-n2: Schema count : 1
+OBS applyinfo-n2: Commit count : N
+OBS applyinfo-n2: Fail count : 0
+OBS applyinfo-n2:  *** Copied Active Info. *** 
+OBS applyinfo-n2: DB name : hadb
+OBS applyinfo-n2: DB creation time : TIME
+OBS applyinfo-n2: Vol creation time : TIME
+OBS applyinfo-n2: EOF LSA : LSA
+OBS applyinfo-n2: Append LSA : LSA
+OBS applyinfo-n2: HA server state : active
+OBS applyinfo-n2: HA promotion time : TIME
+OBS applyinfo-n2: DB restore time : TIME
+OBS applyinfo-n2: Mark will be deleted : false 
+OBS applyinfo-n2:  *** Active Info. *** 
+OBS applyinfo-n2: DB name : hadb
+OBS applyinfo-n2: DB creation time : TIME
+OBS applyinfo-n2: Vol creation time : TIME
+OBS applyinfo-n2: EOF LSA : LSA
+OBS applyinfo-n2: Append LSA : LSA
+OBS applyinfo-n2: HA server state : active
+OBS applyinfo-n2: HA promotion time : TIME
+OBS applyinfo-n2: DB restore time : TIME
+OBS applyinfo-n2: Mark will be deleted : false 
+OBS applyinfo-n2:  *** Delay in Copying Active Log *** 
+OBS applyinfo-n2: Delayed log page count : 0
+OBS applyinfo-n2: Estimated Delay : - second(s)
+OBS applyinfo-n2:  *** Delay in Applying Copied Log *** 
+OBS applyinfo-n2: Delayed log page count : 0
+OBS applyinfo-n2: Estimated Delay : - second(s)
+OBS applyinfo-n2: rc=0
+OBS applyinfo-local-n2:  *** Applied Info. *** 
+OBS applyinfo-local-n2: Insert count : 1000
+OBS applyinfo-local-n2: Update count : 0
+OBS applyinfo-local-n2: Delete count : 0
+OBS applyinfo-local-n2: Schema count : 1
+OBS applyinfo-local-n2: Commit count : N
+OBS applyinfo-local-n2: Fail count : 0
+OBS applyinfo-local-n2:  *** Copied Active Info. *** 
+OBS applyinfo-local-n2: DB name : hadb
+OBS applyinfo-local-n2: DB creation time : TIME
+OBS applyinfo-local-n2: Vol creation time : TIME
+OBS applyinfo-local-n2: EOF LSA : LSA
+OBS applyinfo-local-n2: Append LSA : LSA
+OBS applyinfo-local-n2: HA server state : active
+OBS applyinfo-local-n2: HA promotion time : TIME
+OBS applyinfo-local-n2: DB restore time : TIME
+OBS applyinfo-local-n2: Mark will be deleted : false 
+OBS applyinfo-local-n2:  *** Delay in Applying Copied Log *** 
+OBS applyinfo-local-n2: Delayed log page count : 0
+OBS applyinfo-local-n2: Estimated Delay : - second(s)
+OBS applyinfo-local-n2: rc=0
+OBS erfiles-n2: hadb@hanode1_copylogdb.err hadb@localhost_applylogdb_hadb_hanode1.err 
+OBS ercodes-copylogdb-n2: ERROR CODE = -1039 
+OBS ercodes-applylogdb-n2: ERROR CODE = -1038 
+OBS copylogdb-stop: heartbeat copylogdb stop hadb hanode1 rc=0
+OBS copylogdb-stop: @ cubrid heartbeat copylogdb
+OBS copylogdb-stop: @ copylogdb stop
+OBS copylogdb-stop: ++ copylogdb stop: success
+OBS copylogdb-stop: ++ cubrid heartbeat copylogdb: success
+OBS copylogdb-stop-procs:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS copylogdb-stop-procs:  Server hadb (pid N, state registered_and_standby)
+OBS copylogdb-start: heartbeat copylogdb start hadb hanode1 rc=0
+OBS copylogdb-start: @ cubrid heartbeat copylogdb
+OBS copylogdb-start: @ copylogdb start
+OBS copylogdb-start: ++ copylogdb start: success
+OBS copylogdb-start: ++ cubrid heartbeat copylogdb: success
+OBS copylogdb-start-procs:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS copylogdb-start-procs:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS copylogdb-start-procs:  Server hadb (pid N, state registered_and_standby)
+OBS applylogdb-stop: heartbeat applylogdb stop hadb hanode1 rc=0
+OBS applylogdb-stop: @ cubrid heartbeat applylogdb
+OBS applylogdb-stop: @ applylogdb stop
+OBS applylogdb-stop: ++ applylogdb stop: success
+OBS applylogdb-stop: ++ cubrid heartbeat applylogdb: success
+OBS applylogdb-stop-procs:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS applylogdb-stop-procs:  Server hadb (pid N, state registered_and_standby)
+OBS applylogdb-start: heartbeat applylogdb start hadb hanode1 rc=0
+OBS applylogdb-start: @ cubrid heartbeat applylogdb
+OBS applylogdb-start: @ applylogdb start
+OBS applylogdb-start: ++ applylogdb start: success
+OBS applylogdb-start: ++ cubrid heartbeat applylogdb: success
+OBS applylogdb-start-procs:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS applylogdb-start-procs:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS applylogdb-start-procs:  Server hadb (pid N, state registered_and_standby)
+OBS repl-after-restart-n2: 1001
+cb30823a2383c312dfb9af8748b240196c5ba5f98498c76d966cd8d9333369de
+OBS hand-copylogdb-procs:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-copylogdb-procs:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-copylogdb-procs:  Server hadb (pid N, state registered_and_standby)
+INFO maps hand-copylogdb n2: processes=4 libcubridcs=2
+OBS hand-copylogdb-exit: log writer: log writer shut itself down by signal.
+OBS hand-copylogdb-exit: rc=1
+OBS hand-copylogdb-after-term:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-copylogdb-after-term:  Server hadb (pid N, state registered_and_standby)
+787cb2c688d1b090b7610d011c0987911cc8073a8ab558f741ec677085296fed
+OBS hand-applylogdb-procs:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-applylogdb-procs:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-applylogdb-procs:  Server hadb (pid N, state registered_and_standby)
+INFO maps hand-applylogdb n2: processes=4 libcubridcs=2
+OBS hand-applylogdb-exit: log applier: log applier shut itself down by signal.
+OBS hand-applylogdb-exit: rc=1
+OBS hand-applylogdb-after-term:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-applylogdb-after-term:  Server hadb (pid N, state registered_and_standby)
+OBS hand-procs-restored:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-procs-restored:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS hand-procs-restored:  Server hadb (pid N, state registered_and_standby)
+OBS repl-after-hand-n2: 1002
+OBS maint-mode-n2: The server 'hadb@localhost''s current HA running mode is maintenance.
+OBS maint-procs-n1:  Copylogdb hadb@hanode2:/home/CUBRID/databases/hadb_hanode2 (pid N, state registered)
+OBS maint-procs-n1:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode2 (pid N, state registered)
+OBS maint-procs-n1:  Server hadb (pid N, state registered_and_active)
+OBS maint-applyinfo-n1: HA server state : maintenance
+OBS maint-applyinfo-n1: rc=0
+OBS maint-back-n2: The server 'hadb@localhost''s current HA running mode is standby.
+OBS crash-procs-n2:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS crash-procs-n2:  Copylogdb hadb@hanode1:/home/CUBRID/databases/hadb_hanode1 (pid N, state registered)
+OBS crash-procs-n2:  Server hadb (pid N, state registered_and_standby)
+OBS repl-after-crash-n2: 1003
+OBS failover-mode-n2: The server 'hadb@localhost''s current HA running mode is active.
+OBS failover-insert-n2: csql rc=0
+OBS failover-insert-n2: 1 row affected. (T sec) Committed. (T sec) 
+OBS failback-mode-n1: The server 'hadb@localhost''s current HA running mode is standby.
+OBS repl-failback-n1: 1004
+OBS failback-procs-n1:  Applylogdb hadb@localhost:/home/CUBRID/databases/hadb_hanode2 (pid N, state registered)
+OBS failback-procs-n1:  Copylogdb hadb@hanode2:/home/CUBRID/databases/hadb_hanode2 (pid N, state registered)
+OBS failback-procs-n1:  Server hadb (pid N, state registered_and_standby)
+OBS hb-stop-n1: ++ cubrid heartbeat stop: success
+OBS hb-stop-n2: ++ cubrid heartbeat stop: success
+INFO processes n1:       1 cub_master ;
+INFO daemons n1: 0
+INFO processes n2:       1 cub_master ;
+INFO daemons n2: 0
+INFO maps end n1: processes=0 libcubridcs=0
+INFO maps end n2: processes=0 libcubridcs=0
+INFO cores: 0
+INFO asserts: 0
+INFO run dir: /home/cubrid/dev/workspace/.git_ignored_dir/scratch/fold-v2/u3/runs/base-optdebug.1208144551

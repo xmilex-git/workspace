@@ -1,0 +1,15 @@
+TLATRACE seq=7079537235735895 a=ChangeState p=server from=idle req=standby srv=standby
+TLATRACE seq=7079538159386776 a=Notify p=hadb_hanode2 s=unregistered srv=standby
+TLATRACE seq=7079538160336756 a=AppStart p=hadb_hanode2
+TLATRACE seq=7079548045467725 a=ChangeState p=server from=standby req=active srv=to-be-active
+TLATRACE seq=7079563527643047 a=Notify p=hadb_hanode2 s=done srv=active
+TLATRACE seq=7079567619135177 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079568690585134 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079587176793351 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079588241723580 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079589756595838 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079593435573300 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079597363569602 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079599193223002 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7079602507307900 a=AppEnd p=hadb_hanode2
+TLATRACE seq=7079602507413198 a=Notify p=hadb_hanode2 s=unregistered srv=active

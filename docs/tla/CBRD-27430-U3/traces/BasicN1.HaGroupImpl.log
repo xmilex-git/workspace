@@ -1,0 +1,13 @@
+TLATRACE seq=7079359233137422 a=ServerRegister p=server
+TLATRACE seq=7079360139613980 a=UserStart p=master g=copylogdb_hadb_hanode2
+TLATRACE seq=7079360141459170 a=ServerRecv p=server g=copylogdb_hadb_hanode2 t=start r=started
+TLATRACE seq=7079360141589391 a=QSend p=server g=copylogdb_hadb_hanode2 t=started
+TLATRACE seq=7079360141646700 a=MasterRecv p=master g=copylogdb_hadb_hanode2 t=started
+TLATRACE seq=7079360201375902 a=UserStart p=master g=applylogdb_hadb_hanode2
+TLATRACE seq=7079360201501860 a=ServerRecv p=server g=applylogdb_hadb_hanode2 t=start r=started
+TLATRACE seq=7079360201635723 a=QSend p=server g=applylogdb_hadb_hanode2 t=started
+TLATRACE seq=7079360201679107 a=MasterRecv p=master g=applylogdb_hadb_hanode2 t=started
+TLATRACE seq=7079424686158644 a=ServerShutdown p=server
+TLATRACE seq=7079424686422384 a=GroupEnd p=server g=copylogdb_hadb_hanode2 t=silent
+TLATRACE seq=7079424786516034 a=GroupEnd p=server g=applylogdb_hadb_hanode2 t=silent
+TLATRACE seq=7079425182476348 a=MasterSeesServerGone p=master

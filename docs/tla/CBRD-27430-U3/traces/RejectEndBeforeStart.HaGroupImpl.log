@@ -1,0 +1,31 @@
+TLATRACE seq=1 a=ServerRegister p=server
+TLATRACE seq=2 a=UserStart p=master g=copylogdb_hadb_hanode1
+TLATRACE seq=3 a=GroupEnd p=server g=copylogdb_hadb_hanode1 t=ended
+TLATRACE seq=4 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=5 a=QSend p=server g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=6 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=7 a=UserStart p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=8 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=9 a=QSend p=server g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=10 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=11 a=UserStop p=master g=copylogdb_hadb_hanode1 k=live
+TLATRACE seq=12 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=stop
+TLATRACE seq=13 a=QSend p=server g=copylogdb_hadb_hanode1 t=ended
+TLATRACE seq=14 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=ended
+TLATRACE seq=15 a=UserStart p=master g=copylogdb_hadb_hanode1
+TLATRACE seq=16 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=17 a=QSend p=server g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=18 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=19 a=UserStop p=master g=applylogdb_hadb_hanode1 k=live
+TLATRACE seq=20 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=stop
+TLATRACE seq=21 a=GroupEnd p=server g=applylogdb_hadb_hanode1 t=ended
+TLATRACE seq=22 a=QSend p=server g=applylogdb_hadb_hanode1 t=ended
+TLATRACE seq=23 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=ended
+TLATRACE seq=24 a=UserStart p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=25 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=26 a=QSend p=server g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=27 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=28 a=ServerShutdown p=server
+TLATRACE seq=29 a=GroupEnd p=server g=applylogdb_hadb_hanode1 t=silent
+TLATRACE seq=30 a=GroupEnd p=server g=copylogdb_hadb_hanode1 t=silent
+TLATRACE seq=31 a=MasterSeesServerGone p=master

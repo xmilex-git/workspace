@@ -1,0 +1,13 @@
+TLATRACE seq=1 a=ChangeState p=server from=idle req=standby srv=standby
+TLATRACE seq=2 a=Notify p=hadb_hanode2 s=unregistered srv=standby
+TLATRACE seq=3 a=AppStart p=hadb_hanode2
+TLATRACE seq=4 a=ChangeState p=server from=standby req=active srv=active
+TLATRACE seq=5 a=Notify p=hadb_hanode2 s=done srv=active
+TLATRACE seq=6 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=7 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=8 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=9 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=10 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=11 a=NotifySame p=hadb_hanode2 s=done
+TLATRACE seq=12 a=AppEnd p=hadb_hanode2
+TLATRACE seq=13 a=Notify p=hadb_hanode2 s=unregistered srv=active

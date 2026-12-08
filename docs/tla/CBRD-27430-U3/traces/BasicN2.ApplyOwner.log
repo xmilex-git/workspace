@@ -1,0 +1,15 @@
+TLATRACE seq=7079374182430306 a=AppStart p=hadb_hanode1
+TLATRACE seq=7079388372735662 a=LockEnter p=hadb_hanode1
+TLATRACE seq=7079388372865545 a=LockCheck p=hadb_hanode1 r=ok
+TLATRACE seq=7079388372903682 a=LockWrite p=hadb_hanode1
+TLATRACE seq=7079391923063935 a=UnlockEnter p=owner clear=1
+TLATRACE seq=7079391923448068 a=UnlockClear p=owner
+TLATRACE seq=7079391923472216 a=UnlockRelease p=owner clear=1
+TLATRACE seq=7079406952431168 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7079408125870951 a=AppStart p=hadb_hanode1
+TLATRACE seq=7079419879287995 a=LockEnter p=hadb_hanode1
+TLATRACE seq=7079419879375577 a=LockCheck p=hadb_hanode1 r=ok
+TLATRACE seq=7079419879419881 a=LockWrite p=hadb_hanode1
+TLATRACE seq=7079422090948638 a=UnlockEnter p=owner clear=0
+TLATRACE seq=7079422090996544 a=UnlockRelease p=owner clear=0
+TLATRACE seq=7079422091093231 a=AppEnd p=hadb_hanode1

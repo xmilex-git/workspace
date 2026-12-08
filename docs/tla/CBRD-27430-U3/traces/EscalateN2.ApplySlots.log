@@ -1,0 +1,6 @@
+TLATRACE seq=7079899197885987 a=ChangeState p=server from=idle req=standby srv=standby
+TLATRACE seq=7079899903212504 a=Notify p=hadb_hanode1 s=unregistered srv=standby
+TLATRACE seq=7079899903937749 a=AppStart p=hadb_hanode1
+TLATRACE seq=7079904736453025 a=Notify p=hadb_hanode1 s=working srv=standby
+TLATRACE seq=7079913333731660 a=AppEnd p=hadb_hanode1
+TLATRACE seq=7079913333883620 a=Notify p=hadb_hanode1 s=unregistered srv=standby

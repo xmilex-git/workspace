@@ -16,6 +16,7 @@ IndInit ==
     /\ srvUp \in BOOLEAN /\ sConn = Gen(1)
     /\ alive = Gen(2) /\ stopReq = Gen(2) /\ toSrv = Gen(3) /\ toMas = Gen(3)
     /\ nFail \in 0..MaxFail /\ nSCrash \in 0..MaxSCrash /\ nUser \in 0..MaxUser
-    /\ ev \in SUBSET {"refused", "failed", "stopped", "escalated"}
+    /\ ev \in SUBSET {"refused", "failed", "stopped", "escalated", "quit"}
+    /\ quitRead \in [Groups -> BOOLEAN]
     /\ IndInv
 =============================================================================

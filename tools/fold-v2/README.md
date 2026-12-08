@@ -124,3 +124,19 @@ counted afterwards) on both builds and under the memory check, its OBS lines thr
 gate runs from a copy in `.git_ignored_dir/scratch/fold-v2/u2/`. `u2/tla/` holds the TLATRACE instrumentation
 (`instrument.py`, add-only) and the recording script of `docs/tla/CBRD-27430-U2`; `u2/perf_*.sh` are the perf-server
 rounds.
+
+Map ticket #669 (U3, the log receiver and the log applier as HA thread groups of the server, applyinfo a thin command
+tool) adds `u3/gate.sh`: `u3/smoke/smoke_u3.sh <install>` on both builds and under the memory check, on a two-node
+HA pair of podman containers (`u3/ha/up.sh`, `start.sh`, `node.sh`, `down.sh`; each run has its own run directory
+under `.git_ignored_dir/scratch/fold-v2/u3/runs/`, about 3 GB, deleted by hand with literal paths): replication,
+applyinfo (local and `-r`), the error log files, hand stop and start of each group through `cubrid heartbeat`, the
+hand-run `cub_admin copylogdb|applylogdb`, a failover, and after it no process mapping `libcubridcs` and no daemon
+process. Its OBS lines against `u3/smoke/base-<mode>.log` (the installs before the move,
+`~/<mode>/CUBRID-cas-fold-v2-u3base` of `8fe013239b`, kept by `u3/mkbase.sh`, remade by `u3/base.sh` whenever the
+smoke changes), the diff required to equal `u3/smoke/expected-diff-<mode>.txt` (optdebug: the two "shut itself down by
+signal" lines a hand-run process printed), then `u2/gate.sh` (`SKIP_CHAIN=1` leaves it out, `LANES=` picks lanes).
+Until the unreachable-host ticket (#694) is closed the chain's U0, U1 and U2 gates each report 3 lines per lane
+outside their expected diff. The gate runs from a copy in `.git_ignored_dir/scratch/fold-v2/u3/`. `u3/tla/instrument.py`
+(add-only TLATRACE instrumentation of a scratch worktree) and `u3/trace/` (`record_all.sh <instrumented install>`
+records the six runs, `build_traces.sh <Name>=<run dir>...` makes the data modules and cfgs) are the trace validation
+of `docs/tla/CBRD-27430-U3`.

@@ -2,16 +2,18 @@
 
 Map ticket [U3 — HA 데몬(copylogdb·applylogdb)과 applyinfo 를 서버 안으로](https://github.com/xmilex-git/workspace/issues/669).
 The copylogdb and applylogdb processes become thread groups of the node's cub_server (ADR 0083 decisions 11, 12,
-31–41). This directory is the design's ledger (grill-with-tla): the design is not implemented, and its
-implementation waits for [the remote adoption path](https://github.com/xmilex-git/workspace/issues/682).
+31–41). This directory is the design's ledger (grill-with-tla) and, since the implementation (fork `cas-fold-v2`
+commit `26f2e65d2c`), the ledger of the code: `HaGroupImpl` is the control plane as it is implemented and refines
+`HaGroup`, and recorded runs of an instrumented build of that commit are checked against `HaGroupImpl`,
+`ApplySlots`, `ApplyOwner` and `CopyLogFd` (`## Trace validation`).
 
-trace-exempt: design spec verified before its implementation (grill-with-tla); the implementation spec and its recorded runs (replication delay, promotion, applier restart: the ticket's resolution condition) are added when U3 is implemented
+Modules: `HaGroup` (the control plane of the design: cub_master's process entries, the server's thread groups, the
+connection between them), `HaGroupImpl` (the same as implemented: the server's notice queue, a server that stops
+with its cub_master), `ApplyOwner` (which applier may apply to the database), `ApplySlots` (the server's table
+of applier states and the promotion it gates), `CopyLogFd` (the receiver's copy-log descriptor).
 
-Modules: `HaGroup` (the control plane: cub_master's process entries, the server's thread groups, the connection
-between them), `ApplyOwner` (which applier may apply to the database), `ApplySlots` (the server's table of
-applier states and the promotion it gates), `CopyLogFd` (the receiver's copy-log descriptor).
-
-Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are the ones of `2702fd0e00`).
+The design was read at fork `cas-fold-v2` worktree head `f40f72bd8e`; the implementation's map is grounded at
+`26f2e65d2c`.
 
 ## Claim and sources
 
@@ -23,6 +25,8 @@ Code read at fork `cas-fold-v2` worktree head `f40f72bd8e` (the HA sources are t
 | C4 | `Restarted` | liveness | An entry whose group ended by itself (an error, the memory limit, the death of the server) does not stay dead: the group is started again. | ADR 0083 decision 12 ("에러로 끝난 수신기·적용기는 … 지금 프로세스를 다시 띄우던 규칙으로 다시 시작"); `master_heartbeat.c` `hb_resource_job_proc_start` |
 | C5 | `StopDone` | liveness | A deregistered entry goes away, whatever its threads do. | user 2026-12-08, ADR 0083 decision 33: the SIGKILL of `hb_resource_job_confirm_dereg` gave "반드시 끝나고 cub_master가 다시 시작할 수 있는 상태"; after the confirm retries cub_master kills the server |
 | C6 | `Settles` | liveness | After the last user command, failure and crash, every entry is either gone or registered. | C4 and C5 together, ADR 0083 decision 41 |
+| C7 | `QuitRemoves` | safety | An entry whose group ended for good (an error a new start would meet again, or a copy a user asked for once) is gone until a user starts it again. | `log_writer.c` `logwr_copy_log_file`: on `ER_HA_LW_FAILED_GET_LOG_PAGE` the process called `hb_deregister_from_master ()` before it ended ("Encountered an unrecoverable error and will shut itself down"); a `copylogdb --start-page-id` ran outside the heartbeat |
+| R1 | `Refines` | refinement | Every run of the implemented control plane is a run of the design's: C1–C3 and C7 hold of the code's steps. | ticket resolution condition ("구현 spec 이 설계 spec 을 refine 한다") |
 
 | A1 | `OneHolder` | safety | Two log appliers never hold the database at once. | `log_applier.c` `la_lock_dbname` before a committed transaction is applied; `file_io.c` `fileio_lock_la_dbname` (`fileio_lock_file_write` on `$CUBRID/var/APPLYLOGDB/<db>`) |
 | A2 | `NoSteal` | safety | An applier never takes the database while the owner record names another peer's copy-log path, whether that peer's applier runs or not. | `fileio_lock_la_dbname`: a record with another `log_path` is `ER_IO_MOUNT_LOCKED` before the lock is tried; the record is cleared only by its owner (`fileio_unlock_la_dbname`, `clear_owner`) |
@@ -62,6 +66,42 @@ the server; `FairStop`: a group told to stop ends).
 | `GroupFails`, `GroupStopped` | the process exits (`util_cs.c` `copylogdb`, `applylogdb`: return) | the group's last thread removes it from the table and the server sends ended, only on the connection the group was started on | one section of the same mutex |
 | `ServerSeesMasterGone` | `heartbeat.c` `hb_Proc_shutdown` ("Disconnected with the cub_master and will shut itself down") | the server tells every group to stop | one section |
 | `ServerCrash`, `ServerStart` | the process | every group is gone with it | — |
+
+## Refinement map — HaGroupImpl (the implementation, at `26f2e65d2c`)
+
+One action per section of cub_master's `hb_Resource->lock` or of the server's `css_Ha_group_mutex`. The mapping to
+`HaGroup` is at the end of `HaGroupImpl.tla`: a server that stops its groups (`stopping`) is, for the design's
+model, a server that is gone.
+
+| Model | Code | Protection, and why one step |
+|---|---|---|
+| `ent[g]` | `master_heartbeat.c` `HB_PROC_ENTRY.state` of the entry whose `args` are the group's (`hb_return_proc_by_args`) | `hb_Resource->lock` |
+| `entGen`, `sConn`, the `n` of a message | — (ghosts: a request and a notice carry the group's args only) | — |
+| `UserStart` | `master_heartbeat.c` `hb_start_util_process` (from `commdb -t`: `util_service.c` `us_hb_copylogdb_start`, `us_hb_applylogdb_start`, `util_cs.c` `ha_tool_run`): the entry is made and `hb_group_send (SERVER_START_HA_GROUP)` goes out | one section of `hb_Resource->lock`; an entry of those args that exists makes it a no-op |
+| `Restart` | `hb_resource_job_proc_start`, the branch of a group's entry: `HB_PSTATE_DEAD` and a registered server | one section |
+| `UserStop` | `hb_deregister_by_args` → `hb_deregister_process`: `HB_PSTATE_DEREGISTERED` and `hb_group_send (SERVER_STOP_HA_GROUP)`; a dead entry is removed | one section. `HaGroupImpl.mutant-stop-from-job` is the two sections a process had (the state now, the signal from the job) |
+| `MasterRecv` | `hb_resource_receive_group_notice` (`master_request.c` dispatches `SERVER_HA_GROUP_NOTICE`) | one section |
+| `MasterSeesServerGone` | `hb_cleanup_conn_and_start_process` → `hb_group_server_gone` | one section |
+| `MasterEscalate` | `hb_resource_job_confirm_dereg`: `kill (proc->pid, SIGKILL)` after `ha_max_process_dereg_confirm` retries, the pid being the server's | a signal; `ProcessEnds` is what the kernel does with the process |
+| `link`, `toSrv[g]`, `wire[g]` | the connection the server registered on (`master_connector.cpp`) | a stream: in order, lost with either end. The model keeps the order per group |
+| `q` | `master_connector.cpp` `ha_notices` (`post_ha_group_notice`) | `ha_notice_mutex`; a post is inside the group table's section that decides it |
+| `QSend` | `connector::send_ha_group_notice`: one notice from `ha_notices` to the connection, when it is established and between two requests | the connector's thread only |
+| `ServerRegister` | `connector::handle_master_transmission` (`prepare_heartbeat_register`); `registered`: an HA server registers once | the connector's thread |
+| `ServerRecv` start | `connector::ha_group_request` → `server_support.c` `css_ha_group_start`: refused when a group of that kind and copy-log path exists (`Key`), said to nobody when `css_Ha_groups_stopping` | one section of `css_Ha_group_mutex`, the post included |
+| `ServerRecv` stop | `css_ha_group_stop` → `css_ha_group_request_stop` (the flag, the condition, `shutdown` of the receiver's socket, the interrupt of the applier's transaction) | one section |
+| `GroupFails`, `GroupStopped`, `GroupQuits`, `GroupEndsSilent` | `css_ha_group_thread`, its last section: the group leaves `css_Ha_groups`, and unless the server is stopping its end is posted (`HB_GROUP_ENDED`, or `HB_GROUP_ENDED_FOR_GOOD` after `css_ha_group_no_restart`) | one section; it runs after `util_server_ha_group` returned, so after the applier's session unregistered (decision 42) |
+| `ServerSeesMasterGone` | `connector::disconnect`, HA on: `m_stop = true` ("Disconnected with the cub_master and will shut itself down") | the connector's thread |
+| `ServerShutdown`, `stopping` | `server_support.c` `css_init` after the connector ended → `css_ha_group_stop_all`: `css_Ha_groups_stopping`, every group told to stop, a bounded wait | one section |
+| `ServerExit`, `ServerCrash`, `ServerStart` | the process | — |
+
+Differences from the design's model, each checked by the mapping: (1) a notice is queued before it is sent, so a
+server that dies can take queued notices with it (`lost`; `HaGroupImpl.witness-lost-notice`): cub_master then
+learns of the group's end from the connection, as `HaGroup`'s `MasterSeesServerGone` has it. (2) An HA server does
+not outlive its cub_master and registers once, so the design's "a group of an earlier connection" does not exist
+in the code and a group's end is never told on another connection than its own (the design's
+`mutant-orphan-reports` has no code path). (3) From `css_Ha_groups_stopping` on the server tells nothing:
+`HaGroupImpl.mutant-notice-while-stopping` (a notice of a group that ended during the stop) breaks the
+refinement. (4) `hb_deregister_process` sends the stop in the section that sets the state.
 
 ## Refinement map — ApplyOwner
 
@@ -118,6 +158,65 @@ implementation stop a group at each row.
 | receiver: TDE key not loaded yet | `logwr_writev_append_pages`: `sleep (1)`, a bounded number of retries | bounded | unchanged |
 | receiver: write and sync of the copy log | `fileio_write`, `fileio_synchronize` | ends by itself | unchanged |
 
+### Stops recorded at the wait points (implementation `26f2e65d2c`, run `Waits`, instrumented build `01a6764cca54`)
+
+Time is from cub_master's `UserStop` event to the server's `GroupEnd` event of the same group, read from the trace.
+
+| Wait | How the run reaches it, and the event that shows it | Stop to end | After the restart |
+|---|---|---|---|
+| applier: the owner record is another peer's | a foreign record is written into `var/APPLYLOGDB/hadb`, the applier is started and the master commits one row: 3 `LockCheck r=refused` events before the stop | 1 ms; the server's pid is the same | the row the stop left unapplied is on the slave (1 row) |
+| applier: the copy log is not there | the receiver is stopped and the copy log directory replaced by an empty one, the applier started | 1 ms | — |
+| applier: lock wait | a reader of the slave holds the table while the master's `ALTER TABLE` is applied: `lockdb` shows 1 waiting applier transaction | 71 ms | the column the interrupted `ALTER` adds is there (`c2 = 7` of the row inserted afterwards) |
+| receiver: cannot reach the peer | the peer's cub_master and server are killed; the receiver's entry stays registered | under 1 ms | — |
+| receiver: the next log pages of the peer | the receiver of a running pair is stopped (it waits in the receive of its request) | 336 ms | — |
+| applier: no new log (the idle state) | every other applier stop of the runs | under 50 ms | — |
+| a group that does not answer (decision 33) | run `Escalate`, a fault flag keeps the group's thread in a loop that reads no flag, `ha_max_process_dereg_confirm=10`: `MasterEscalate`, the server's pid 46 → 468 | the server is killed | the server registers again and its receiver is started; the applier's entry is gone |
+
+Two defects of the implementation were found by these stops and fixed in `26f2e65d2c`. (1) The stop's interrupt
+dropped the transaction being applied from the apply list, and a later commit of the applied position passed it:
+the `ALTER TABLE` of the lock-wait row was missing on the slave after the restart. A stopped applier now ends
+without saving its position. (2) `la_lock_dbname` returned the stop's error from the owner-record wait and its
+caller went on: the optdebug server aborted at `la_apply_repl_log`'s `assert_release (error == NO_ERROR)` (the stop
+took 15.4 s, 1 core), and a release server would have applied without the record. The caller returns the error.
+
+Not recorded, read in the code only: the replica time bound and the replica delay (no replica node in the
+harness), the 10 s before the retry of a failed item, the 10 s after the log was rebuilt on the peer, the 60 s
+after the owner record is cleared. All four are `LA_SLEEP`, which in the server is `css_ha_group_sleep`, the
+timed wait on the group's stop condition that the rows above end.
+
+## Trace validation
+
+The scratch worktree `cas-fold-v2-u3trace` is `26f2e65d2c` plus `tools/fold-v2/harness/u3/tla/instrument.py`
+(105 added lines in 6 files and `src/base/tlatrace.h`; three fault flags: an applier error, a group that does not
+answer a stop, the lookup probe), optdebug install libcubrid `01a6764cca54`. Each step of the refinement maps
+writes one `TLATRACE` line to a file of its process with `seq` = `CLOCK_MONOTONIC` ns taken inside the step's
+protection, so the events of cub_master and cub_server of one node are one ordered run. Runs are recorded on the
+two-node podman harness (`tools/fold-v2/harness/u3/trace/record_all.sh`), one run per node and module; the applier
+state table is memory of a server process, so `ApplySlots` takes one run per server process (`...P2`).
+
+| Run | What it does |
+|---|---|
+| `Basic` | start of both nodes, replication, hand stop and start of each group, heartbeat stop |
+| `Failover` | 60000 rows of replication delay, then the master is killed: the slave is promoted after its applier is done (61000 rows) |
+| `Restarts` | the applier ends on an injected error and is started again; the server is killed (`kill -9`) and its groups are started again in the new server |
+| `MemLimit` | `ha_apply_max_mem_size=3`: the applier ends on the memory limit (error -1035, twice) and is started again |
+| `Waits` | the stops of the table above |
+| `Escalate` | the last step of a deregistration (the server is killed) |
+
+Result: 50 accepted runs (`*Trace.witness-trace-*`: every run of both nodes against `HaGroupImpl`,
+`ApplySlots`, `ApplyOwner` and `CopyLogFd`; the longest is `WaitsN2`) and 6 corrupted runs refused
+(`*Trace.reject-*`, made by `trace/mkreject.py` from `BasicN2`: a notice dropped before it is sent, an end
+before the start, a stop before the deregistration, a promotion before the applier is done, the owner record
+written before it is checked, a lookup that finds the receiver's copy log). The script of `Waits` writes and
+removes the foreign owner record itself; both edits are events of the run (`EnvRecord`, `EnvClear`) that
+`ApplyOwnerTrace` takes only while no applier of the server holds the record.
+
+Actions of `HaGroupImpl` in no accepted run: `MasterCrash`/`MasterStart` (the harness's cub_master ends only
+with its node), `GroupQuits` (a group that ends for good: a one-time copy from a page a user names, a receiver
+whose peer cannot give the page) and the refused start of `ServerRecv` (two entries of one kind and peer). The
+model checks them (`HaGroupImpl.witness-quit`, `-refused`); the hand-run tools' start and stop are in the
+gate's smoke (`hand-copylogdb`, `hand-applylogdb` lines), not in a trace.
+
 ## Fault table
 
 CopyLogFd: a receiver that ends in any way closes its own descriptors (`ReceiverClose`); a server crash closes
@@ -147,6 +246,10 @@ Environment: user commands, failures and crashes are bounded counters with no fa
 | `HaGroup.mutant-orphan-reports` | telling a group's end only on the connection it was started on | C3 `NoOrphanGroup` |
 | `HaGroup.mutant-no-restart` | the restart rule (`Restart`) | C4 `Restarted`, C6 `Settles` |
 | `HaGroup.mutant-no-escalation` | the last step of a deregistration (`Escalate = "none"`, no `FairStop`) | C5 `StopDone` |
+| `HaGroup.mutant-quit-as-ended` | removing the entry of a group that ended for good (cub_master takes the notice as an ordinary end and starts the group again) | C7 `QuitRemoves` |
+| `HaGroupImpl.mutant-no-busy` | the server's refusal of a start while a group of that kind and peer exists, with two entries naming one kind and peer (`Key <- KeyTwin`) | C1 `OneGroup` |
+| `HaGroupImpl.mutant-stop-from-job` | sending the stop request in the section that deregisters the entry (the job sends it later) | R1 `Refines` |
+| `HaGroupImpl.mutant-notice-while-stopping` | the silence of a server that stops its groups | R1 `Refines` |
 | `ApplyOwner.mutant-no-mutex` | the server mutex around the record (what is left is the fcntl lock, which two threads of one process both get) | A1 `OneHolder` |
 | `ApplyOwner.mutant-no-owner-check` | the refusal when the record names another peer | A2 `NoSteal` |
 | `CopyLogFd.mutant-volume-cache` | the receiver's own descriptors (it mounts its copy log into the volume cache as today) | F1 `OwnLogOnly` |
@@ -160,6 +263,11 @@ Environment: user commands, failures and crashes are bounded counters with no fa
 `-refused` (a start refused because the group left by a lost cub_master still exists), `-escalated` (after the
 last step the server is registered again and the entry is gone), `-collateral` (the last step for one group ended
 another group of that server, which was started again: the price of `kill_server`).
+
+`HaGroup.witness-quit` (cub_master read that a group ended for good). `HaGroupImpl.witness-quit`, `-refused`
+(two entries of one kind and peer), `-escalated`, `-lost-notice` (a notice was queued when the server died),
+`-restarted-after-loss` (the entry was started again all the same), `-restarted-after-shutdown` (the groups of a
+server that stopped by itself ended silently and were started again in the next server).
 
 `ApplyOwner.witness-handover` (the other peer's applier holds after the owner cleared its record), `-retaken`
 (an applier holds again after its group ended with the record left), `-refused`. `ApplySlots.witness-waited` (the
@@ -188,10 +296,12 @@ the two mutant cfgs show, whether or not U3 is applied.
 
 | Expression | Why TLC never evaluates it |
 |---|---|
-| HaGroup.tla:152, HaGroup.tla:153, HaGroup.tla:154, HaGroup.tla:155, HaGroup.tla:156, HaGroup.tla:157, HaGroup.tla:158 | `MasterEscalate`: `HaGroup.liveness-stop-assumed` is the option without it |
-| HaGroup.tla:162, HaGroup.tla:163, HaGroup.tla:164, HaGroup.tla:165, HaGroup.tla:166, HaGroup.tla:167, HaGroup.tla:168, HaGroup.tla:172, HaGroup.tla:173 | `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an unbounded time, so the restart loop has no bound) |
-| HaGroup.tla:191, HaGroup.tla:192, HaGroup.tla:193 | the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`) |
-| HaGroup.tla:221, HaGroup.tla:222, HaGroup.tla:223, HaGroup.tla:224 | `ServerSeesMasterGone`: same |
+| HaGroup.tla:165, HaGroup.tla:166, HaGroup.tla:167, HaGroup.tla:168, HaGroup.tla:169, HaGroup.tla:170, HaGroup.tla:171 | `MasterEscalate`: `HaGroup.liveness-stop-assumed` is the option without it |
+| HaGroup.tla:175, HaGroup.tla:176, HaGroup.tla:177, HaGroup.tla:178, HaGroup.tla:179, HaGroup.tla:180, HaGroup.tla:181, HaGroup.tla:185, HaGroup.tla:186 | `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an unbounded time, so the restart loop has no bound) |
+| HaGroup.tla:204, HaGroup.tla:205, HaGroup.tla:206 | the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`) |
+| HaGroup.tla:246, HaGroup.tla:247, HaGroup.tla:248, HaGroup.tla:249 | `ServerSeesMasterGone`: same |
+| HaGroupImpl.tla:159, HaGroupImpl.tla:160 | `StopJob`: the deregistration job of `HaGroupImpl.mutant-stop-from-job` only |
+| HaGroupImpl.tla:244, HaGroupImpl.tla:245, HaGroupImpl.tla:246 | the refusal of a start: reached only when two entries name one kind and peer (`Key <- KeyTwin`, `HaGroupImpl.witness-refused`: a hand-run tool beside cub_master's own, with other args). With one entry per kind and peer the server has no group left when a start arrives, because it does not outlive its cub_master (`master_connector.cpp` `connector::disconnect`: `m_stop = true` when HA is on) |
 | ApplyOwner.tla:46, ApplyOwner.tla:73 | the branch of `ApplyOwner.mutant-no-mutex` only |
 | ApplySlots.tla:61, ApplySlots.tla:62, ApplySlots.tla:64, ApplySlots.tla:65, ApplySlots.tla:66, ApplySlots.tla:76, ApplySlots.tla:77, ApplySlots.tla:99, ApplySlots.tla:113, ApplySlots.tla:115 | `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unreg` only |
 
@@ -200,29 +310,43 @@ the two mutant cfgs show, whether or not U3 is applied.
 `HaGroup.cfg`: 2 groups, 3 generations, 1 failure, 1 server crash, 1 cub_master crash, 2 user commands. `IndInv` (`HaGroupInd`, Apalache): 2 groups, the same budgets; at most stop, start, stop in flight to the server and started, ended to cub_master per group, which `SrvShape` and `MasShape` state and the check proves.
 `HaGroup.scale-1`: 4 generations, 2 failures, 3 user commands. Liveness: 1 group, 6 generations, no cub_master
 crash.
+`HaGroupImpl.cfg`: the budgets of `HaGroup.cfg` and 1 stop of the server by itself; `HaGroupImpl.scale-1`: 4
+generations, 3 user commands. Its safety is checked inside these bounds and through the mapping, whose target's
+`IndInv` Apalache checks; `HaGroupImpl` has no inductive invariant of its own (its queue is a sequence of records
+over all groups, which the mapping projects with a recursive operator Apalache does not take).
 `ApplyOwner.cfg`: 2 peers, 2 ends (a group's or the server's); scale: 3 peers, 3 ends. `ApplySlots.cfg`: 2 peers,
 2 incarnations each; scale: 3 peers.
 
 ## Result
 
-Design spec verified (2026-12-08); there is no implementation yet, so this is the abstract spec the
-implementation spec must refine (cubrid-tla step 9), not a verification of code.
+Verified model of the implementation at fork `cas-fold-v2` `26f2e65d2c` (2026-12-08): the design spec, the
+implementation spec that refines it, and recorded runs of the instrumented build accepted by the specs.
 
 - `tools/tla/tla-check docs/tla/CBRD-27430-U3` prints `RESULT: OK`, run dir
-  `.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-005553-1135414`, 40 cfgs.
-- TLC, distinct states and depth: `HaGroup.cfg` 4959 / 27, `HaGroup.scale-1` 66632 / 38, `HaGroup.usegen`
-  66632 / 38, `HaGroup.liveness` 665 / 27, `ApplyOwner.cfg` 764 / 26, `ApplySlots.cfg` 4640 / 18,
-  `ApplySlots.scale-1` 446640 / 26, `CopyLogFd.cfg` 4 / 3. Every mutant cfg is rejected by the property its row
-  names; every witness is reached.
-- Apalache, `IndInv` inductive: `HaGroupInd.apalache-indinv` (71 s), `ApplyOwner.apalache-indinv`,
+  `.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261208-151128-1077799`, 109 cfgs (53 of models, 56 of traces).
+- TLC, distinct states and depth: `HaGroup.cfg` 7399 / 27, `HaGroup.scale-1` 139226 / 38, `HaGroup.liveness`
+  1107 / 27, `HaGroupImpl.cfg` 74299 / 37 (with the refinement `Refines` to `HaGroup`), `HaGroupImpl.scale-1`
+  425685 / 42, `ApplyOwner.cfg` 764 / 26, `ApplySlots.cfg` 4640 / 18, `ApplySlots.scale-1` 446640 / 26,
+  `CopyLogFd.cfg` 4 / 3. Every mutant cfg is rejected by the property its row names; every witness is reached.
+- Apalache, `IndInv` inductive: `HaGroupInd.apalache-indinv` (200 s), `ApplyOwner.apalache-indinv`,
   `ApplySlots.apalache-indinv`, `CopyLogFd.apalache-indinv`. Role sets are fixed (2 groups, 2 peers). Liveness
-  (C4–C6) holds inside TLC's bounds only, without a cub_master crash.
-- TLAPS 요청 없음. Trace validation: exempt (`trace-exempt` above).
-- Spec sha256: `HaGroup.tla` 03aacb8fefd943ebcb19e0490f5c26a29683930469e41d1cf799e0fe1f6a7518, `HaGroupInd.tla`
-  09af7e72337ccf08d3465db9b5c7d4f36fbeebf2e360db2a006672498fa6abab, `ApplyOwner.tla`
-  bb2e87b5a5a49cb76ea0ec323cf091fbba17302926b833872ab46d6b03573bd1, `ApplySlots.tla`
-  1d2bf96b0f91a516bb203de308225d745800a5d495fd0fcc8148df38b8c47ef1, `CopyLogFd.tla`
-  149ea4806798b771b2151c378813ea330d0423f46b06c9ccc4ceed20dcd2ab1c.
+  (C4–C6) holds inside TLC's bounds only, without a cub_master crash. `HaGroupImpl` has no inductive invariant
+  of its own (`## Bounds`).
+- Trace validation: 50 recorded runs of the instrumented build of `26f2e65d2c` (libcubrid `01a6764cca54`)
+  accepted, 6 corrupted runs refused (`## Trace validation`).
+- Gate of the code (`tools/fold-v2/harness/u3/gate.sh`): optdebug libcubrid `cf946c233d27`, release
+  `a18087a32e12`.
+- TLAPS 요청 없음.
+- Spec sha256: `HaGroup.tla` 5dacd23ddb222acd9dbb0e204e19bcff369e85624ee9aa26a53a69663c6c5b39, `HaGroupInd.tla` 
+  5df73c6a81b0f7c236841dc395744c4bc4faa350b87c3a8ea769c790aca96a6d, `HaGroupImpl.tla` 
+  41726092355a4329a6762342abe10fe35700d1702e904f946be17f97747ff5c9, `ApplyOwner.tla` 
+  bb2e87b5a5a49cb76ea0ec323cf091fbba17302926b833872ab46d6b03573bd1, `ApplySlots.tla` 
+  1d2bf96b0f91a516bb203de308225d745800a5d495fd0fcc8148df38b8c47ef1, `CopyLogFd.tla` 
+  149ea4806798b771b2151c378813ea330d0423f46b06c9ccc4ceed20dcd2ab1c, `HaGroupImplTrace.tla` 
+  c9c4f626d4dd464828339b1bb93e84db6285c0bc8a0c0846026bf193bcefd3c8, `ApplyOwnerTrace.tla` 
+  aac0a059d04d02ea7bf937383a681f54038d88d7604e5dad61133b2410e04bdb, `ApplySlotsTrace.tla` 
+  768b26fb97ffc96770bc85e72f74087a600ef969a419005b4bea31b776989b80, `CopyLogFdTrace.tla` 
+  9e7f005a05fbc1dea7ed47f6e51aa59e18f09e0548465e89e912352ee76743f6.
 - Not covered: what a receiver and an applier do with the log itself (`logwr_*`, `la_*` are moved as they are);
   the peer server's side of the receiver's session (`xlogwr_get_log_pages` and the log flush thread, unchanged;
   its session form belongs to [the remote adoption ticket](https://github.com/xmilex-git/workspace/issues/682));

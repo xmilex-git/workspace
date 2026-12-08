@@ -1,0 +1,26 @@
+TLATRACE seq=7079899238409117 a=ServerRegister p=server
+TLATRACE seq=7079899882188349 a=UserStart p=master g=copylogdb_hadb_hanode1
+TLATRACE seq=7079899882268212 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=7079899882373259 a=QSend p=server g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079899882420165 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079899902674394 a=UserStart p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=7079899902750081 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=7079899902844465 a=QSend p=server g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079899902884424 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079913317850915 a=UserStop p=master g=applylogdb_hadb_hanode1 k=live
+TLATRACE seq=7079913317951973 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=stop
+TLATRACE seq=7079918462537572 a=MasterEscalate p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=7079918594735317 a=MasterSeesServerGone p=master
+TLATRACE seq=7079930818346036 a=ServerRegister p=server
+TLATRACE seq=7079932679458861 a=Restart p=master g=copylogdb_hadb_hanode1
+TLATRACE seq=7079932679653985 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=7079932679857682 a=QSend p=server g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079932683041483 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079934566643564 a=UserStart p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=7079935248041860 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=7079935248239351 a=QSend p=server g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079935248312148 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=7079947031647150 a=ServerShutdown p=server
+TLATRACE seq=7079947327060839 a=GroupEnd p=server g=applylogdb_hadb_hanode1 t=silent
+TLATRACE seq=7079947337801068 a=GroupEnd p=server g=copylogdb_hadb_hanode1 t=silent
+TLATRACE seq=7079947666688719 a=MasterSeesServerGone p=master

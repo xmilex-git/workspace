@@ -1,0 +1,30 @@
+TLATRACE seq=1 a=ServerRegister p=server
+TLATRACE seq=2 a=UserStart p=master g=copylogdb_hadb_hanode1
+TLATRACE seq=3 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=4 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=5 a=UserStart p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=6 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=7 a=QSend p=server g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=8 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=9 a=UserStop p=master g=copylogdb_hadb_hanode1 k=live
+TLATRACE seq=10 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=stop
+TLATRACE seq=11 a=GroupEnd p=server g=copylogdb_hadb_hanode1 t=ended
+TLATRACE seq=12 a=QSend p=server g=copylogdb_hadb_hanode1 t=ended
+TLATRACE seq=13 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=ended
+TLATRACE seq=14 a=UserStart p=master g=copylogdb_hadb_hanode1
+TLATRACE seq=15 a=ServerRecv p=server g=copylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=16 a=QSend p=server g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=17 a=MasterRecv p=master g=copylogdb_hadb_hanode1 t=started
+TLATRACE seq=18 a=UserStop p=master g=applylogdb_hadb_hanode1 k=live
+TLATRACE seq=19 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=stop
+TLATRACE seq=20 a=GroupEnd p=server g=applylogdb_hadb_hanode1 t=ended
+TLATRACE seq=21 a=QSend p=server g=applylogdb_hadb_hanode1 t=ended
+TLATRACE seq=22 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=ended
+TLATRACE seq=23 a=UserStart p=master g=applylogdb_hadb_hanode1
+TLATRACE seq=24 a=ServerRecv p=server g=applylogdb_hadb_hanode1 t=start r=started
+TLATRACE seq=25 a=QSend p=server g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=26 a=MasterRecv p=master g=applylogdb_hadb_hanode1 t=started
+TLATRACE seq=27 a=ServerShutdown p=server
+TLATRACE seq=28 a=GroupEnd p=server g=applylogdb_hadb_hanode1 t=silent
+TLATRACE seq=29 a=GroupEnd p=server g=copylogdb_hadb_hanode1 t=silent
+TLATRACE seq=30 a=MasterSeesServerGone p=master
