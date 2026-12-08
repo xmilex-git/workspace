@@ -26,4 +26,6 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
   `.agents/AGENTS.md`; send `교훈` only for a lesson about orchestration or about another skill.
 - **State** lives in your auto-memory state file, per `.agents/AGENTS.md`. On `오케스트레이터 재시작`, send one
   status line and every open 확인 요청 again.
-- **Done**: send `완료` with the evidence; the orchestrator checks it and closes your tab.
+- **Done**: first run `bash .agents/skills/cubrid-orchestrate/scripts/leftovers.sh <your route> [<PR numbers>...]` and delete
+  what it lists with literal absolute paths (TLA+ run dirs included), or name the live owner that keeps a path; then send
+  `완료` with the evidence; the orchestrator checks it and closes your tab.
