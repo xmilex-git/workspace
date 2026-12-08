@@ -1,5 +1,9 @@
 # InnerLookupKeepPage — the innermost index lookup keeps its heap page within one OID set
 
+**Superseded (2026-12-08, CBRD-28689):** this design was reverted. A phase 2 worker of a parallel hash join that
+stopped early (LIMIT, error) kept the page this lookup held at the wave barrier, and a writer and a sibling worker
+waited for it in a ring; see `docs/tla/CBRD-28689/`. The model below records the design as it was verified.
+
 CBRD-28627 (follow-up of CBRD-28426, ADR 0069): the innermost index lookup of a block fixes the heap page once per
 run of OIDs on one page while it reads one OID set, and lets it go before it reads a leaf again. Design read on
 develop `132b68bc7f`; the implementation is commit `8b49157bde` (and `44a7729dd9`, whitespace only) on branch `CBRD-28627` of the engine worktree
