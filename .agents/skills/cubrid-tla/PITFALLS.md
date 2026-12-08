@@ -96,6 +96,7 @@ line under "Folded" at the end.
 - Rule: A guard and the shared-state access it protects are two steps when the code reads them apart; a mutant that survives the coarser step is the signal to split it.
 - Applies at: SKILL.md step 2
 - Case (2026-11-05, CBRD-27361 runtime-filter): `release_before_drain` survived while `WRow` checked the interrupt and probed the filter in one step; split into `WRow` and `WProbe` (`hjoin_rtf_pass`), the mutant reads the freed filter.
+- Case (2026-12-09, PR #8906 r6 `OvcPx`): the merge queue's dispatch (`sort_merge_queue_try_dispatch ()` taking k runs into a free pool context under `qctx->mtx`) and the merge itself (`sort_merge_nruns_queue_cb ()`) were one `PoolMerge` step. The recorded run of a 6-worker ORDER BY has 3 pool merges (4 runs, 2 runs, then the two results), which the one-step model cannot make: it merges 4 and then 3. Split into `Dispatch(p, S)` and `PoolMergeP(p)`, the trace spec accepts the run.
 
 ### P13 — when the snapshot is built
 - Rule: Model when the MVCC snapshot is built relative to every set the scan collects at open (page bitmap, leaf chain, partition list), per isolation level: under READ COMMITTED the statement's first `logtb_get_mvcc_snapshot` builds it, which may run after open.
@@ -334,6 +335,7 @@ line under "Folded" at the end.
 - Rule: A trace spec builds the values an event leaves open from the event's own fields, never by filtering the spec's whole input set per event: under `-coverage` such a filter advances about one event a minute.
 - Applies at: TRACE.md
 - Case (2026-11-06, PR #8378 review `str-share`): filtering ~1 800 `CharVals` per Assign and re-reading `TraceLog[i + 1]` in every conjunct reached depth 53 in 4 min over a 600-event run; with `TCols(e)` / `TVals(e)` built from the event (~100 candidates) and `LET e == TraceLog[i + 1]`, the run was accepted in 405 s.
+- Case (2026-12-09, PR #8906 r6 `OvcPxTrace`): the hidden dispatch was `\E p \in Pools, S \in SUBSET RunIds : Dispatch(p, S)`; with 7 workers `RunIds` has 14 ids, so TLC listed 16,384 subsets in every state and the 181-event run reached depth 80 in 4 minutes. Drawing `S` from the state's own queue (`SUBSET Queued`) accepted the same run in 19 s.
 
 ### P53 — trace cfgs run without the deadlock check
 - Rule: Every trace cfg runs with `CHECK_DEADLOCK FALSE` (`deadlock-off: trace`): a branch of the unlogged nondeterminism that dead-ends is not a deadlock while another branch consumes the run, and the first unconsumed event is read from TLC's depth line.
