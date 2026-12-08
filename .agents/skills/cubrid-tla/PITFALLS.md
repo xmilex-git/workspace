@@ -524,6 +524,12 @@ line under "Folded" at the end.
 - Case (2026-12-08, PR #8940 r2 `RedoDiffBody`): the size metric of C3 and C5 was the number of nonzero model units, and the model codes `REC_HOME` as 0 and the shortest header flag as 0. With the head's writer, which counts the type and header units a body-to-body XOR leaves raw as left whatever they hold, the record run failed `Shrinks` on `P8` (header shrinks, same body): `log_diff` stored 2 nonzero units against 0 body to body, only because the redo's raw type and flag units were 0. A real record's first word holds the type, the representation id and the flags. Counting raw header units as nonzero only on the body-to-body side (`NZH`), the main cfg passed but `claim-ac2-all-pairs` then failed `NoGrowth` on a pair whose `log_diff` left two redo header units coded 0 past the end of the undo; counted on both sides (`NZL` for `log_diff`), every claim cfg passed (all pairs: 7,467,146 states) and every mutant was still killed.
 - Source: PR 8940 r2 review
 
+### P100 — a guard mutant that survived only the small pairs
+- Rule: A guard mutant of a model whose writer gains a data-dependent choice in front of the guard is rerun on every pair of the image table before it is called surviving: the choice may keep every hand-picked pair that reaches the guard on the old path, so the mutant passes on the small pair set and dies on all pairs; one that passes on all pairs has stopped deciding anything, and the report says so with the inequality that shows it.
+- Applies at: Step 4 (Spec and cfgs), Step 6 (mutants)
+- Case (2026-12-08, PR #8940 r2 `RedoDiffBody`): round 2's head chooses body to body only when it leaves fewer units. On SmallPairs the only aligned pair became `P1`, whose undo flag is 0, and the relocation pairs `P6`, `P7` kept `log_diff`, so `mutant-xor-header` (the XOR leaves flag 0 as it is) and `mutant-no-type-check` passed with 4,459,898 states each. On all 119 images they were killed (`NoBadRcv`, `AlignedIffEligible`). `mutant-no-len-check` and `mutant-no-hdr-len-check` passed on all pairs too: an image shorter than its header gets `LeftBody > r.n >= LeftFirst`, equal offsets give `LeftBody - LeftFirst` = header units minus differing header units >= 0, so neither check decides an encoding any more; both were removed with that reason in MAP.md.
+- Source: PR 8940 r2 review
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
