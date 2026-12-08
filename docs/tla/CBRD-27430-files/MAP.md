@@ -172,12 +172,12 @@ Answered (orchestrator 2026-12-08, by `principles.md` "CAS fold keeps develop's 
   tool's host while the unload runs and stays there after a `kill -9` of the tool; in the fold it never holds
   the hash pages.
 
-The frontier is empty after these answers; the shared understanding is put to the orchestrator for
-confirmation.
+The frontier is empty after these answers; the orchestrator confirmed the shared understanding (2026-12-08).
 
 ## Result
 
-Design spec, round 1 answered in full; confirmation of the shared understanding asked 2026-12-08.
+Design spec verified and the shared understanding confirmed (2026-12-08, orchestrator: Q1–Q5 by the rules, Q6
+the user's answer). The implementation, a later session of #693, refines it.
 
 - 2026-12-08: `tools/tla/tla-check docs/tla/CBRD-27430-files` prints `RESULT: OK`, run dir
   `.git_ignored_dir/scratch/tla/CBRD-27430-files-20261208-161226-1336262`, 33 cfgs, 0 failed.
