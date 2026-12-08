@@ -295,3 +295,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c, Step 6
 - Case (2026-12-07, PR #8906 r4): the planned ask "keep an 8-byte normalized-key prefix per merge head" was run on the 6,001,215 `l_comment` values in load order with 253 runs. The linear-insertion merge reproduced the measured counts (9.48 against 10.45 per row at 8 inputs, 7.96 against 8.42 at 4), and the 8-byte prefix told apart only 9.5% of the head comparisons, because merge heads sit next to each other in key order. A tree of losers with offset-value codes (2-byte value) decided 68.9% of them and was posted instead.
 - Source: this review
+
+### P46 — the isolation failures QA listed were not all the affected cases
+- Rule: An isolation TC PR has no `just ctp` runner (ctltool runs only inside host CTP), so its evidence is a two-session csql run of each case's statements on the CI tarballs of the engine commit and its parent, timing how long the other client's DML waits; the failing list QA reports is not the set of affected cases, because QA reruns a failed isolation case up to 4 times (`testcase_retry_num=4`) and ctltool writes client outputs in completion order, so a case whose DML now ends together with the sleeping SELECT passes by race; find those by the same timing over every same-shape case of the suite.
+- Applies at: Step 3c
+- Case (2026-12-08, cubrid-testcases#4812, CBRD-28627): QA's 11.5.0.3266 isolation run listed 7 failing cases where a sleeping index-scan SELECT now holds its heap page. On the optdebug tarballs of 87306c1 and its parent, the other client's DML waited 1.7 to 29.0 s against 0.0 s. Timing 171 SELECT-with-sleep plus other-client-DML pairs of the isolation suite on both builds found 5 more cases (DML 1.7 to 28.0 s on 87306c1 only) that QA did not list: their DML ends when the SELECT's scan ends, so the answer order is a race the retries hide.
+- Source: this review
