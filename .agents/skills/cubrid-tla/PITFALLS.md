@@ -507,6 +507,11 @@ line under "Folded" at the end.
 - Applies at: Step 4 (Spec and cfgs); Step 3 (Fault model)
 - Case (2026-12-08, PR #8968 review `PxCloneSource`): the cache invalidation process D (`xcache_drop_all ()` marks) and the main thread's partition-pointer swap were enabled for both query kinds, although only a cached query's workers fix entries and only a one-shot query's workers read the pointer. The main cfg had 734,231 distinct states and `scale-3-workers` was stopped after 26 minutes at 21.7 M generated states. Gated by `kind`, with the reason in the fault table, the main cfg fell to 304,710 states and the scale cfg passed in 167 s (4,033,446 states); every mutant was still killed.
 
+### P97 — a CI build traced through perf uprobes
+- Rule: A review whose engine sha has a CI tarball may record its traces without a scratch build: perf uprobes on that tarball's `libcubrid.so` at source lines (`sudo perf probe -x <lib> --source=<worktree at the sha> -a '<ev>=<func>:<relative line> <locals>'`, then `perf record -a`), the transaction read from a local `tran_index` (a probe cannot follow `thread_p->` into the C++ thread entry, and one worker thread serves several sessions), one thread's back-to-back events folded into one model step by a converter kept in the spec directory, and the probes deleted after the run (`perf probe -d`).
+- Applies at: TRACE.md
+- Case (2026-12-08, PR #8985 review `SubListCacheTrace`): the reviewed head had a gha-ci optdebug tarball, so the runs were recorded on it with 9 uprobes instead of a rebuilt scratch worktree. `thread_p->tran_index` failed with "thread_p is not a data structure nor a union"; the locals `tran_index` at `qfile_lookup_list_cache_entry:122`, `qfile_update_list_cache_entry:69/179` and `qfile_end_use_of_list_cache_entry:38` worked, and `marker` had to come from a second probe at the function entry. The thread id was no transaction: session A's server thread also served session C's INSERT. `tools/perf2tlatrace.py` grouped each thread's runs of end events into `EndLents`/`EndQ`/`CommitInv`; the race run (9 events) and the six-subquery run (40 events) were accepted and the run without C's invalidation refused.
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
