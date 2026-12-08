@@ -86,6 +86,11 @@ its provisional status is carried into what it decides.
   and the traces and answered on the issue, even when no code change follows (cubrid-orchestrate P8).
 - **Case (2026-12-08):** Junseok Lee's JOB report on CBRD-28345 (10c, 19d): "확인은 해야해. 실제 코드수정까지
   이어지진 않더라도."
+- **Case (2026-12-08):** zionyun reported on CBRD-28627 that 7 isolation TCs fail since 87306c1 and asked
+  whether the TC fix matches the intent. The answer was posted with the two-build wait measurements and the 5
+  more TCs that break the same way. It also corrected our own design.md 2절, which was wrong for single-table
+  click counters, in the comment itself; the attachment of the Resolved issue stayed. The user chose
+  "초안대로 게시".
 
 ## A new cause goes to the issue that owns the symptom
 
