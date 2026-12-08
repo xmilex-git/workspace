@@ -127,3 +127,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Starting skill, Handoff
 - Case (2026-12-08): commit 63341af removed the local `.agents/skills/grill-with-docs` as a byte-identical copy of the mattpocock-skills plugin's. The plugin's copy carries `disable-model-invocation: true`, so it is not in a session's skill listing. The orchestrator handed CBRD-28680 (new assignment, concurrency unsure) off with `grill-with-docs` named in the handoff block; the session started on the block alone, found no such skill under `.agents/skills` or `~/.claude/skills`, and reported it as a lesson candidate while substituting plain grilling with GLOSSARY/ADR writing.
 - Source: the work session's report
+
+### P21 — closed questions were reported to the user as still open
+- Rule: A question or decision that auto-memory lists as open is told to the user as open only after its tracker is read (`gh issue view <n> --json state,closedAt` and the last comment for a workspace issue, the status and assignee for a JIRA issue): memory holds the moment a session wrote it, and a later answer or handover may have closed it; a stale line is corrected in memory before the report goes out.
+- Applies at: Start and resume (Pending), any status report to the user
+- Case (2026-12-09): asked to review all sessions, the orchestrator listed "예전부터 열려 있는 결정" from MEMORY.md: #665 (close as-is vs a concurrency-cap ticket), #657 (3 design questions), CBRD-28133 (the promised manual section) and CBRD-28499 (paused for discussion). #665 had been closed 2026-12-07 on the user's "A로 닫자 그럼" with the cap already ticketed as #685 (and #672), #657 was closed 2026-12-07 with its decisions in ADR 0084, and CBRD-28499 had been reassigned to `backlog cubrid` on 2026-12-07. The memory lines were written while each 확인 요청 was open and never updated when the session closed the ticket. The user: "그 동시실행 상한 구조 넣은거 그대로 작동하게끔 하는 티켓 이미 있지않아?"
+- Source: the user, to the orchestrator session

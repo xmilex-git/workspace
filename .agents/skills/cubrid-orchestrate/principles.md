@@ -180,3 +180,11 @@ its provisional status is carried into what it decides.
   through the notifier. Recommend waiting.
 - **Case (2026-12-08):** CBRD-28704, shpark (asked by the user to triage) → "[~mhoh] 2팀에서 수정중인 applylogdb등과
   관련이 있어보여 이관하는 것이 좋아보입니다." The user: "전부추천대로".
+
+## The manual is not ours to write or to promise
+
+- **Rule:** this team does not write the manual. A reply never promises manual content, a manual task is never
+  kept as pending work or brought to the user as an open question, and a promise already posted is not tracked as
+  owed. (My reading: the posted comment itself is left as it is unless the user asks to correct it.)
+- **Case (2026-12-09):** CBRD-28133, reply 4780397 (12-05) said sections A~H would go into the manual; the
+  orchestrator listed it as an open item. The user: "28133 매뉴얼은 우리가 안써. 약속할 필요없고".

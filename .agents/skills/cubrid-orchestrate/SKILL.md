@@ -58,7 +58,7 @@ and resume it after the user clears this session.
    notifier records a baseline and sends one `감시 시작` line.
 5. **Work sessions.** The live ones are the named agents in `herdr agent list` whose tab label equals their name
    (`$O/open-session.sh` sets both), other than `notifier`. To each: `herdr agent prompt <name> "오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 SendMessage로 다시 보내라."`
-6. **Pending.** Read auto-memory `orchestrate-pending.md` and tell the user what waits there.
+6. **Pending.** Read auto-memory `orchestrate-pending.md` and tell the user what waits there. A question or decision that auto-memory lists as open is told to the user as open only after its tracker is read (`gh issue view <n> --json state,closedAt` and the last comment for a workspace issue, the status and assignee for a JIRA issue): memory holds the moment a session wrote it, and a later answer or handover may have closed it; a stale line is corrected in memory before the report goes out. (P21)
 
 That is all the state there is: each work session keeps its own (auto-memory, per `.agents/AGENTS.md`), herdr
 knows which sessions live, PR titles map PRs to routes, and the notifier's state file knows what was seen. Work
