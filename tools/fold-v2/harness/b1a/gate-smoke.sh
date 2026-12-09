@@ -10,4 +10,4 @@ bash $S/b1a/smoke/smoke_b1a.sh $I $S/smoke/db foldv2s0 > $S/b1a/gate-b1a-$m.log 
 echo "b1a $m rc=$r2"; cat $S/b1a/gate-b1a-$m.log | cut -c1-220
 cp $S/b1a/confbak/$m/cubrid.conf $S/b1a/confbak/$m/cubrid_broker.conf $I/conf/
 sha256sum $I/lib/libcubrid.so.11.5
-ss -ltn | /usr/bin/grep -E ':(1700|36001)\b' && echo "LISTENER LEFT"
+bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1700|36001' | /usr/bin/grep . && echo "LISTENER LEFT"

@@ -16,6 +16,6 @@ for t in optdebug release mc; do
   echo "m664 $t vs develop CAS: $(/usr/bin/grep -c '^OBS' $S/m664/smoke-develop.log) OBS lines, $n differ"; [ "$n" = 0 ] || FAIL=$((FAIL+1))
 done
 bash $S/m661/gate.sh > $S/m664/regress-gate.out 2>&1; rc=$?; echo "m661/gate rc=$rc"; cat $S/m664/regress-gate.out; [ $rc -eq 0 ] || FAIL=$((FAIL+1))
-echo "listeners left: $(ss -ltn | /usr/bin/grep -c -E ':(1708|368[0-9][0-9])\b')"
+echo "listeners left: $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | wc -l)"
 echo "M664_GATE_FAIL=$FAIL"
 exit $FAIL

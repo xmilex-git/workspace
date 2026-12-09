@@ -14,6 +14,6 @@ MALLOC_CHECK_=3 MALLOC_PERTURB_=165 SESSCONF=$S/b4/foldv2s0-mc.conf EXPECT=1 TAG
 diff <(/usr/bin/grep -E '^[a-z-]+: ' $S/m653/smoke-develop.log) <(/usr/bin/grep -E '^[a-z-]+: ' $S/m653/smoke-final-optdebug.log) > /dev/null && echo "optdebug vs develop: 0 lines differ"
 diff <(/usr/bin/grep -E '^[a-z-]+: ' $S/m653/smoke-develop.log) <(/usr/bin/grep -E '^[a-z-]+: ' $S/m653/smoke-final-release.log) > /dev/null && echo "release vs develop: 0 lines differ"
 echo "use_system_malloc left: $(/usr/bin/grep -c use_system_malloc $HOME/optdebug/CUBRID-cas-fold-v2/conf/cubrid.conf)"
-ss -ltn | /usr/bin/grep -E ':(1708|368[0-9][0-9])\b' && echo "LISTENER LEFT"
+bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && echo "LISTENER LEFT"
 ps -u $(id -u) -o pid,cmd | /usr/bin/grep '[C]UBRID-cas-fold-v2' | head -3
 echo FINAL DONE

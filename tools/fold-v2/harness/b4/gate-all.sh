@@ -13,5 +13,5 @@ TAG=$t-mc bash $S/b4/smoke/smoke_b4.sh $I $S/b4/db > $S/b4/gate-$t-mc.log 2>&1; 
 TAG=$t-mc bash $S/m647/smoke_m647.sh $I $S/smoke/db foldv2s0 > $S/b4/gate-$t-mc-m647.log 2>&1; echo "mc m647 rc=$? $(/usr/bin/grep -E '^SMOKE|^CORES' $S/b4/gate-$t-mc-m647.log | tr '\n' ' ')"
 TAG=$t-mc bash $S/b4/smoke/repro_entry.sh $I $S/smoke/db foldv2s0 > $S/b4/gate-$t-mc-repro.log 2>&1; echo "mc repro_entry rc=$? $(/usr/bin/grep -E '^REPRO|^CORE' $S/b4/gate-$t-mc-repro.log | tr '\n' ' ')"
 echo "mc cores $before -> $(ls /data/core | wc -l); use_system_malloc lines left in install conf: $(/usr/bin/grep -c use_system_malloc $I/conf/cubrid.conf)"
-ss -ltn | /usr/bin/grep -E ':(1708|368[0-9][0-9])\b' && echo "LISTENER LEFT"
+bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && echo "LISTENER LEFT"
 for m in optdebug release; do echo "$m $(sha256sum $HOME/$m/CUBRID-cas-fold-v2/lib/libcubrid.so.11.5 | cut -c1-12)"; done

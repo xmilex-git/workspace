@@ -43,7 +43,7 @@ echo "=== 4. Hygiene ==="
 echo "cores: $before -> $after"
 [ "$after" -eq "$before" ] || FAIL=$((FAIL+1))
 echo "use_system_malloc left: $(/usr/bin/grep -c use_system_malloc "$HOME/optdebug/CUBRID-cas-fold-v2/conf/cubrid.conf" || true)"
-ss -ltn | /usr/bin/grep -E ':(1708|368[0-9][0-9])\b' && { echo "LISTENER LEFT"; FAIL=$((FAIL+1)); } || echo "listeners: clean"
+bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && { echo "LISTENER LEFT"; FAIL=$((FAIL+1)); } || echo "listeners: clean"
 sha256sum "$HOME/optdebug/CUBRID-cas-fold-v2/lib/libcubrid.so.11.5" "$HOME/release/CUBRID-cas-fold-v2/lib/libcubrid.so.11.5"
 echo "FINAL_GATE_FAIL=$FAIL"
 exit "$FAIL"

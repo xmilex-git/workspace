@@ -28,6 +28,6 @@ tail -n 3 $U/smoke/gate-other-user.log
 if [ "${SKIP_CHAIN:-0}" = 0 ]; then
   bash $S/m664/gate.sh > $U/regress-gate.out 2>&1; rc=$?; echo "m664/gate rc=$rc"; cat $U/regress-gate.out; [ $rc -eq 0 ] || FAIL=$((FAIL+1))
 fi
-echo "listeners left: $(ss -ltn | /usr/bin/grep -c -E ':(1708|368[0-9][0-9])\b')"
+echo "listeners left: $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | wc -l)"
 echo "U0_GATE_FAIL=$FAIL"
 exit $FAIL

@@ -26,6 +26,6 @@ done
 if [ "${SKIP_CHAIN:-0}" = 0 ]; then
   bash $S/u0/gate.sh > $U/regress-gate.out 2>&1; rc=$?; echo "u0/gate rc=$rc"; tail -n 12 $U/regress-gate.out; [ $rc -eq 0 ] || FAIL=$((FAIL+1))
 fi
-echo "listeners left: $(ss -ltn | /usr/bin/grep -c -E ':(1708|368[0-9][0-9])\b')"
+echo "listeners left: $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | wc -l)"
 echo "U1_GATE_FAIL=$FAIL"
 exit $FAIL
