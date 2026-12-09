@@ -125,6 +125,13 @@ its provisional status is carried into what it decides.
   The orchestrator recommended (A); the user: "이거 개선해야지. 왜 이러는데?" → (B). A measured cost the change
   itself adds is this rule's case even when the result still beats develop: recommend fixing it in the ticket,
   and report the cause broken down, not only its total.
+- **Rule, throughput against tail latency in the fold:** when a fold change trades the two, getting throughput back
+  to the level before the change comes first; p99 at or below develop is not a gate on its own. Recommend the
+  option with the higher throughput, and record its p99 next to develop's and the pre-change value.
+- **Case (2026-12-09):** #685 after (B). Measured on perf-node1 (100 clients, 48 slots): (A) 2000 µs pre-wait C
+  49.3–49.6K, p99 16.5–17.9 ms (≤ develop 18 ms); (B) wake-and-retry C 53.2–54.0K, p99 33–35 ms (pre-slot 57–58.5K,
+  41–56 ms). The orchestrator relayed (A) as recommended; the user: "685 - B로 진행", and asked for the principle,
+  "폴드에서는 처리량을 slot 도입 전 수준으로 되돌리는 것이 p99를 develop 이하로 맞추는 것보다 우선이다".
 
 ## A TC workaround travels with the engine behavior it works around
 
