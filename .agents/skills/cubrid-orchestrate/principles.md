@@ -70,6 +70,16 @@ its provisional status is carried into what it decides.
   make workers hold nothing either (their inner heap scan already holds across rows). A narrow residual hold does
   not buy back a few percent.
 
+- **Rule, when the fold succeeds where develop failed:** a difference that comes from the fold's structure, where a
+  case that failed on develop now works and nothing that worked stops working, is kept and recorded as one
+  spec-change line of #662; no dependency is added only to reproduce develop's failure. Before recommending this,
+  measure that the bypassed part carried nothing else (queuing, admission, limits) that the fold loses.
+  Recommend keeping it.
+- **Case (2026-12-09):** #695 Q1, `cub_master` stopped (SIGSTOP), local `csql -u dba` / `cubrid lockdb`: develop
+  fails after 5.0 s (rc 1), the fold connects at once because its local connection goes to the server's unix
+  socket. The user first asked "master를 안거쳐서 혹시 큐잉이안되나..?"; a burst of 200 and 500 local csql
+  (with and without a 2 s server stop) gave 0 failures on both. Then: "추천대로 ㄱ".
+
 ## A design question too unclear to call: the easiest to build, provisional
 
 - **Rule:** when a design trade-off is too unclear for the user to judge, the option easiest to implement is
