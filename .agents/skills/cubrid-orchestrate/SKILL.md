@@ -85,6 +85,8 @@ The orchestrator never watches the CI of a PR I only review, and a review sessio
 
 A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them. A QA benchmark report on my issue that names a slowdown of my change past the noise gate and asks for it to be checked is work: a session checks the cause on the code and the report's traces (perf servers when a number decides it), answers on the issue in the voice guide, and opens no PR unless the user decides on a fix. (P8)
 
+The JIRA status of an issue assigned to the user and triaged follows the phase of the work: `Confirmed` → `Analysis` when a session starts analysing it, → `Develop` when the fix's first edit starts, each through `$O/jira-phase.sh <KEY> analysis|develop`, which a work session runs itself (work-session.md) and which leaves another assignee's issue or one not yet `Confirmed` as it is; a report from a session on such an issue that shows work past a phase without the script's line gets the command sent down, and the status is read (`$O/jira-phase.sh <KEY> <phase> --dry-run`) before the session's tab closes. (P24)
+
 `미확정 배정` opens a session that analyses the situation and does not fix: it reads the issue, its comments, links and history (who assigned it, when, from which status, why before triage), may probe the reported behaviour on a develop build (`cubrid-diagnose`), and reports `완료` with what the issue is, whether it reproduces, and what it waits for — no grilling, design, code change, PR or JIRA write. Its tab closes on that report; the fix starts only at the `새 배정` that `Confirmed` brings. (P9)
 
 ## Starting skill
