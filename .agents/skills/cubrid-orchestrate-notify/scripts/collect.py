@@ -29,7 +29,7 @@ IGNORED_CHECKS = {"Check TC PRs", "Greptile Review"}
 CONFIRMED = "Confirmed"
 
 PR_FIELDS = """
-  number title url headRefOid
+  number title url headRefOid updatedAt
   author { login }
   repository { nameWithOwner }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 80) { nodes {
@@ -58,21 +58,71 @@ def graphql(query, **variables):
     return json.loads(run(cmd))["data"]
 
 
-def search_prs(q):
+TC_REPOS = ("cubrid-testcases", "cubrid-testcases-private-ex")
+PR_FRAGMENT = "fragment P on PullRequest {" + PR_FIELDS + "}"
+# What tells whether a PR changed since the last tick; a PR whose updatedAt stands still is not read again.
+LIGHT = "number url title updatedAt repository { nameWithOwner }"
+
+
+def key_of(pr):
+    return f'{pr["repository"]["nameWithOwner"]}#{pr["number"]}'
+
+
+def tc_aliases(engine_numbers):
+    # one engine PR has two bot TC PRs, one per TC repository, on the head branch tc/pr-<N>
+    return [f'tc{n}_{i}: repository(owner: "CUBRID", name: "{repo}") {{ pullRequests(headRefName: "tc/pr-{n}", states: OPEN, first: 1) {{ nodes {{ {LIGHT} }} }} }}'
+            for n in engine_numbers for i, repo in enumerate(TC_REPOS)]
+
+
+def tc_nodes(data, engine_numbers):
+    return [pr for n in engine_numbers for i in range(len(TC_REPOS))
+            for pr in ((data.get(f"tc{n}_{i}") or {}).get("pullRequests") or {}).get("nodes", [])]
+
+
+def full_aliases(keys):
+    out = []
+    for i, k in enumerate(keys):
+        repo, n = k.split("/")[1].split("#")
+        out.append(f'f{i}: repository(owner: "CUBRID", name: "{repo}") {{ pullRequest(number: {n}) {{ ...P }} }}')
+    return out
+
+
+def full_nodes(data, keys):
+    return {k: data[f"f{i}"]["pullRequest"] for i, k in enumerate(keys) if (data.get(f"f{i}") or {}).get("pullRequest")}
+
+
+def collect_github(prev_prs):
+    """One GraphQL call for all three repositories: who I am, a light list of my open PRs and of the PRs I review,
+    the bot TC PRs of my engine PRs, and my own PRs in full (their CI changes without moving updatedAt).
+    A second call reads in full only the PRs that are new, changed kind, or moved their updatedAt; a tick where
+    nothing moved costs the one call. A change that does not move updatedAt is not lost: events are found by id,
+    so it comes out at the PR's next move."""
     # shortcut: first 50 PRs per search and the last 30 comments/reviews per PR; paginate when a search returns 50
-    query = "query($q: String!) { search(query: $q, type: ISSUE, first: 50) { nodes { ... on PullRequest {" + PR_FIELDS + "} } } }"
-    return [n for n in graphql(query, q=q)["search"]["nodes"] if n]
-
-
-def bot_tc_prs(engine_numbers):
-    if not engine_numbers:
-        return []
-    parts = []
-    for n in engine_numbers:
-        for i, repo in enumerate(("cubrid-testcases", "cubrid-testcases-private-ex")):
-            parts.append(f'r{n}_{i}: repository(owner: "CUBRID", name: "{repo}") {{ pullRequests(headRefName: "tc/pr-{n}", states: OPEN, first: 1) {{ nodes {{ {PR_FIELDS} }} }} }}')
-    data = graphql("query {" + "\n".join(parts) + "}")
-    return [pr for v in data.values() if v for pr in v["pullRequests"]["nodes"]]
+    searches = {"mine": f"is:pr is:open {ORG} author:@me", "req": f"is:pr is:open {ORG} review-requested:@me",
+                "rev": f"is:pr is:open {ORG} reviewed-by:@me -author:@me"}
+    prev_mine = [k for k, v in prev_prs.items() if v.get("kind") == "mine"]
+    prev_engine = [int(k.split("#")[1]) for k in prev_mine if k.startswith("CUBRID/cubrid#")]
+    parts = ["viewer { login }"]
+    parts += [f'{a}: search(query: "{q}", type: ISSUE, first: 50) {{ nodes {{ ... on PullRequest {{ {LIGHT} }} }} }}'
+              for a, q in searches.items()]
+    data = graphql("query {" + "\n".join(parts + tc_aliases(prev_engine) + full_aliases(prev_mine)) + "}\n" + PR_FRAGMENT)
+    full = full_nodes(data, prev_mine)
+    mine = [n for n in data["mine"]["nodes"] if n]
+    review = {p["url"]: p for a in ("req", "rev") for p in data[a]["nodes"] if p}
+    engine = [p["number"] for p in mine if p["repository"]["nameWithOwner"] == "CUBRID/cubrid"]
+    tc = tc_nodes(data, [n for n in engine if n in prev_engine])
+    new_engine = [n for n in engine if n not in prev_engine]
+    if new_engine:
+        tc += tc_nodes(graphql("query {" + "\n".join(tc_aliases(new_engine)) + "}"), new_engine)
+    for p in tc:  # my engine PR's bot TC PR stays `tc` even after I left a review on it (P1)
+        review.pop(p["url"], None)
+    groups = (("mine", mine), ("review", list(review.values())), ("tc", tc))
+    need = [key_of(p) for kind, group in groups for p in group
+            if key_of(p) not in full and (prev_prs.get(key_of(p), {}).get("kind") != kind
+                                          or prev_prs[key_of(p)].get("updated") != p["updatedAt"])]
+    if need:
+        full.update(full_nodes(graphql("query {" + "\n".join(full_aliases(need)) + "}\n" + PR_FRAGMENT), need))
+    return data["viewer"]["login"], groups, full
 
 
 def route_of(title, repo, number):
@@ -120,7 +170,7 @@ def pr_events(pr, kind, prev, me, baseline, events):
             and (decided[-1]["commit"] or {}).get("oid") == pr["headRefOid"]
     requested = any((n["requestedReviewer"] or {}).get("login") == me for n in pr["reviewRequests"]["nodes"])
     rec = {"kind": kind, "head": pr["headRefOid"], "seen": sorted(i[0] for i in items), "requested": requested,
-           "ci_sig": prev.get("ci_sig")}
+           "ci_sig": prev.get("ci_sig"), "updated": pr["updatedAt"]}
     fresh = not prev
     if kind == "mine" and repo == "CUBRID/cubrid":
         gha, other_failed = ci_of(pr)
@@ -201,19 +251,16 @@ def diff():
     now = datetime.now(KST)
     events = []
     try:
-        me = run(["gh", "api", "user", "-q", ".login"]).strip()
-        mine = search_prs(f"is:pr is:open {ORG} author:@me")
-        review = {p["url"]: p for p in search_prs(f"is:pr is:open {ORG} review-requested:@me")}
-        review.update({p["url"]: p for p in search_prs(f"is:pr is:open {ORG} reviewed-by:@me -author:@me")})
-        engine = [p["number"] for p in mine if p["repository"]["nameWithOwner"] == "CUBRID/cubrid"]
-        tc = bot_tc_prs(engine)
-        for p in tc:  # my engine PR's bot TC PR stays `tc` even after I left a review on it (P1)
-            review.pop(p["url"], None)
+        me, groups, full = collect_github(prev["prs"])
         prs = {}
-        for kind, group in (("mine", mine), ("review", review.values()), ("tc", tc)):
-            for pr in group:
-                key = f'{pr["repository"]["nameWithOwner"]}#{pr["number"]}'
-                prs[key] = pr_events(pr, kind, prev["prs"].get(key, {}), me, baseline, events)
+        for kind, group in groups:
+            for light in group:
+                key = key_of(light)
+                if key in full:
+                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events)
+                else:  # nothing moved on it since the last tick
+                    prs[key] = prev["prs"][key]
+        mine, review, tc = (g for _, g in groups)
         jira = jira_events(prev["jira"], now, baseline, events)
     except (RuntimeError, subprocess.TimeoutExpired, KeyError, ValueError) as e:
         msg = str(e)[:400]

@@ -17,6 +17,8 @@ C = `python3 .agents/skills/cubrid-orchestrate-notify/scripts/collect.py`
 Run `$C diff` and read its JSON. It compares a fresh snapshot with the last committed one, so everything it
 prints is new since the last tick.
 
+`collect.py` reads GitHub in one GraphQL call for all three repositories (aliases: `viewer`, the three searches with light fields, the two bot TC PRs of each engine PR of mine, my own PRs in full) and reads a PR in full, in one more call, only when it is new or its `updatedAt` moved since the last tick; the rate-limit cost follows the requested page sizes, not the rows returned, so full fields are never put inside a search, and REST conditional requests (ETag) are not used because the search endpoint returns no ETag and GraphQL is a POST. (P10)
+
 - `{"error": ..., "repeat": false}` → send `[notify] 수집 실패: <error>` and stop (no commit). `"repeat": true` → stop silently.
 - `"baseline": true` → send `[notify] 감시 시작: 내 PR <mine>, 리뷰 중 <review>, 봇 TC PR <tc>, 내 JIRA <jira_assigned>`, then `$C commit --sent 1`, stop.
 - `"events": []` → `$C commit --sent 0`, stop.
