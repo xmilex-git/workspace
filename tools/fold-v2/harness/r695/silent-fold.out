@@ -1,0 +1,8 @@
+=== fold optdebug
+cubrid compactdb -C nodb@10.95.0.1 rc=91 5.2s | compactdb: Failed to connect to database server, 'nodb', on the following host(s): 10.95.0.1. 
+cubrid lockdb nodb@10.95.0.1 rc=1 5.1s | Failed to connect to database server, 'nodb', on the following host(s): 10.95.0.1 
+cubrid checkdb -C nodb@10.95.0.1 rc=1 5.1s | Failed to connect to database server, 'nodb', on the following host(s): 10.95.0.1 
+cubrid unloaddb -C -s -O /home/cubrid/dev/workspace/.git_ignored_dir/scratch/ws695/ul nodb@10.95.0.1 rc=91 5.1s | unloaddb: Failed to connect to database server, 'nodb', on the following host(s): 10.95.0.1 
+cubrid loaddb -C -u dba -d /dev/null nodb@10.95.0.1 rc=3 5.1s | Failed to connect to database server, 'nodb', on the following host(s): 10.95.0.1 
+csql -u dba -c select 1 nodb@10.95.0.1 rc=1 5.1s |  ERROR: Failed to connect to database server, 'nodb', on the following host(s): 10.95.0.1  
+tools/fold-v2/harness/r695/t_silent.sh: line 7: 227840 Terminated              python3 $O/silent.py $HOSTIP 1523

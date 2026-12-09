@@ -63,6 +63,11 @@ def recvn(n):
     return buf
 
 first = recvn(4)
+accept = None
+if first is not None and len(first) == 4 and struct.unpack("=I", first)[0] == MAGIC:
+    accept = recvn(8)
+    if accept is not None and len(accept) == 8 and struct.unpack("=II", accept) == (22, 0):
+        first, accept = recvn(4), None   # DIRECT_ACCEPT: the server took the connection, its session answers next
 dt = time.time() - t0
 when = "fast" if dt < 2 else ("limit" if 3 <= dt <= 9 else "slow")
 if first is None:
@@ -70,7 +75,7 @@ if first is None:
 elif len(first) < 4:
     print("EOF", when)
 elif struct.unpack("=I", first)[0] == MAGIC:
-    op, length = struct.unpack("=II", recvn(8))
+    op, length = struct.unpack("=II", accept if accept is not None else recvn(8))
     val = struct.unpack("=i", recvn(4))[0] if length == 4 else None
     print("FRAME op", op, "value", val, when)
 else:

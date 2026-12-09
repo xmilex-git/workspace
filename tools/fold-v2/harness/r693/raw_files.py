@@ -48,7 +48,10 @@ def recvn(n):
     return buf
 
 
-length = struct.unpack("!i", recvn(4))[0]
+first = recvn(4)
+if struct.unpack("=I", first)[0] == MAGIC and struct.unpack("=II", recvn(8)) == (22, 0):
+    first = recvn(4)    # DIRECT_ACCEPT: the server took the connection, the session's connect reply follows
+length = struct.unpack("!i", first)[0]
 if length != 36:
     print("NO SESSION: first frame of", length, "bytes")
     sys.exit(1)

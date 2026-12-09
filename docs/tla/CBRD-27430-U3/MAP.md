@@ -154,6 +154,7 @@ implementation stop a group at each row.
 | applier: log rebuilt on the peer | `la_apply_log_file` tail: `LA_SLEEP (10, 0)` before the group ends | after the sleep | timed wait |
 | applier: lock wait (lock timeout is infinite), log flush at commit, page latch | the server, now in the same process | — | the transaction interrupt wakes the lock wait; the flush and a latch end by themselves |
 | receiver: the next log pages of the peer | `logwr_get_log_pages` → the request's receive; in sync mode the peer answers only when it has log | by a signal | shutdown of the socket ends the receive |
+| receiver: the peer took the connection and its login has not answered | `connection_cl.cpp` `css_connect_to_cubrid_server`: `connection_timeout` ends with `SERVER_CONNECTED`; the register request after it has no limit | by a signal | `logwr_peer_connect`: `connection_timeout` ends with the peer's `DIRECT_ACCEPT` frame (map ticket #695), the connect reply after it has no limit; shutdown of the socket ends the receive, as for the log pages (`css_ha_group_set_peer_fd` is called before the first write). The models do not have the limit: no rerun |
 | receiver: cannot reach the peer | `util_cs.c` `copylogdb`: `sleep` 1 s to 30 s, then retry | no | timed wait |
 | receiver: TDE key not loaded yet | `logwr_writev_append_pages`: `sleep (1)`, a bounded number of retries | bounded | unchanged |
 | receiver: write and sync of the copy log | `fileio_write`, `fileio_synchronize` | ends by itself | unchanged |

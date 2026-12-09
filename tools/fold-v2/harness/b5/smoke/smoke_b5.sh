@@ -354,6 +354,8 @@ def direct_connect(client_type=1):
     body = struct.pack("<i", client_type) + build_header() + build_db_info(db)
     hdr = struct.pack("<III", PROTO_MAGIC, OP_DIRECT_CONNECT, len(body))
     s.sendall(hdr + body)
+    accept = struct.unpack("<III", read_exact(s, 12))    # DIRECT_ACCEPT (22, no body), then the connect reply
+    assert accept == (PROTO_MAGIC, 22, 0), "no DIRECT_ACCEPT: %r" % (accept,)
     len4 = struct.unpack(">i", read_exact(s, 4))[0]
     cas_info = read_exact(s, 4)
     assert len4 == 36, "unexpected connect reply len=%d" % len4

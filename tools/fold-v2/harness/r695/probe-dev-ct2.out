@@ -1,0 +1,26 @@
+=== develop optdebug connection_timeout=2
+INFO namespace peer 10.96.0.2 -> 10.96.0.1, port 1700
+P pids server=228500 master=228252
+P == all up
+P timeout 40 csql -u dba -c select 1 r693 rc=0 0.0s |  === <Result of SELECT Command in Line 1> ===              1 =============             1  1 row selected. (0.001021 sec) Committed. (0.000005 sec)  
+P far timeout 40 csql -u dba -c select 1 r693@10.96.0.1 rc=0 0.1s |  === <Result of SELECT Command in Line 1> ===              1 =============             1  1 row selected. (0.000449 sec) Committed. (0.000003 sec)  
+P far timeout 40 cubrid lockdb r693@10.96.0.1 rc=0 0.1s |  *** Lock Table Dump ***  Lock Escalation at = 100000, Run Deadlock interval =  1.00  Transaction (index  0, , @|0) Isolation COMMITTED READ State TRAN_ACTIVE T
+P timeout 40 cubrid lockdb r693@127.0.0.1 rc=0 0.0s |  *** Lock Table Dump ***  Lock Escalation at = 100000, Run Deadlock interval =  1.00  Transaction (index  0, , @|0) Isolation COMMITTED READ State TRAN_ACTIVE T
+P == server stopped (SIGSTOP)
+P timeout 40 csql -u dba -c select 1 r693 rc=1 2.0s |  ERROR: Failed to connect to database server, 'r693', on the following host(s): localhost  
+P timeout 40 cubrid lockdb r693 rc=1 2.0s | Failed to connect to database server, 'r693', on the following host(s): localhost 
+P timeout 40 cubrid compactdb -C r693 rc=91 2.0s | compactdb: Failed to connect to database server, 'r693', on the following host(s): localhost. 
+P far timeout 40 csql -u dba -c select 1 r693@10.96.0.1 rc=1 2.1s |  ERROR: Failed to connect to database server, 'r693', on the following host(s): 10.96.0.1  
+P far timeout 40 cubrid lockdb r693@10.96.0.1 rc=1 2.1s | Failed to connect to database server, 'r693', on the following host(s): 10.96.0.1 
+P far timeout 40 cubrid compactdb -C r693@10.96.0.1 rc=91 2.1s | compactdb: Failed to connect to database server, 'r693', on the following host(s): 10.96.0.1. 
+P == master stopped (SIGSTOP)
+P timeout 40 csql -u dba -c select 1 r693 rc=1 2.0s |  ERROR: Failed to connect to database server, 'r693', on the following host(s): localhost  
+P timeout 40 cubrid lockdb r693 rc=1 2.0s | Failed to connect to database server, 'r693', on the following host(s): localhost 
+P far timeout 40 csql -u dba -c select 1 r693@10.96.0.1 rc=1 2.1s |  ERROR: Failed to connect to database server, 'r693', on the following host(s): 10.96.0.1  
+P far timeout 40 cubrid lockdb r693@10.96.0.1 rc=1 2.1s | Failed to connect to database server, 'r693', on the following host(s): 10.96.0.1 
+P far timeout 40 cubrid compactdb -C r693@10.96.0.1 rc=91 2.1s | compactdb: Failed to connect to database server, 'r693', on the following host(s): 10.96.0.1. 
+P == login held 8 s at none (the connection is taken at once)
+P == after
+P timeout 40 csql -u dba -c select 1 r693 rc=0 0.0s |  === <Result of SELECT Command in Line 1> ===              1 =============             1  1 row selected. (0.000333 sec) Committed. (0.000003 sec)  
+P far timeout 40 cubrid lockdb r693@10.96.0.1 rc=0 0.1s |  *** Lock Table Dump ***  Lock Escalation at = 100000, Run Deadlock interval =  1.00  Transaction (index  0, , @|0) Isolation COMMITTED READ State TRAN_ACTIVE T
+P fingerprint: 2036fefc74a1

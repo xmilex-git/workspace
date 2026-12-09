@@ -34,8 +34,14 @@ except OSError as e:
     print(f'uid {os.getuid()}: connect refused by the socket file: {e.strerror}'); sys.exit(0)
 s.sendall(struct.pack('=III', 0x41444F50, 19, len(body)) + body)   # DIRECT_CONNECT
 first = s.recv(4, socket.MSG_WAITALL)
+op = length = None
 if struct.unpack('=I', first)[0] == 0x41444F50:
     op, length = struct.unpack('=II', s.recv(8, socket.MSG_WAITALL))
+    if (op, length) == (22, 0):                                     # DIRECT_ACCEPT: the connect reply follows
+        first = s.recv(4, socket.MSG_WAITALL); op = None
+        if struct.unpack('=I', first)[0] == 0x41444F50:
+            op, length = struct.unpack('=II', s.recv(8, socket.MSG_WAITALL))
+if op is not None:
     reason = struct.unpack('=i', s.recv(4, socket.MSG_WAITALL))[0] if length == 4 else None
     print(f'uid {os.getuid()}: adoption frame op {op} reason {reason}')
 else:
