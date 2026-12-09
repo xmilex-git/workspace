@@ -49,6 +49,16 @@ its provisional status is carried into what it decides.
   channel and the driver gets a closed connection. Offered (A) keep the bounded wait (an unbounded one blocks the
   broker's dispatch thread for all new connections), (B) unbounded HANDOFF wait. The user: "A로".
 
+## Parallel fold lanes: one full gate chain per ticket
+- **Rule:** in parallel CAS fold lanes (map #618), the whole gate chain under `gate.lock` runs once per ticket, on its
+  first passing head, and once more at the #662 final gate. When a lane rebases over commits that touch none of its
+  changed files, the combined head gets its builds and the three smokes (release, optdebug, memory check) and lands;
+  the disjoint file lists go into the record. A rebase over a commit that shares a file runs the chain again.
+- **Case (2026-12-10):** one chain takes 1.5–2 h and `gate.lock` serializes the lanes. #685 passed the chain on its
+  pre-rebase head, then waited 1 h 19 min to run it again after #681 and #696 landed; #677's chain waited 3 h 39 min.
+  #681 had landed over #696 with smokes only (no shared file). The orchestrator recommended that as the rule; the user:
+  "추천대로 ㄱㄱ".
+
 ## Measure locally first, perf servers later
 
 - **Rule:** work never waits for the perf servers' hours (13:00–22:00 KST). A question that needs a number gets
