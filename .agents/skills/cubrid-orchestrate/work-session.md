@@ -10,7 +10,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
   `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
 - **확인 요청** carries only what the rules cannot answer: every open question at once, each with your
   recommendation and the SQL or code it hinges on. Keep doing the independent work while it is open; the answer
-  comes in as user input.
+  comes in as user input. A question a skill asks the user (a grilling round of `grill-with-docs` or `grill-with-tla`, a skill's "ask the user" step) goes up as a `확인 요청` the moment it is asked, never only into your pane: nobody reads your pane, and the session sits idle on it unseen. (P26)
 - **CI**: after a push or a `/run ...` comment, send `CI 대기` with the PR and the comment or run URL and end the
   turn. Your skill's CI waiting step (a `ScheduleWakeup`, a background watcher) is replaced by the notifier: the
   orchestrator types the finished run in as `/ci-test-result-handle <N>`. A work session starts no CI watcher of its own — no `run_in_background` loop over `gh pr checks` or `gh run watch`, no Monitor, no `ScheduleWakeup` — even when nothing else is left to do: the watcher wakes the session when the run ends, so the run is handled twice (once by the watcher's turn, once by the orchestrator's `/ci-test-result-handle`), and the idle session holding it is compacted for nothing. (P19)

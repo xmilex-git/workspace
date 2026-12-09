@@ -157,3 +157,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Terms (tick tab), `scripts/tick.sh`
 - Case (2026-12-09): the user pasted a tick that ended "nothing new to report ... Watching: 2 of my PRs, 27 PRs under review, 4 bot TC PRs" and asked whether it checks too much, merged PRs included. Every search in `collect.py` is `is:open` (merged PR #9039 had left the list), and the count of watched PRs costs API calls, not tokens. The cost was elsewhere: 295 of 403 ticks since 2026-12-06 had no events, and each still cleared and prompted the haiku session — over the last 6 hours 37 ticks, median 4 assistant messages and 237,873 cache-read tokens per tick (10.3M in all) against a median output of 855 tokens. `tick.sh` now runs the diff itself and commits an empty tick without the model.
 - Source: the user, to the orchestrator session
+
+### P26 — a grilling round asked only in the pane sat unseen
+- Rule: A question a skill asks the user (a grilling round of `grill-with-docs` or `grill-with-tla`, a skill's "ask the user" step) goes up as a `확인 요청` the moment it is asked, never only into your pane: nobody reads your pane, and the session sits idle on it unseen. (P26)
+- Applies at: work-session.md, Reports
+- Case (2026-12-09): `cbrd-28774` (CBRD-28774, started with `/mattpocock-skills:grill-with-docs`) wrote its grilling Q1–Q3 (pt_false_where fix site, ticket scope, JIRA body) and the bisect result into its own pane at 16:47–16:56 KST and went idle; it sent no SendMessage, so the orchestrator relayed nothing and the user asked at ~17:35 "28774 세션 왜 멈춰있음??". Its input box showed `Q1 예, Q2 예, Q3 예`, a prompt suggestion, not an answer (P10). The orchestrator answered Q1–Q3 from the rules.
+- Source: the user, to the orchestrator session
