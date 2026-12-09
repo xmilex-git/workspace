@@ -132,6 +132,13 @@ its provisional status is carried into what it decides.
   49.3–49.6K, p99 16.5–17.9 ms (≤ develop 18 ms); (B) wake-and-retry C 53.2–54.0K, p99 33–35 ms (pre-slot 57–58.5K,
   41–56 ms). The orchestrator relayed (A) as recommended; the user: "685 - B로 진행", and asked for the principle,
   "폴드에서는 처리량을 slot 도입 전 수준으로 되돌리는 것이 p99를 develop 이하로 맞추는 것보다 우선이다".
+- **How far "back to the level before" goes:** the rule asks to remove the cost of how the change works (a
+  handoff, a wake, a context switch), not the cost of the limit the change exists to impose. A gap that measurements
+  trace to that limit itself (the cap, shown by lifting it) is accepted as it is, and changing the limit is not this
+  ticket's work.
+- **Case (2026-12-09):** #685 final build on perf-node0: C 55.4K (92 % of pre-slot 60.0K, p99 34–36 ms), A 33.2K (84 %
+  of 39.7K); with the cap lifted to 100, A was 37.0–37.6K, so the A gap is cap 48 itself. The orchestrator
+  recommended landing as is; the user: "추천: 이대로 착지."
 
 ## A TC workaround travels with the engine behavior it works around
 
