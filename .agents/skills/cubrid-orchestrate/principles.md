@@ -40,6 +40,14 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-09):** #693, a remote `loaddb` stopped (SIGSTOP) and `killtran`ed: develop prints the total line
   and "Server no longer responding." three times, the fold only the message once; both exit 3. Recommended to
   accept it as a #662 spec-change line; the user: "줄 출력하게 ㄱㄱ".
+- **Rule, a wait develop spread over its CASes:** when matching develop's unbounded wait would make one stalled
+  server hold a broker thread that every new connection of that broker shares, the fold bounds the wait by
+  `connection_timeout` (`-1` keeps it unbounded) and records the difference as a #662 spec-change line; a
+  per-connection wait that keeps develop's behavior is not built for it. Recommend this.
+- **Case (2026-12-09):** #696, broker HANDOFF_ACK wait. A server stopped longer than `connection_timeout` and woken
+  before the driver's connectTimeout: develop's already-attached CAS connects, the fold's broker has dropped the
+  channel and the driver gets a closed connection. Offered (A) keep the bounded wait (an unbounded one blocks the
+  broker's dispatch thread for all new connections), (B) unbounded HANDOFF wait. The user: "A로".
 
 ## Measure locally first, perf servers later
 
