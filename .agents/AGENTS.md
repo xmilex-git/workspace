@@ -1,8 +1,8 @@
-Post-code validation policy (supersedes the previous explicit-request-only policy): After code changes, perform change-focused review and run execution validation without waiting for a separate user request. For CUBRID source changes, require release and optdebug builds, the relevant containerized CTP suites (with an open PR, a whole-suite run is the PR's CI `/run all`, ADR 0081), and task-specific runtime checks, following the justfile and the skills (`cubrid-build`, `ctp-run`, `cubrid-server-control`, `cubrid-diagnose`, `cubrid-pr-review`). Do not create, enable or run unit tests. The lead performs source inspection, implementation, builds, smoke, CTP, review and verification itself (Division of labor below). If a verification gate is blocked, report the blocker and incomplete state; do not silently skip validation or claim completion. Documentation-only changes do not trigger unrelated engine builds or CTP runs.
+Post-code validation policy (supersedes the previous explicit-request-only policy): After code changes, perform change-focused review and run execution validation without waiting for a separate user request. For CUBRID source changes, require release and optdebug builds, the relevant containerized CTP suites (with an open PR, a whole-suite run is the PR's CI `/run all`, ADR 0081), and task-specific runtime checks, following the justfile and the skills (`cubrid-build`, `ctp-run`, `cubrid-server-control`, `cubrid-diagnose`, `cubrid-pr-review`). Unit tests may add to these checks, never replace them (CUBRID validation policy below). The lead performs source inspection, implementation, builds, smoke, CTP, review and verification itself (Division of labor below). If a verification gate is blocked, report the blocker and incomplete state; do not silently skip validation or claim completion. Documentation-only changes do not trigger unrelated engine builds or CTP runs.
 
 When developing, executing or reviewing CUBRID, use the justfile and the skills; each skill's `PITFALLS.md` holds the incidents behind its rules (ADR 0033).
 
-CUBRID validation policy: Do not create, enable or run unit tests, including unit-test targets and `just ctest`. Use the required release and optdebug builds, containerized CTP suites, and task-specific runtime checks instead. This supersedes conflicting unit-test gates in older maps, tickets and skills.
+CUBRID validation policy (user 2026-12-10, replaces the 2026-09-22 ban on unit tests): unit tests in the engine's `unit_tests/` (ctest; the framework the module already uses: Catch2, own `main`, or GoogleTest as in `unit_tests/oos/`, whose fixtures create databases and start servers) may be written, enabled and run, following `unit_tests/AGENTS.md`. They add to, never replace, the release and optdebug builds, containerized CTP suites and task-specific runtime checks; gha-ci does not run them. Any `UNIT_TESTS` or `UNIT_TEST_<MODULE>` option compiles `CUBRID_UNIT_TEST_ENABLED` hooks into every engine library and stays in the build cache, so unit tests are configured only in a build tree and install of their own, never in `build_preset_<mode>` or an install used for the gate, CTP or performance; ctest runs with `--no-tests=error`.
 
 Whenever modifying CUBRID source code, ALWAYS consult the `cpp-perf-rules` skill (C/C++ performance rulebook) and apply its rules.
 
@@ -106,7 +106,7 @@ Adapted from DietrichGebert/ponytail, commit `9b58c1ffb790c075ca32e70a89cf1d8058
 These are shared project instructions, not an installed plugin. No hooks, slash commands, session modes, scheduler or runtime state are added.
 
 - Implementation principles apply to coding tasks. Review every code change. Audit the repository only when the user explicitly requests an audit; implementation or ordinary review does not trigger a repository-wide audit.
-- Do not create, enable or run unit tests. References to existing tests below permit source inspection, not execution, and do not make unit-test absence a finding by itself. Use build, containerized CTP and task-specific runtime evidence instead.
+- Unit tests are allowed under the CUBRID validation policy above, in a build tree of their own; their absence alone is not a finding. Execution evidence is still the builds, containerized CTP and task-specific runtime checks, to which a unit test adds.
 - Execution validation is part of completing code work, not opt-in. For CUBRID source changes, the baseline is release and optdebug builds plus the relevant CTP and runtime checks, not every unrelated CTP suite.
 - Lead directly: source inspection, static review, implementation, builds, smoke, CTP, verification and final judgment (Division of labor above). If a verification step is blocked, report the blocker.
 - Preserve the justfile, code-index, CTP container, port ownership and safety contracts. Do not start engine builds or CTP for documentation-only changes.
@@ -142,7 +142,7 @@ Take the first option that fully works:
 - Bug fix: before you edit, find every caller of the function you touch with code-index first for engine symbols and rg as needed, then fix the root cause once in the shared code.
 - Code you move or merge keeps its error handling and validation.
 - Between options of equal size, take the one that is correct on edge cases.
-- Lazy code without its check is unfinished: after code changes, review the change and run the builds, smoke and CTP yourself. For CUBRID source changes, require release and optdebug builds plus the relevant containerized CTP and task-specific runtime checks. Do not create, enable or run unit tests.
+- Lazy code without its check is unfinished: after code changes, review the change and run the builds, smoke and CTP yourself. For CUBRID source changes, require release and optdebug builds plus the relevant containerized CTP and task-specific runtime checks; a unit test adds to them, never replaces them.
 - A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
 
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
@@ -183,7 +183,7 @@ This is a report the user asked for, so give it in full.
 4. **Missing execution evidence:** risky new logic (a branch, a parser, money,
    security, data writes, a bug fix) without a check that exposes the failure.
    Get the relevant reproduction or runtime check (builds, smoke and CTP,
-   all run by the lead); do not create, enable or run unit tests.
+   all run by the lead); a unit test adds to them, never replaces them.
 5. **Speed:** big slowdowns are problems. Small wins (work repeated in a hot
    loop) are suggestions; some software counts every millisecond.
 6. **Lean:** code that should not exist or should be smaller.

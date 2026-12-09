@@ -38,7 +38,7 @@ tested and fixed later. This is a report the user asked for, so give it in full.
 4. **Missing execution evidence:** risky logic (a branch, a parser, money,
    security, data writes) without a check that exposes the failure. Get the
    relevant reproduction or runtime check (builds, smoke and CTP, all run by
-   the lead); do not create, enable or run unit tests.
+   the lead); a unit test adds to them, never replaces them.
 5. **Speed:** big slowdowns are problems. Small wins (work repeated in a hot
    loop) are suggestions; some software counts every millisecond.
 6. **Lean:** code that should not exist or should be smaller.
