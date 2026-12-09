@@ -135,7 +135,7 @@ On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubri
 green (a green under temporary exclusion counts, ADR 0076) and the PR has an APPROVED review. Then ask the user
 "PR <N> 머지할까요?" with the evidence. On yes: `herdr agent prompt <route> "/cubrid-pr-merge <N>"` (the PR URL for a standalone TC PR), a prompt of that one line — the user's
 yes is the approval that skill's invocation stands for. `Check TC PRs` is settled inside that skill (it merges the
-TC PRs and reruns the gate).
+TC PRs and reruns the gate). What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and only the `Check TC PRs` gate is re-run after the TC PRs merge. (P23)
 
 A PR is brought to the user as mergeable only when `gh pr view <N> -R CUBRID/cubrid --json isDraft` shows it out of draft and it has at least one APPROVED review, on top of the green checks; a session is never told that its next step after CI is 머지 준비 완료 while its PR is a draft or unreviewed — the step is "CI green, 승인 대기". (P13)
 

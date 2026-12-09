@@ -139,3 +139,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Closing a work session
 - Case (2026-12-09): an audit found 132 TLA+ run dirs of closed fold tickets and the returned CBRD-28499 (about 23G under `scratch/tla`), `scratch/ws691`, the opt683 worktree and three installs (baseline of closed #690) and the CBRD-28499 worktree. `leftovers.sh` had not matched them because the spec names carry no issue number. The orchestrator listed them with a recommendation and waited two turns for an answer. The user: "지워 왜 내 확인을 기다림?". Deleted then: `scratch/tla` 32G → 4.1G; the uncommitted `docs/tla/CBRD-28499/` went to `patches/CBRD-28499-tla-spec-uncommitted.tar.gz` first; PR 8961's and #684's dirs were kept.
 - Source: the user, to the orchestrator session
+
+### P23 — the orchestrator told the user a merge reruns CI after the TEMP reverts
+- Rule: What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and only the `Check TC PRs` gate is re-run after the TC PRs merge.
+- Applies at: Merge
+- Case (2026-12-09): asking "PR 9039 머지할까요?" and again after typing `/cubrid-pr-merge 9039`, the orchestrator wrote that the excluded cases (the flake `bug_bts_14565` and others) could fail again "in the rerun after the reverts" and that the notifier would report it. `cubrid-pr-merge` step 2 runs no test after the reverts. The session followed the skill and posted no `/run`; only the report was wrong. The user: "임시제외를 되돌린뒤에 재실행하면 안되는데 무슨말하는거야??"
+- Source: the user, to the orchestrator session
