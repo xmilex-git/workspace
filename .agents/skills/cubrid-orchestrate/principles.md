@@ -23,6 +23,13 @@ its provisional status is carried into what it decides.
 - **Cases (2026-12-08):** #682 Q1, remote admission: develop's address trust kept, replacing the ticket's locked
   "로그인은 비밀번호 검사". #682 Q3: the password travels in the driver protocol as is (plaintext without SSL), no
   new challenge proof. Asked for the principle, the user chose "fold는 develop 동작 그대로".
+- **Rule, operator interfaces:** what an operator ran on develop to see or control the CASes (`cubrid broker
+  status`, its `-f` lines, its column names and status strings) keeps working in the fold under the same command
+  and the same output shape, now over the server's sessions. A new utility or new query columns that would show the
+  same thing under another name are not offered; a column that loses its meaning keeps its place in the format.
+- **Case (2026-12-10):** #679 I11. Offered a new `cubrid sessionlist` shaped like `broker status -f` and five new
+  `SHOW SESSION STATUS` columns (status, running SQL, three times). The user: "broker status로 볼수있게 해줌안돼?",
+  "그거 broker status로 볼수잇게해줘".
 - **Rule, when the fold cannot keep a develop behavior yet:** if keeping it needs a new design, the current
   ticket closes that path with the fold's existing "not supported" message. A new ticket that restores develop's
   behavior blocks #662 and gets its own grilling. Neither of these is taken instead: an earlier accepted spec
