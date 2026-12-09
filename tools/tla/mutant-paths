@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# usage: tools/tla/mutant-paths <engine worktree> <unit build dir> <test target> <spec dir under unit_tests/tla_paths>
+#
+# Proves the mutant path tests of one spec (cubrid-unit-test skill, "TLA+ spec to unit test"): for every
+# <spec dir>/*.mutant-*.path, applies <spec dir>/mutants/<Mutant>.patch (the cfg's Mutant constant, the model's
+# planted defect written into the code), rebuilds the test target, runs that path's ctest item and expects it to FAIL,
+# then reverts the patch. The same items pass on the code without a patch (run them first). Prints one line per
+# mutant and `RESULT: OK` when every mutant item failed on its own build, else `RESULT: FAILED`.
+# The worktree must have no uncommitted change in the files the patches touch.
+set -u
+ws="${1:?engine worktree}"; build="${2:?unit build dir}"; target="${3:?test target}"; spec="${4:?spec dir}"
+dir="$ws/unit_tests/tla_paths/$spec"
+tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+. "$tool/tools/ci-gcc/env.sh" >/dev/null
+failed=0
+for path in "$dir"/*.mutant-*.path; do
+  cfg=$(basename "$path" .path)
+  mutant=$(sed -n 's/^const .*Mutant = "\([a-z_]*\)".*/\1/p' "$path")
+  patch="$dir/mutants/$mutant.patch"
+  if [ ! -f "$patch" ]; then
+    echo "MISSING $cfg: no mutants/$mutant.patch"; failed=1; continue
+  fi
+  git -C "$ws" apply "$patch" || { echo "NOAPPLY $cfg: $mutant.patch"; failed=1; continue; }
+  if ! cmake --build "$build" -j "${JOBS:-8}" --target "$target" > "$build/mutant-$mutant.build.log" 2>&1; then
+    echo "NOBUILD $cfg ($mutant): see $build/mutant-$mutant.build.log"; failed=1
+  elif ctest --test-dir "$build" --no-tests=error -V -R "^tla_${cfg//./\\.}\$" > "$build/mutant-$cfg.ctest.log" 2>&1; then
+    echo "SURVIVED $cfg ($mutant): the path test passed on the mutant build"; failed=1
+  else
+    echo "KILLED $cfg ($mutant): $(grep -m1 -oE 'Failed|Subprocess aborted|Timeout|Exception' "$build/mutant-$cfg.ctest.log")"
+  fi
+  git -C "$ws" apply -R "$patch"
+done
+cmake --build "$build" -j "${JOBS:-8}" --target "$target" > /dev/null 2>&1
+[ "$failed" = 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"

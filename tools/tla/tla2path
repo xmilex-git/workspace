@@ -120,8 +120,10 @@ def main():
         label = m.group(2)
         a = ts.ACTION.match(label)
         env = ts.assignment(buf)
-        if prev is not None:
-            env = {**prev, **env}  # -difftrace prints only what changed
+        if prev is not None and set(prev) - set(env):
+            # -difftrace prints only some of the changed variables (seen: avail at a Shrink of SlotLendTrace)
+            sys.exit(f"{log}: state {m.group(1)} lacks {sorted(set(prev) - set(env))[:3]}: a -difftrace log; run the cfg "
+                     "without -difftrace (a copy of the spec directory in scratch, that line removed)")
         changed = []
         if prev is not None:
             for v in env:
