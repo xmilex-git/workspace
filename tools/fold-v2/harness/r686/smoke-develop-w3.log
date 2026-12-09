@@ -1,0 +1,6 @@
+INFO W3 the function alone takes 3830 ms; B waited 2016 ms (2000 before A's rollback); errors a=0 b=0
+OBS W3 the function runs long enough to tell FAIL
+INFO W3 the function runs long enough to tell value=3830 limit=ge 4000
+OBS W3 B goes on at the end of the nested request ok
+INFO W3 B goes on at the end of the nested request value=16 limit=lt 1915
+INFO fingerprint 2036fefc74a1 asserts=0 cores=0

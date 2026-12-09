@@ -1,0 +1,28 @@
+OBS W1 B goes on at the end of A's next row write ok
+INFO W1 B goes on at the end of A's next row write value=2008 limit=lt 6000
+OBS W1 B updated the row ok
+INFO W1 B updated the row value=1 limit=ge 1
+INFO W1 rows:  1 10; 2 1; 3 0; errors a=0 b=0
+OBS W2 the second statement waits the whole lock timeout ok
+INFO W2 the second statement waits the whole lock timeout value=10016 limit=ge 9500
+OBS W2 the second statement ends in a lock timeout ok
+INFO W2 the second statement ends in a lock timeout value=1 limit=ge 1
+INFO W2 b: 1 row affected. (3.948047 sec) ;ERROR: Your transaction (index 2, DBA@ilhansong_data3|1075712) timed out waiting on S_LOCK lock on transaction;
+INFO W3 the function alone takes 3776 ms; B waited 2018 ms (2000 before A's rollback); errors a=0 b=0
+OBS W3 the procedure runs long enough to tell ok
+INFO W3 the procedure runs long enough to tell value=3776 limit=ge 3000
+OBS W3 B goes on at the end of the nested request ok
+INFO W3 B goes on at the end of the nested request value=18 limit=lt 1888
+OBS S1 the 20 statements of a session are 20 requests at least ok
+INFO S1 the 20 statements of a session are 20 requests at least value=257 limit=ge 20
+INFO S1 Num_network_requests idle 6 14 after the session 279
+OBS S2 the sleeping statement shows its request ok
+INFO S2 the sleeping statement shows its request value=1 limit=eq 1
+OBS S2 the session that runs SHOW THREADS shows its request ok
+INFO S2 the session that runs SHOW THREADS shows its request value=1 limit=eq 1
+OBS S2 the idle session is not a running thread ok
+INFO S2 the idle session is not a running thread value=0 limit=eq 0
+INFO S2 threads with a transaction:       1 'SERVER' 'FREE' 'LOCK_RESUMED' NULL;      1 'SERVER' 'FREE' 'RESUME_NONE' NULL;      1 'SERVER' 'RUN' 'RESUME_NONE' 'QM_QUERY_EXECUTE';      1 'SERVER' 'WAIT' 'SLEEP_FUNC_SUSPENDED' 'QM_QUERY_EXECUTE';
+INFO H1 skipped: use_system_malloc=yes
+INFO fingerprint 5d0dbdafd1d5 asserts=0 cores=0
+INFO malloc env lines of the server: 2, use_system_malloc lines in cubrid.conf: 1

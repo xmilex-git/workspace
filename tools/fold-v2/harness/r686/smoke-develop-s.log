@@ -1,0 +1,11 @@
+OBS S1 the 20 statements of a session are 20 requests at least ok
+INFO S1 the 20 statements of a session are 20 requests at least value=159 limit=ge 20
+INFO S1 Num_network_requests idle 4 8 after the session 171
+OBS S2 the sleeping statement shows its request ok
+INFO S2 the sleeping statement shows its request value=1 limit=eq 1
+OBS S2 the session that runs SHOW THREADS shows its request ok
+INFO S2 the session that runs SHOW THREADS shows its request value=1 limit=eq 1
+OBS S2 no thread with a transaction runs without a request (the idle session) FAIL
+INFO S2 no thread with a transaction runs without a request (the idle session) value=16 limit=eq 0
+INFO S2 threads with a transaction:      16 0 'DAEMON' 'RUN' 'RESUME_NONE' NULL;      1 0 'VACUUM_MASTER' 'RUN' 'RESUME_NONE' NULL;      1 0 'VACUUM_WORKER' 'RUN' 'RESUME_NONE' NULL;      1 2 'WORKER' 'WAIT' 'SLEEP_FUNC_SUSPENDED' 'QM_QUERY_EXECUTE';      1 4 'WORKER' 'RUN' 'RESUME_NONE' 'QM_QUERY_EXECUTE';
+INFO fingerprint 2036fefc74a1 asserts=0 cores=0

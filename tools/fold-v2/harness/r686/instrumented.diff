@@ -1,0 +1,206 @@
+diff --git a/src/communication/network_interface_cl.c b/src/communication/network_interface_cl.c
+index 20ebfcaf4a..3428860f01 100644
+--- a/src/communication/network_interface_cl.c
++++ b/src/communication/network_interface_cl.c
+@@ -210,6 +210,7 @@ enter_server (int request)
+       thread_p->m_status = cubthread::entry::status::TS_RUN;
+       memset (&thread_p->event_stats, 0, sizeof (thread_p->event_stats));
+       css_set_thread_info (thread_p, thread_p->client_id, thread_p->rid, thread_p->tran_index, request);
++      lock_tlatrace ("a=ReqBegin t=%d", thread_p->tran_index);
+       fold_request_slot_pool = css_request_slot_enter (thread_p);
+     }
+   else
+@@ -295,6 +296,11 @@ exit_server (const THREAD_ENTRY & thread_ref, bool aborted)
+ 
+   /* the end of a request off the wire, in the order of net_server_request and css_internal_request_handler; a
+    * callback's request ends inside the one that raised it, whose pages and private memory stay */
++  if (outermost && thread_p->tran_index > 0 && lock_tla_mutant ("leak_fix"))
++    {
++      VPID vpid = { 0, 0 };
++      (void) pgbuf_fix (thread_p, &vpid, OLD_PAGE, PGBUF_LATCH_READ, PGBUF_UNCONDITIONAL_LATCH);
++    }
+   thread_p->pop_resource_tracks ();
+   if (outermost)
+     {
+@@ -308,9 +314,11 @@ exit_server (const THREAD_ENTRY & thread_ref, bool aborted)
+   --fold_request_depth;
+   if (outermost)
+     {
++      if (!lock_tla_mutant ("no_heap_clear"))
+       db_clear_private_heap (thread_p, 0);
+       lock_deferred_wake_on_request_end (thread_p);
+       css_set_thread_info (thread_p, thread_p->client_id, thread_p->rid, thread_p->tran_index, -1);
++      lock_tlatrace ("a=EndReset t=%d", thread_p->tran_index);
+       css_request_slot_leave (thread_p, fold_request_slot_pool);
+       fold_request_slot_pool = NULL;
+       /* no request runs on this thread: as a worker between two tasks */
+diff --git a/src/transaction/lock_manager.c b/src/transaction/lock_manager.c
+index 08f892b902..01190526b3 100644
+--- a/src/transaction/lock_manager.c
++++ b/src/transaction/lock_manager.c
+@@ -83,6 +83,51 @@
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
++/* TLATRACE: evidence tooling of docs/tla/CBRD-27430-reqend, never committed */
++#include <atomic>
++#include <cstdarg>
++static std::atomic<unsigned long long> tla_Seq {0};
++static FILE *tla_Fp = NULL;
++static std::atomic<int> tla_Init {0};
++void
++lock_tlatrace (const char *fmt, ...)
++{
++  static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
++  char buf[256];
++  va_list ap;
++
++  if (tla_Init.load () == 0)
++    {
++      pthread_mutex_lock (&m);
++      if (tla_Init.load () == 0)
++	{
++	  const char *p = getenv ("CUBRID_TLA_TRACE");
++	  if (p != NULL)
++	    {
++	      tla_Fp = fopen (p, "a");
++	    }
++	  tla_Init.store (1);
++	}
++      pthread_mutex_unlock (&m);
++    }
++  if (tla_Fp == NULL)
++    {
++      return;
++    }
++  va_start (ap, fmt);
++  vsnprintf (buf, sizeof (buf), fmt, ap);
++  va_end (ap);
++  fprintf (tla_Fp, "TLATRACE seq=%llu %s th=%d\n", ++tla_Seq, buf, thread_get_thread_entry_info ()->index);
++  fflush (tla_Fp);
++}
++
++bool
++lock_tla_mutant (const char *name)
++{
++  static const char *m = getenv ("CUBRID_TLA_MUTANT");
++  return m != NULL && strcmp (m, name) == 0;
++}
++
+ #if defined (SERVER_MODE)
+ extern bool csc_in_method_dispatch (void);	/* client_session_context.cpp */
+ #else
+@@ -8210,6 +8255,7 @@ lock_recheck_add_waited (THREAD_ENTRY * thread_p, MVCCID mvccid, int trid, int w
+   rec.trid = trid;
+   rec.wait_msecs = wait_msecs;
+   rec.waited_msecs = waited_msecs + lock_monotonic_msecs () - start_msecs;
++  lock_tlatrace ("a=RecWait t=%d", LOG_FIND_THREAD_TRAN_INDEX (thread_p));
+ }
+ #endif /* SERVER_MODE */
+ 
+@@ -8394,6 +8440,10 @@ void
+ lock_reset_request_state (THREAD_ENTRY * thread_p)
+ {
+ #if defined (SERVER_MODE)
++  if (thread_p->type == TT_SERVER && lock_tla_mutant ("no_reset"))
++    {
++      return;
++    }
+   lock_group_check_sections_closed ();
+   thread_p->deferred_wake.request.recheck = lk_thread_deferred_wake::recheck_record ();
+   /* a pool thread may hand its epoch to this one at any time (lock_end_parallel_task ()) */
+@@ -8417,6 +8467,7 @@ lock_deferred_wake_mark (THREAD_ENTRY * thread_p, int tran_index)
+       return;
+     }
+   lk_Gl.tran_lock_table[tran_index].deferred_wake.mark ();
++  lock_tlatrace ("a=Undo t=%d", tran_index);
+ #endif /* SERVER_MODE */
+ }
+ 
+@@ -8428,6 +8479,7 @@ lock_deferred_wake_clear (THREAD_ENTRY * thread_p, int tran_index)
+ {
+ #if defined (SERVER_MODE)
+   assert (!lk_Gl.tran_lock_table[tran_index].group.in_section ());
++  lock_tlatrace ("a=TxnEnd t=%d", tran_index);
+   lk_Gl.tran_lock_table[tran_index].deferred_wake.clear ();
+ #endif /* SERVER_MODE */
+ }
+@@ -8463,6 +8515,7 @@ lock_deferred_wake_on_row_write (THREAD_ENTRY * thread_p)
+     {
+       (void) __atomic_compare_exchange_n (&thread_p->deferred_wake.request.epoch_seen, &none, due, false,
+ 					  __ATOMIC_SEQ_CST, __ATOMIC_RELAXED);
++      lock_tlatrace ("a=WriteCas t=%d ok=%d ty=%d", tdes->tran_index, none == 0, (int) thread_p->type);
+     }
+ #endif /* SERVER_MODE */
+ }
+@@ -8480,6 +8533,10 @@ lock_deferred_wake_on_request_end (THREAD_ENTRY * thread_p)
+   UINT64 epoch = __atomic_exchange_n (&thread_p->deferred_wake.request.epoch_seen, (UINT64) 0, __ATOMIC_SEQ_CST);
+   LOG_TDES *tdes;
+ 
++  if (thread_p->type == TT_SERVER)
++    {
++      lock_tlatrace ("a=EndX t=%d e=%d", LOG_FIND_THREAD_TRAN_INDEX (thread_p), epoch != 0);
++    }
+   if (epoch == 0)
+     {
+       return;
+@@ -8489,6 +8546,10 @@ lock_deferred_wake_on_request_end (THREAD_ENTRY * thread_p)
+     {
+       (void) lock_deferred_wake_send (thread_p, tdes->tran_index, tdes->mvccinfo.id, epoch);
+     }
++  else if (thread_p->type == TT_SERVER)
++    {
++      lock_tlatrace ("a=Send t=%d self=1 hit=0", LOG_FIND_THREAD_TRAN_INDEX (thread_p));
++    }
+ #endif /* SERVER_MODE */
+ }
+ 
+@@ -8515,6 +8576,7 @@ lock_nested_request_begin (THREAD_ENTRY * thread_p)
+   outer.epoch_seen = __atomic_exchange_n (&thread_p->deferred_wake.request.epoch_seen, (UINT64) 0, __ATOMIC_SEQ_CST);
+   thread_p->deferred_wake.request.recheck = lk_thread_deferred_wake::recheck_record ();
+   lk_outer_request_states.push_back (outer);
++  lock_tlatrace ("a=NestBegin t=%d sv=%d", LOG_FIND_THREAD_TRAN_INDEX (thread_p), outer.epoch_seen != 0);
+ #endif /* SERVER_MODE */
+ }
+ 
+@@ -8539,6 +8601,8 @@ lock_nested_request_end (THREAD_ENTRY * thread_p)
+     {
+       __atomic_store_n (&thread_p->deferred_wake.request.epoch_seen, outer.epoch_seen, __ATOMIC_SEQ_CST);
+     }
++  lock_tlatrace ("a=EndRestore t=%d seen=%d", LOG_FIND_THREAD_TRAN_INDEX (thread_p),
++		 __atomic_load_n (&thread_p->deferred_wake.request.epoch_seen, __ATOMIC_RELAXED) != 0);
+ #endif /* SERVER_MODE */
+ }
+ 
+@@ -8570,6 +8634,7 @@ lock_end_parallel_task (THREAD_ENTRY * thread_p, THREAD_ENTRY * reserver_p)
+   /* an epoch the reserver already saw stays: a request keeps the first it sees */
+   (void) __atomic_compare_exchange_n (&reserver_p->deferred_wake.request.epoch_seen, &none, epoch, false,
+ 				      __ATOMIC_SEQ_CST, __ATOMIC_RELAXED);
++  lock_tlatrace ("a=PEndHand t=%d ok=%d", LOG_FIND_THREAD_TRAN_INDEX (reserver_p), none == 0);
+ #endif /* SERVER_MODE */
+ }
+ 
+@@ -8584,8 +8649,10 @@ lock_deferred_wake_send (THREAD_ENTRY * thread_p, int tran_index, MVCCID mvccid,
+ {
+   if (!lk_Gl.tran_lock_table[tran_index].deferred_wake.take (epoch))
+     {
++      lock_tlatrace ("a=Send t=%d self=%d hit=0", tran_index, LOG_FIND_THREAD_TRAN_INDEX (thread_p) == tran_index);
+       return false;
+     }
++  lock_tlatrace ("a=Send t=%d self=%d hit=1", tran_index, LOG_FIND_THREAD_TRAN_INDEX (thread_p) == tran_index);
+   lock_wake_mvccid_waiters (thread_p, mvccid, 0);
+   return true;
+ }
+diff --git a/src/transaction/lock_manager.h b/src/transaction/lock_manager.h
+index 09a1c2120a..e7fdc13457 100644
+--- a/src/transaction/lock_manager.h
++++ b/src/transaction/lock_manager.h
+@@ -281,6 +281,8 @@ extern void lock_deferred_wake_on_row_write (THREAD_ENTRY * thread_p);
+ extern void lock_deferred_wake_on_request_end (THREAD_ENTRY * thread_p);
+ extern void lock_nested_request_begin (THREAD_ENTRY * thread_p);
+ extern void lock_nested_request_end (THREAD_ENTRY * thread_p);
++extern void lock_tlatrace (const char *fmt, ...);
++extern bool lock_tla_mutant (const char *name);
+ extern void lock_end_parallel_task (THREAD_ENTRY * thread_p, THREAD_ENTRY * reserver_p);
+ extern bool lock_has_xlock_or_self_lock (THREAD_ENTRY * thread_p, const OID * oid, const OID * class_oid);
+ extern int lock_subclass (THREAD_ENTRY * thread_p, const OID * subclass_oid, const OID * superclass_oid, LOCK lock,

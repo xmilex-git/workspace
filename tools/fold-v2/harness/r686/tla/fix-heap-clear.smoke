@@ -1,0 +1,6 @@
+INFO H1 transaction 1 server pid 891851 footprint after 1 statement 65488 after 2000 more and a large GROUP BY 65488 statements done=2003
+OBS H1 the footprint was read ok
+INFO H1 the footprint was read value=65488 limit=gt 0
+OBS H1 the private heap did not grow ok
+INFO H1 the private heap did not grow value=65488 limit=le 65488
+INFO fingerprint d218b78e6e11 asserts=0 cores=0

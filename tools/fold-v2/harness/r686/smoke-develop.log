@@ -1,0 +1,17 @@
+OBS W1 B goes on at the end of A's next row write ok
+INFO W1 B goes on at the end of A's next row write value=2010 limit=lt 6000
+OBS W1 B updated the row ok
+INFO W1 B updated the row value=1 limit=ge 1
+INFO W1 rows:  1 10; 2 1; 3 0; errors a=0 b=0
+OBS W2 the second statement waits the whole lock timeout ok
+INFO W2 the second statement waits the whole lock timeout value=10025 limit=ge 9500
+OBS W2 the second statement ends in a lock timeout ok
+INFO W2 the second statement ends in a lock timeout value=1 limit=ge 1
+INFO W2 b: 1 row affected. (3.980100 sec) ;ERROR: Your transaction (index 2, DBA@ilhansong_data3|3524049) timed out waiting on S_LOCK lock on transaction;
+OBS S1 20 more statements are 20 more requests at least FAIL
+INFO S1 20 more statements are 20 more requests at least value=0 limit=ge 20
+INFO S1 Num_network_requests 2 5 8
+OBS S2 the running session shows its request FAIL
+INFO S2 the running session shows its request value=0 limit=ge 1
+INFO S2 status/request pairs:       1 'FREE' 'RESUME_NONE' NULL;    133 'RUN' 'RESUME_NONE' NULL;
+INFO fingerprint 2036fefc74a1 asserts=0 cores=0

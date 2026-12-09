@@ -1,0 +1,6 @@
+OBS W2 the second statement waits the whole lock timeout FAIL
+INFO W2 the second statement waits the whole lock timeout value=6091 limit=ge 9500
+OBS W2 the second statement ends in a lock timeout ok
+INFO W2 the second statement ends in a lock timeout value=1 limit=ge 1
+INFO W2 b: 1 row affected. (3.986045 sec) ;ERROR: Your transaction (index 2, DBA@ilhansong_data3|3854600) timed out waiting on S_LOCK lock on transaction;
+INFO fingerprint d218b78e6e11 asserts=0 cores=0

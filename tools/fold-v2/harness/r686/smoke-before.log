@@ -1,0 +1,26 @@
+OBS W1 B goes on at the end of A's next row write FAIL
+INFO W1 B goes on at the end of A's next row write value=12010 limit=lt 6000
+OBS W1 B updated the row ok
+INFO W1 B updated the row value=1 limit=ge 1
+INFO W1 rows:  1 10; 2 1; 3 0; errors a=0 b=0
+OBS W2 the second statement waits the whole lock timeout ok
+INFO W2 the second statement waits the whole lock timeout value=12058 limit=ge 9500
+OBS W2 the second statement ends in a lock timeout ok
+INFO W2 the second statement ends in a lock timeout value=2 limit=ge 1
+INFO W2 b: ERROR: Your transaction (index 2, DBA@ilhansong_data3|3633570) timed out waiting on S_LOCK lock on transaction;ERROR: Your transaction (index 2, DBA@ilhansong_data3|3633570) timed out waiting on S_LOCK lock on transaction;
+INFO W3 the function alone takes 3713 ms; B waited 6106 ms (2000 before A's rollback); errors a=0 b=0
+OBS W3 the procedure runs long enough to tell ok
+INFO W3 the procedure runs long enough to tell value=3713 limit=ge 3000
+OBS W3 B goes on at the end of the nested request FAIL
+INFO W3 B goes on at the end of the nested request value=4106 limit=lt 1856
+OBS S1 the 20 statements of a session are 20 requests at least FAIL
+INFO S1 the 20 statements of a session are 20 requests at least value=0 limit=ge 20
+INFO S1 Num_network_requests idle 0 0 after the session 0
+OBS S2 the sleeping statement shows its request FAIL
+INFO S2 the sleeping statement shows its request value=0 limit=eq 1
+OBS S2 the session that runs SHOW THREADS shows its request FAIL
+INFO S2 the session that runs SHOW THREADS shows its request value=0 limit=eq 1
+OBS S2 the idle session is not a running thread FAIL
+INFO S2 the idle session is not a running thread value=3 limit=eq 0
+INFO S2 threads with a transaction:       2 'SERVER' 'RUN' 'LOCK_RESUMED' NULL;      1 'SERVER' 'RUN' 'RESUME_NONE' NULL;      1 'SERVER' 'WAIT' 'SLEEP_FUNC_SUSPENDED' NULL;
+INFO fingerprint b4081119f73a asserts=0 cores=0
