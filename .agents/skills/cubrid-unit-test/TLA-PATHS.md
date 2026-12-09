@@ -19,6 +19,7 @@ model's state? The pilot is `docs/tla/CBRD-27430-slot` (#685) with its tests in 
 Every mutant item is proven by `tools/tla/mutant-paths`: it fails on a build with `mutants/<Mutant>.patch` (the
 model's defect written into the code) and passes without it. A mutant item that passes on its own mutant build
 proves nothing; its patch or its driver step is fixed before the item counts. (P10)
+A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, after the user's decision, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12). (P23)
 
 ## Files
 

@@ -83,7 +83,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `grill-with-tla` designs; `cubrid-tla` and `cubrid-pr-review` carry the exception.
 
 ### P10 — a mutant item counts only when its mutant build fails it
-- Rule: A mutant item that passes on its own mutant build
+- Rule: A mutant item that passes on its own mutant build proves nothing; its patch or its driver step is fixed before the item counts.
 - Applies at: TLA-PATHS.md Which paths
 - Case (2026-12-10, CBRD-27430-slot): 21 of 23 items passed on the original code at once, the mutant items among
   them; `tools/tla/mutant-paths` then showed `give_unchecked` and `intr_no_pass` surviving: their items passed on
@@ -181,3 +181,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   every item while their call line in `oos_insert` (2404) ran 65 times in `test_oos` alone: GCC inlined them and gcov
   8 attributed nothing to their bodies. A planted line in `oos_insert_across_pages` first came out uncovered; through
   its call sites it selects 37 of 99 items.
+
+### P23 — a masked mutant leaves the model
+- Rule: A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, after the user's decision, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12).
+- Applies at: TLA-PATHS.md Which paths
+- Case (2026-12-10, CBRD-27430-slot, #698 round 2): `intr_no_pass` (an interrupted waiter does not pass on the free
+  slot a release left for it) survived its path test, and once `Interrupt` reached only a suspended waiter (the
+  code: `thread_wakeup` keeps a RESUMED status, CBRD-28191) TLC also found `Starts` holding without the pass
+  (1,354,061 states): the releaser's loop takes the slot back when it finds its waiter gone. The pass branch of
+  `acquire_slot` is reachable but redundant, so no mutant can show it necessary; the user removed claim C8 with the
+  mutant, kept the code, and the narrowed guard gave the claim C9 `HandedKept` with the mutant `intr_resumed`
+  instead. Its sibling `witness-handed-then-interrupted` was unreachable (P12).
