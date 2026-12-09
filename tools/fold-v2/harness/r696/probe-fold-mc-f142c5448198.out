@@ -1,0 +1,15 @@
+P ct=2 stopped-first rc=0 3.1s | CONNECT ERR -10017 null,[URL-jdbc:cubrid:127.0.0.1:36201:ws696:dba:********:?connectTimeout=30].|
+P ct=2 after rc=0 1.1s | 1 OK 1|
+P ct=2 up rc=0 0.9s | 1 OK 1|
+P ct=2 up-again rc=0 0.5s | 1 OK 1|
+P ct=2 stopped-warm rc=0 30.6s | CONNECT ERR -21141 Request timed out.|
+P ct=2 after rc=0 1.2s | 1 OK 1|
+P ct=5 stopped-first rc=0 6.0s | CONNECT ERR -10017 null,[URL-jdbc:cubrid:127.0.0.1:36201:ws696:dba:********:?connectTimeout=30].|
+P ct=5 after rc=0 1.7s | 1 OK 1|
+P ct=5 up rc=0 1.0s | 1 OK 1|
+P ct=5 up-again rc=0 1.4s | 1 OK 1|
+P ct=5 stopped-warm rc=0 30.9s | CONNECT ERR -21141 Request timed out.|
+P ct=5 after rc=0 0.7s | 1 OK 1|
+INFO cores: 21 before, 21 after
+INFO fingerprint: f142c5448198 FOLD=1
+OUT out-fold-mc-1796802860
