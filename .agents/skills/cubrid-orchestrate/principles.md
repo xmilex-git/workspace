@@ -30,6 +30,8 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-10):** #679 I11. Offered a new `cubrid sessionlist` shaped like `broker status -f` and five new
   `SHOW SESSION STATUS` columns (status, running SQL, three times). The user: "broker status로 볼수있게 해줌안돼?",
   "그거 broker status로 볼수잇게해줘".
+  Then, on `SHOW SESSION STATUS` itself (a fold-only statement from B2, absent on develop): "show session status도
+  없는거 추가하는거아냐? 안하면안됨?" — it is removed; a fold-only view of what develop showed elsewhere is not kept.
 - **Rule, when the fold cannot keep a develop behavior yet:** if keeping it needs a new design, the current
   ticket closes that path with the fold's existing "not supported" message. A new ticket that restores develop's
   behavior blocks #662 and gets its own grilling. Neither of these is taken instead: an earlier accepted spec
