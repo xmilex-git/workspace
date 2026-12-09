@@ -1,0 +1,130 @@
+# --- run 20261209-152844-249 node 192.168.1.249 2026-12-09 15:28:44 ---
+PUSH proto sha=357fc5a6eced
+LOAD [OVERALL], Throughput(ops/sec), 29401.387745501586 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 10
+RESULT p0 C round=1 tput=41133.3 read_ops=4937191.0 read_avg_us=2420.3 read_p95_us=5079.0 read_p99_us=11615.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=212851 loadavg=54.12 37.16 40.25
+RESULT h1000 C round=1 tput=53188.6 read_ops=6384013.0 read_avg_us=1869.8 read_p95_us=8327.0 read_p99_us=34079.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 50 Num_request_concurrency_target = 50 Num_request_concurrency_busy = 39 vol_ctx_per_s=51136 loadavg=92.29 57.40 47.19
+RESULT h4000 C round=1 tput=53956.2 read_ops=6476145.0 read_avg_us=1844.9 read_p95_us=7983.0 read_p99_us=33823.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 52 Num_request_concurrency_target = 52 Num_request_concurrency_busy = 47 vol_ctx_per_s=40224 loadavg=85.79 67.26 52.26
+RESULT h16000 C round=1 tput=53831.9 read_ops=6461445.0 read_avg_us=1848.5 read_p95_us=8051.0 read_p99_us=35167.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 52 Num_request_concurrency_target = 52 Num_request_concurrency_busy = 47 vol_ctx_per_s=39966 loadavg=87.01 74.48 57.04
+RESULT p2000 C round=1 tput=49269.1 read_ops=5913724.0 read_avg_us=2020.6 read_p95_us=5891.0 read_p99_us=16479.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 28 vol_ctx_per_s=93354 loadavg=83.72 77.76 60.69
+RESULT p0 C round=2 tput=41194.3 read_ops=4944508.0 read_avg_us=2417.6 read_p95_us=5471.0 read_p99_us=12839.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 39 vol_ctx_per_s=203278 loadavg=63.02 71.08 60.59
+RESULT h1000 C round=2 tput=53298.3 read_ops=6397555.0 read_avg_us=1867.3 read_p95_us=8015.0 read_p99_us=33247.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 50 Num_request_concurrency_target = 50 Num_request_concurrency_busy = 42 vol_ctx_per_s=43917 loadavg=83.55 76.37 63.99
+RESULT h4000 C round=2 tput=53215.2 read_ops=6387578.0 read_avg_us=1869.7 read_p95_us=7975.0 read_p99_us=34175.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 54 Num_request_concurrency_target = 54 Num_request_concurrency_busy = 48 vol_ctx_per_s=35729 loadavg=86.65 80.08 67.06
+RESULT h16000 C round=2 tput=53609.4 read_ops=6434794.0 read_avg_us=1856.8 read_p95_us=8147.0 read_p99_us=32639.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 38 vol_ctx_per_s=42067 loadavg=86.41 82.31 69.68
+RESULT p2000 C round=2 tput=49578.0 read_ops=5950893.0 read_avg_us=2008.2 read_p95_us=5959.0 read_p99_us=17855.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 41 vol_ctx_per_s=91169 loadavg=86.28 83.39 71.81
+RESULT p0 A round=1 tput=29381.6 read_ops=1761158.0 read_avg_us=2454.5 read_p95_us=4699.0 read_p99_us=6307.0 upd_ops=1765688.0 upd_avg_us=4328.9 upd_p99_us=9271.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=229721 loadavg=35.30 63.16 65.85
+RESULT h1000 A round=1 tput=31421.4 read_ops=1887219.0 read_avg_us=2301.8 read_p95_us=6099.0 read_p99_us=8463.0 upd_ops=1884611.0 upd_avg_us=4043.4 upd_p99_us=10383.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 46 vol_ctx_per_s=178621 loadavg=46.33 56.22 62.76
+RESULT h4000 A round=1 tput=32160.6 read_ops=1932535.0 read_avg_us=2209.5 read_p95_us=6847.0 read_p99_us=9959.0 upd_ops=1927857.0 upd_avg_us=3990.3 upd_p99_us=10951.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 46 vol_ctx_per_s=163130 loadavg=41.30 49.76 59.32
+RESULT h16000 A round=1 tput=32286.4 read_ops=1937431.0 read_avg_us=2200.6 read_p95_us=6987.0 read_p99_us=10695.0 upd_ops=1937744.0 upd_avg_us=3973.0 upd_p99_us=11455.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 45 vol_ctx_per_s=163256 loadavg=38.17 45.77 56.39
+RESULT p2000 A round=1 tput=33956.6 read_ops=2036453.0 read_avg_us=2032.2 read_p95_us=7079.0 read_p99_us=10335.0 upd_ops=2039324.0 upd_avg_us=3835.7 upd_p99_us=13431.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 41 vol_ctx_per_s=133077 loadavg=27.80 38.52 52.05
+RESULT p0 A round=2 tput=29026.8 read_ops=1743211.0 read_avg_us=2482.6 read_p95_us=4759.0 read_p99_us=6431.0 upd_ops=1740759.0 upd_avg_us=4383.8 upd_p99_us=9399.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=227049 loadavg=32.25 37.05 49.49
+RESULT h1000 A round=2 tput=31195.2 read_ops=1872426.0 read_avg_us=2316.2 read_p95_us=6139.0 read_p99_us=8527.0 upd_ops=1872244.0 upd_avg_us=4072.3 upd_p99_us=10479.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 47 vol_ctx_per_s=178498 loadavg=38.56 37.43 47.78
+RESULT h4000 A round=2 tput=31772.1 read_ops=1905302.0 read_avg_us=2272.0 read_p95_us=6931.0 read_p99_us=10087.0 upd_ops=1908115.0 upd_avg_us=4000.2 upd_p99_us=11007.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=166208 loadavg=40.38 38.07 46.41
+RESULT h16000 A round=2 tput=32281.9 read_ops=1936706.0 read_avg_us=2173.3 read_p95_us=6963.0 read_p99_us=10703.0 upd_ops=1937902.0 upd_avg_us=4002.4 upd_p99_us=11527.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 43 vol_ctx_per_s=165352 loadavg=37.45 37.86 45.05
+RESULT p2000 A round=2 tput=33771.7 read_ops=2027869.0 read_avg_us=2038.0 read_p95_us=7119.0 read_p99_us=10447.0 upd_ops=2025885.0 upd_avg_us=3865.6 upd_p99_us=13807.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 46 vol_ctx_per_s=132563 loadavg=23.42 32.43 41.99
+NODE0 processes at end:  1 bash; 1 dbus-daemon; 1 ps; 1 sort; 3 sshd; 1 systemd; 1 systemd-journal; 2 tr; 1 uniq;
+CLEANUP DIFF leftovers=0
+RELEASED 송일한 | 2026-12-09 15:29 | 2026-12-09 16:21
+# --- run 20261209-163117-249 node 192.168.1.249 2026-12-09 16:31:17 ---
+PUSH proto sha=702373aee267
+LOAD [OVERALL], Throughput(ops/sec), 29169.826731229216 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 10
+RESULT h0 C round=1 tput=40370.0 read_ops=4845535.0 read_avg_us=2464.6 read_p95_us=5275.0 read_p99_us=12279.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 45 vol_ctx_per_s=203846 loadavg=59.06 25.79 24.06
+RESULT h1000 C round=1 tput=53389.3 read_ops=6408368.0 read_avg_us=1862.8 read_p95_us=8439.0 read_p99_us=31023.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 33 vol_ctx_per_s=49812 loadavg=82.30 47.85 32.49
+RESULT h4000 C round=1 tput=53001.4 read_ops=6361600.0 read_avg_us=1878.2 read_p95_us=8171.0 read_p99_us=31327.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 51 Num_request_concurrency_target = 51 Num_request_concurrency_busy = 46 vol_ctx_per_s=47710 loadavg=92.99 62.87 40.11
+RESULT h16000 C round=1 tput=55004.1 read_ops=6602141.0 read_avg_us=1809.2 read_p95_us=7431.0 read_p99_us=39071.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 53 Num_request_concurrency_target = 53 Num_request_concurrency_busy = 43 vol_ctx_per_s=30214 loadavg=88.69 71.28 46.40
+RESULT h64000 C round=1 tput=53982.3 read_ops=6479389.0 read_avg_us=1842.6 read_p95_us=7879.0 read_p99_us=33887.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 52 Num_request_concurrency_target = 52 Num_request_concurrency_busy = 42 vol_ctx_per_s=34915 loadavg=96.66 79.40 52.86
+RESULT h0 C round=2 tput=40698.1 read_ops=4885157.0 read_avg_us=2442.4 read_p95_us=5227.0 read_p99_us=12039.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=194726 loadavg=63.05 71.85 53.92
+RESULT h1000 C round=2 tput=53954.2 read_ops=6476063.0 read_avg_us=1843.8 read_p95_us=8115.0 read_p99_us=33151.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 50 Num_request_concurrency_target = 50 Num_request_concurrency_busy = 32 vol_ctx_per_s=39472 loadavg=82.09 75.80 57.86
+RESULT h4000 C round=2 tput=53621.5 read_ops=6435710.0 read_avg_us=1856.8 read_p95_us=8047.0 read_p99_us=32511.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 50 Num_request_concurrency_target = 50 Num_request_concurrency_busy = 37 vol_ctx_per_s=47857 loadavg=87.29 80.16 61.99
+RESULT h16000 C round=2 tput=54169.9 read_ops=6501852.0 read_avg_us=1835.1 read_p95_us=7931.0 read_p99_us=34239.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 52 Num_request_concurrency_target = 52 Num_request_concurrency_busy = 41 vol_ctx_per_s=36317 loadavg=85.65 81.31 64.90
+RESULT h64000 C round=2 tput=53590.2 read_ops=6432274.0 read_avg_us=1856.4 read_p95_us=7831.0 read_p99_us=34175.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 52 Num_request_concurrency_target = 52 Num_request_concurrency_busy = 40 vol_ctx_per_s=43660 loadavg=96.07 85.28 68.56
+RESULT h0 A round=1 tput=28855.8 read_ops=1734221.0 read_avg_us=2511.4 read_p95_us=4787.0 read_p99_us=6387.0 upd_ops=1729342.0 upd_avg_us=4398.0 upd_p99_us=9287.0 errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=227147 loadavg=36.45 64.43 63.22
+RESULT h1000 A round=1 tput=31763.3 read_ops=1907246.0 read_avg_us=2282.0 read_p95_us=6047.0 read_p99_us=8407.0 upd_ops=1905495.0 upd_avg_us=3994.7 upd_p99_us=10359.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 46 vol_ctx_per_s=178074 loadavg=43.44 56.45 60.35
+RESULT h4000 A round=1 tput=32358.5 read_ops=1943081.0 read_avg_us=2236.3 read_p95_us=6807.0 read_p99_us=9903.0 upd_ops=1941038.0 upd_avg_us=3924.8 upd_p99_us=10831.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 41 vol_ctx_per_s=165546 loadavg=39.27 49.39 57.07
+RESULT h16000 A round=1 tput=32195.7 read_ops=1932383.0 read_avg_us=2211.4 read_p95_us=6911.0 read_p99_us=10543.0 upd_ops=1932035.0 upd_avg_us=3979.0 upd_p99_us=11303.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 48 vol_ctx_per_s=163844 loadavg=34.17 44.12 53.95
+RESULT h64000 A round=1 tput=32543.6 read_ops=1953049.0 read_avg_us=2138.5 read_p95_us=6791.0 read_p99_us=10367.0 upd_ops=1952960.0 upd_avg_us=3986.3 upd_p99_us=11271.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 47 vol_ctx_per_s=162186 loadavg=36.91 41.18 51.37
+RESULT h0 A round=2 tput=28659.3 read_ops=1718259.0 read_avg_us=2510.1 read_p95_us=4851.0 read_p99_us=6515.0 upd_ops=1721806.0 upd_avg_us=4444.2 upd_p99_us=9543.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 49 vol_ctx_per_s=227288 loadavg=28.84 37.45 48.44
+RESULT h1000 A round=2 tput=31368.2 read_ops=1882850.0 read_avg_us=2308.0 read_p95_us=6115.0 read_p99_us=8503.0 upd_ops=1882249.0 upd_avg_us=4045.1 upd_p99_us=10495.0 errors=[] cas=0 server_threads=78
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=176073 loadavg=36.56 37.70 46.90
+RESULT h4000 A round=2 tput=32139.8 read_ops=1928994.0 read_avg_us=2250.0 read_p95_us=6831.0 read_p99_us=9927.0 upd_ops=1928775.0 upd_avg_us=3951.9 upd_p99_us=10855.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 46 vol_ctx_per_s=164015 loadavg=40.56 40.32 46.53
+RESULT h16000 A round=2 tput=32359.2 read_ops=1942183.0 read_avg_us=2191.5 read_p95_us=6863.0 read_p99_us=10495.0 upd_ops=1941628.0 upd_avg_us=3969.2 upd_p99_us=11263.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 47 vol_ctx_per_s=161064 loadavg=40.06 40.07 45.50
+RESULT h64000 A round=2 tput=32134.1 read_ops=1928720.0 read_avg_us=2252.6 read_p95_us=6999.0 read_p99_us=10535.0 upd_ops=1928342.0 upd_avg_us=3950.4 upd_p99_us=11255.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=163815 loadavg=37.13 39.69 44.56
+NODE0 processes at end:  1 bash; 1 dbus-daemon; 1 ps; 1 sort; 3 sshd; 1 systemd; 1 systemd-journal; 2 tr; 1 uniq;
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 16:32 | 2026-12-09 17:24
+# --- run 20261209-184400-248 node 192.168.1.248 2026-12-09 18:44:02 ---
+PUSH proto sha=0008de0bb869
+LOAD [OVERALL], Throughput(ops/sec), 29231.218941829873 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 10
+RESULT y0 C round=1 tput=54313.2 read_ops=6518830.0 read_avg_us=1832.0 read_p95_us=8059.0 read_p99_us=33823.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 38 vol_ctx_per_s=42667 loadavg=86.94 35.00 14.75
+RESULT y1 C round=1 tput=55583.8 read_ops=6672225.0 read_avg_us=1788.7 read_p95_us=8231.0 read_p99_us=37119.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 30 vol_ctx_per_s=22997 loadavg=95.24 56.39 25.58
+RESULT y4 C round=1 tput=55482.1 read_ops=6659353.0 read_avg_us=1791.9 read_p95_us=8263.0 read_p99_us=38335.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 29 vol_ctx_per_s=26083 loadavg=91.99 68.52 34.45
+RESULT y16 C round=1 tput=56022.4 read_ops=6723982.0 read_avg_us=1777.7 read_p95_us=7927.0 read_p99_us=37055.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 39 vol_ctx_per_s=15680 loadavg=95.69 77.20 42.46
+RESULT y0 C round=2 tput=54354.0 read_ops=6523942.0 read_avg_us=1831.4 read_p95_us=7763.0 read_p99_us=33151.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 36 vol_ctx_per_s=38922 loadavg=94.97 81.51 48.88
+RESULT y1 C round=2 tput=55633.5 read_ops=6677637.0 read_avg_us=1789.0 read_p95_us=8035.0 read_p99_us=35679.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 40 vol_ctx_per_s=25562 loadavg=95.59 84.55 54.52
+RESULT y4 C round=2 tput=56784.5 read_ops=6815443.0 read_avg_us=1753.1 read_p95_us=6643.0 read_p99_us=45151.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 22 vol_ctx_per_s=4440 loadavg=88.52 85.02 59.01
+RESULT y16 C round=2 tput=55811.1 read_ops=6698618.0 read_avg_us=1782.1 read_p95_us=7887.0 read_p99_us=40223.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 32 vol_ctx_per_s=18284 loadavg=88.51 86.23 63.13
+RESULT y0 A round=1 tput=32521.2 read_ops=1953752.0 read_avg_us=2188.8 read_p95_us=6743.0 read_p99_us=9871.0 upd_ops=1949639.0 upd_avg_us=3941.5 upd_p99_us=10815.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 49 Num_request_concurrency_target = 49 Num_request_concurrency_busy = 42 vol_ctx_per_s=166714 loadavg=39.43 67.13 59.28
+RESULT y1 A round=1 tput=33159.4 read_ops=1989493.0 read_avg_us=2162.7 read_p95_us=6763.0 read_p99_us=10055.0 upd_ops=1990702.0 upd_avg_us=3847.7 upd_p99_us=10895.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 45 vol_ctx_per_s=153568 loadavg=37.54 55.44 56.00
+RESULT y4 A round=1 tput=32423.7 read_ops=1945771.0 read_avg_us=2195.6 read_p95_us=7027.0 read_p99_us=10455.0 upd_ops=1945882.0 upd_avg_us=3950.7 upd_p99_us=11367.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 47 vol_ctx_per_s=147551 loadavg=39.15 50.14 53.94
+RESULT y16 A round=1 tput=32036.2 read_ops=1922592.0 read_avg_us=1837.2 read_p95_us=6459.0 read_p99_us=10239.0 upd_ops=1922681.0 upd_avg_us=4384.2 upd_p99_us=11999.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 60 Num_request_concurrency_target = 60 Num_request_concurrency_busy = 60 vol_ctx_per_s=121550 loadavg=38.87 45.21 51.45
+RESULT y0 A round=2 tput=32357.2 read_ops=1941871.0 read_avg_us=2233.4 read_p95_us=6835.0 read_p99_us=9943.0 upd_ops=1942098.0 upd_avg_us=3926.0 upd_p99_us=10807.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 46 vol_ctx_per_s=167465 loadavg=36.14 42.25 49.40
+RESULT y1 A round=2 tput=32712.0 read_ops=1963153.0 read_avg_us=2191.3 read_p95_us=6835.0 read_p99_us=10143.0 upd_ops=1963500.0 upd_avg_us=3901.3 upd_p99_us=11031.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 47 vol_ctx_per_s=151878 loadavg=41.90 42.26 48.27
+RESULT y4 A round=2 tput=32164.6 read_ops=1930483.0 read_avg_us=2218.0 read_p95_us=7055.0 read_p99_us=10503.0 upd_ops=1930168.0 upd_avg_us=3978.6 upd_p99_us=11399.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 48 Num_request_concurrency_target = 48 Num_request_concurrency_busy = 48 vol_ctx_per_s=146643 loadavg=39.93 41.45 47.06
+RESULT y16 A round=2 tput=31540.7 read_ops=1893831.0 read_avg_us=1999.6 read_p95_us=6943.0 read_p99_us=10847.0 upd_ops=1891908.0 upd_avg_us=4321.7 upd_p99_us=12295.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 52 Num_request_concurrency_target = 52 Num_request_concurrency_busy = 51 vol_ctx_per_s=124180 loadavg=37.88 39.76 45.52
+NODE0 processes at end:  2 bash; 1 dbus-daemon; 1 ps; 1 sleep; 1 sort; 3 sshd; 1 systemd; 1 systemd-journal; 2 tr; 1 uniq;
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 18:45 | 2026-12-09 19:27

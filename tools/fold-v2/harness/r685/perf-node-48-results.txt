@@ -1,0 +1,12 @@
+# --- run 20261209-140120-249 node 192.168.1.249 2026-12-09 14:01:21 ---
+PUSH base sha=b4caec3c5da2 GCC: GCC: (GNU) 4.4.7 20120313 (Red Hat 4.4.7-23);GCC: (GNU) 8.3.1 20190311 (Red Hat 8.3.1-3);
+PUSH head sha=38f8a26c506b GCC: GCC: (GNU) 4.4.7 20120313 (Red Hat 4.4.7-23);GCC: (GNU) 8.3.1 20190311 (Red Hat 8.3.1-3);
+kit local e1d69c904a80 remote e1d69c904a80
+LOAD [OVERALL], Throughput(ops/sec), 29692.092995635263 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 1000000  rows=1000000
+PRISTINE 6.3G lob ycsb ycsb_keys ycsb_lgar000 ycsb_lgar001 ycsb_lgar002 ycsb_lgar_t ycsb_lgat ycsb_lginf ycsb_vinf 
+RESULT base C round=1 tput=51000.5 read_ops=6120983.0 read_avg_us=937.3 read_p95_us=2113.0 read_p99_us=3765.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT head C round=1 tput=49695.8 read_ops=5964190.0 read_avg_us=961.8 read_p95_us=2189.0 read_p99_us=3963.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT head C round=2 tput=52038.1 read_ops=6245249.0 read_avg_us=917.1 read_p95_us=3467.0 read_p99_us=8991.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+RESULT base C round=2 tput=51474.5 read_ops=6177766.0 read_avg_us=926.6 read_p95_us=2567.0 read_p99_us=6695.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 14:02 | 2026-12-09 14:15

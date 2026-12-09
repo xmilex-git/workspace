@@ -1,0 +1,21 @@
+# --- run 20261209-141425-249 node 192.168.1.249 2026-12-09 14:14:26 ---
+PUSH head sha=38f8a26c506b
+LOAD [OVERALL], Throughput(ops/sec), 29219.2613370734 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 1000
+RESULT mrc100 C round=1 tput=56756.0 read_ops=6812191.0 read_avg_us=1750.4 read_p95_us=5267.0 read_p99_us=57087.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=126
+SLOTS Num_request_concurrency_total = 100;Num_request_concurrency_target = 100;Num_request_concurrency_busy = 48;vol_ctx_per_s=9731
+RESULT mrc48 C round=1 tput=40660.4 read_ops=4880102.0 read_avg_us=2447.3 read_p95_us=5491.0 read_p99_us=12615.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+SLOTS Num_request_concurrency_total = 48;Num_request_concurrency_target = 48;Num_request_concurrency_busy = 48;vol_ctx_per_s=195616
+RESULT mrc100 A round=1 tput=37020.8 read_ops=2222058.0 read_avg_us=512.8 read_p95_us=1741.0 read_p99_us=3551.0 upd_ops=2221552.0 upd_avg_us=4870.0 upd_p99_us=11111.0 errors=[] cas=0 server_threads=128
+SLOTS Num_request_concurrency_total = 100;Num_request_concurrency_target = 100;Num_request_concurrency_busy = 88;vol_ctx_per_s=104764
+RESULT mrc48 A round=1 tput=28976.0 read_ops=1739353.0 read_avg_us=2527.1 read_p95_us=4735.0 read_p99_us=6375.0 upd_ops=1738756.0 upd_avg_us=4351.1 upd_p99_us=9375.0 errors=[] cas=0 server_threads=74
+SLOTS Num_request_concurrency_total = 48;Num_request_concurrency_target = 48;Num_request_concurrency_busy = 48;vol_ctx_per_s=233065
+RESULT mrc48 C round=2 tput=40550.8 read_ops=4867066.0 read_avg_us=2456.0 read_p95_us=5155.0 read_p99_us=11687.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+SLOTS Num_request_concurrency_total = 48;Num_request_concurrency_target = 48;Num_request_concurrency_busy = 47;vol_ctx_per_s=208954
+RESULT mrc100 C round=2 tput=56660.7 read_ops=6800809.0 read_avg_us=1755.8 read_p95_us=5899.0 read_p99_us=51647.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=126
+SLOTS Num_request_concurrency_total = 100;Num_request_concurrency_target = 100;Num_request_concurrency_busy = 47;vol_ctx_per_s=6766
+RESULT mrc48 A round=2 tput=28870.2 read_ops=1732501.0 read_avg_us=2515.5 read_p95_us=4751.0 read_p99_us=6419.0 upd_ops=1732986.0 upd_avg_us=4385.5 upd_p99_us=9407.0 errors=[] cas=0 server_threads=75
+SLOTS Num_request_concurrency_total = 48;Num_request_concurrency_target = 48;Num_request_concurrency_busy = 48;vol_ctx_per_s=232678
+RESULT mrc100 A round=2 tput=37632.7 read_ops=2257697.0 read_avg_us=523.4 read_p95_us=1771.0 read_p99_us=3581.0 upd_ops=2259320.0 upd_avg_us=4770.0 upd_p99_us=10799.0 errors=[] cas=0 server_threads=128
+SLOTS Num_request_concurrency_total = 100;Num_request_concurrency_target = 100;Num_request_concurrency_busy = 96;vol_ctx_per_s=104219
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 14:15 | 2026-12-09 14:37

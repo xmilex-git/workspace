@@ -1,0 +1,10 @@
+OBS E3 base rc=0 elapsed_ms=26 
+OBS E3 w2 rc=1 elapsed_ms=121233 ERROR: Your transaction (index 3, DBA@ilhansong_data3|234517) timed out waiting on S_LOCK lock on transaction MVCCID 9 (X_LOCK on instance 0|5377|1 of class dba.t) because of deadlock. You are waiting
+OBS E3 holder rc=0 done_at_ms=183368
+OBS E3 w3 rc=0 elapsed_ms=182326 
+OBS E3 w1 rc=1 elapsed_ms=182324 ERROR: Your transaction (index 2, DBA@ilhansong_data3|234519) timed out waiting on X_LOCK lock on instance 0|5377|1 of class dba.t because of deadlock. You are waiting for user(s) DBA@ilhansong_data3|
+OBS E3 w4 rc=1 elapsed_ms=182324 ERROR: Your transaction (index 4, DBA@ilhansong_data3|234518) timed out waiting on S_LOCK lock on transaction MVCCID 9 (X_LOCK on instance 0|5377|1 of class dba.t) because of deadlock. You are waiting
+OBS E3 total_ms=183374
+There is not enough active threads to continue current server execution. Current number of active threads is 1. You may need up to 6 threads for clean server execution in your environment. Transaction index 2 has been timed out to continue server execution.
+There is not enough active threads to continue current server execution. Current number of active threads is 2. You may need up to 6 threads for clean server execution in your environment. Transaction index 3 has been timed out to continue server execution.
+There is not enough active threads to continue current server execution. Current number of active threads is 2. You may need up to 5 threads for clean server execution in your environment. Transaction index 4 has been timed out to continue server execution.

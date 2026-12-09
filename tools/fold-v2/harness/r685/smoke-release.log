@@ -1,0 +1,27 @@
+OBS E1 no sleeper waits for another ok
+INFO E1 no sleeper waits for another value=8204 limit=lt 9000
+OBS E1 a new statement starts while all slots sleep ok
+INFO E1 a new statement starts while all slots sleep value=104 limit=lt 1500
+OBS E1 slots grew while they slept ok
+INFO E1 slots grew while they slept value=7 limit=ge 6
+OBS E1 the sleepers hold slots ok
+INFO E1 the sleepers hold slots value=7 limit=ge 6
+OBS E1 slots are back afterwards ok
+INFO E1 slots are back afterwards value=2 limit=eq 2
+OBS E2 a statement runs while lock waiters hold every slot ok
+INFO E2 a statement runs while lock waiters hold every slot value=16 limit=lt 1500
+INFO E2 slots_during=2
+OBS E2 the waiters end without an error ok
+INFO E2 the waiters end without an error value=0 limit=eq 0
+OBS E5 a session waiting for the PL server holds no slot ok
+INFO E5 a session waiting for the PL server holds no slot value=1 limit=le 1
+INFO E5 slots_during=2
+OBS E5 a statement runs meanwhile ok
+INFO E5 a statement runs meanwhile value=21 limit=lt 1500
+OBS E5 the calls end without an error ok
+INFO E5 the calls end without an error value=0 limit=eq 0
+INFO E5 call_ms=5022 5236 5250 5065
+INFO fingerprint cb89a5f1e536 asserts=0
+OBS E8 2400 statements of 8 sessions on 2 slots ran ok
+OBS E8 slots are back afterwards ok
+INFO E8 rows=2400 errors=0 ms=338 slots_after=2

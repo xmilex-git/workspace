@@ -1,0 +1,323 @@
+diff --git a/src/thread/concurrency_slot.cpp b/src/thread/concurrency_slot.cpp
+index 2404f5f765..9879858c21 100644
+--- a/src/thread/concurrency_slot.cpp
++++ b/src/thread/concurrency_slot.cpp
+@@ -33,6 +33,83 @@
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
++/* TLATRACE: evidence tooling of docs/tla/CBRD-27430-slot, events into $CUBRID_TLA_TRACE_FILE */
++#include <stdarg.h>
++thread_local bool tla_In_request = false;
++thread_local bool tla_Wl_released = false;
++static thread_local const char *tla_Ctx_act = NULL;
++static thread_local int tla_Ctx_p = -1;
++static thread_local const char *tla_Ctx_extra = "";
++void
++tla_trace (const char *fmt, ...)
++{
++  static std::mutex mtx;
++  static unsigned long long seq = 0;
++  static FILE *fp = NULL;
++  char body[512];
++  va_list ap;
++  const char *path = getenv ("CUBRID_TLA_TRACE_FILE");
++
++  if (path == NULL)
++    {
++      return;
++    }
++  va_start (ap, fmt);
++  vsnprintf (body, sizeof (body), fmt, ap);
++  va_end (ap);
++  std::lock_guard<std::mutex> guard (mtx);
++  if (fp == NULL)
++    {
++      fp = fopen (path, "a");
++    }
++  if (fp != NULL)
++    {
++      fprintf (fp, "TLATRACE seq=%llu %s\n", ++seq, body);
++      fflush (fp);
++    }
++}
++
++void
++tla_ctx_set (const char *act, int p, const char *extra)
++{
++  tla_Ctx_act = act;
++  tla_Ctx_p = p;
++  tla_Ctx_extra = extra;
++}
++
++bool
++tla_ctx_take_unused (void)
++{
++  bool unused = tla_Ctx_act != NULL;
++  tla_Ctx_act = NULL;
++  return unused;
++}
++
++/* the first decision of release_slot () belongs to the caller's step, a later one is the loop's (PopHand) */
++static void
++tla_rel (const char *rel, int w)
++{
++  char who[64];
++
++  if (tla_Ctx_act != NULL)
++    {
++      snprintf (who, sizeof (who), "a=%s p=%d %s", tla_Ctx_act, tla_Ctx_p, tla_Ctx_extra);
++      tla_Ctx_act = NULL;
++    }
++  else
++    {
++      snprintf (who, sizeof (who), "a=PopHand p=-1");
++    }
++  if (w >= 0)
++    {
++      tla_trace ("%s rel=%s w=%d", who, rel, w);
++    }
++  else
++    {
++      tla_trace ("%s rel=%s", who, rel);
++    }
++}
++
+ namespace cubthread
+ {
+   //////////////////////////////////////////////////////////////////////////
+@@ -372,6 +449,7 @@ namespace cubthread
+ 	    assert (thread_p->m_slot->get_owner_pool () && thread_p->m_slot->get_holder_pool ());
+ 
+ 	    check_surplus_slots ();
++	    tla_trace ("a=%s p=%d out=take", retry ? "WakeRetry" : is_request ? "Enter" : "Acq", thread_p->index);
+ 	    return true;
+ 	  }
+ 
+@@ -401,6 +479,7 @@ namespace cubthread
+ 	    m_request_wait_queue.push_back (request_waiter { thread_p, arrived_at, arrived_at });
+ 	  }
+ 
++	tla_trace ("a=%s p=%d out=queue", retry ? "WakeRetry" : is_request ? "Enter" : "Acq", thread_p->index);
+ 	ulock.unlock ();
+ 
+ 	saved_status = thread_p->resume_status;
+@@ -441,6 +520,7 @@ namespace cubthread
+     if (thread_p->resume_status == THREAD_CONCURRENCY_SLOT_RESUMED)
+       {
+ 	assert (thread_p->m_slot);
++	tla_trace ("a=WakeGiven p=%d", thread_p->index);
+ 	assert (thread_p->m_slot->get_owner_pool () && thread_p->m_slot->get_holder_pool ());
+ 
+ 	thread_p->resume_status = saved_status;
+@@ -455,12 +535,14 @@ namespace cubthread
+     if (thread_p->m_slot)
+       {
+ 	// I was handed over the slot and just after interrupted
++	tla_ctx_set ("WakeIntr", thread_p->index, "has=1");
+ 	release_slot (std::move (thread_p->m_slot), ulock);
+ 	thread_p->m_slot = nullptr;
+ 
+ 	return false;
+       }
+ 
++    tla_trace ("a=WakeIntr p=%d has=0", thread_p->index);
+     // remove myself from the waiter list
+     if (is_request)
+       {
+@@ -521,6 +603,7 @@ namespace cubthread
+       std::unique_lock<std::mutex> ulock (*m_mutex);
+ 
+       m_request_entries.push_back (thread_p);
++      tla_In_request = true;
+       // an interrupted wait leaves the request without a slot, as an interrupted wait after a lock does
+       (void) acquire_slot (thread_p, ulock, true);
+     }
+@@ -534,6 +617,8 @@ namespace cubthread
+   {
+     thread_p->lock ();
+     std::unique_ptr<concurrency_slot> slot = std::move (thread_p->m_slot);
++    tla_trace ("a=LeaveTake p=%d has=%d", thread_p->index, slot ? 1 : 0);
++    tla_In_request = false;
+     thread_p->m_slot = nullptr;
+     thread_p->unlock ();
+ 
+@@ -550,6 +635,14 @@ namespace cubthread
+ 	  m_request_entries.pop_back ();
+ 	}
+       ++m_completed_request_count;
++      if (slot && slot->m_owner_pool == this)
++	{
++	  tla_ctx_set ("LeaveRel", thread_p->index, "mine=1");
++	}
++      else
++	{
++	  tla_trace ("a=LeaveRel p=%d mine=%d rel=%s", thread_p->index, slot ? 1 : 0, slot ? "borrowed" : "none");
++	}
+ 
+       if (slot && slot->m_owner_pool == this)
+ 	{
+@@ -628,6 +721,7 @@ namespace cubthread
+ 	slot.reset ();
+ 
+ 	m_slot_count--;
++	tla_rel ("destroy", -1);
+ 
+ 	check_surplus_slots ();
+ 	return;
+@@ -675,9 +769,11 @@ namespace cubthread
+ 	  {
+ 	    // store the slot
+ 	    m_available_slots.emplace (std::move (slot));
++	    tla_rel ("store", -1);
+ 	    break;
+ 	  }
+ 
++	tla_rel (wake_only ? "wake" : "pop", waiter->index);
+ 	ulock.unlock ();
+ 	waiter->lock ();
+ 
+@@ -691,6 +787,7 @@ namespace cubthread
+ 		waiter->m_slot->set_holder_pool (this);
+ 	      }
+ 
++	    tla_trace ("a=%s p=-1 w=%d out=%s", wake_only ? "Poke" : "Give", waiter->index, wake_only ? "woken" : "given");
+ 	    thread_wakeup_already_had_mutex (waiter, THREAD_CONCURRENCY_SLOT_RESUMED);
+ 
+ 	    waiter->unlock ();
+@@ -699,6 +796,7 @@ namespace cubthread
+ 	  }
+ 
+ 	// already INTERRUPTED
++	tla_trace ("a=%s p=-1 w=%d out=%s", wake_only ? "Poke" : "Give", waiter->index, wake_only ? "gone" : "passed");
+ 	waiter->unlock ();
+ 	ulock.lock ();
+       }
+@@ -974,6 +1072,7 @@ namespace cubthread
+ 	{
+ 	  slots.emplace_back (std::move (thread_ref.m_slot));
+ 	  thread_ref.m_slot = nullptr;
++	  tla_trace ("a=Steal p=%d", thread_ref.index);
+ 
+ 	  thread_ref.unlock ();
+ 	}
+diff --git a/src/thread/concurrency_slot.hpp b/src/thread/concurrency_slot.hpp
+index 74970e33b9..a612aa22c8 100644
+--- a/src/thread/concurrency_slot.hpp
++++ b/src/thread/concurrency_slot.hpp
+@@ -38,6 +38,13 @@
+ #include <memory>
+ #include <mutex>
+ 
++/* TLATRACE: evidence tooling of docs/tla/CBRD-27430-slot */
++extern void tla_trace (const char *fmt, ...);
++extern void tla_ctx_set (const char *act, int p, const char *extra);
++extern bool tla_ctx_take_unused (void);
++extern thread_local bool tla_In_request;
++extern thread_local bool tla_Wl_released;
++
+ namespace cubthread
+ {
+   // concurrency_slot_subscriber, concurrency_slot_publisher
+diff --git a/src/thread/thread_entry.cpp b/src/thread/thread_entry.cpp
+index 92dbcbf381..d92541e355 100644
+--- a/src/thread/thread_entry.cpp
++++ b/src/thread/thread_entry.cpp
+@@ -762,12 +762,20 @@ thread_prepare_suspension (cubthread::entry *thread_p, cubthread::entry::status
+ 	  holder = static_cast<void *> (thread_p->m_slot->get_holder_pool ());
+ 	  assert (holder);
+ 	  thread_p->start_waiting ();
++	  if (tla_In_request)
++	    {
++	      tla_trace ("a=LockWait p=%d held=1", thread_p->index);
++	    }
+ 	  break;
+ 
+ 	default:
+ 	  break;
+ 	}
+     }
++  else if (suspended_reason == THREAD_LOCK_SUSPENDED && tla_In_request)
++    {
++      tla_trace ("a=LockWait p=%d held=0", thread_p->index);
++    }
+ #endif
+ 
+   // trace
+@@ -833,6 +841,8 @@ thread_prepare_resumption (cubthread::entry *thread_p, cubthread::entry::status
+ 	  if (thread_p->m_slot)
+ 	    {
+ 	      // 0. Interrupted & the entry still holds its slot (wait time < threshold)
++	      tla_ctx_set ("WakeLock", thread_p->index, "out=timeout");
++	      tla_Wl_released = true;
+ 	      static_cast<cubthread::concurrency_slot_pool *> (holder)->release_slot (std::move (thread_p->m_slot));
+ 	      thread_p->m_slot = nullptr;
+ 	    }
+@@ -843,6 +853,10 @@ thread_prepare_resumption (cubthread::entry *thread_p, cubthread::entry::status
+ 	    {
+ 	      // 1. the entry still holds its slot (wait time < threshold)
+ 	      thread_p->stop_waiting ();
++	      if (tla_In_request)
++		{
++		  tla_trace ("a=WakeLock p=%d out=kept", thread_p->index);
++		}
+ 	    }
+ 	  else
+ 	    {
+@@ -863,6 +877,20 @@ thread_prepare_resumption (cubthread::entry *thread_p, cubthread::entry::status
+ 	    }
+ 	}
+     }
++  if (suspended_reason == THREAD_LOCK_SUSPENDED && tla_In_request)
++    {
++      if (holder == nullptr)
++	{
++	  tla_trace ("a=WakeLock p=%d out=noholder", thread_p->index);
++	}
++      else if ((timedout || thread_p->resume_status == THREAD_RESUME_DUE_TO_INTERRUPT
++		|| thread_p->resume_status == THREAD_RESUME_DUE_TO_SHUTDOWN) && !tla_Wl_released)
++	{
++	  /* the slot was already gone: no release_slot () wrote the event */
++	  tla_trace ("a=WakeLock p=%d out=timeout rel=none", thread_p->index);
++	}
++      tla_Wl_released = false;
++    }
+ #endif
+ 
+   thread_p->m_status = status;
+diff --git a/src/thread/thread_worker_pool_elastic.hpp b/src/thread/thread_worker_pool_elastic.hpp
+index fd65eb3ebe..685fa59c7f 100644
+--- a/src/thread/thread_worker_pool_elastic.hpp
++++ b/src/thread/thread_worker_pool_elastic.hpp
+@@ -1151,6 +1151,12 @@ namespace cubthread
+ 
+     --m_stall_slot_count;
+     m_slots.adjust_concurrency (get_target_slot_count (), ulock);
++    {
++      UINT64 tla_total = 0, tla_target = 0;
++      INT64 tla_busy = 0;
++      m_slots.get_runtime_stats (tla_total, tla_target, tla_busy);
++      tla_trace ("a=Shrink p=-1 total=%llu", (unsigned long long) tla_total);
++    }
+     return true;
+   }
+ 
+@@ -1812,9 +1818,18 @@ namespace cubthread
+ 	    return false;
+ 	  }
+ 
++	if (getenv ("CUBRID_TLA_NO_EXPAND") != NULL)
++	  {
++	    return false;
++	  }
++	tla_ctx_set ("Expand", -1, "");
+ 	// the new slot goes to the outside thread that waits to start its request
+ 	++m_stall_slot_count;
+ 	m_slots.adjust_concurrency (get_target_slot_count (), ulock);
++	if (tla_ctx_take_unused ())
++	  {
++	    tla_trace ("a=Expand p=-1 rel=none");
++	  }
+ 	return true;
+       }
+ 

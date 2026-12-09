@@ -1,0 +1,528 @@
+----------------------------- MODULE SlotLend -----------------------------
+(* A session thread of the CAS fold takes a concurrency slot of the request worker pool for its outermost
+   in-process request (enter_server .. exit_server), as the task of a request off the wire does. One core's
+   slot pool, the sessions that share it, the slot daemon (it takes the slot of a thread that waits long for a
+   lock, adds a stall slot when a request waits, removes it when the pool is idle) and one lock that a session
+   holds between two requests, so that the holder needs a slot to release it.
+
+   The two wait queues are bags: which waiter a release picks is left open, which covers the FIFO order of the
+   code for every safety property. A slot handed to a waiter travels in "fly" between the release that popped
+   the waiter (core mutex) and the give (the waiter's entry lock). *)
+EXTENDS Naturals, FiniteSets
+
+CONSTANTS Sessions, Slots, MaxStall, MaxTx, MaxFault, Sleepers, PlainOn, Mutant
+ASSUME Assm == /\ Slots \in 1..2 /\ MaxStall \in 0..2 /\ MaxTx \in 0..2 /\ MaxFault \in 0..2
+               /\ Sleepers \subseteq Sessions /\ PlainOn \in BOOLEAN
+               /\ Mutant \in {"none", "no_steal", "no_register", "enter_no_wait", "steal_running",
+                              "leave_no_release", "no_expand_request", "give_unchecked",
+                              "resume_no_reacquire", "never_aged",
+                              "intr_no_pass"}
+\* apalache-type: Sessions Set(Str)
+\* apalache-type: Slots Int
+\* apalache-type: MaxStall Int
+\* apalache-type: MaxTx Int
+\* apalache-type: MaxFault Int
+\* apalache-type: Sleepers Set(Str)
+\* apalache-type: PlainOn Bool
+\* apalache-type: Mutant Str
+\* apalache-type: pc Str -> Str
+\* apalache-type: has Str -> Bool
+\* apalache-type: mine Str -> Bool
+\* apalache-type: rs Str -> Str
+\* apalache-type: wflag Str -> Bool
+\* apalache-type: held0 Str -> Bool
+\* apalache-type: lres Str -> Str
+\* apalache-type: lost Str -> Bool
+\* apalache-type: fin Str -> Bool
+\* apalache-type: left Str -> Int
+\* apalache-type: wq Str -> Int
+\* apalache-type: rq Str -> Int
+\* apalache-type: fly Set(<<Str, Int>>)
+\* apalache-type: avail Int
+\* apalache-type: hand Int
+\* apalache-type: total Int
+\* apalache-type: stall Int
+\* apalache-type: reg Set(Str)
+\* apalache-type: snap Set(Str)
+\* apalache-type: owner Str
+\* apalache-type: faults Int
+\* apalache-type: grown Bool
+\* apalache-type: passed Bool
+\* apalache-type: aged Str -> Bool
+\* apalache-type: poke Set(<<Str, Int>>)
+\* apalache-type: requeued Bool
+
+VARIABLES pc,      \* where the session's thread is
+  has,             \* thread entry m_slot is set
+  mine,            \* the slot is in leave_request's local between the entry lock and the core mutex
+  rs,              \* resume_status of a slot wait: none, susp, resumed, intr
+  wflag,           \* the held slot is marked as waiting (start_waiting): the daemon may take it
+  held0,           \* the lock wait began with a slot (thread_prepare_suspension's holder)
+  lres,            \* the lock wait: none, wait, granted, denied (the lock manager gave up), timeout (the wait itself was cut)
+  lost,            \* ghost: this request lost its slot to an interrupt or a timeout
+  fin,             \* the request's work is done
+  left,            \* transactions the session still runs
+  wq,              \* m_wait_queue: entries that take a slot back after a wait
+  rq,              \* m_request_wait_queue: entries that wait to start a request
+  fly,             \* slots between the pop of a waiter and the give
+  avail,           \* m_available_slots
+  hand,            \* slots a releaser or the daemon carries between two lock sections
+  total,           \* m_slot_count
+  stall,           \* m_stall_slot_count
+  reg,             \* m_request_entries
+  snap,            \* the daemon's copy of m_request_entries
+  owner,           \* the lock's holder
+  faults,          \* interrupts and lock timeouts left
+  grown,           \* ghost: a stall slot was added
+  passed,          \* ghost: a give found its waiter gone and passed the slot on
+  aged,            \* the request has waited for a slot longer than the handoff age
+  poke,            \* wakes without a slot between the pop of a young waiter and the wake
+  requeued         \* ghost: a woken waiter found the slot taken and queued again
+
+vars == <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
+          snap, owner, faults, grown, passed, aged, poke, requeued>>
+
+NoOwner == "none"
+QMax == 1 + MaxFault
+Small == 0..4                               \* every counter of the model stays in it (Assm)
+Tokens == {k \in 1..3 : k <= QMax}
+SlotWaits == {"reqwait", "resumewait"}
+Holders == {s \in Sessions : has[s] \/ mine[s]}
+Target == Slots + stall
+
+Init ==
+  /\ pc = [s \in Sessions |-> "idle"]
+  /\ has = [s \in Sessions |-> FALSE]
+  /\ mine = [s \in Sessions |-> FALSE]
+  /\ rs = [s \in Sessions |-> "none"]
+  /\ wflag = [s \in Sessions |-> FALSE]
+  /\ held0 = [s \in Sessions |-> FALSE]
+  /\ lres = [s \in Sessions |-> "none"]
+  /\ lost = [s \in Sessions |-> FALSE]
+  /\ fin = [s \in Sessions |-> FALSE]
+  /\ left = [s \in Sessions |-> MaxTx]
+  /\ wq = [s \in Sessions |-> 0]
+  /\ rq = [s \in Sessions |-> 0]
+  /\ fly = {}
+  /\ avail = Slots
+  /\ hand = 0
+  /\ total = Slots
+  /\ stall = 0
+  /\ reg = {}
+  /\ snap = {}
+  /\ owner = NoOwner
+  /\ faults = MaxFault
+  /\ grown = FALSE
+  /\ passed = FALSE
+  /\ aged = [s \in Sessions |-> FALSE]
+  /\ poke = {}
+  /\ requeued = FALSE
+
+(* release_slot under the core mutex: a slot over the target is destroyed, else the slot goes to a waiter that
+   takes a slot back, else to a waiter that starts a request, else into the pool. A request waiter
+   younger than the handoff age is only woken: the slot goes into the pool, where a thread that enters meanwhile
+   may take it first (a slot the pool adds for a waiter is handed to it: Expand). The queue's head is its oldest entry, so an aged waiter is served before a young one.
+   q1/q2 are the queues after the caller's own changes. *)
+Direct(r) == aged[r] /\ Mutant # "never_aged"
+Rel(q1, q2, av, tot) ==
+  IF tot > Target
+    THEN /\ total' = tot - 1 /\ avail' = av /\ wq' = q1 /\ rq' = q2 /\ fly' = fly /\ poke' = poke
+    ELSE /\ total' = tot
+         /\ IF \E w \in Sessions : q1[w] > 0
+              THEN \E w \in Sessions, k \in Tokens :
+                     /\ q1[w] > 0 /\ <<w, k>> \notin fly
+                     /\ wq' = [q1 EXCEPT ![w] = @ - 1] /\ rq' = q2
+                     /\ fly' = fly \cup {<<w, k>>} /\ avail' = av /\ poke' = poke
+              ELSE IF \E r \in Sessions : q2[r] > 0
+                THEN \E r \in Sessions, k \in Tokens :
+                       /\ q2[r] > 0
+                       /\ (\E a \in Sessions : q2[a] > 0 /\ aged[a]) => aged[r]
+                       /\ rq' = [q2 EXCEPT ![r] = @ - 1] /\ wq' = q1
+                       /\ IF Direct(r)
+                            THEN /\ <<r, k>> \notin fly
+                                 /\ fly' = fly \cup {<<r, k>>} /\ avail' = av /\ poke' = poke
+                            ELSE /\ <<r, k>> \notin poke
+                                 /\ poke' = poke \cup {<<r, k>>} /\ avail' = av + 1 /\ fly' = fly
+                ELSE /\ avail' = av + 1 /\ wq' = q1 /\ rq' = q2 /\ fly' = fly /\ poke' = poke
+
+NoRel == UNCHANGED <<wq, rq, fly, avail, total, poke>>
+
+(* enter_request: the entry lock, then one core mutex section that registers the thread and takes a free slot
+   or queues the thread. *)
+Enter(s) ==
+  /\ aged' = [aged EXCEPT ![s] = FALSE] /\ UNCHANGED <<poke, requeued>>
+  /\ pc[s] = "idle" /\ left[s] > 0
+  /\ reg' = IF Mutant = "no_register" THEN reg ELSE reg \cup {s}
+  /\ fin' = [fin EXCEPT ![s] = FALSE]
+  /\ lost' = [lost EXCEPT ![s] = FALSE]
+  /\ IF avail > 0
+       THEN /\ avail' = avail - 1 /\ has' = [has EXCEPT ![s] = TRUE]
+            /\ pc' = [pc EXCEPT ![s] = "run"]
+            /\ UNCHANGED <<rq, rs>>
+       ELSE IF Mutant = "enter_no_wait"
+         THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<avail, has, rq, rs>>
+         ELSE /\ rq[s] < QMax
+              /\ rq' = [rq EXCEPT ![s] = @ + 1] /\ rs' = [rs EXCEPT ![s] = "susp"]
+              /\ pc' = [pc EXCEPT ![s] = "reqwait"] /\ UNCHANGED <<avail, has>>
+  /\ UNCHANGED <<mine, wflag, held0, lres, left, wq, fly, hand, total, stall, snap, owner, faults, grown, passed>>
+
+(* the waiter returns from pthread_cond_wait holding its entry lock *)
+WakeGiven(s) ==
+  /\ aged' = [aged EXCEPT ![s] = FALSE] /\ UNCHANGED <<poke, requeued>>
+  /\ pc[s] \in SlotWaits /\ rs[s] = "resumed"
+  /\ pc' = [pc EXCEPT ![s] = "run"] /\ rs' = [rs EXCEPT ![s] = "none"]
+  /\ UNCHANGED <<has, mine, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
+                 snap, owner, faults, grown, passed>>
+
+(* woken without a slot: one core mutex section takes a free slot, or queues the thread again in its place *)
+WakeRetry(s) ==
+  /\ pc[s] \in SlotWaits /\ rs[s] = "retry"
+  /\ IF avail > 0
+       THEN /\ avail' = avail - 1 /\ has' = [has EXCEPT ![s] = TRUE]
+            /\ pc' = [pc EXCEPT ![s] = "run"] /\ rs' = [rs EXCEPT ![s] = "none"]
+            /\ aged' = [aged EXCEPT ![s] = FALSE]
+            /\ UNCHANGED <<wq, rq, requeued>>
+       ELSE /\ rs' = [rs EXCEPT ![s] = "susp"] /\ requeued' = TRUE /\ aged' = aged
+            /\ IF pc[s] = "reqwait"
+                 THEN /\ rq[s] < QMax /\ rq' = [rq EXCEPT ![s] = @ + 1] /\ wq' = wq
+                 ELSE /\ wq[s] < QMax /\ wq' = [wq EXCEPT ![s] = @ + 1] /\ rq' = rq
+            /\ UNCHANGED <<pc, has, avail>>
+  /\ UNCHANGED <<mine, wflag, held0, lres, lost, fin, left, fly, hand, total, stall, reg, snap, owner, faults,
+                 grown, passed, poke>>
+
+(* the wake of release_slot for a young waiter, under the waiter's entry lock; a waiter that is gone leaves the
+   slot to the next one (the loop takes it back from the pool if it is still there) *)
+Poke(w, k) ==
+  /\ <<w, k>> \in poke
+  /\ poke' = poke \ {<<w, k>>}
+  /\ IF rs[w] = "susp"
+       THEN /\ rs' = [rs EXCEPT ![w] = "retry"] /\ UNCHANGED <<avail, hand>>
+       ELSE /\ rs' = rs
+            /\ IF avail > 0 THEN /\ avail' = avail - 1 /\ hand' = hand + 1 ELSE UNCHANGED <<avail, hand>>
+  /\ UNCHANGED <<pc, has, mine, wflag, held0, lres, lost, fin, left, wq, rq, fly, total, stall, reg, snap, owner,
+                 faults, grown, passed, aged, requeued>>
+
+(* time passes: the request has waited longer than the handoff age *)
+Age(s) ==
+  /\ pc[s] = "reqwait" /\ ~aged[s]
+  /\ aged' = [aged EXCEPT ![s] = TRUE]
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall,
+                 reg, snap, owner, faults, grown, passed, poke, requeued>>
+
+(* interrupted: under the core mutex the thread gives back a slot it was handed, or leaves the queue *)
+WakeIntr(s) ==
+  /\ aged' = [aged EXCEPT ![s] = FALSE] /\ UNCHANGED requeued
+  /\ pc[s] \in SlotWaits /\ rs[s] = "intr"
+  /\ pc' = [pc EXCEPT ![s] = "run"] /\ rs' = [rs EXCEPT ![s] = "none"]
+  /\ lost' = [lost EXCEPT ![s] = TRUE]
+  /\ IF has[s]
+       THEN /\ has' = [has EXCEPT ![s] = FALSE] /\ Rel(wq, rq, avail, total)
+       ELSE /\ has' = has
+            /\ LET q1 == IF pc[s] = "reqwait" THEN wq ELSE [wq EXCEPT ![s] = IF @ > 0 THEN @ - 1 ELSE 0]
+                   q2 == IF pc[s] = "reqwait" THEN [rq EXCEPT ![s] = IF @ > 0 THEN @ - 1 ELSE 0] ELSE rq
+               IN \* a slot left in the pool for this thread wakes the next waiter instead
+                  IF avail > 0 /\ Mutant # "intr_no_pass" /\ (\E w \in Sessions : q1[w] > 0 \/ q2[w] > 0)
+                    THEN Rel(q1, q2, avail - 1, total)
+                    ELSE /\ wq' = q1 /\ rq' = q2 /\ UNCHANGED <<fly, avail, total, poke>>
+  /\ UNCHANGED <<mine, wflag, held0, lres, fin, left, hand, stall, reg, snap, owner, faults, grown, passed>>
+
+(* the give of release_slot, under the waiter's entry lock *)
+Give(w, k) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ <<w, k>> \in fly
+  /\ fly' = fly \ {<<w, k>>}
+  /\ IF rs[w] = "susp" \/ (Mutant = "give_unchecked" /\ ~has[w])
+       THEN /\ has' = [has EXCEPT ![w] = TRUE]
+            /\ rs' = [rs EXCEPT ![w] = IF @ = "susp" THEN "resumed" ELSE @]
+            /\ UNCHANGED <<hand, passed>>
+       ELSE /\ hand' = hand + 1 /\ passed' = TRUE /\ UNCHANGED <<has, rs>>
+  /\ UNCHANGED <<pc, mine, wflag, held0, lres, lost, fin, left, wq, rq, avail, total, stall, reg, snap, owner,
+                 faults, grown>>
+
+(* a carried slot enters release_slot's loop again, or the daemon's distribute_slots releases a taken one *)
+PopHand ==
+  /\ UNCHANGED <<aged, requeued>>
+  /\ hand > 0 /\ hand' = hand - 1
+  /\ Rel(wq, rq, avail, total)
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, stall, reg, snap, owner, faults, grown,
+                 passed>>
+
+(* a request that touches no lock another session holds (a connect step, a read) *)
+Plain(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ PlainOn /\ pc[s] = "run" /\ ~fin[s]
+  /\ fin' = [fin EXCEPT ![s] = TRUE]
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, left, wq, rq, fly, avail, hand, total, stall, reg,
+                 snap, owner, faults, grown, passed>>
+
+(* a request's work: the transaction's first request takes the lock, its second one releases it *)
+LockFree(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ pc[s] = "run" /\ ~fin[s] /\ owner = NoOwner
+  /\ owner' = s /\ fin' = [fin EXCEPT ![s] = TRUE]
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, left, wq, rq, fly, avail, hand, total, stall, reg,
+                 snap, faults, grown, passed>>
+
+(* thread_prepare_suspension under the entry lock *)
+LockWait(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ pc[s] = "run" /\ ~fin[s] /\ owner # NoOwner /\ owner # s
+  /\ pc' = [pc EXCEPT ![s] = "lockwait"] /\ lres' = [lres EXCEPT ![s] = "wait"]
+  /\ held0' = [held0 EXCEPT ![s] = has[s]] /\ wflag' = [wflag EXCEPT ![s] = has[s]]
+  /\ UNCHANGED <<has, mine, rs, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg, snap, owner,
+                 faults, grown, passed>>
+
+Unlock(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ pc[s] = "run" /\ ~fin[s] /\ owner = s
+  /\ fin' = [fin EXCEPT ![s] = TRUE]
+  /\ left' = [left EXCEPT ![s] = @ - 1]
+  /\ \/ /\ \E w \in Sessions : lres[w] = "wait"
+        /\ \E w \in Sessions : /\ lres[w] = "wait"
+                               /\ owner' = w /\ lres' = [lres EXCEPT ![w] = "granted"]
+     \/ /\ \A w \in Sessions : lres[w] # "wait"
+        /\ owner' = NoOwner /\ lres' = lres
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lost, wq, rq, fly, avail, hand, total, stall, reg, snap,
+                 faults, grown, passed>>
+
+(* thread_prepare_resumption under the entry lock; its acquire_slot takes the core mutex inside *)
+WakeLock(s) ==
+  /\ UNCHANGED <<aged, requeued>>
+  /\ pc[s] = "lockwait" /\ lres[s] \in {"granted", "denied", "timeout"}
+  /\ lres' = [lres EXCEPT ![s] = "none"]
+  /\ held0' = [held0 EXCEPT ![s] = FALSE] /\ wflag' = [wflag EXCEPT ![s] = FALSE]
+  /\ fin' = [fin EXCEPT ![s] = TRUE]
+  /\ left' = [left EXCEPT ![s] = IF lres[s] \in {"timeout", "denied"} THEN @ - 1 ELSE @]
+  /\ IF ~held0[s]
+       THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<has, rs, lost>> /\ NoRel
+       ELSE IF lres[s] = "timeout"
+         THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ lost' = [lost EXCEPT ![s] = TRUE] /\ rs' = rs
+              /\ IF has[s] THEN /\ has' = [has EXCEPT ![s] = FALSE] /\ Rel(wq, rq, avail, total)
+                           ELSE /\ has' = has /\ NoRel
+         ELSE IF has[s]
+           THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<has, rs, lost>> /\ NoRel
+           ELSE IF Mutant = "resume_no_reacquire"
+             THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<has, rs, lost>> /\ NoRel
+             ELSE IF avail > 0
+               THEN /\ avail' = avail - 1 /\ has' = [has EXCEPT ![s] = TRUE]
+                    /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<rs, lost, wq, rq, fly, total, poke>>
+               ELSE /\ wq[s] < QMax
+                    /\ wq' = [wq EXCEPT ![s] = @ + 1] /\ rs' = [rs EXCEPT ![s] = "susp"]
+                    /\ pc' = [pc EXCEPT ![s] = "resumewait"]
+                    /\ UNCHANGED <<has, lost, rq, fly, avail, total, poke>>
+  /\ UNCHANGED <<mine, hand, stall, reg, snap, owner, faults, grown, passed>>
+
+(* a statement that holds its slot and does not end (SLEEP); it holds no lock another session waits for *)
+Sleep(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ s \in Sleepers /\ pc[s] = "run" /\ ~fin[s] /\ owner # s
+  /\ pc' = [pc EXCEPT ![s] = "sleep"]
+  /\ UNCHANGED <<has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
+                 snap, owner, faults, grown, passed>>
+
+(* leave_request: the slot leaves the entry under the entry lock ... *)
+LeaveTake(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ pc[s] = "run" /\ fin[s]
+  /\ pc' = [pc EXCEPT ![s] = "leaving"]
+  /\ mine' = [mine EXCEPT ![s] = has[s]] /\ has' = [has EXCEPT ![s] = FALSE]
+  /\ UNCHANGED <<rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg, snap,
+                 owner, faults, grown, passed>>
+
+(* ... and one core mutex section takes the thread off the list and releases the slot *)
+LeaveRel(s) ==
+  /\ UNCHANGED <<aged, requeued>>
+  /\ pc[s] = "leaving"
+  /\ pc' = [pc EXCEPT ![s] = "idle"]
+  /\ reg' = reg \ {s}
+  /\ mine' = [mine EXCEPT ![s] = FALSE]
+  /\ IF mine[s] /\ Mutant # "leave_no_release" THEN Rel(wq, rq, avail, total) ELSE NoRel
+  /\ UNCHANGED <<has, rs, wflag, held0, lres, lost, fin, left, hand, stall, snap, owner, faults, grown, passed>>
+
+(* the slot daemon *)
+Snap ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ snap # reg /\ snap' = reg
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall,
+                 reg, owner, faults, grown, passed>>
+
+Steal(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ Mutant # "no_steal"
+  /\ s \in snap /\ has[s]
+  /\ \/ pc[s] = "lockwait" /\ wflag[s]
+     \/ Mutant = "steal_running" /\ pc[s] = "run"
+  /\ has' = [has EXCEPT ![s] = FALSE] /\ wflag' = [wflag EXCEPT ![s] = FALSE]
+  /\ hand' = hand + 1
+  /\ UNCHANGED <<pc, mine, rs, held0, lres, lost, fin, left, wq, rq, fly, avail, total, stall, reg, snap, owner,
+                 faults, grown, passed>>
+
+(* a request that waited long, or no progress while one waits: one more slot, released as any slot is *)
+Expand ==
+  /\ UNCHANGED <<aged, requeued>>
+  /\ Mutant # "no_expand_request"
+  /\ stall < MaxStall /\ \E r \in Sessions : rq[r] > 0
+  /\ stall' = stall + 1 /\ grown' = TRUE
+  /\ IF total < Slots + stall + 1
+       THEN LET q1 == wq q2 == rq IN
+            \* the new slot: adjust_concurrency () raises the count and hands it to a waiter,
+            \* whatever its age
+            IF \E w \in Sessions : q1[w] > 0
+              THEN \E w \in Sessions, k \in Tokens :
+                     /\ q1[w] > 0 /\ <<w, k>> \notin fly
+                     /\ wq' = [q1 EXCEPT ![w] = @ - 1] /\ rq' = q2
+                     /\ fly' = fly \cup {<<w, k>>} /\ avail' = avail /\ total' = total + 1 /\ poke' = poke
+              ELSE \E r \in Sessions, k \in Tokens :
+                     /\ q2[r] > 0 /\ <<r, k>> \notin fly
+                     /\ rq' = [q2 EXCEPT ![r] = @ - 1] /\ wq' = q1
+                     /\ fly' = fly \cup {<<r, k>>} /\ avail' = avail /\ total' = total + 1 /\ poke' = poke
+       ELSE NoRel
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, hand, reg, snap, owner, faults, passed>>
+
+(* the pool is idle: a stall slot goes, with as many free slots over the target as there are *)
+Shrink ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ stall > 0 /\ avail > 0
+  /\ stall' = stall - 1
+  /\ LET over == IF total > Slots + stall - 1 THEN total - (Slots + stall - 1) ELSE 0
+         k == IF over < avail THEN over ELSE avail
+     IN /\ total' = total - k /\ avail' = avail - k
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, hand, reg, snap, owner,
+                 faults, grown, passed>>
+
+(* faults *)
+Interrupt(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ faults > 0 /\ pc[s] \in SlotWaits /\ rs[s] \in {"susp", "resumed", "retry"}
+  /\ rs' = [rs EXCEPT ![s] = "intr"] /\ faults' = faults - 1
+  /\ UNCHANGED <<pc, has, mine, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
+                 snap, owner, grown, passed>>
+
+LockTimeout(s) ==
+  /\ UNCHANGED <<aged, poke, requeued>>
+  /\ faults > 0 /\ lres[s] = "wait"
+  /\ \E r \in {"timeout", "denied"} : lres' = [lres EXCEPT ![s] = r]
+  /\ faults' = faults - 1
+  /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
+                 snap, owner, grown, passed>>
+
+SessionStep(s) ==
+  \/ Enter(s) \/ WakeGiven(s) \/ WakeRetry(s) \/ WakeIntr(s) \/ Plain(s) \/ LockFree(s) \/ LockWait(s) \/ Unlock(s) \/ WakeLock(s)
+  \/ Sleep(s) \/ LeaveTake(s) \/ LeaveRel(s)
+
+GiveAny == \E w \in Sessions, k \in Tokens : Give(w, k)
+PokeAny == \E w \in Sessions, k \in Tokens : Poke(w, k)
+StealAny == \E s \in Sessions : Steal(s)
+
+Finished == \A s \in Sessions : \/ pc[s] = "sleep"
+                                \/ pc[s] = "idle" /\ left[s] = 0
+Terminating == Finished /\ UNCHANGED vars
+
+Next ==
+  \/ \E s \in Sessions : SessionStep(s) \/ Interrupt(s) \/ LockTimeout(s)
+  \/ \E s \in Sessions : Age(s)
+  \/ GiveAny \/ PokeAny \/ PopHand \/ Snap \/ StealAny \/ Expand \/ Shrink
+  \/ Terminating
+
+Spec == /\ Init /\ [][Next]_vars
+        /\ \A s \in Sessions : WF_vars(SessionStep(s)) /\ WF_vars(Age(s))
+        /\ WF_vars(PokeAny)
+        /\ WF_vars(GiveAny) /\ WF_vars(PopHand) /\ WF_vars(Snap) /\ WF_vars(StealAny) /\ WF_vars(Expand)
+
+(* ---- properties ---- *)
+TypeOK ==
+  /\ pc \in [Sessions -> {"idle", "reqwait", "run", "lockwait", "resumewait", "sleep", "leaving"}]
+  /\ has \in [Sessions -> BOOLEAN]
+  /\ mine \in [Sessions -> BOOLEAN]
+  /\ rs \in [Sessions -> {"none", "susp", "resumed", "retry", "intr"}]
+  /\ wflag \in [Sessions -> BOOLEAN]
+  /\ held0 \in [Sessions -> BOOLEAN]
+  /\ lres \in [Sessions -> {"none", "wait", "granted", "denied", "timeout"}]
+  /\ lost \in [Sessions -> BOOLEAN]
+  /\ fin \in [Sessions -> BOOLEAN]
+  /\ left \in [Sessions -> Small]
+  /\ wq \in [Sessions -> Small]
+  /\ rq \in [Sessions -> Small]
+  /\ fly \in SUBSET (Sessions \X (1..3))
+  /\ avail \in Small
+  /\ hand \in Small
+  /\ total \in Small
+  /\ stall \in Small
+  /\ reg \in SUBSET Sessions
+  /\ snap \in SUBSET Sessions
+  /\ owner \in Sessions \cup {NoOwner}
+  /\ faults \in Small
+  /\ grown \in BOOLEAN
+  /\ passed \in BOOLEAN
+  /\ aged \in [Sessions -> BOOLEAN]
+  /\ poke \in SUBSET (Sessions \X (1..3))
+  /\ requeued \in BOOLEAN
+  /\ \A s \in Sessions : left[s] <= MaxTx /\ wq[s] <= QMax /\ rq[s] <= QMax
+  /\ \A f \in fly \cup poke : f[2] <= QMax
+  /\ avail <= Slots + MaxStall /\ hand <= Slots + MaxStall
+  /\ Slots <= total /\ total <= Slots + MaxStall /\ stall <= MaxStall
+  /\ faults <= MaxFault
+
+\* C1: every slot is in exactly one place, and no more threads hold one than the pool has
+Conserved == avail + hand + Cardinality(fly) + Cardinality(Holders) = total
+CapOK == Cardinality(Holders) <= total /\ total <= Slots + MaxStall
+\* C2: the server half runs with a slot unless an interrupt or a timeout took it
+SlotOrLost == \A s \in Sessions : pc[s] \in {"run", "sleep"} => has[s] \/ lost[s]
+\* C3: the daemon's list is the threads inside a request
+RegOK == reg = {s \in Sessions : pc[s] # "idle"}
+\* C4: a thread outside a request holds nothing of the pool
+IdleClean == \A s \in Sessions : pc[s] = "idle" => ~has[s] /\ ~mine[s] /\ rs[s] = "none" /\ ~wflag[s]
+\* C5, C6
+Starts == \A s \in Sessions : (pc[s] = "reqwait") ~> (pc[s] # "reqwait")
+Resumes == \A s \in Sessions : (pc[s] = "resumewait") ~> (pc[s] # "resumewait")
+AllDone == <>Finished
+
+\* witnesses
+NotStolenResumed == ~(\E s \in Sessions : pc[s] = "resumewait")
+NotGrown == ~grown
+NotShrunkBack == ~(grown /\ stall = 0 /\ total = Slots /\ Finished)
+NotPassedOn == ~passed
+NotHandedThenInterrupted == ~(\E s \in Sessions : pc[s] \in SlotWaits /\ rs[s] = "intr" /\ has[s])
+NotRequeued == ~requeued
+NotRequestWaited == ~(\E s \in Sessions : pc[s] = "reqwait")
+NotRanWithoutSlot == ~(\E s \in Sessions : pc[s] = "run" /\ ~has[s])
+
+(* ---- inductive invariant ---- *)
+WaitShape == \A s \in Sessions :
+  /\ (pc[s] \in SlotWaits) = (rs[s] # "none")
+  /\ rs[s] \in {"susp", "retry"} => ~has[s]
+  /\ aged[s] => pc[s] = "reqwait"
+  /\ rs[s] = "resumed" => has[s]
+LockShape == \A s \in Sessions :
+  /\ (pc[s] = "lockwait") = (lres[s] # "none")
+  /\ wflag[s] => pc[s] = "lockwait" /\ has[s] /\ held0[s]
+  /\ pc[s] = "lockwait" /\ has[s] => wflag[s]
+  /\ held0[s] => pc[s] = "lockwait"
+  /\ pc[s] = "lockwait" /\ ~held0[s] => lost[s] /\ ~has[s]
+  /\ lres[s] = "granted" => owner = s
+  /\ pc[s] = "lockwait" => ~fin[s]
+  /\ pc[s] = "lockwait" /\ owner = s => lres[s] = "granted"
+LeaveShape == \A s \in Sessions :
+  /\ mine[s] => pc[s] = "leaving"
+  /\ pc[s] = "leaving" => ~has[s]
+  /\ pc[s] \in {"lockwait", "reqwait"} => left[s] > 0
+  /\ pc[s] = "reqwait" => ~fin[s]
+  /\ pc[s] = "resumewait" => fin[s]
+  /\ pc[s] \in {"run", "sleep"} /\ ~fin[s] => left[s] > 0
+OwnerShape == owner # NoOwner => owner \in Sessions /\ left[owner] > 0
+
+IndInv ==
+  /\ TypeOK
+  /\ Conserved
+  /\ CapOK
+  /\ SlotOrLost
+  /\ RegOK
+  /\ IdleClean
+  /\ WaitShape
+  /\ LockShape
+  /\ LeaveShape
+  /\ OwnerShape
+
+CInit == /\ Sessions = {"s1", "s2", "s3"} /\ Sleepers = {} /\ Mutant = "none" /\ PlainOn \in BOOLEAN
+         /\ Slots \in 1..2 /\ MaxStall \in 0..2 /\ MaxTx \in 1..2 /\ MaxFault \in 0..2
+=============================================================================

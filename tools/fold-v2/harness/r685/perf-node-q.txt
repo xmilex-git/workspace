@@ -1,0 +1,182 @@
+# --- run 20261209-143654-249 node 192.168.1.249 2026-12-09 14:36:55 ---
+PUSH proto sha=d356c0cce3d6
+LOAD [OVERALL], Throughput(ops/sec), 30517.578125 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 1000000 
+RESULT q0 C round=1 tput=40868.7 read_ops=4905391.0 read_avg_us=2434.9 read_p95_us=5175.0 read_p99_us=12167.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 48
+vol_ctx_per_s=213309
+
+RESULT q2000 C round=1 tput=48527.9 read_ops=5824511.0 read_avg_us=2050.0 read_p95_us=5979.0 read_p99_us=16575.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 21
+vol_ctx_per_s=91186
+
+RELEASED CLEANUP OK (stopped after q2000 by the session shutdown)
+# --- run 20261209-144845-249 node 192.168.1.249 2026-12-09 14:48:46 ---
+PUSH proto sha=d356c0cce3d6
+LOAD [OVERALL], Throughput(ops/sec), 10964.311167150923 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 10
+RESULT q0 C round=1 tput=40508.9 read_ops=4862281.0 read_avg_us=2456.1 read_p95_us=5215.0 read_p99_us=11847.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 48
+vol_ctx_per_s=202824
+
+RESULT q2000 C round=1 tput=48803.0 read_ops=5857874.0 read_avg_us=2038.7 read_p95_us=5971.0 read_p99_us=17103.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 23
+vol_ctx_per_s=91516
+
+RESULT q8000 C round=1 tput=48894.2 read_ops=5868873.0 read_avg_us=2036.6 read_p95_us=8751.0 read_p99_us=19135.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 25
+vol_ctx_per_s=87628
+
+RESULT q500 C round=1 tput=49666.3 read_ops=5961099.0 read_avg_us=2003.7 read_p95_us=7471.0 read_p99_us=24575.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 23
+vol_ctx_per_s=88490
+
+RESULT q32000 C round=1 tput=50424.3 read_ops=6052981.0 read_avg_us=1972.9 read_p95_us=7131.0 read_p99_us=33823.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 37
+vol_ctx_per_s=86544
+
+RESULT q0 A round=1 tput=29019.1 read_ops=1741542.0 read_avg_us=2543.9 read_p95_us=4735.0 read_p99_us=6339.0 upd_ops=1741537.0 upd_avg_us=4326.6 upd_p99_us=9263.0 errors=[] cas=0 server_threads=75
+HOOK Num_request_concurrency_total = 48
+Num_request_concurrency_target = 48
+Num_request_concurrency_busy = 48
+vol_ctx_per_s=232386
+
+RESULT q2000 A round=1 tput=31697.5 read_ops=1902727.0 read_avg_us=1923.9 read_p95_us=7067.0 read_p99_us=11207.0 upd_ops=1901928.0 upd_avg_us=4365.7 upd_p99_us=16991.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 49
+Num_request_concurrency_target = 49
+Num_request_concurrency_busy = 43
+vol_ctx_per_s=130038
+
+RESULT q8000 A round=1 tput=35338.6 read_ops=2121158.0 read_avg_us=1680.4 read_p95_us=9143.0 read_p99_us=17551.0 upd_ops=2120467.0 upd_avg_us=3960.1 upd_p99_us=20447.0 errors=[] cas=0 server_threads=76
+HOOK Num_request_concurrency_total = 60
+Num_request_concurrency_target = 60
+Num_request_concurrency_busy = 48
+vol_ctx_per_s=114307
+
+RESULT q0 C round=cs tput=39697.7 read_ops=4764951.0 read_avg_us=2508.0 read_p95_us=5555.0 read_p99_us=12799.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK vol_per_s=530196 nonvol_per_s=178231
+ 57.7% futex wait | - < -
+ 19.6% preempted | - < -
+ 14.1% socket wait | - < -
+ 0.6% futex wait | oid_Null_oid < -
+ 0.6% futex wait | lock_unlock_all < log_commit_local
+ 0.6% futex wait | lock_internal_perform_lock_object < lock_object_with_flag
+ 0.4% preempted | css_request_slot_enter < enter_server
+ 0.2% preempted | cubthread::concurrency_slot_pool::enter_request < css_request_slot_enter
+ 0.2% preempted | cubthread::concurrency_slot_pool::acquire_slot < cubthread::concurrency_slot_pool::enter_request
+ 0.2% futex wait | exit_server < cas_process_request
+ 0.2% futex wait | cubthread::concurrency_slot_pool::leave_request < exit_server
+ 0.2% futex wait | css_request_slot_enter < enter_server
+ 0.1% preempted | qmgr_execute_query < execute_query
+ 0.1% preempted | qexec_execute_query < qmgr_process_query
+ 0.1% preempted | qexec_execute_mainblock_internal < qexec_execute_mainblock
+ 0.1% preempted | lock_internal_unlock_entry < lock_unlock_all
+ 0.1% preempted | lock_internal_perform_lock_object < lock_object_with_flag
+ 0.1% preempted | hm_has_result_tied_to_tran < cubconn::adoption::driver_session_run
+ 0.1% preempted | cubthread::concurrency_slot_pool::leave_request < exit_server
+ 0.1% preempted | cubconn::adoption::driver_session_run < cubconn::adoption::session_thread_run
+ 0.1% preempted | cas_process_request < cubconn::adoption::driver_session_run
+ 0.1% futex wait | scan_open_index_scan < qexec_open_scan
+
+RESULT q2000 C round=cs tput=48205.4 read_ops=5786045.0 read_avg_us=2064.6 read_p95_us=6351.0 read_p99_us=19023.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK vol_per_s=285676 nonvol_per_s=228453
+ 47.4% socket wait | - < -
+ 22.9% preempted | - < -
+ 2.7% futex wait | - < -
+ 1.8% futex wait | oid_Null_oid < -
+ 1.2% futex wait | lock_internal_perform_lock_object < lock_object_with_flag
+ 0.9% futex wait | lock_unlock_all < log_commit_local
+ 0.5% preempted | qmgr_execute_query < execute_query
+ 0.5% preempted | cas_process_request < cubconn::adoption::driver_session_run
+ 0.5% futex wait | css_request_slot_enter < enter_server
+ 0.4% preempted | qexec_execute_mainblock_internal < qexec_execute_mainblock
+ 0.3% preempted | qexec_execute_query < qmgr_process_query
+ 0.3% preempted | lock_internal_perform_lock_object < lock_object_with_flag
+ 0.3% preempted | hm_has_result_tied_to_tran < cubconn::adoption::driver_session_run
+ 0.3% preempted | cubthread::concurrency_slot_pool::leave_request < exit_server
+ 0.3% preempted | cubconn::adoption::driver_session_run < cubconn::adoption::session_thread_run
+ 0.3% preempted | css_request_slot_enter < enter_server
+ 0.3% futex wait | scan_open_index_scan < qexec_open_scan
+ 0.2% preempted | ws_map_dirty_internal < ws_has_updated
+ 0.2% preempted | scan_get_index_oidset < call_get_next_index_oidset
+ 0.2% preempted | pgbuf_fix_release < pgbuf_ordered_fix_release
+ 0.2% preempted | pgbuf_fix_release < btree_locate_key
+ 0.2% preempted | oid_Null_oid < -
+
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 14:49 | 2026-12-09 15:18
+# --- run 20261209-151743-249 node 192.168.1.249 2026-12-09 15:17:43 ---
+PUSH proto sha=d356c0cce3d6
+LOAD [OVERALL], Throughput(ops/sec), 14115.322182228809 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 10
+RESULT q0 C round=cs tput=40026.6 read_ops=4804349.0 read_avg_us=2490.1 read_p95_us=5467.0 read_p99_us=12503.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK vol_per_s=528344 nonvol_per_s=169395
+ 62.6% cond wait | cubthread::concurrency_slot_pool::acquire_slot < cubthread::concurrency_slot_pool::enter_request
+ 18.9% preempted | write_buffer < net_write_stream
+ 10.5% socket wait | read_buffer < net_read_stream
+ 0.7% mutex wait | qexec_execute_query < qmgr_process_query
+ 0.7% mutex wait | lock_internal_unlock_entry < lock_unlock_all
+ 0.6% preempted | read_buffer < net_read_stream
+ 0.5% preempted | thread_wakeup_already_had_mutex < thread_wakeup_already_had_mutex
+ 0.5% mutex wait | lockfree::hashmap<lk_res_key, < lockfree::hashmap<lk_res_key,
+ 0.4% preempted | cubthread::concurrency_slot_pool::enter_request < css_request_slot_enter
+ 0.4% cond wait | cubthread::waiter::wait_for < cubthread::looper::put_to_sleep
+ 0.3% mutex wait | cubthread::concurrency_slot_pool::leave_request < exit_server
+ 0.2% preempted | std::chrono::_V2::steady_clock::now < cubthread::entry::start_wait_clock
+ 0.2% mutex wait | cubthread::concurrency_slot_pool::release_slot < cubthread::concurrency_slot_pool::leave_request
+ 0.2% mutex wait | cubthread::concurrency_slot_pool::enter_request < css_request_slot_enter
+ 0.1% preempted | std::chrono::_V2::steady_clock::now < cubthread::concurrency_slot_pool::acquire_slot
+ 0.1% preempted | qexec_execute_query < qmgr_process_query
+ 0.1% preempted | hm_has_result_tied_to_tran < cubconn::adoption::driver_session_run
+ 0.1% preempted | db_free_query_format < db_free_query_result
+ 0.1% preempted | db_cp_query_type < db_execute_and_keep_statement_local
+ 0.1% preempted | cubmethod::callback_handler::has_retained_resources < cubconn::adoption::driver_session_run
+ 0.1% preempted | cubconn::adoption::publish_stats < cubconn::adoption::driver_session_run
+ 0.1% mutex wait | qmgr_free_temp_file_list < xqmgr_end_query
+ 0.1% mutex wait | pgbuf_fix_release < scan_open_index_scan
+ 0.1% mutex wait | heap_classrepr_get_from_cache < heap_classrepr_get
+samples=4870
+ 0.0% preempted | xqmgr_end_query < qmgr_end_query
+
+RESULT q2000 C round=cs tput=48903.1 read_ops=5869991.0 read_avg_us=2036.0 read_p95_us=6387.0 read_p99_us=19423.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+HOOK vol_per_s=303657 nonvol_per_s=221322
+ 47.5% socket wait | read_buffer < net_read_stream
+ 17.5% preempted | write_buffer < net_write_stream
+ 3.7% preempted | read_buffer < net_read_stream
+ 2.2% cond wait | cubthread::concurrency_slot_pool::enter_request < css_request_slot_enter
+ 2.0% mutex wait | qexec_execute_query < qmgr_process_query
+ 1.6% mutex wait | lockfree::hashmap<lk_res_key, < lockfree::hashmap<lk_res_key,
+ 1.2% mutex wait | lock_internal_unlock_entry < lock_unlock_all
+ 0.8% preempted | qexec_execute_query < qmgr_process_query
+ 0.8% cond wait | cubthread::waiter::wait_for < cubthread::looper::put_to_sleep
+ 0.7% mutex wait | cubthread::concurrency_slot_pool::leave_request < exit_server
+ 0.6% preempted | db_cp_query_type < db_execute_and_keep_statement_local
+ 0.6% mutex wait | cubthread::concurrency_slot_pool::enter_request < css_request_slot_enter
+ 0.5% preempted | ws_map_dirty_internal < ws_has_updated
+ 0.5% preempted | qmgr_attach_first_page_copy < qmgr_execute_query
+ 0.5% preempted | cubconn::adoption::publish_stats < cubconn::adoption::driver_session_run
+ 0.4% preempted | hm_has_result_tied_to_tran < cubconn::adoption::driver_session_run
+ 0.3% preempted | qexec_execute_mainblock_internal < qexec_execute_mainblock
+ 0.3% preempted | mr_readval_string_internal < mr_index_readval_string
+ 0.3% preempted | lock_internal_unlock_entry < lock_unlock_all
+ 0.3% preempted | lock_internal_perform_lock_object < lock_object_with_flag
+ 0.3% preempted | cubthread::concurrency_slot_pool::enter_request < css_request_slot_enter
+ 0.3% preempted | cas_process_request < cubconn::adoption::driver_session_run
+ 0.3% mutex wait | heap_classrepr_get_from_cache < heap_classrepr_get
+ 0.2% preempted | ux_auto_commit < cas_process_request
+ 0.2% preempted | std::chrono::_V2::system_clock::now < util_get_second_and_ms_since_epoch
+ 0.2% preempted | std::chrono::_V2::steady_clock::now < cubthread::concurrency_slot_pool::check_surplus_slots
+
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 15:18 | 2026-12-09 15:26

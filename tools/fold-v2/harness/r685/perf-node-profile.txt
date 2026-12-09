@@ -1,0 +1,120 @@
+# --- run 20261209-133355-249 node 192.168.1.249 2026-12-09 13:33:55 base head ---
+LOAD [OVERALL], Throughput(ops/sec), 30374.825344754267 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 1000000  row
+RESULT base C round=p tput=58609.1 read_ops=7034618.0 read_avg_us=1696.3 read_p95_us=4419.0 read_p99_us=58719.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+base| VMSTAT
+base| 106  0 15379180 4948208  62008 46448904    0    0     0    48 21771 257136 36 20 44  0  0
+base| 108  0 15379180 4946436  62016 46441984    0    0     0 45500 17748 255804 35 21 44  0  0
+base| 106  0 15379180 4946444  62016 46434280    0    0     0    56 12886 253751 37 20 44  0  0
+base| 105  0 15379180 4946556  62024 46421368    0    0     0 45476 14033 253370 35 21 44  0  0
+base| 104  0 15379180 4946696  62024 46411996    0    0     0    32 12960 252492 36 20 44  0  0
+base| 106  0 15379180 4946776  62032 46405020    0    0     0 45508 14275 253438 36 21 44  0  0
+base| SLOTS
+base| Num_request_concurrency_total =         48
+base| Num_request_concurrency_target =         48
+base| Num_request_concurrency_busy  =          0
+base| Num_request_worker_total      =         48
+base| Num_request_worker_target     =         48
+base| Num_request_worker_busy       =          0
+base| CTX
+base| ctx vol 670805 nonvol 3179189
+base| ctx vol 809586 nonvol 6616804
+base| FLAT
+base|      3.88%  [kernel.kallsyms]   [k] syscall_return_via_sysret                                                                                         
+base|      2.19%  [kernel.kallsyms]   [k] entry_SYSCALL_64_after_hwframe                                                                                    
+base|      1.86%  libpthread-2.28.so  [.] __pthread_mutex_lock                                                                                              
+base|      1.83%  ld-2.28.so          [.] __tls_get_addr                                                                                                    
+base|      1.63%  [kernel.kallsyms]   [k] entry_SYSCALL_64                                                                                                  
+base|      1.56%  libcubrid.so.11.5   [.] pgbuf_fix_release                                                                                                 
+base|      1.52%  libc-2.28.so        [.] __memmove_sse2_unaligned_erms                                                                                     
+base|      1.41%  libcubrid.so.11.5   [.] hm_has_result_tied_to_tran                                                                                        
+base|      1.13%  libc-2.28.so        [.] _int_free                                                                                                         
+base|      1.11%  libc-2.28.so        [.] _int_malloc                                                                                                       
+base|      1.05%  libcubrid.so.11.5   [.] pr_clear_value                                                                                                    
+base|      0.98%  libc-2.28.so        [.] malloc                                                                                                            
+base|      0.92%  libpthread-2.28.so  [.] __pthread_mutex_unlock_usercnt                                                                                    
+base|      0.83%  libcubrid.so.11.5   [.] lock_internal_perform_lock_object                                                                                 
+base|      0.83%  libcubrid.so.11.5   [.] qexec_execute_mainblock_internal                                                                                  
+base|      0.80%  libcubrid.so.11.5   [.] cas_process_request                                                                                               
+base|      0.75%  libcubrid.so.11.5   [.] qexec_clear_regu_var                                                                                              
+base|      0.73%  libcubrid.so.11.5   [.] spage_get_record                                                                                                  
+base|      0.68%  [kernel.kallsyms]   [k] __fget_light                                                                                                      
+base|      0.65%  libcubrid.so.11.5   [.] btree_search_leaf_page                                                                                            
+base|      0.63%  libcubrid.so.11.5   [.] lock_internal_unlock_entry                                                                                        
+base|      0.62%  libcubrid.so.11.5   [.] __tls_get_addr@plt                                                                                                
+base|      0.55%  libcubrid.so.11.5   [.] btree_search_nonleaf_page                                                                                         
+base|      0.52%  [kernel.kallsyms]   [k] do_syscall_64                                                                                                     
+base|      0.52%  libcubrid.so.11.5   [.] heap_attrinfo_read_dbvalues                                                                                       
+base|      0.52%  libcubrid.so.11.5   [.] csc_current                                                                                                       
+base|      0.49%  libc-2.28.so        [.] _IO_vfscanf                                                                                                       
+base|      0.48%  libcubrid.so.11.5   [.] scan_get_index_oidset                                                                                             
+base|      0.48%  libcubrid.so.11.5   [.] db_value_domain_init                                                                                              
+base|      0.48%  libcubrid.so.11.5   [.] fetch_peek_dbval_slow                                                                                             
+base|      0.46%  libcubrid.so.11.5   [.] mr_readval_string_internal                                                                                        
+base|      0.46%  [kernel.kallsyms]   [k] do_sys_poll                                                                                                       
+base|      0.45%  [kernel.kallsyms]   [k] read_tsc                                                                                                          
+base|      0.44%  libc-2.28.so        [.] vfprintf                                                                                                          
+base|      0.42%  libcubrid.so.11.5   [.] qexec_clear_access_spec_list                                                                                      
+base| PERFSRV exec rc=0 log=/home/cubrid/perf-runs/20261209-133355-249/out/exec-134009-9089.log
+RESULT head C round=p tput=39482.8 read_ops=4738927.0 read_avg_us=2520.8 read_p95_us=5639.0 read_p99_us=12967.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=74
+head| VMSTAT
+head| 70  0 15379608 4998520  63948 45575032    0    0  7168 45520 31626 334080 32 24 44  0  0
+head| 71  0 15379608 4998672  63948 45424376    0    0  7184    36 32767 328210 32 24 44  0  0
+head| 77  0 15379608 4999312  63952 45423260    0    0  7168 45480 39310 342343 32 24 44  0  0
+head| 74  0 15379608 4999552  63952 45423152    0    0  7184    28 33973 346423 33 23 44  0  0
+head| 75  0 15379608 4999484  63956 45422940    0    0  7168 45480 31383 339491 33 23 44  0  0
+head| 81  0 15379608 5002752  63964 45412024    0    0  7168 45472 29545 340284 33 24 44  0  0
+head| SLOTS
+head| Num_request_concurrency_total =         48
+head| Num_request_concurrency_target =         48
+head| Num_request_concurrency_busy  =         45
+head| Num_request_worker_total      =         48
+head| Num_request_worker_target     =         48
+head| Num_request_worker_busy       =          0
+head| CTX
+head| ctx vol 5422238 nonvol 1764882
+head| ctx vol 10400603 nonvol 3468622
+head| FLAT
+head|      5.97%  [kernel.kallsyms]   [k] syscall_return_via_sysret                                                                                         
+head|      3.20%  [kernel.kallsyms]   [k] entry_SYSCALL_64_after_hwframe                                                                                    
+head|      2.53%  [kernel.kallsyms]   [k] entry_SYSCALL_64                                                                                                  
+head|      1.92%  libpthread-2.28.so  [.] __pthread_mutex_lock                                                                                              
+head|      1.53%  libc-2.28.so        [.] __memmove_sse2_unaligned_erms                                                                                     
+head|      1.14%  libcubrid.so.11.5   [.] pgbuf_fix_release                                                                                                 
+head|      1.13%  ld-2.28.so          [.] __tls_get_addr                                                                                                    
+head|      1.03%  libpthread-2.28.so  [.] __pthread_mutex_unlock_usercnt                                                                                    
+head|      1.00%  libc-2.28.so        [.] malloc                                                                                                            
+head|      0.95%  libcubrid.so.11.5   [.] lock_internal_perform_lock_object                                                                                 
+head|      0.94%  [kernel.kallsyms]   [k] update_load_avg                                                                                                   
+head|      0.93%  libc-2.28.so        [.] _int_free                                                                                                         
+head|      0.84%  libc-2.28.so        [.] _int_malloc                                                                                                       
+head|      0.79%  [kernel.kallsyms]   [k] update_cfs_group                                                                                                  
+head|      0.73%  libcubrid.so.11.5   [.] lock_internal_unlock_entry                                                                                        
+head|      0.70%  [kernel.kallsyms]   [k] perf_event_groups_first.isra.52                                                                                   
+head|      0.70%  [kernel.kallsyms]   [k] __fget_light                                                                                                      
+head|      0.67%  [kernel.kallsyms]   [k] restore_fpregs_from_fpstate                                                                                       
+head|      0.66%  [kernel.kallsyms]   [k] do_syscall_64                                                                                                     
+head|      0.63%  libcubrid.so.11.5   [.] cas_process_request                                                                                               
+head|      0.62%  libcubrid.so.11.5   [.] pr_clear_value                                                                                                    
+head|      0.58%  libcubrid.so.11.5   [.] spage_get_record                                                                                                  
+head|      0.58%  [kernel.kallsyms]   [k] __lock_text_start                                                                                                 
+head|      0.58%  libc-2.28.so        [.] cfree@GLIBC_2.2.5                                                                                                 
+head|      0.56%  [kernel.kallsyms]   [k] __schedule                                                                                                        
+head|      0.55%  [kernel.kallsyms]   [k] _raw_spin_lock                                                                                                    
+head|      0.53%  [kernel.kallsyms]   [k] reweight_entity                                                                                                   
+head|      0.52%  libcubrid.so.11.5   [.] hm_has_result_tied_to_tran                                                                                        
+head|      0.50%  [kernel.kallsyms]   [k] futex_wake                                                                                                        
+head|      0.49%  [kernel.kallsyms]   [k] native_queued_spin_lock_slowpath                                                                                  
+head|      0.48%  libcubrid.so.11.5   [.] btree_search_leaf_page                                                                                            
+head|      0.48%  [kernel.kallsyms]   [k] update_curr                                                                                                       
+head|      0.47%  libcubrid.so.11.5   [.] qexec_execute_mainblock_internal                                                                                  
+head|      0.47%  [kernel.kallsyms]   [k] cpuacct_charge                                                                                                    
+head|      0.46%  [kernel.kallsyms]   [k] __update_load_avg_se                                                                                              
+head|      0.46%  libc-2.28.so        [.] _IO_vfscanf                                                                                                       
+head|      0.45%  libcubrid.so.11.5   [.] ws_map_dirty_internal                                                                                             
+head|      0.44%  libcubrid.so.11.5   [.] db_cp_query_type                                                                                                  
+head|      0.43%  [kernel.kallsyms]   [k] seccomp_run_filters                                                                                               
+head|      0.41%  libc-2.28.so        [.] __strlen_evex                                                                                                     
+head|      0.41%  libcubrid.so.11.5   [.] qexec_clear_regu_var                                                                                              
+head| PERFSRV exec rc=0 log=/home/cubrid/perf-runs/20261209-133355-249/out/exec-134240-9808.log
+CLEANUP OK
+RELEASED 송일한 | 2026-12-09 13:35 | 2026-12-09 13:42
