@@ -83,3 +83,9 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Applies at: step 4 (required checks green)
 - Case (2026-12-09): the user, to the orchestrator session: "그 pr을 draft->open으로 바꿀때, 앞으로 반드시 shparkcubrid 를 리뷰어로 지정하게끔 바꿔줘. 그럼 그 사람이 리뷰어를 지정하고 본인은 빠질거야. 아님 본인이 리뷰할수도있고. 이건 tc pr 전부 포함이야." Until then a green engine PR was made ready with no reviewer request (PR 9053 had only the author's pick beyondykk9), TC PRs were made ready at merge with none, and a merged-mode TC PR got one team member picked by participation and load.
 - Source: the user, to the orchestrator session
+
+### P13 — non-required sql_by_cci failures were TEMP-excluded on every PR
+- Rule: `test_sql_by_cci` is not a required check (`gh pr checks <N> --required` does not list it): its failed cases are triaged only to find the ones this PR caused, which go back to the PR's lead; every other case gets no TEMP exclusion and no rerun and goes into the report as a non-required failure, and nobody is pinged about it.
+- Applies at: 1. Read the run, step 3
+- Case (2026-12-09, PR 9053 CBRD-28680): develop's CCI submodule bump fbe655f64a (PR 8931) made 326 sql_by_cci cases fail on every develop-based PR, and each of my PRs carried a TEMP exclusion commit for them on `cubrid-testcases` `tc/pr-<N>` (PR 9053: 021501d86, reverted at merge), while the orchestrator kept asking the user whether to ping the change's author. The user: "안알려도 돼. 차피 sql by cci는 필수 체크가 아니지않아?" — the required list of PR 9053 and PR 9032 holds `test_sql`, `test_medium`, `test_shell` and the builds, not `test_sql_by_cci`.
+- Source: the user's feedback in the orchestrator session
