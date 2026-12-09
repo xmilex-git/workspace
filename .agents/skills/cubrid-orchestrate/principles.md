@@ -110,6 +110,14 @@ its provisional status is carried into what it decides.
   PR cannot pick them (cost) and gives wrong group counts under parallel skip joins. The user chose "닫지 말고 이
   PR에서 고치자" over closing it or a follow-up issue, even though the fix spans the executor and the cost model.
 
+- **Case (2026-12-09):** #685 (fold sessions hold the request pool's concurrency slot). The cap worked and p99 fell
+  below develop, but fold throughput dropped 28% (YCSB C 57K → 41K ops/s, 100 clients over 48 slots) because every
+  request slept for a slot and was woken (voluntary context switches 7K → 249K per second). Offered (A) push and
+  record the cost, leaving it to the thread-reuse ticket #672, (B) cut the wake cost in this ticket, (C) defer.
+  The orchestrator recommended (A); the user: "이거 개선해야지. 왜 이러는데?" → (B). A measured cost the change
+  itself adds is this rule's case even when the result still beats develop: recommend fixing it in the ticket,
+  and report the cause broken down, not only its total.
+
 ## A TC workaround travels with the engine behavior it works around
 
 - **Rule:** when TCs were changed to work around an engine behavior (an open or merged TC PR), a later engine
