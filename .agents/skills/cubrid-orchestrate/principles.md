@@ -32,6 +32,9 @@ its provisional status is carried into what it decides.
   "그거 broker status로 볼수잇게해줘".
   Then, on `SHOW SESSION STATUS` itself (a fold-only statement from B2, absent on develop): "show session status도
   없는거 추가하는거아냐? 안하면안됨?" — it is removed; a fold-only view of what develop showed elsewhere is not kept.
+  Then #677's per-session `broker_changer <broker> <DB>:<session id>` (chosen 12-09) became develop's
+  `broker_changer <broker> <N> SQL_LOG <mode>` once N (the SQL log file number = the ID column) named one session;
+  the `<DB>:` prefix kept as an extra form was dropped: "develop 문법만둬".
 - **Rule, when the fold cannot keep a develop behavior yet:** if keeping it needs a new design, the current
   ticket closes that path with the fold's existing "not supported" message. A new ticket that restores develop's
   behavior blocks #662 and gets its own grilling. Neither of these is taken instead: an earlier accepted spec
