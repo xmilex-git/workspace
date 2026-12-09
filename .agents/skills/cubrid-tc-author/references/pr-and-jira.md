@@ -48,8 +48,8 @@ while the issue is being fixed (SKILL.md Step 0): new cases and changes to exist
 
 `[CBRD-<N>] Add sql testcase for <what the case pins, English, lower case after the first word>`
 (`shell testcase` for shell). R3 in merged mode opens two PRs, sql in cubrid-testcases and shell in
-private-ex: each title names its own suite, each body links the other in its first lines, and §4 picks
-each PR's reviewer afresh (the first request raises that member's load by one; CBRD-27100). The JIRA
+private-ex: each title names its own suite, each body links the other in its first lines, and §4 requests
+shparkcubrid on each PR. The JIRA
 title is not reused here — the TC PR names the test, not the fix.
 
 ## §3 Body — 합니다체, the user's own TC PR form (cubrid-testcases#3552), tone_guide rules
@@ -121,43 +121,18 @@ gh api -X POST repos/CUBRID/<repo>/pulls/<n>/reviews --input review.json
 A 504 or a `stream error: stream ID 1; CANCEL` from this POST can still have created the review:
 `gh api repos/CUBRID/<repo>/pulls/<n>/reviews` before posting again (#3686).
 
-## §4 Reviewer — exactly one, from the team (merged mode only)
+## §4 Reviewer — shparkcubrid (merged mode only)
 
-Only for `mode: merged` in `facts.md` — the engine PR is already in develop and the TC is a 후속 TC
-PR. Open mode (TC on the engine PR's bot branch) and review mode (another author's TC PR judged by
-this skill) get no reviewer and skip this section (user, 2026-10-11 and 2026-10-14).
-
-Team (reviewer pool; the author `xmilex-git` is excluded): `shparkcubrid`, `HyunukLee`,
-`soheejung-cs`, `youngjinj`, `Hamkua`, `jihyekim-0` (user, 2026-10-08).
-
-The reviewer is a team member **who reviewed the engine PR**, and among them the one with the
-**fewest pending review requests now** (user, 2026-10-08). Load alone sent TC PRs to people who never
-saw the fix; participation alone sent every TC PR to shparkcubrid, who already had 12 open requests.
+Only for `mode: merged` in `facts.md`. The reviewer is `shparkcubrid`, who assigns the reviewers and leaves,
+or reviews it himself (user, 2026-12-09, replacing the 2026-10-08 pick by participation and load):
 
 ```bash
-cd /home/cubrid/dev/workspace
-# 1. candidates: team members with review comments or reviews on the engine PR (count = participation)
-{ gh api repos/CUBRID/cubrid/pulls/<PR>/comments --paginate -q '.[].user.login';
-  gh api repos/CUBRID/cubrid/pulls/<PR>/reviews  --paginate -q '.[].user.login'; } \
-  | /usr/bin/grep -xE 'shparkcubrid|HyunukLee|soheejung-cs|youngjinj|Hamkua|jihyekim-0' | sort | uniq -c | sort -rn
-# 2. load: pending review requests on open PRs in the engine repo and both TC repos
-for repo in CUBRID/cubrid CUBRID/cubrid-testcases CUBRID/cubrid-testcases-private-ex; do
-  gh pr list -R $repo --state open --limit 500 --json reviewRequests -q '.[].reviewRequests[] | select(.login != null) | .login'
-done | /usr/bin/grep -xE 'shparkcubrid|HyunukLee|soheejung-cs|youngjinj|Hamkua|jihyekim-0' | sort | uniq -c | sort -n
-# 3. tie-break: who approved the engine PR
-gh api repos/CUBRID/cubrid/pulls/<PR>/reviews --paginate -q '.[] | select(.state=="APPROVED") | .user.login' | sort -u
+gh pr edit <tc-pr> -R CUBRID/<repo> --add-reviewer shparkcubrid
+gh pr view <tc-pr> -R CUBRID/<repo> --json reviewRequests
 ```
 
-1. Candidates = the team members listed by command 1 (at least one review or review comment on the
-   engine PR). Nobody from the team reviewed it → every team member is a candidate.
-2. Pick the candidate with the **fewest pending review requests** summed over the three repos
-   (a member with no request counts 0; `uniq -c` omits them).
-3. Tie → the one with more participation on the engine PR (command 1); still tied → the one who
-   **APPROVED** it; still tied → the first in the team list order above.
-4. Record the candidates, the counts and the choice in `<rundir>/reviewer.md` (the PR body does not
-   mention them).
-5. `gh pr edit <tc-pr> -R CUBRID/<repo> --add-reviewer <login>`; verify with
-   `gh pr view <tc-pr> -R CUBRID/<repo> --json reviewRequests`.
+Record `reviewer: shparkcubrid` in `<rundir>/reviewer.md`. Open mode and review mode skip this section; an
+open-mode TC PR gets the same request from `cubrid-pr-merge` when it leaves draft.
 
 ## §5 JIRA comment — three kinds only
 

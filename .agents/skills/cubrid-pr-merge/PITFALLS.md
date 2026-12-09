@@ -82,3 +82,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: §2 step 6 (exclusion comment)
 - Case (2026-12-08): the exclusion comment on PR #9011 (CBRD-28684) cited the private-ex answer commit as `00d286c3e(#5270)`; on CUBRID/cubrid that is engine PR #5270, not cubrid-testcases-private-ex#5270. The session saw it on reading the comment back and edited it to `CUBRID/cubrid-testcases-private-ex#5270` (issuecomment-7505932656).
 - Source: this session, on reading back its own comment
+
+### P18 — a TC PR made ready at merge with no reviewer request
+- Rule: Every PR of ours that leaves draft — the engine PR and each TC PR in either TC repo — gets `shparkcubrid` requested as a reviewer in the same step (`gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`, checked in `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`): he assigns the reviewers and leaves, or reviews it himself, so no other reviewer is picked at that step.
+- Applies at: step 3 (TC PRs, changed files)
+- Case (2026-12-09): the user, to the orchestrator session: "그 pr을 draft->open으로 바꿀때, 앞으로 반드시 shparkcubrid 를 리뷰어로 지정하게끔 바꿔줘. 그럼 그 사람이 리뷰어를 지정하고 본인은 빠질거야. 아님 본인이 리뷰할수도있고. 이건 tc pr 전부 포함이야." Until then a green engine PR was made ready with no reviewer request (PR 9053 had only the author's pick beyondykk9), TC PRs were made ready at merge with none, and a merged-mode TC PR got one team member picked by participation and load.
+- Source: the user, to the orchestrator session

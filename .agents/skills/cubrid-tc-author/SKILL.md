@@ -118,18 +118,17 @@ A TC PR body names every file the PR adds or changes, and for every changed answ
 
 Done when the PR URL is in `<rundir>/results.md` and the inline review is posted.
 
-## Step 6 — assign one reviewer (merged mode only)
+## Step 6 — request shparkcubrid as reviewer when the TC PR is out of draft
 
-A reviewer is assigned only when the engine PR is already merged into develop (`mode: merged` in
-`facts.md`, user 2026-10-14). Open mode (the TC rides the engine PR's bot branch) and review mode
-get no reviewer: write "no reviewer: <open mode|review mode>" in `<rundir>/reviewer.md`.
+Every PR of ours that leaves draft — the engine PR and each TC PR in either TC repo — gets `shparkcubrid` requested as a reviewer in the same step (`gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`, checked in `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`): he assigns the reviewers and leaves, or reviews it himself, so no other reviewer is picked at that step. (P17)
 
-`mode: merged` → follow [references/pr-and-jira.md](references/pr-and-jira.md) §4. Exactly one reviewer from the team list:
-among the members who reviewed the engine PR, the one with the fewest pending review requests now
-(engine + both TC repos); nobody from the team reviewed it → the whole team.
+`mode: merged` (the engine PR is already in develop, the TC PR is opened ready) → request `shparkcubrid` as
+above and write `reviewer: shparkcubrid` in `<rundir>/reviewer.md`. Open mode (the TC rides the engine PR's
+bot branch and stays draft until `cubrid-pr-merge`, which requests him when it makes the PR ready) and review
+mode get no request here: write "no reviewer: <open mode|review mode>" in `<rundir>/reviewer.md`.
 
 Done when `reviewer.md` holds the skip line (open or review mode), or `gh pr view <tc-pr> --json
-reviewRequests` lists the chosen team login (merged mode). The QA logins CODEOWNERS requests at
+reviewRequests` lists `shparkcubrid` (merged mode). The QA logins CODEOWNERS requests at
 PR creation (e.g. kwonhoil, ssihil) stay; never remove them.
 
 ## Step 7 — JIRA comment (only three kinds)

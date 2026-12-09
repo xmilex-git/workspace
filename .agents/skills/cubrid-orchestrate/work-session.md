@@ -21,7 +21,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
 - **Deletes** name every target as a literal absolute path, one `rm` after the loop that produced the files: an `rm` over a variable, glob or loop raises a permission prompt that `--dangerously-skip-permissions` does not skip, and the session stalls on it unseen (cubrid-orchestrate P14).
 - **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and JIRA comments drafted in the same voice — `.agents/skills/cubrid-pr-review/voice-guide.md`, cubrid-jira-issue-write P5 —,
   pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green,
-  the PR is out of draft (a green draft is made ready with `gh pr ready <N>`, ci-test-result-handle P11) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
+  the PR is out of draft (a green draft is made ready with `gh pr ready <N>` and gets `shparkcubrid` requested as a reviewer in the same step, as does every TC PR that leaves draft, ci-test-result-handle P11/P12) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
   orchestrator types after the user approves. Green and out of draft with no APPROVED review yet is not a wait: finish as **Done**, with what the merge still owes (TEMP reverts, TC PRs) in your auto-memory state; the orchestrator closes your tab, and the notifier's line for the review opens a new session that reads it (cubrid-orchestrate P6).
 - **Lessons** from your skill's run go into that skill's PITFALLS.md and SKILL.md yourself, per
   `.agents/AGENTS.md`; send `교훈` only for a lesson about orchestration or about another skill.

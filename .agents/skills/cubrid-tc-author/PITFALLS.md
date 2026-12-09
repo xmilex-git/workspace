@@ -124,3 +124,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Rule: A JIRA comment that says an issue gets no TC (out of scope, no TC possible) opens with a mention of the QA contact 권호일 (`[~hikwon]`) and gives the reason, and it is posted also when that decision was made earlier and is recorded on another issue or PR.
 - Applies at: Step 7 — JIRA comment
 - Case (2026-12-04, CBRD-27738): the no-TC decision (a race that load decides) was already in a CBRD-27737 comment and in engine PR #8274, so no comment was planned for CBRD-27738; the user: "TC가 필요없을경우엔 JIRA에 댓글로 권호일 님을 멘션해서 필요없는 사유를 남겨야해". Posted on CBRD-27738 with the mention.
+
+### P17 — a merged-mode TC PR got a team member picked by load
+- Rule: Every PR of ours that leaves draft — the engine PR and each TC PR in either TC repo — gets `shparkcubrid` requested as a reviewer in the same step (`gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`, checked in `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`): he assigns the reviewers and leaves, or reviews it himself, so no other reviewer is picked at that step.
+- Applies at: Step 6 — reviewer
+- Case (2026-12-09): the user, to the orchestrator session: "그 pr을 draft->open으로 바꿀때, 앞으로 반드시 shparkcubrid 를 리뷰어로 지정하게끔 바꿔줘. 그럼 그 사람이 리뷰어를 지정하고 본인은 빠질거야. 아님 본인이 리뷰할수도있고. 이건 tc pr 전부 포함이야." Until then a green engine PR was made ready with no reviewer request (PR 9053 had only the author's pick beyondykk9), TC PRs were made ready at merge with none, and a merged-mode TC PR got one team member picked by participation and load.
+- Source: the user, to the orchestrator session
