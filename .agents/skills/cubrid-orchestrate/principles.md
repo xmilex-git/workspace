@@ -256,12 +256,14 @@ its provisional status is carried into what it decides.
 - **Rule:** when the user adopts a new form of verification (a test framework, a way of deriving tests), the ticket
   that adopts it converts every existing harness and spec of the work it serves in the same pass, one format for
   all, and the skills that produce such checks are changed to produce the new form from then on. A pilot followed
-  by a later conversion ticket is not offered; a pilot exists only inside that ticket, to fix the method before the
-  bulk.
+  by a later conversion ticket is not offered, and the conversion does not wait for the skill or for a pilot: the
+  sessions that convert and the session that writes the skill (and fixes the method on a first target) run at the
+  same time, read each other's worktrees, and settle a format split by a 확인 요청.
 - **How to apply:** the conversion ticket lists every harness script and every spec it covers in its mapping
   table; anything not converted carries its reason there (a perf measurement, a JDBC-only driver behavior).
 - **Case (2026-12-10):** after the unit-test ban was lifted, the orchestrator proposed a separate later ticket for
   deriving GoogleTests from TLA+ specs, with `CBRD-27430-reqend` as a pilot. The user: "아니 이번에 전부
   형식통일해서 하네스 전부 googletest로 옮기면서 tla 스펙도 같이 unit test화하고 tla 만들면 unittest도
   추가하게 스킬도 고쳐." → #697 (all fold harnesses + 24 fold specs to GoogleTest) and #698 (skill,
-  `cubrid-tla` / `grill-with-tla` rule) widened.
+  `cubrid-tla` / `grill-with-tla` rule) widened. The orchestrator then had #697 wait for #698's skill and slot
+  pilot (blocked-by); the user: "아니 이번에 같이 만들라고." → the block was removed and both write code at once.
