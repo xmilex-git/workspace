@@ -70,6 +70,17 @@ its provisional status is carried into what it decides.
   pre-rebase head, then waited 1 h 19 min to run it again after #681 and #696 landed; #677's chain waited 3 h 39 min.
   #681 had landed over #696 with smokes only (no shared file). The orchestrator recommended that as the rule; the user:
   "추천대로 ㄱㄱ".
+- **Superseded once #697 lands (user 2026-12-10):** after the fold harness lands as GoogleTest items in fork
+  `unit_tests/fold/` (#697), a fold lane runs, per commit, `just unit-select <base>` (the fold items, the TLA+ path
+  items and the engine unit items that ran the changed functions; until the fold items are in the coverage map, the
+  whole fold unit suite) plus all of `unit_tests/tla_paths`, and the whole fold unit suite once on the ticket's last
+  commit; the shell chain and CTP run only at the #662 final gate; `gate.lock` gives way to the ctest port-slot
+  `RESOURCE_LOCK`. Tickets already running before #697 lands keep the one-chain rule above. Case: ws-698's #698
+  round 2 Q4 (chain 5,314 s serialized; fold unit suite 172 items in minutes, tla_paths 62 items 7.8 s; selection
+  1.5–2.7 s, 0 misses over 3 reverted OOS fixes) — the user chose "#697 착지부터 새 규칙".
+- **Until then, read the chain's smoke lines:** the chain's `*_GATE_FAIL` counters did not carry a sub-smoke's
+  failure (ws-677, 12-10: b2 `CASE 5 FAIL`, `b2 b5-release rc=1` in `m659/regress-gate.out`, every counter 0, chain
+  rc 0); a lane's chain verdict greps the `rc=1` / `FAIL` lines itself until the counters are fixed.
 
 ## Measure locally first, perf servers later
 
