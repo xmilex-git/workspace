@@ -146,6 +146,7 @@ def pr_events(pr, kind, prev, me, baseline, events):
         if iid in seen or not is_human(author, me):
             continue
         events.append({**base, "type": ikind, "author": author["login"], "created": created,
+                       "by_pr_author": author["login"] == (pr.get("author") or {}).get("login"),  # P3
                        "body": (body or "")[:BODY_MAX], **extra})
     return rec
 
