@@ -35,7 +35,7 @@ p99 of develop here (user principle 2026-12-09).
 | C4 | `IdleClean` | safety | A thread outside a request holds no slot and waits for none. | #685 "할 일" 3 ("드라이버 소켓에서 다음 요청을 기다리는 동안에는 슬롯을 쥐지 않는다") |
 | C5 | `Starts`, `Resumes` | liveness | With every slot held by sessions that wait for a lock, a session that waits to start a request gets a slot, with no stall slot added; so does the granted waiter that takes its slot back. | round 1 Q3 (orchestrator 2026-12-09: the deadlock daemon's check is not widened, on the condition that TLC passes this claim); #685 resolution (CBRD-28402~28404: the server does not stop when lock waits block every slot) |
 | C7 | `Starts` (with endless plain requests) | liveness | A request that waits for a slot starts although other sessions keep entering and taking the released slot first: once it has waited the handoff age, the next released slot is handed to it. | round 2 (user 2026-12-09: wake-and-retry, with a no-starvation claim); `concurrency_slot.cpp` `release_slot` (`wake_only`), `acquire_slot` (the queue keeps arrival order) |
-| C8 | `Starts`, `Resumes` (with a fault) | liveness | A slot left in the pool for a woken waiter that an interrupt takes away wakes the next waiter. | this change: `acquire_slot`'s interrupted return releases a free slot again when a waiter is queued; `release_slot`'s loop after a wake that found its waiter gone |
+| C9 | `HandedKept` | safety | A slot handed to a waiting thread is never taken back by an interrupt: an interrupt reaches only a waiter that is still suspended. | `thread_entry.cpp` `thread_wakeup_internal` keeps a RESUMED status the thread has not read (CBRD-28191); #698 round 2 (orchestrator 2026-12-10: the model refines the code, the guard is narrowed, the code stays) |
 | C6 | `Starts` (with sleepers) | liveness | With every slot held by statements that do not end, a session that waits to start a request gets a stall slot. | develop measured 2026-12-09 (`tools/fold-v2/harness/r685/smoke-develop.log` E1: six statements that sleep 8 s on 2 slots end after 8.03–8.10 s, slots 2 → 7 → 2); `principles.md` "CAS fold keeps develop's behavior" |
 
 Not claimed: FIFO order among waiters (the queues are bags here; the code's lists are in arrival order, and the
@@ -74,7 +74,7 @@ end it waits for one to end (`liveness-sleep` runs with the deadlock check off f
 | `Steal` | `steal_from_entries_if_excess`'s `func`: `m_status == TS_WAIT && m_slot && m_slot->has_wait_expired (now)`, the move of `m_slot` into the daemon's vector | under the entry lock |
 | `Expand`, `stall` | `el` `check_progress` → `expand_for_aged_queue` / `expand_for_stall` → `try_expand_for_queued_task`: `++m_stall_slot_count`, `adjust_concurrency` (a new slot, handed to the queue's head whatever its age: `release_slot (slot, ulock, true)`) for `m_slots.has_request_waiter ()`; the aged-queue rule reads `queued_at`, the last time the head joined the queue, so the 50 ms are time with no slot released | one core mutex section |
 | `Shrink` | `el` `shrink_idle_slot_capacity`: `--m_stall_slot_count`, `adjust_concurrency` (free slots over the target are destroyed) | one core mutex section |
-| `Interrupt` | a thread that wakes the waiter with `THREAD_RESUME_DUE_TO_INTERRUPT` (`thread_wakeup`), before or after a give | under the waiter's entry lock |
+| `Interrupt` | a thread that wakes the waiter with `THREAD_RESUME_DUE_TO_INTERRUPT` (`thread_wakeup`) while it is suspended; a RESUMED status (after a give or a wake to retry) is kept and the interrupt waits for the thread's next check (`thread_wakeup_internal`, CBRD-28191) | under the waiter's entry lock |
 | `LockTimeout`, `lres = "denied"` | the lock manager ends the wait without the lock (its timeout, a deadlock victim): it resumes the thread as it does for a grant (`lock_manager.c` `lock_resume`), so `thread_prepare_resumption` takes cases 1 and 2 | the lock manager |
 | `LockTimeout`, `lres = "timeout"` | the wait itself is cut: `thread_suspend_timeout_wakeup_and_unlock_entry` times out, or the thread is woken with `THREAD_RESUME_DUE_TO_INTERRUPT` / `_SHUTDOWN`: case 0 | under the entry lock |
 | `total`, `avail` | `m_slot_count`, `m_available_slots.size ()` | core mutex |
@@ -118,7 +118,7 @@ Callers of the entry points (code-index `callers`, `3b9dd02ffc`): `css_request_s
 | `give_unchecked` — the give does not look at the waiter's status | `mutant-give-unchecked` | C4 | `IdleClean` |
 | `no_expand_request` — a waiting request is not queued work for the pool | `mutant-no-expand-request` | C6 | `Starts` (liveness) |
 | `never_aged` — no request is ever handed a slot (every release only wakes) | `mutant-never-aged` | C7 | `Starts` (liveness) |
-| `intr_no_pass` — an interrupted waiter leaves the slot that was left for it in the pool | `mutant-intr-no-pass` | C8 | `Starts` (liveness) |
+| `intr_resumed` — an interrupt overwrites a RESUMED status (a slot handed, or a wake to retry) | `mutant-intr-resumed` | C9 | `HandedKept` |
 
 `no_steal` and `no_register-starves` run with `MaxStall = 0`: with stall slots allowed the waiting request gets one,
 so the claim would hold by the second mechanism (`el` `try_expand_for_queued_task`'s request branch) and the
@@ -133,7 +133,6 @@ mutant would survive (cubrid-tla P74).
 | `witness-grown` | a stall slot is added |
 | `witness-shrunk-back` | after stall slots the pool is back at `Slots` with every session done |
 | `witness-passed-on` | a give finds its waiter gone and the slot goes on |
-| `witness-handed-then-interrupted` | a waiter is handed a slot and interrupted before it wakes |
 | `witness-ran-without-slot` | a request runs without a slot after an interrupt or a timeout |
 | `witness-requeued` | a woken waiter finds the slot taken and queues again |
 
@@ -146,7 +145,7 @@ mutant would survive (cubrid-tla P74).
 | SlotLend.tla:148, SlotLend.tla:305 | `WakeLock` running on without a slot, and `NoRel` as that branch calls it: `mutant-resume-no-reacquire` only |
 | SlotLend.tla:163 | `Enter` running without a slot: `mutant-enter-no-wait` only |
 | SlotLend.tla:317, SlotLend.tla:319, SlotLend.tla:320 | `Sleep`: only with `Sleepers` (`liveness-sleep`, `mutant-no-expand-request`) |
-| SlotLend.tla:130, SlotLend.tla:140, SlotLend.tla:143, SlotLend.tla:145, SlotLend.tla:214, SlotLend.tla:216, SlotLend.tla:217, SlotLend.tla:219, SlotLend.tla:220, SlotLend.tla:226, SlotLend.tla:227, SlotLend.tla:238, SlotLend.tla:297, SlotLend.tla:299, SlotLend.tla:300, SlotLend.tla:301, SlotLend.tla:395, SlotLend.tla:397, SlotLend.tla:398, SlotLend.tla:402, SlotLend.tla:404, SlotLend.tla:405, SlotLend.tla:406 | the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` as it calls it, the give that finds its waiter gone, `WakeLock`'s case 0 and its branch for a request that already lost its slot; all fire in `SlotLend.cfg` |
+| SlotLend.tla:130, SlotLend.tla:140, SlotLend.tla:143, SlotLend.tla:145, SlotLend.tla:214, SlotLend.tla:216, SlotLend.tla:217, SlotLend.tla:219, SlotLend.tla:220, SlotLend.tla:226, SlotLend.tla:227, SlotLend.tla:238, SlotLend.tla:297, SlotLend.tla:299, SlotLend.tla:300, SlotLend.tla:301, SlotLend.tla:395, SlotLend.tla:400, SlotLend.tla:401, SlotLend.tla:405, SlotLend.tla:407, SlotLend.tla:408, SlotLend.tla:409 | the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` as it calls it, the give that finds its waiter gone, `WakeLock`'s case 0 and its branch for a request that already lost its slot; all fire in `SlotLend.cfg` |
 | SlotLend.tla:188 | `WakeRetry` putting back a thread that takes its slot back after a lock: a wake without a slot reaches that wait only when an interrupt ended the request wait it was sent for, and the one fault of `liveness-wake-passed` is not always spent there in the runs its property needs; fires in `SlotLend.cfg` |
 | SlotLend.tla:200, SlotLend.tla:201 | `Poke`'s branch for a waiter that is gone: needs a fault (`MaxFault = 0` in the liveness cfgs of C5, C6, C7); fires in `SlotLend.cfg` and `liveness-wake-passed` |
 | SlotLend.tla:252, SlotLend.tla:254, SlotLend.tla:255 | `Plain`: off in the liveness cfgs but `liveness-nostarve` (`PlainOn = FALSE`, Bounds); fires in `SlotLend.cfg` |
@@ -161,7 +160,7 @@ mutant would survive (cubrid-tla P74).
 and off. The liveness cfgs of C5 and C6 run without plain requests (the bag queues are not FIFO: two sessions'
 endless plain requests would starve a third only in the model) and without faults; `liveness-nostarve` (C7) has
 plain requests and two sessions, no stall slot (the handoff age alone must start the request);
-`liveness-wake-passed` (C8) has one fault and no stall slot.
+`liveness-wake-passed` has one fault and no stall slot.
 
 Not covered: more than one core. A slot the daemon moves to another core (`steal_from_cores_if_excess`,
 `distribute_slots`) is released at its owner or its holder by `return_to_pool`, each a `Rel` of that pool;
@@ -195,7 +194,7 @@ Actions no run reached, with the reason:
   `42c42f6bae`: server with `CUBRID_TLA_NO_EXPAND=1`, one statement sleeps 5 s on the only slot, a second csql
   waits in the queue and gets SIGINT: it ended 3021 ms later, when the sleeper ended, with its result (no
   `WakeIntr` event). The interrupted return is the pool's code before the change; the model keeps it as a fault,
-  and C8 is checked by TLC only. The build logs the passed-on slot as a `PopHand` after `WakeIntr has=0` and the
+  and the slot it passes on is checked by TLC only. The build logs the passed-on slot as a `PopHand` after `WakeIntr has=0` and the
   take-back after `Poke out=gone` as the next `PopHand`, where the model has one step each: a run that reaches
   them needs the trace spec extended first.
 - `WakeLock`'s case 0 (`lres = "timeout"`): needs an interrupt or the server's stop during a lock wait; the
@@ -208,6 +207,11 @@ Actions no run reached, with the reason:
 
 ## Result
 
+2026-12-10 (#698 round 2, `Interrupt` reaches only a suspended waiter; C8 and `intr_no_pass` removed, C9
+`HandedKept` and `intr_resumed` added; NotFinished witnesses and Followable from #698): `tools/tla/tla-check
+docs/tla/CBRD-27430-slot` → `RESULT: OK`, 37 cfgs, 0 failed, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-slot-20261210-064931-1620881`. The table below is this run.
+
 2026-12-09 (round 2, the handoff age): `tools/tla/tla-check docs/tla/CBRD-27430-slot` → `RESULT: OK`, 34 cfgs,
 0 failed, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-slot-20261209-194853-2405948` (deleted). TLAPS 요청 없음.
 The round-1 run (27 cfgs, model without the handoff age, `SlotLend.tla` sha256 `dbd4c615…`) was `RESULT: OK` on
@@ -215,22 +219,22 @@ the same day.
 
 | cfg | Result |
 |---|---|
-| `SlotLend` | pass, 105,472,835 states / 18,375,575 distinct, depth 43 |
-| `SlotLend.scale-2` | pass, 130,018,898 / 22,826,343, depth 47 |
+| `SlotLend` | pass, 104,327,063 states / 18,224,447 distinct, depth 43 |
+| `SlotLend.scale-2` | pass, 128,685,842 / 22,628,301, depth 45 |
 | `SlotLend.liveness-starts` (C5) | pass, 55,831 / 18,845, depth 32 |
 | `SlotLend.liveness-sleep` (C6) | pass, 1,125,322 / 259,063, depth 40 |
 | `SlotLend.liveness-nostarve` (C7) | pass, 6,589 / 2,349, depth 24 |
-| `SlotLend.liveness-wake-passed` (C8) | pass, 1,779,506 / 467,303, depth 40 |
+| `SlotLend.liveness-wake-passed` | pass, 1,762,613 / 464,612, depth 39 |
 | `SlotLend.apalache-indinv` | pass: `IndInv` is inductive |
 | 11 mutant cfgs | each fails as expected (Mutants) |
-| 8 witness cfgs | each reached (Witnesses) |
-| `SlotLendTrace.witness-trace-{lend,sleep,kept,timeout,retry}` | accepted (depth 643, 621, 1517, 437, 1571) |
+| 7 witness cfgs, 4 `witness-finished-*` | each reached (Witnesses, Path tests) |
+| `SlotLendTrace.witness-trace-{lend,sleep,kept,timeout,retry}` | accepted (depth 630, 620, 1516, 429, 1566) |
 | `SlotLendTrace.reject-{lend-steal-dropped,sleep-give-dropped,retry-poke-dropped}` | refused |
 
 Spec sha256 (`summary.txt` of the run):
 
 ```
-96bb15c961f332546b890629ad900a82dececc883de6217605003f8ae9edae79  SlotLend.tla
+2ad48bff6ea84d8d1fe76114f75bfde7c240b4f75bad030aa9aa501e9df02dad  SlotLend.tla
 1f5a92a7ad7d3b901c0dd7ee46d9c70d2f819e99da16b3f2f4ba395f30bae427  SlotLendTrace.tla
 29b0066e2c0d9f12687074829f8bca1a1b3ccebe29a80058047c4791bec8123c  SlotLendTraceData.tla
 ```
@@ -244,3 +248,28 @@ Engine: fork `cas-fold-v2` `3b9dd02ffc`. The traces ran on the instrumented optd
 Not covered: the number of cores (one slot pool), the length of `REQUEST_HANDOFF_AGE` and of the CPU's run queue
 (`Age` is an action that may fire at any time), the `sched_yield` before the queue (it changes no state of the
 pool), throughput.
+
+## Path tests (#698, cubrid-unit-test)
+
+The paths TLC finds are driven through the code in the fork's `unit_tests/tla_paths/CBRD-27430-slot/`
+(`test_slot_lend_paths.cpp`, local branch `ws698-slot-unit` until #697 lands it): one ctest item per witness, mutant,
+trace-witness and reject cfg and per liveness cfg through `witness-finished-*`, each with an `_mc` twin. The engine
+marks the model steps with `UNIT_TEST_STEP` sites (`slot.wait`, `slot.woken`, `enter.done`, `leave.took`,
+`leave.done`, `rel.popped`, `rel.gave`, `rel.missed`, `suspend.wait`, `suspend.woken`, `suspend.done`) and decides
+`Age` and the steal threshold through `UNIT_TEST_CHOICE` (`slot.young`, `slot.wait_expired`).
+`tools/tla/mutant-paths` proves each mutant item on a build with `mutants/<Mutant>.patch`.
+On the pilot branch `545dd255b1`: `ctest -L tla` 60 of 60 (30 paths with their `_mc` twins), `mutant-paths`
+`RESULT: OK`, 11 of 11 mutant items fail on their mutant builds.
+
+What the paths showed (2026-12-10), and what changed in the model for it:
+- `Interrupt` was enabled with `rs[s]` = `resumed` or `retry`; the code's interrupt reaches only a suspended waiter
+  (CBRD-28191). The guard is now `rs[s] = "susp"` (C9 `HandedKept`, mutant `intr_resumed`). It removed the witness
+  `witness-handed-then-interrupted` (the outcome is unreachable: in `acquire_slot` the interrupted return that
+  releases a slot "handed over and just after interrupted" never runs) and the claim C8 with its mutant
+  `intr_no_pass`: an interrupt that reaches a suspended waiter after a release left a slot in the pool for it is
+  answered twice, by that waiter's pass of the free slot and by the releaser's loop, which takes the slot back when
+  it finds the waiter gone; without the pass `Starts` still holds (TLC, 1,354,061 states), so no mutant can show the
+  pass necessary. The pass branch is reachable and stays in the code.
+- An idle session may `Enter` while a slot it released is in `fly` or `poke`; the code's releaser is that same
+  thread and finishes the give or the wake before its call returns. Paths the code must follow are generated under
+  `ACTION_CONSTRAINT Followable` (`witness-requeued`).

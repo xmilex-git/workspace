@@ -16,7 +16,7 @@ ASSUME Assm == /\ Slots \in 1..2 /\ MaxStall \in 0..2 /\ MaxTx \in 0..2 /\ MaxFa
                /\ Mutant \in {"none", "no_steal", "no_register", "enter_no_wait", "steal_running",
                               "leave_no_release", "no_expand_request", "give_unchecked",
                               "resume_no_reacquire", "never_aged",
-                              "intr_no_pass"}
+                              "intr_resumed"}
 \* apalache-type: Sessions Set(Str)
 \* apalache-type: Slots Int
 \* apalache-type: MaxStall Int
@@ -221,7 +221,7 @@ WakeIntr(s) ==
             /\ LET q1 == IF pc[s] = "reqwait" THEN wq ELSE [wq EXCEPT ![s] = IF @ > 0 THEN @ - 1 ELSE 0]
                    q2 == IF pc[s] = "reqwait" THEN [rq EXCEPT ![s] = IF @ > 0 THEN @ - 1 ELSE 0] ELSE rq
                IN \* a slot left in the pool for this thread wakes the next waiter instead
-                  IF avail > 0 /\ Mutant # "intr_no_pass" /\ (\E w \in Sessions : q1[w] > 0 \/ q2[w] > 0)
+                  IF avail > 0 /\ (\E w \in Sessions : q1[w] > 0 \/ q2[w] > 0)
                     THEN Rel(q1, q2, avail - 1, total)
                     ELSE /\ wq' = q1 /\ rq' = q2 /\ UNCHANGED <<fly, avail, total, poke>>
   /\ UNCHANGED <<mine, wflag, held0, lres, fin, left, hand, stall, reg, snap, owner, faults, grown, passed>>
@@ -393,7 +393,10 @@ Shrink ==
 (* faults *)
 Interrupt(s) ==
   /\ UNCHANGED <<aged, poke, requeued>>
-  /\ faults > 0 /\ pc[s] \in SlotWaits /\ rs[s] \in {"susp", "resumed", "retry"}
+  /\ faults > 0 /\ pc[s] \in SlotWaits
+  \* thread_wakeup keeps a RESUMED status the thread has not read (CBRD-28191): only a suspended waiter is interrupted
+  /\ \/ rs[s] = "susp"
+     \/ Mutant = "intr_resumed" /\ rs[s] \in {"resumed", "retry"}
   /\ rs' = [rs EXCEPT ![s] = "intr"] /\ faults' = faults - 1
   /\ UNCHANGED <<pc, has, mine, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
                  snap, owner, grown, passed>>
@@ -482,7 +485,7 @@ NotStolenResumed == ~(\E s \in Sessions : pc[s] = "resumewait")
 NotGrown == ~grown
 NotShrunkBack == ~(grown /\ stall = 0 /\ total = Slots /\ Finished)
 NotPassedOn == ~passed
-NotHandedThenInterrupted == ~(\E s \in Sessions : pc[s] \in SlotWaits /\ rs[s] = "intr" /\ has[s])
+HandedKept == ~(\E s \in Sessions : pc[s] \in SlotWaits /\ rs[s] = "intr" /\ has[s])
 NotRequeued == ~requeued
 NotRequestWaited == ~(\E s \in Sessions : pc[s] = "reqwait")
 NotRanWithoutSlot == ~(\E s \in Sessions : pc[s] = "run" /\ ~has[s])
@@ -490,12 +493,8 @@ NotRanWithoutSlot == ~(\E s \in Sessions : pc[s] = "run" /\ ~has[s])
 NotFinished == ~Finished
 \* Path generation only (cubrid-unit-test): the model lets an idle session start a request while a slot it released is
 \* still on its way to a waiter (fly, poke); in the code that releaser is the same thread, which finishes the give or
-\* the wake before its call returns. And thread_wakeup keeps a RESUMED status (a slot handed, or a wake to retry) that
-\* the thread has not read yet (CBRD-28191), so the code's interrupt reaches only a waiter still suspended. A cfg whose
-\* path the code must follow adds ACTION_CONSTRAINT Followable.
-Followable == \A s \in Sessions :
-                /\ (pc[s] = "idle" /\ pc'[s] # "idle") => (fly = {} /\ poke = {})
-                /\ ~(rs[s] # "susp" /\ rs'[s] = "intr")
+\* the wake before its call returns. A cfg whose path the code must follow adds ACTION_CONSTRAINT Followable.
+Followable == \A s \in Sessions : (pc[s] = "idle" /\ pc'[s] # "idle") => (fly = {} /\ poke = {})
 
 (* ---- inductive invariant ---- *)
 WaitShape == \A s \in Sessions :
