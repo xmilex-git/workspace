@@ -163,3 +163,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: work-session.md, Reports
 - Case (2026-12-09): `cbrd-28774` (CBRD-28774, started with `/mattpocock-skills:grill-with-docs`) wrote its grilling Q1–Q3 (pt_false_where fix site, ticket scope, JIRA body) and the bisect result into its own pane at 16:47–16:56 KST and went idle; it sent no SendMessage, so the orchestrator relayed nothing and the user asked at ~17:35 "28774 세션 왜 멈춰있음??". Its input box showed `Q1 예, Q2 예, Q3 예`, a prompt suggestion, not an answer (P10). The orchestrator answered Q1–Q3 from the rules.
 - Source: the user, to the orchestrator session
+
+### P27 — an agy session was watched by a background job instead of reporting through herdr
+- Rule: An agy session (opened when the user asks for agy instead of Claude: `herdr pane run <pane> "agy --dangerously-skip-permissions"` in a new tab, then `herdr agent rename`) has no SendMessage: its handoff block tells it to send every 확인 요청 and its `완료` from its shell with `herdr agent prompt orchestrator "[<route>] <kind>: ..."` and stop after a 확인 요청. Such a line arrives here as user input but is the session's report, never the user's answer. It is never watched by a background job polling a status file or its `agent_status`.
+- Applies at: Channels
+- Case (2026-12-09, PR 8961 r2): the user moved the incremental review from Claude session `cbrd-27626` to an agy session. The orchestrator opened `agy-review-8961`, told it to append its reports to `.claude/review/PR-8961/ORCH-STATUS.md`, and ran `watch-agy.sh` in the background polling that file and the agent's status every 10 s. The user: "agy 그거 백그라운드 명령으로 감시하지말고 agy 세션에 herdr 통해서 완료보고 달라고 전해."
+- Source: the user's feedback in the orchestrator session
