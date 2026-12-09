@@ -21,8 +21,7 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
 
 - **route**: the work session name for a piece of work — `cbrd-<n>` for a JIRA issue, `ws-<n>` for a workspace
   issue, otherwise a name the user gives. A PR's route comes from the `[CBRD-<n>]` in its title.
-- **tick tab**: the herdr tab labelled `tick` running `$O/tick.sh`, which clears the notifier and types
-  `/cubrid-orchestrate-notify` into it every 10 minutes.
+- **tick tab**: the herdr tab labelled `tick` running `$O/tick.sh` every 10 minutes. The tick tab collects first (`collect.py diff`) and wakes the notifier only when the collection has something to judge — events, a baseline, or a new error; a tick with no events is committed by `tick.sh` itself (`collect.py commit --sent 0`), because every wake-up of the notifier costs its whole start-up context whether or not anything happened. (P25)
 
 ## Channels
 
