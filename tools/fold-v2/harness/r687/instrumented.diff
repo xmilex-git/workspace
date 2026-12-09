@@ -1,0 +1,310 @@
+diff --git a/src/broker/cas_dispatch.c b/src/broker/cas_dispatch.c
+index f82dd1d1d0..19eda76919 100644
+--- a/src/broker/cas_dispatch.c
++++ b/src/broker/cas_dispatch.c
+@@ -567,6 +567,9 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+ 	      errors_in_transaction = 0;
+ 	    }
+ 	}
++#if defined (SERVER_MODE)
++      tla_trace ("a=%s tr=%d", err_code < 0 ? "Eof" : "Read", thread_get_thread_entry_info ()->tran_index);
++#endif
+       if (err_code < 0)
+ 	{
+ 	  const char *cas_log_msg = NULL;
+diff --git a/src/communication/network_interface_cl.c b/src/communication/network_interface_cl.c
+index 41b305d27e..87911bf159 100644
+--- a/src/communication/network_interface_cl.c
++++ b/src/communication/network_interface_cl.c
+@@ -209,6 +209,7 @@ enter_server (int request)
+        * css_internal_request_handler's css_set_thread_info */
+       thread_p->m_status = cubthread::entry::status::TS_RUN;
+       thread_p->in_process_request = true;
++      tla_trace ("a=Enter tr=%d", thread_p->tran_index);
+       memset (&thread_p->event_stats, 0, sizeof (thread_p->event_stats));
+       css_set_thread_info (thread_p, thread_p->client_id, thread_p->rid, thread_p->tran_index, request);
+       fold_request_slot_pool = css_request_slot_enter (thread_p);
+@@ -317,6 +318,7 @@ exit_server (const THREAD_ENTRY & thread_ref, bool aborted)
+       /* no request runs on this thread: as a worker between two tasks */
+       thread_p->m_status = cubthread::entry::status::TS_FREE;
+       thread_p->in_process_request = false;
++      tla_trace ("a=Leave tr=%d", thread_p->tran_index);
+     }
+   else
+     {
+diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
+index bf052136eb..9f66816937 100644
+--- a/src/connection/adoption.cpp
++++ b/src/connection/adoption.cpp
+@@ -593,6 +593,7 @@ namespace cubconn
+ 		{
+ 		  /* this thread ran the request: a NULL entry would scan every thread entry of the server */
+ 		  (void) logtb_set_tran_index_interrupt (thread_get_thread_entry_info (), tran_index, false);
++		  tla_trace ("a=Reply tr=%d", tran_index);
+ 		}
+ 	    }
+ 	}
+@@ -991,6 +992,7 @@ namespace cubconn
+ 	    {
+ 	      /* the read side only: a statement the kill interrupted still sends its error to the driver */
+ 	      shutdown (pin.client_fd, SHUT_RD);
++	      tla_trace ("a=KShut tr=%d", tran_index);
+ 	      return true;
+ 	    }
+ 	}
+@@ -2324,6 +2326,7 @@ channel_done:
+ 	      {
+ 		/* a session mid-request won't see the fd close until it
+ 		 * returns to the wire; interrupt its transaction too */
++		tla_trace ("a=XIntr tr=%d", pin.tran_index);
+ 		(void) logtb_set_tran_index_interrupt (NULL, pin.tran_index, true);
+ 	      }
+ 	  }
+diff --git a/src/connection/connection_sr.c b/src/connection/connection_sr.c
+index e605413612..62e5ff8b76 100644
+--- a/src/connection/connection_sr.c
++++ b/src/connection/connection_sr.c
+@@ -1398,8 +1398,22 @@ css_shutdown_conn_by_tran_index (int tran_index, int wait_time)
+        * have read a request it has not entered yet, which no count of running threads sees. */
+       THREAD_ENTRY *thread_p = thread_get_thread_entry_info ();
+ 
++      if (tla_mutant ("shut_only"))
++	{
++	  return error;
++	}
++      tla_kphase = 1;
++      tla_kwakes = 0;
+       (void) logtb_set_tran_index_interrupt (thread_p, tran_index, true);
++      if (tla_kwakes == 0)
++	{
++	  /* the interrupt was up already: no wake was tried */
++	  tla_trace ("a=KWake tr=%d w=0", tran_index);
++	}
++      tla_kphase = 2;
+       net_server_wakeup_workers (thread_p, tran_index, client_id);
++      tla_trace ("a=KWake2 tr=%d", tran_index);
++      tla_kphase = 0;
+     }
+ 
+   return error;
+diff --git a/src/connection/server_support.c b/src/connection/server_support.c
+index 442db4f541..934093b035 100644
+--- a/src/connection/server_support.c
++++ b/src/connection/server_support.c
+@@ -3285,6 +3285,10 @@ css_count_transaction_session_threads_mapfunc (THREAD_ENTRY & thread_ref, bool &
+                                                THREAD_ENTRY * caller_thread, int tran_index, int client_id,
+                                                size_t & count)
+ {
++  if (tla_mutant ("pool_only"))
++    {
++      return;
++    }
+   if (thread_ref.type != TT_WORKER)
+     {
+       css_count_transaction_worker_threads_mapfunc (thread_ref, stop_mapper, caller_thread, tran_index, client_id,
+@@ -3314,6 +3318,10 @@ css_count_transaction_worker_threads (THREAD_ENTRY * thread_p, int tran_index, i
+   /* session threads run their requests outside the pool, and may outlive it at the shutdown */
+   thread_get_manager ()->map_entries (css_count_transaction_session_threads_mapfunc, thread_p, tran_index, client_id,
+                                       count);
++  if (tla_kphase == 2)
++    {
++      tla_trace ("a=KCount tr=%d n=%d", tran_index, (int) count);
++    }
+ 
+   return count;
+ }
+diff --git a/src/query/arithmetic.c b/src/query/arithmetic.c
+index 337270e9e6..556812c7f2 100644
+--- a/src/query/arithmetic.c
++++ b/src/query/arithmetic.c
+@@ -5255,6 +5255,10 @@ db_sleep (DB_VALUE * result, DB_VALUE * value)
+ 	if (logtb_get_check_interrupt (thread_p) && logtb_is_interrupted (thread_p, true, &dummy_continue))
+ 	  {
+ 	    thread_unlock_entry (thread_p);
++	    if (tla_hold_ms () > 0)
++	      {
++		usleep (tla_hold_ms () * 1000);
++	      }
+ 	    er_set (ER_ERROR_SEVERITY, ARG_FILE_LINE, ER_INTERRUPTED, 0);
+ 	    error = ER_INTERRUPTED;
+ 	    goto end;
+@@ -5266,7 +5270,10 @@ db_sleep (DB_VALUE * result, DB_VALUE * value)
+ 	    break;
+ 	  }
+ 
++	tla_trace ("a=Sleep tr=%d", thread_p->tran_index);
+ 	wait_result = thread_suspend_timeout_wakeup_and_unlock_entry (thread_p, &deadline, THREAD_SLEEP_FUNC_SUSPENDED);
++	tla_trace ("a=%s tr=%d", thread_p->resume_status == THREAD_RESUME_DUE_TO_INTERRUPT ? "Woken" : "SleepOver",
++		   thread_p->tran_index);
+       }
+ 
+     db_make_int (result, 0);
+diff --git a/src/thread/thread_entry.cpp b/src/thread/thread_entry.cpp
+index dd47ea738a..9b4078f041 100644
+--- a/src/thread/thread_entry.cpp
++++ b/src/thread/thread_entry.cpp
+@@ -977,6 +977,10 @@ thread_check_suspend_reason_and_wakeup_internal (cubthread::entry *thread_p,
+ 
+   if (thread_p->resume_status != suspend_reason)
+     {
++      if (tla_kphase == 1 && tla_kwakes++ == 0)
++	{
++	  tla_trace ("a=KWake tr=%d w=0", thread_p->tran_index);
++	}
+       thread_unlock_entry (thread_p);
+       return;
+     }
+@@ -984,6 +988,10 @@ thread_check_suspend_reason_and_wakeup_internal (cubthread::entry *thread_p,
+   pthread_cond_signal (&thread_p->wakeup_cond);
+ 
+   thread_p->resume_status = resume_reason;
++  if (tla_kphase == 1 && tla_kwakes++ == 0)
++    {
++      tla_trace ("a=KWake tr=%d w=1", thread_p->tran_index);
++    }
+ 
+   thread_unlock_entry (thread_p);
+ }
+@@ -1262,3 +1270,61 @@ thread_resume_status_to_string (thread_resume_suspend_status resume_status)
+     }
+   return "UNKNOWN";
+ }
++
++/* TLATRACE: evidence tooling of docs/tla/CBRD-27430-kill, never committed */
++#include <atomic>
++#include <cstdarg>
++#include <cstdlib>
++#include <cstring>
++static std::atomic<unsigned long long> tla_Seq {0};
++static FILE *tla_Fp = NULL;
++static std::atomic<int> tla_Init {0};
++thread_local int tla_kphase = 0;
++thread_local int tla_kwakes = 0;
++void
++tla_trace (const char *fmt, ...)
++{
++  static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
++  char buf[256];
++  va_list ap;
++
++  if (tla_Init.load () == 0)
++    {
++      pthread_mutex_lock (&m);
++      if (tla_Init.load () == 0)
++	{
++	  const char *p = getenv ("CUBRID_TLA_TRACE");
++	  if (p != NULL)
++	    {
++	      tla_Fp = fopen (p, "a");
++	    }
++	  tla_Init.store (1);
++	}
++      pthread_mutex_unlock (&m);
++    }
++  if (tla_Fp == NULL)
++    {
++      return;
++    }
++  va_start (ap, fmt);
++  vsnprintf (buf, sizeof (buf), fmt, ap);
++  va_end (ap);
++  pthread_mutex_lock (&m);
++  fprintf (tla_Fp, "TLATRACE seq=%llu %s\n", ++tla_Seq, buf);
++  fflush (tla_Fp);
++  pthread_mutex_unlock (&m);
++}
++
++bool
++tla_mutant (const char *name)
++{
++  const char *p = getenv ("CUBRID_TLA_MUTANT");
++  return p != NULL && strcmp (p, name) == 0;
++}
++
++int
++tla_hold_ms (void)
++{
++  const char *p = getenv ("CUBRID_TLA_HOLD_MS");
++  return p != NULL ? atoi (p) : 0;
++}
+diff --git a/src/thread/thread_entry.hpp b/src/thread/thread_entry.hpp
+index 0f564fa87d..a2f264ab43 100644
+--- a/src/thread/thread_entry.hpp
++++ b/src/thread/thread_entry.hpp
+@@ -611,6 +611,13 @@ thread_runs_client_request (const cubthread::entry *thread_p)
+   return thread_p->type == TT_WORKER || thread_p->in_process_request;
+ }
+ 
++/* TLATRACE: evidence tooling of docs/tla/CBRD-27430-kill, never committed */
++extern void tla_trace (const char *fmt, ...);
++extern bool tla_mutant (const char *name);
++extern int tla_hold_ms (void);
++extern thread_local int tla_kphase;	/* 1: the kill's interrupt, 2: its net_server_wakeup_workers */
++extern thread_local int tla_kwakes;
++
+ /* a parallel query pool thread running a task for another thread; a leader marks itself, which is not one */
+ inline bool
+ thread_is_px_worker (const cubthread::entry *thread_p)
+diff --git a/src/transaction/log_manager.c b/src/transaction/log_manager.c
+index 22bc272ee0..b7f05838c1 100644
+--- a/src/transaction/log_manager.c
++++ b/src/transaction/log_manager.c
+@@ -1827,10 +1827,17 @@ loop:
+ 	{
+ 	  if (css_count_transaction_worker_threads (thread_p, i, tdes->client_id) > 0)
+ 	    {
++	      if (abort_thread_running[i] == 0)
++		{
++		  tla_trace ("a=ACount tr=%d n=1", i);
++		  tla_trace ("a=AAct tr=%d abort=0", i);
++		}
+ 	      repeat_loop = true;
+ 	    }
+ 	  else if (LOG_ISTRAN_ACTIVE (tdes) && abort_thread_running[i] == 0)
+ 	    {
++	      tla_trace ("a=ACount tr=%d n=0", i);
++	      tla_trace ("a=AAct tr=%d abort=1", i);
+               // *INDENT-OFF*
+               cubthread::entry_callable_task::exec_func_type exec_f =
+                 std::bind (log_abort_task_execute, std::placeholders::_1, std::ref (*tdes));
+diff --git a/src/transaction/log_tran_table.c b/src/transaction/log_tran_table.c
+index 1f5b80d60a..b83e007aed 100644
+--- a/src/transaction/log_tran_table.c
++++ b/src/transaction/log_tran_table.c
+@@ -2995,6 +2995,12 @@ logtb_set_tran_index_interrupt (THREAD_ENTRY * thread_p, int tran_index, bool se
+ 	    {
+ #if defined (HAVE_ATOMIC_BUILTINS)
+ 	      tdes->interrupt = (int) set;
++#if defined (SERVER_MODE)
++	      if (set == true && tla_kphase == 1)
++		{
++		  tla_trace ("a=KIntr tr=%d", tran_index);
++		}
++#endif
+ 	      if (set == true)
+ 		{
+ 		  ATOMIC_INC_32 (&log_Gl.trantable.num_interrupts, 1);
+@@ -3045,6 +3051,10 @@ logtb_set_tran_index_interrupt (THREAD_ENTRY * thread_p, int tran_index, bool se
+ 	      /* Wake workers suspended inside the SLEEP() built-in so this cancel reaches them. */
+ 	      {
+ 		THREAD_ENTRY *tran_worker = logtb_find_thread_by_tran_index_except_me (tran_index);
++		if (tran_worker == NULL && tla_kphase == 1 && tla_kwakes++ == 0)
++		  {
++		    tla_trace ("a=KWake tr=%d w=0", tran_index);
++		  }
+ 		if (tran_worker != NULL)
+ 		  {
+ 		    /* that worker clears its conn_entry when it ends its request, with no lock this thread holds, and the
+@@ -3131,6 +3141,12 @@ logtb_is_interrupted_tdes (THREAD_ENTRY * thread_p, LOG_TDES * tdes, bool clear,
+       if (clear)
+ 	{
+ 	  tdes->interrupt = false;
++#if defined (SERVER_MODE)
++	  if (thread_p != NULL && thread_p->in_process_request && thread_p->tran_index == tdes->tran_index)
++	    {
++	      tla_trace ("a=Check tr=%d", tdes->tran_index);
++	    }
++#endif
+ #if !defined (HAVE_ATOMIC_BUILTINS)
+ 	  TR_TABLE_CS_ENTER (thread_p);
+ 	  log_Gl.trantable.num_interrupts--;

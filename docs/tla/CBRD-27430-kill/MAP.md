@@ -1,0 +1,159 @@
+# CBRD-27430 kill — KILL TRANSACTION and the shutdown's abort against a fold session thread
+
+Map ticket [TT_WORKER·요청 풀 순회로 갈리는 develop 동작에서 폴드 세션 스레드가 빠지는 자리 전수 확인](https://github.com/xmilex-git/workspace/issues/687),
+part of [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618); it stands before the
+[final gate](https://github.com/xmilex-git/workspace/issues/662). On develop a connection worker closes the
+connection KILL TRANSACTION shut down, and on the way raises the transaction's interrupt and wakes its suspended
+request workers (`net_server_wakeup_workers`); the shutdown aborts a transaction only when no request worker of
+it is left (`css_count_transaction_worker_threads`). A fold session thread reads its driver's socket itself and
+runs its requests in-process, outside the request worker pool, with the thread type of a connection worker: no
+connection worker closed its connection, and the count never saw it. Measured on the fork at `6b9ce2cdfa`
+(`tools/fold-v2/harness/r687/probe.sh`): after `KILL TRANSACTION <i>` a `SELECT SLEEP (30)` ran its whole time
+(27.2 s after the kill), a long query was still running 87 s later, and an UPDATE waiting for a row lock got the
+lock and succeeded; develop `7ccb5bc867` ended each in 20–90 ms.
+
+The change (fork `cas-fold-v2`, `34f91d675e`): `css_shutdown_conn_by_tran_index` raises the interrupt for a session
+and calls `net_server_wakeup_workers`; `enter_server` / `exit_server` mark the session thread as inside a request
+(`in_process_request`), `thread_runs_client_request ()` asks "a request worker, or a session thread inside a
+request", and `css_count_transaction_worker_threads` counts the session threads too.
+
+Module `KillWake`: one session (its thread S and its driver), one killer K, the shutdown's aborter A, and the
+shutdown's own interrupt. The model has no time: a statement suspended in SLEEP with no wake before it is the
+statement that sleeps its whole time.
+
+## Claim and sources
+
+| Claim | Property | Kind | Sentence | Source |
+|---|---|---|---|---|
+| C1 | `KilledSeesInterrupt` | safety | When KILL TRANSACTION has returned, the driver's request the session was serving when its socket was shut has the transaction's interrupt before it, or has taken it, or has ended. | #687 item 8 and its resolution criterion ("KILL TRANSACTION ... develop CAS 와 같은 시간 안에 문장을 끝낸다"); develop `connection_worker.cpp` `handle_connection_close` → `net_server_wakeup_workers` |
+| C2 | `KilledNotAsleep` | safety | When KILL TRANSACTION has returned, that request is not suspended in SLEEP without a wake before it. | #687 items 7 and 8; `arithmetic.c` SLEEP ("a query cancel wakes this thread at once via logtb_set_tran_index_interrupt()") |
+| C3 | `NoAbortUnderRequest` | safety | The shutdown starts the abort of a transaction only on a count taken while its session thread was outside a request. | #687 item 3' (`log_manager.c` `log_abort_all_active_transaction`: "워커가 남은 트랜잭션은 abort 를 미룸") |
+
+Not claimed:
+
+- That a statement which reads no interrupt ends (a PL/CSQL loop reads it every 500 ms, `pl_execution_stack_context.hpp`).
+- What the driver's next request does after the kill: the kernel still takes a request sent after the read side
+  was shut, and the session serves it before it reads its end of file (`witness-served-after-shut`). The
+  interrupted statement has rolled the killed transaction back by then.
+- The session's retirement after its end of file. A session that is between two requests when the aborter counts
+  it can enter its retirement's rollback while the abort task runs; the fork had this before the change, the
+  change narrows it to the time outside a request, and it is recorded in the ticket's resolution as an
+  observation, not as a finding of this model.
+- The interrupt `net_server_wakeup_workers` raises after its count can outlive the request it counted (the
+  request ends between the count and the raise, `KWake2`); the session's next step is its end of file, and the
+  transaction's release clears the interrupt (`log_tran_table.c` `logtb_release_tran_index` path, line 1600).
+
+## Refinement map
+
+`cs` is `src/connection/connection_sr.c`, `ad` `src/connection/adoption.cpp`, `ni`
+`src/communication/network_interface_cl.c`, `lt` `src/transaction/log_tran_table.c`, `ss`
+`src/connection/server_support.c`, `ns` `src/communication/network_sr.c`, `ar` `src/query/arithmetic.c`, `cd`
+`src/broker/cas_dispatch.c`, `lm` `src/transaction/log_manager.c`, at `34f91d675e`.
+
+| Model step / variable | Code site | One step because |
+|---|---|---|
+| `buf`, `Send` | the driver's socket of the session (`params.client_fd`) | the kernel's socket buffer; the driver sends one request and waits for its reply |
+| `Read`, `Eof` | `cd` `cas_process_request`: `net_read_int_keep_con_auto` / `net_read_header_keep_con_on` returns a request or an error | one `recv` by the session thread, the only reader of the socket |
+| `shut` | `ad` `registry_shutdown_session`: `shutdown (fd, SHUT_RD)` | one system call under `registry_mutex` |
+| `inreq`, `Enter`, `Leave` | `ni` `enter_server` (line 211) / `exit_server` (line 319): `thread_p->in_process_request` | a plain store by the thread itself; read by the counters without a lock, so the read is a step of its own (`KCount`, `ACount`) |
+| `intr` | `lt` `tdes->interrupt` | an atomic store (`logtb_set_tran_index_interrupt`) or a store by the transaction's own thread (`logtb_is_interrupted_tdes` with `clear`) |
+| `Check` | `lt` `logtb_is_interrupted_tdes` (`clear = true`) on the session thread | the read and the clear are the thread's own; the killer only raises |
+| `Sleep` | `ar` SLEEP: under the thread entry lock, `logtb_is_interrupted` false, then `thread_suspend_timeout_wakeup_and_unlock_entry` | the check and the suspend are under the entry lock, which the wait releases |
+| `resumed`, `Woken`, `SleepOver` | `thread_entry.cpp` `resume_status` of the session thread | read and written under the entry lock |
+| `Reply` | `ad` `registry_request_end`: `logtb_set_tran_index_interrupt (..., false)` at the end of the driver's request | under the binding's mutex, by the session thread |
+| `KShut`, `victim` | `cs` `css_shutdown_conn_by_tran_index` → `ad` `registry_shutdown_session` | under the active connection list's lock and `registry_mutex`; `victim` is a ghost |
+| `KIntr` | `cs` line 1401 → `lt` `logtb_set_tran_index_interrupt`: `tdes->interrupt = true` | the atomic store |
+| `KWake` | `lt` `logtb_set_tran_index_interrupt`: `thread_check_suspend_reason_and_wakeup (..., THREAD_SLEEP_FUNC_SUSPENDED)` | the status check and the signal are under the entry lock |
+| `KCount`, `kcnt` | `ss` `css_count_transaction_worker_threads` (first call of `ns` `net_server_wakeup_workers`) | the flag is read without a lock: its own step |
+| `KWake2` | `ns` `net_server_wakeup_workers`: the interrupt when it is not up, and the wake of the other suspended kinds | the raise is the atomic store; the model has no other suspended kind (SLEEP is woken by `KWake`) |
+| `XIntr` | `ad` `stop`: `logtb_set_tran_index_interrupt (NULL, pin.tran_index, true)` for every session | as `KIntr` and `KWake`, in one step: no claim reads the order inside it |
+| `ACount`, `acnt`, `aSaw` | `lm` `log_abort_all_active_transaction`: `css_count_transaction_worker_threads (thread_p, i, tdes->client_id)` | as `KCount`; `aSaw` is a ghost |
+| `AAct`, `abortUnder` | `lm` the same loop: `css_push_external_task (... log_abort_task_execute ...)` or `repeat_loop` | by the shutdown's thread alone; `abortUnder` is a ghost |
+
+Callers of the entry points (code-index `callers`, `34f91d675e`): `css_shutdown_conn_by_tran_index` is called by
+`logtb_slam_transaction` (`cubrid killtran`, after its own `logtb_set_tran_index_interrupt`, which is an `XIntr`
+before `KShut`) and by `xlogtb_kill_or_interrupt_tran` (KILL TRANSACTION). `css_count_transaction_worker_threads`
+has eight call sites: `net_server_wakeup_workers` and `net_server_active_workers` (`ns`),
+`connection_worker.cpp:1333` (a connection worker's close, never for a session), `lock_manager.c:3010` and `:3029`
+(a deadlock victim waits for the other threads of its transaction: a session's callback request runs nested on
+the session thread itself, which the count leaves out as the caller), `lm:1828` (`ACount`), and
+`transaction_sr.c:736` and `:745` (`xtran_wait_server_active_trans`, the caller's own transaction).
+
+The other sites of the predicate are written by one thread about itself and carry no step here:
+`lt:3035` (the PL session hook of the thread that raises an interrupt), `session.c:3005` (the expired-session
+error), `session.c:4175` (the PL session interrupt of a session's end).
+
+## Fault table
+
+| Fault | Verdict |
+|---|---|
+| error return | `css_shutdown_conn_by_tran_index` returns `ER_FAILED` when no open connection has the index: no step of the model runs. `registry_shutdown_session` returns false for a connection that is not a session: the develop path, not modeled. |
+| interrupt / query cancel | modeled: `KIntr`, `XIntr`, and `Check` wherever the statement reads it |
+| lock timeout, deadlock victim | not applicable: no lock is requested in the mapped code. A statement waiting for a lock is woken by the deadlock detector's interrupt check (measured: 39–150 ms after the kill), outside the model |
+| conditional latch failure | not applicable: no page is fixed |
+| OOM | not applicable: the change allocates nothing |
+| crash / `kill -9` | not applicable: nothing durable is written; a server crash ends every thread of the model |
+| spurious wakeup | modeled: `SleepOver` (the wait returns without the interrupt's wake) and the loop back to `Check` or `Sleep` |
+| concurrent DML, vacuum, checkpoint, HA log apply | not applicable: the mapped code reads no page |
+| nested statement | a callback's request runs nested inside the outermost `enter_server`: `inreq` stays true (`ni` `fold_request_depth`) |
+| the driver's next request | modeled: `Send` stays enabled after `KShut` |
+| the session ends first | modeled: `Eof` before the killer's later steps (`witness-eof`; trace `idle-kill`) |
+
+Environment assumptions: none. No liveness claim, so no fairness.
+
+## Mutants
+
+| cfg | Variant | Violates |
+|---|---|---|
+| `mutant-shut-only` | the fork before the change: the kill only shuts the socket | `KilledSeesInterrupt` (C1) |
+| `mutant-shut-only-asleep` | the same | `KilledNotAsleep` (C2) |
+| `mutant-gated` | the interrupt only when the count sees a running thread (the first draft of the fix): a request read and not yet entered is passed by | `KilledSeesInterrupt` (C1) |
+| `mutant-wake-first` | the wake before the interrupt: the sleeper checks, finds none, and suspends between the two | `KilledNotAsleep` (C2) |
+| `mutant-pool-only` | the count leaves session threads out (before the change) | `NoAbortUnderRequest` (C3) |
+| `mutant-pool-only-kill` | the same, with the gated kill | `KilledSeesInterrupt` (C1) |
+
+## Witnesses
+
+| cfg | Outcome reached |
+|---|---|
+| `witness-interrupted` | the killed request took the interrupt and left the server half |
+| `witness-woken-sleeper` | the kill found the request suspended in SLEEP and woke it |
+| `witness-window` | the kill returned while the request was read and not yet entered |
+| `witness-eof` | the session read its end of file |
+| `witness-abort-waited` | the aborter counted the session thread and did not abort |
+| `witness-served-after-shut` | a request sent after the shutdown is served |
+
+## Dead expressions
+
+None: `tla-check` lists no expression TLC left unevaluated over the cfgs of the directory.
+
+## Bounds
+
+`MaxReq = 2` (the driver's requests), scale `MaxReq = 3`; one session, one killer, one aborter. Apalache checks
+`IndInv` for `MaxReq \in 1..4`, both values of `WithAbort`, `Mutant = "none"`.
+
+## Result
+
+2026-12-10: `tools/tla/tla-check docs/tla/CBRD-27430-kill` → `RESULT: OK`, 24 cfgs, 0 failed, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261210-072929-1957093`. TLAPS 요청 없음.
+
+- `KillWake.cfg`: 4251 distinct states, depth 19. `scale-3`: 7906 distinct states, depth 22.
+- `apalache-indinv`: IndInv inductive over `MaxReq` 1..4, both values of `WithAbort`.
+- 6 mutants rejected, 6 witnesses reached, 4 recorded runs accepted, 5 corrupted runs refused.
+- Engine: fork branch `wip/687-request-thread-predicate` `34f91d675e`; the traces ran on its instrumented optdebug
+  build (`tools/fold-v2/harness/r687/instrumented.diff`, 133 added lines, libcubrid `14e616a2e00d`), recorded by
+  `tools/fold-v2/harness/r687/probe.sh` and cut by `trace_cut.py` (`traces/`):
+  - `sleep-kill`, `longq-kill`, `idle-kill`: KILL TRANSACTION against a session in `SELECT SLEEP (30)`, in a long
+    query, and idle inside its transaction.
+  - `stop-abort`: `cubrid server stop` with `shutdown_wait_time_in_secs=60` against a session whose interrupted
+    SLEEP stays 66 s inside its request (`CUBRID_TLA_HOLD_MS`, a delay of the instrumented build): the aborter
+    counts 1 and does not abort. The run ends in an assert of `concurrency_slot_pool::leave_request` when the
+    session thread leaves its request, after the trace's last event: the shutdown went on under a session it had
+    not drained (`ad` `stop`, the `!drained` branch), which this model does not claim and the ticket records.
+  - `stop-abort-pool-only` (refused): the same run with `CUBRID_TLA_MUTANT=pool_only`, the count as it was before
+    the change: the aborter counts 0 under the request and aborts (the build asserts in
+    `qmgr_clear_trans_wakeup`).
+- Path tests: not written. `unit_tests/tla_paths` is not on `cas-fold-v2` yet (it is on the branch of
+  [cubrid-unit-test 스킬](https://github.com/xmilex-git/workspace/issues/698)); they follow its landing.
+- sha256: `KillWake.tla` `4320782d0e88…`, `KillWakeTrace.tla` `b944a16b0e36…`, `KillWakeTraceData.tla`
+  `8191775e3600…`.
