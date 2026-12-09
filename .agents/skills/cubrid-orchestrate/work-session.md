@@ -23,6 +23,7 @@ measurements yourself, and spawn no subagents. These lines add only what orchest
   pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green,
   the PR is out of draft (a green draft is made ready with `gh pr ready <N>` and gets `shparkcubrid` requested as a reviewer in the same step, as does every TC PR that leaves draft, ci-test-result-handle P11/P12) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
   orchestrator types after the user approves. Green and out of draft with no APPROVED review yet is not a wait: finish as **Done**, with what the merge still owes (TEMP reverts, TC PRs) in your auto-memory state; the orchestrator closes your tab, and the notifier's line for the review opens a new session that reads it (cubrid-orchestrate P6).
+- **Unit tests** of your change follow the `cubrid-unit-test` skill: the items your change touches run with `just unit-select <base>` on every commit (exit 2 means a changed function no item executes: add the test in the same commit); a full unit run happens only at the times that skill names. A verified TLA+ model of your change comes with its path tests.
 - **Lessons** from your skill's run go into that skill's PITFALLS.md and SKILL.md yourself, per
   `.agents/AGENTS.md`; send `교훈` only for a lesson about orchestration or about another skill.
 - **State** lives in your auto-memory state file, per `.agents/AGENTS.md`. On `오케스트레이터 재시작`, send one

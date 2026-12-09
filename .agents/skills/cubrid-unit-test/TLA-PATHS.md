@@ -1,0 +1,79 @@
+# TLA+ spec to unit test
+
+Trace validation (cubrid-tla `TRACE.md`) asks whether a recorded run of the build is a behavior of the spec. A path
+test asks the opposite: driven step by step along a path TLC chose, does the code take each step and reach the
+model's state? The pilot is `docs/tla/CBRD-27430-slot` (#685) with its tests in the fork's
+`unit_tests/tla_paths/` (`test_slot_lend_paths.cpp`).
+
+## Which paths
+
+| cfg of the spec | path | the item passes when |
+|---|---|---|
+| `*.witness-*` (expect violation `Not<X>`) | TLC's counterexample: a run to the outcome | the code follows every step and every compared state |
+| `*.mutant-*` safety (expect violation of an invariant) | the counterexample of the spec with the defect | the code leaves the path before its end, keeping the invariants where it leaves |
+| `*.mutant-*` liveness (expect liveness) | the lasso: the stem, then the cycle twice | as a safety mutant; a lasso that ends in stuttering is left when the fair actions the test drives move the code |
+| liveness pass cfg (`*.liveness-*`, the main cfg's PROPERTY) | `*.witness-finished-<name>.cfg`: the same CONSTANTS, `INVARIANT NotFinished` (`NotFinished == ~Finished` in the spec) | as a witness |
+| `*.witness-trace-*` | the counterexample of `TraceNotDone`: the recorded run as model steps | as a witness |
+| `*.reject-*` | `tools/tla/tla2path --reject`: the original run's witness path without the dropped event | the code cannot take a later step |
+
+Every mutant item is proven by `tools/tla/mutant-paths`: it fails on a build with `mutants/<Mutant>.patch` (the
+model's defect written into the code) and passes without it. A mutant item that passes on its own mutant build
+proves nothing; its patch or its driver step is fixed before the item counts. (P10)
+
+## Files
+
+- `tools/tla/tla-check --only '<Module>.witness-*' <dir>` (and the other globs) writes the TLC logs under
+  `.git_ignored_dir/scratch/tla/<dir>-<stamp>/`.
+- `tools/tla/tla2path <log> <cfg> -o unit_tests/tla_paths/<dir>/<cfg>.path` writes the path file: per state the
+  action, the process whose `pc` it changed (`-` for none), the keys its changes touched, then the state flattened
+  to `name=value` lines (`has.s1=TRUE`, `reg=s1,s2`, `fly=s2:1`); `loop <k> <Action> <actor>` closes a lasso,
+  `loop <k>` alone a stutter. A trace-validation cfg names each `Logged` step by its recorded event.
+- `tools/tla/tla2path` reads full-state TLC logs only: a cfg that runs with `\* tlc: -difftrace` (every trace-validation witness) is run again without that line from a copy of the spec directory under `.git_ignored_dir/scratch/`, since `-difftrace` leaves changed variables out of some states. (P16)
+- `unit_tests/common/model_path.hpp`: the loader, the scheduler that installs the step and choice hooks and parks
+  actors, and the actor thread with its command queue.
+- `unit_tests/tla_paths/test_<module>_paths.cpp`: the spec's driver, the executable refinement map.
+- `unit_tests/tla_paths/CMakeLists.txt`: one binary per spec directory, `tla_path_items (<binary> <dir>)` registers
+  `tla_<cfg>` and `tla_<cfg>_mc` per path file (LABELS `tla;<dir>`, TIMEOUT 30).
+- `unit_tests/tla_paths/<dir>/mutants/<Mutant>.patch`: one engine patch per value of the spec's `Mutant` constant;
+  `tools/tla/mutant-paths <worktree> <unit build> <test target> <dir>` applies each, rebuilds, runs the item and
+  expects it to fail, and ends with `RESULT: OK` only when every mutant item failed.
+- `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
+  bash reads a running script from its open file. (P14)
+
+## The engine side
+
+- A step site goes where MAP.md says a model step ends: `UNIT_TEST_STEP ("<module>.<point>")` after the step's
+  lock section is released; `UNIT_TEST_STEP_UNLOCKED ("<module>.<point>", &mutex)` right before and right after a
+  condition wait, where the code holds the mutex only to wait (the hook releases it while the thread is parked, as
+  a slow reacquire would). A site never parks a thread that holds a lock another actor's next step needs. (P11)
+- A threshold the model leaves open (a handoff age, a wait that expired) goes through
+  `UNIT_TEST_CHOICE ("<module>.<choice>", <subject>, <computed>)`; the test answers from the model's ghost variables
+  (`aged`), the build without unit tests compiles the computed value.
+- The state the driver compares comes from `bridge_*` under `CUBRID_UNIT_TEST_ENABLED`, read under the code's own
+  lock; a daemon step the test drives calls the same function the daemon calls (extracted when it was a lambda).
+- All hooks are in `src/base/fault_injection.h`; no new engine file.
+
+## The driver
+
+- One actor per model process that runs engine code (each session, the daemon); a fault or a grant another thread
+  sends (`thread_wakeup` with an interrupt or a lock grant) is sent by the test's own thread, which parks nowhere.
+- `take (from, to)`: the action of `to` becomes a command posted to an idle actor or an `advance` of a parked one,
+  with the sites it may pass and the sites it must end at; a slot (token) a releasing step puts in flight is booked
+  to the actor that carries it, so a later `Give`/`Poke` advances that actor.
+- `code_state ()`: the code's state under the model's variable names; ghost variables (`lost`, `passed`, `grown`)
+  and control state the code does not hold (`pc`) are not compared; a quantity split differently between model and
+  code (a slot in a releaser's local vs. in the pool) is compared as the sum both keep (`avail+inflight`).
+- The invariants the code's own state can show (Conserved, CapOK) are checked at every step and where the code
+  leaves a mutant path.
+- `MODEL_PATH_TRACE=1` prints every step the driver takes.
+- The scheduler waits for the actor's next park by its park count, never for "not parked, then parked": an actor
+  can leave and park again before the test's thread wakes. (P13)
+
+## When the code cannot follow a path
+
+- A witness path the code cannot follow is a finding about the model or the code: compare the step with MAP.md.
+  When the model is more permissive than the code (an interleaving the code's threads cannot produce), the path is
+  generated under an `ACTION_CONSTRAINT` of the spec that excludes it (`Followable` in SlotLend.tla), MAP.md records
+  the over-approximation, and the witness cfg names the constraint; when the outcome itself is unreachable in the
+  code, the model's guard is fixed after the user's decision, never the test. (P12)
+- A path-generation `ACTION_CONSTRAINT` is shown to bite before its paths are used: the regenerated path no longer contains the step it excludes; the conjunction bullets of a multi-line constraint start at one column, since a `/\` one column off parses into another formula without an error. (P15)

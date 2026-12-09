@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+# usage: tools/unit-select/unit-select map <coverage build dir> <out map.json> [-R <regex>]
+#        tools/unit-select/unit-select select <workspace> <base> <map.json> [<partial map.json>...] [--json]
+#
+# Selective unit-test run (cubrid-unit-test skill, SELECT.md): "this change touched these functions, so these ctest
+# items are the ones to run".
+#
+# map:    runs every ctest item of a coverage build (`just unit-build coverage`: optdebug + --coverage) one at a
+#         time with the counters cleared before each, and records the source lines it executed (gcov -i, lcount > 0).
+#         Fixture items run with the items that require them, so `cubrid createdb` counts for every item that needs
+#         a database. The map belongs to the workspace commit of the build (HEAD when it ran). With -R it measures
+#         only the matching items: a partial map, which `select` lays over the full map for those items (the test a
+#         change adds, measured at the change's commit, resolves the change's uncovered functions).
+# select: compares <base> with the working tree of <workspace> (its HEAD plus uncommitted edits). Per changed file:
+#           - full run (exit 3): CMakeLists.txt, *.cmake, CMakePresets.json, unit_tests/**/scripts/*, a shared test
+#             header (unit_tests/**/*.h|*.hpp), an engine header changed outside a function body;
+#           - a test source under unit_tests/<dir>/: every item that executed a file of that directory;
+#           - an engine source: per changed hunk, the items that executed a line of the function it touches (the
+#             working tree's code-index outline), or a line the hunk removed; a hunk outside any function of a
+#             .c/.cpp file (a macro, a type, a static variable) selects every item that executed the file;
+#           - a changed function no item executed, in a file some item executed: uncovered (exit 2, add a test);
+#             a file no item executed (broker, cas): reported only.
+#         Comment-only and blank-space-only hunks are no change. The map's line numbers are carried to <base> and to
+#         the working tree through git diffs, so the map of an ancestor commit still applies.
+#         The last line printed is the ctest -R regex of the selected items (empty when none).
+# exit: 0 selected (possibly none), 2 uncovered functions, 3 full run required, 1 error.
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CODE_INDEX = os.path.join(HERE, "..", "code-index", "code-index")
+GCOV = os.environ.get("GCOV", "gcov")
+
+
+def sh(cmd, cwd=None, check=True):
+    r = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if check and r.returncode != 0:
+        sys.exit(f"unit-select: {' '.join(cmd)} failed ({r.returncode}): {r.stderr[-2000:]}")
+    return r
+
+
+# ---------------------------------------------------------------- map
+def ctest_items(build, regex):
+    data = json.loads(sh(["ctest", "--test-dir", build, "-N", "--show-only=json-v1"]).stdout)
+    out = []
+    for t in data.get("tests", []):
+        props = {p["name"]: p["value"] for p in t.get("properties", [])}
+        if props.get("FIXTURES_SETUP") or props.get("FIXTURES_CLEANUP"):
+            continue
+        if regex and not re.search(regex, t["name"]):
+            continue
+        out.append(t["name"])
+    return out
+
+
+def gcda_dirs(build):
+    dirs = {}
+    for root, _, files in os.walk(build):
+        for f in files:
+            if f.endswith(".gcda"):
+                dirs.setdefault(root, []).append(f)
+    return dirs
+
+
+def clear_counters(build):
+    for d, files in gcda_dirs(build).items():
+        for f in files:
+            os.unlink(os.path.join(d, f))
+
+
+def executed_lines(build, src_root):
+    """{source file relative to src_root: sorted executed lines} from every .gcda of the build"""
+    lines = {}
+    for d, files in gcda_dirs(build).items():
+        for i in range(0, len(files), 200):
+            sh([GCOV, "-i", "-o", d] + [os.path.join(d, f) for f in files[i:i + 200]], cwd=d, check=False)
+        for f in os.listdir(d):
+            if not f.endswith(".gcov"):
+                continue
+            cur = None
+            with open(os.path.join(d, f), errors="replace") as fh:
+                for line in fh:
+                    if line.startswith("file:"):
+                        p = os.path.normpath(line[5:].strip())
+                        cur = os.path.relpath(p, src_root) if p.startswith(src_root + os.sep) else None
+                        if cur and cur.startswith("build"):
+                            cur = None  # generated or fetched code of the build tree (GoogleTest, parsers)
+                    elif cur and line.startswith("lcount:"):
+                        n, c = line[7:].split(",")[:2]
+                        if c != "0":
+                            lines.setdefault(cur, set()).add(int(n))
+            os.unlink(os.path.join(d, f))
+    return {k: sorted(v) for k, v in lines.items()}
+
+
+def cmd_map(build, out, regex):
+    build = os.path.abspath(build)
+    cache = open(os.path.join(build, "CMakeCache.txt")).read()
+    src_root = re.search(r"^CMAKE_HOME_DIRECTORY:INTERNAL=(.*)$", cache, re.M).group(1)
+    commit = sh(["git", "-C", src_root, "rev-parse", "HEAD"]).stdout.strip()
+    items = ctest_items(build, regex)
+    res = {"commit": commit, "workspace": src_root, "build": build, "items": {}, "seconds": {}, "failed": []}
+    for n, name in enumerate(items, 1):
+        clear_counters(build)
+        t0 = time.time()
+        r = sh(["ctest", "--test-dir", build, "--no-tests=error", "-R", f"^{re.escape(name)}$"], check=False)
+        res["seconds"][name] = round(time.time() - t0, 2)
+        if r.returncode != 0:
+            res["failed"].append(name)
+        res["items"][name] = executed_lines(build, src_root)
+        print(f"[{n}/{len(items)}] {name} rc={r.returncode} {res['seconds'][name]}s files={len(res['items'][name])}",
+              flush=True)
+    res["partial"] = bool(regex)
+    json.dump(res, open(out, "w"))
+    print(f"map {out}: {len(items)} items at {commit}, failed {len(res['failed'])}")
+
+
+# ---------------------------------------------------------------- select
+FULL_RUN = [re.compile(p) for p in (r"(^|/)CMakeLists\.txt$", r"\.cmake$", r"^CMakePresets\.json$",
+                                     r"^unit_tests/.*/scripts/", r"^unit_tests/.*\.(h|hpp)$")]
+HEADER = re.compile(r"\.(h|hpp|i)$")
+SOURCE = re.compile(r"\.(c|cpp|cc|h|hpp|i)$")
+
+
+def strip_comments(text):
+    """C/C++ text without comments and blank space, string literals kept: equal means no code changed"""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            if not c.isspace():
+                out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def show(ws, rev, path):
+    if rev is None:
+        p = os.path.join(ws, path)
+        return open(p, errors="replace").read() if os.path.exists(p) else ""
+    r = sh(["git", "-C", ws, "show", f"{rev}:{path}"], check=False)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def hunks(ws, frm, path):
+    """[(old_start, old_count, new_start, new_count, old_lines, new_lines)]: git diff -U0 <frm> against the working tree"""
+    out, cur = [], None
+    for line in sh(["git", "-C", ws, "diff", "-U0", "--no-color", frm, "--", path]).stdout.splitlines():
+        m = re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+        if m:
+            cur = [int(m.group(1)), int(m.group(2) or 1), int(m.group(3)), int(m.group(4) or 1), [], []]
+            out.append(cur)
+        elif cur is not None and line.startswith("-") and not line.startswith("---"):
+            cur[4].append(line[1:])
+        elif cur is not None and line.startswith("+") and not line.startswith("+++"):
+            cur[5].append(line[1:])
+    return out
+
+
+def carry(hs, lines):
+    """old-side line numbers -> new-side, through the hunks of one diff; a changed line is dropped"""
+    out = []
+    for l in lines:
+        delta, gone = 0, False
+        for os_, oc, ns, nc, _, _ in hs:
+            if oc:
+                if l < os_:
+                    break
+                if l < os_ + oc:
+                    gone = True
+                    break
+                delta += nc - oc
+            else:
+                if l <= os_:
+                    break
+                delta += nc
+        if not gone:
+            out.append(l + delta)
+    return out
+
+
+def outline(ws, path):
+    """the working tree's code-index outline: [(start, end, kind, name)]"""
+    out = []
+    for line in sh([CODE_INDEX, ws, "outline", path], check=False).stdout.splitlines()[1:]:
+        m = re.match(r"^(\d+)(?:-(\d+))? (\w+) (\S+)", line)
+        if m:
+            out.append((int(m.group(1)), int(m.group(2) or m.group(1)), m.group(3), m.group(4)))
+    return out
+
+
+def load_maps(files):
+    """the full map with every partial map laid over it, newest last: item -> (map commit, {file: lines}), seconds"""
+    maps = [json.load(open(f)) for f in files]
+    items, seconds = {}, {}
+    for mp in maps:
+        for name, fl in mp["items"].items():
+            items[name] = (mp["commit"], fl)
+            seconds[name] = mp["seconds"].get(name, 0)
+    return maps[0]["commit"], items, seconds
+
+
+def callers(ws, name):
+    """code-index call sites of a function: [(path, line)]"""
+    out = []
+    for line in sh([CODE_INDEX, ws, "callers", name.split("::")[-1]], check=False).stdout.splitlines():
+        mm = re.match(r"^(\S+):(\d+) ", line)
+        if mm:
+            out.append((mm.group(1), int(mm.group(2))))
+    return out
+
+
+def via_call_sites(ws, name, executed_at_head, depth=3):
+    """items that executed a call site of the function: an inlined static function keeps no line counts of its
+    own under -O2 (gcov 8), while the line of its call does; up to `depth` levels of callers"""
+    hit, frontier, seen = set(), [name], {name}
+    for _ in range(depth):
+        nxt = []
+        for f in frontier:
+            for path, line in callers(ws, f):
+                items = {i for i, l in executed_at_head(path).items() if line in l}
+                if items:
+                    hit |= items
+                else:
+                    # the call site itself sits in an inlined caller: look one level up
+                    for e in outline(ws, path):
+                        if e[2] in ("function", "method") and e[0] <= line <= e[1] and e[3] not in seen:
+                            seen.add(e[3])
+                            nxt.append(e[3])
+        if hit:
+            break
+        frontier = nxt
+    return hit
+
+
+def cmd_select(ws, base, map_files, as_json):
+    full_commit, entries, seconds = load_maps(map_files)
+    m = {"commit": full_commit, "items": {n: fl for n, (_, fl) in entries.items()}, "seconds": seconds}
+    item_commit = {n: c for n, (c, _) in entries.items()}
+    ws = os.path.abspath(ws)
+    base = sh(["git", "-C", ws, "rev-parse", base]).stdout.strip()
+    files = [f for f in sh(["git", "-C", ws, "diff", "--name-only", base]).stdout.split() if f]
+    files += [f for f in sh(["git", "-C", ws, "ls-files", "--others", "--exclude-standard"]).stdout.split()
+              if f.startswith(("src/", "unit_tests/"))]  # new files of the change
+    selected, reasons, uncovered, unreached, full = set(), [], [], [], []
+    head_cache = {}
+
+    def executed_at_head(path):
+        """item -> executed lines of `path`, carried to the working tree"""
+        if path not in head_cache:
+            res, hs = {}, {}
+            for i, fl in m["items"].items():
+                if path in fl:
+                    c = item_commit[i]
+                    if c not in hs:
+                        hs[c] = hunks(ws, c, path)
+                    res[i] = set(carry(hs[c], fl[path]))
+            head_cache[path] = res
+        return head_cache[path]
+    by_file = {}
+    for item, fl in m["items"].items():
+        for f in fl:
+            by_file.setdefault(f, set()).add(item)
+
+    for path in sorted(set(files)):
+        if any(p.search(path) for p in FULL_RUN):
+            full.append(f"{path}: build, fixture or shared test file")
+            continue
+        if path.startswith("unit_tests/"):
+            d = os.path.dirname(path)
+            own = {i for f, items in by_file.items() if f.startswith(d + "/") for i in items}
+            selected |= own
+            reasons.append(f"{path}: test source -> {len(own)} items of {d}")
+            continue
+        if not SOURCE.search(path):
+            continue
+        if strip_comments(show(ws, base, path)) == strip_comments(show(ws, None, path)):
+            reasons.append(f"{path}: comments or blank space only")
+            continue
+        file_items = by_file.get(path, set())
+        to_head, to_base = {}, {}
+        for c in {item_commit[i] for i in file_items}:
+            to_head[c] = hunks(ws, c, path)                                  # map commit -> working tree
+            to_base[c] = None if c == base else _diff_hunks(ws, c, base, path)  # map commit -> base
+        head_lines = {i: set(carry(to_head[item_commit[i]], m["items"][i].get(path, []))) for i in file_items}
+        base_lines = {i: set(m["items"][i].get(path, []) if to_base[item_commit[i]] is None
+                             else carry(to_base[item_commit[i]], m["items"][i].get(path, []))) for i in file_items}
+        ents = None
+        for os_, oc, ns, nc, old, new in hunks(ws, base, path):
+            if strip_comments("\n".join(old)) == strip_comments("\n".join(new)):
+                continue
+            if ents is None:
+                ents = outline(ws, path)
+            new_rng = range(ns, ns + nc) if nc else range(ns, ns + 1)
+            old_rng = set(range(os_, os_ + oc))
+            here = [e for e in ents if any(e[0] <= l <= e[1] for l in new_rng)]
+            funcs = [e for e in here if e[2] in ("function", "method")]
+            hit = {i for i in file_items if old_rng & base_lines[i]}
+            for f in funcs:
+                hit |= {i for i in file_items if any(f[0] <= l <= f[1] for l in head_lines[i])}
+            name = funcs[0][3] if funcs else (f"{here[0][2]} {here[0][3]}" if here else "file scope")
+            via = False
+            if not hit and funcs:
+                for f in funcs:
+                    hit |= via_call_sites(ws, f[3], executed_at_head)
+                via = bool(hit)
+            if hit:
+                selected |= hit
+                reasons.append(f"{path}:{ns}: {name} -> {len(hit)} items{' (through its call sites: inlined)' if via else ''}")
+            elif funcs:
+                (uncovered if file_items else unreached).append(
+                    f"{path}:{ns}: {name} ({'no item executes it' if file_items else 'no item executes this file'})")
+            elif HEADER.search(path):
+                full.append(f"{path}:{ns}: {name} outside a function")
+            elif file_items:
+                selected |= file_items
+                reasons.append(f"{path}:{ns}: {name} -> every item of the file ({len(file_items)})")
+            else:
+                unreached.append(f"{path}:{ns}: {name} (no item executes this file)")
+    secs = sum(m["seconds"].get(i, 0) for i in selected)
+    res = {"base": base, "map_commit": m["commit"], "selected": sorted(selected), "total": len(m["items"]),
+           "selected_seconds_in_map": round(secs, 1), "reasons": reasons, "uncovered": uncovered,
+           "unreached": unreached, "full": full}
+    if as_json:
+        print(json.dumps(res, indent=1))
+    else:
+        for r in reasons:
+            print("  " + r)
+        for u in unreached:
+            print("  report: " + u)
+        for u in uncovered:
+            print("  UNCOVERED: " + u)
+        for f in full:
+            print("  FULL RUN: " + f)
+        print(f"selected {len(selected)}/{len(m['items'])} items ({secs:.0f} s in the map's run)")
+        print("^(" + "|".join(re.escape(i) for i in sorted(selected)) + ")$" if selected else "")
+    return 3 if full else 2 if uncovered else 0
+
+
+def _diff_hunks(ws, frm, to, path):
+    out, cur = [], None
+    for line in sh(["git", "-C", ws, "diff", "-U0", "--no-color", frm, to, "--", path]).stdout.splitlines():
+        mm = re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+        if mm:
+            cur = [int(mm.group(1)), int(mm.group(2) or 1), int(mm.group(3)), int(mm.group(4) or 1), [], []]
+            out.append(cur)
+    return out
+
+
+def main():
+    a = sys.argv[1:]
+    if a[:1] == ["map"] and len(a) >= 3:
+        cmd_map(a[1], a[2], a[a.index("-R") + 1] if "-R" in a else None)
+        return 0
+    if a[:1] == ["select"] and len(a) >= 4:
+        as_json = "--json" in a
+        a = [x for x in a if x != "--json"]
+        return cmd_select(a[1], a[2], a[3:], as_json)
+    sys.exit("usage: see the head of tools/unit-select/unit-select")
+
+
+sys.exit(main())

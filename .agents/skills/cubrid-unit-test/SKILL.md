@@ -1,0 +1,151 @@
+---
+name: cubrid-unit-test
+description: "Write, build and run CUBRID unit tests in the engine's unit_tests/ as GoogleTest (C++) in the shape of unit_tests/oos and unit_tests/fold: pick the layer, name and register the ctest items, use the fixtures, make timing-dependent cases deterministic, prove fail-before then pass, run the memory check variant, run only the items a change touches (selective run), and turn a TLA+ spec into path tests. Use when writing or running a unit test for an engine change, when a TLA+ model of our change is verified (its path tests come with it), when asked for \"유닛테스트\", \"unit test 써\", \"ctest 돌려\", \"바뀐 것만 테스트\", \"선택 실행\", \"TLA 스펙을 테스트로\", and for the unit build recipes (just unit-build, unit-test, unit-map, unit-select)."
+argument-hint: "<engine worktree> [<module or change>]"
+allowed-tools: Bash(just *), Bash(tools/unit-select/*), Bash(tools/tla/*), Bash(tools/code-index/*), Bash(ctest *), Bash(git *), Read, Write, Edit, Glob, Grep
+---
+
+# CUBRID unit tests
+
+This file is the route. `LAYERS.md` holds the fixtures and the patterns of each layer with the develop and fork
+files to copy, `SELECT.md` the selective run (coverage map, selection rules, measurements), `TLA-PATHS.md` the
+turning of a TLA+ spec into path tests. The run behind every `(P<n>)` is in `PITFALLS.md`; a new lesson goes there
+as a case under its rule, or as a new rule whose sentence goes into this file (or the reference file it belongs to)
+in the same commit (`tools/skills/check-pitfalls-drift.sh .agents/skills/cubrid-unit-test`).
+
+Unit tests add to the release and optdebug builds, the containerized CTP suites and the task-specific runtime
+checks; they never replace them (AGENTS.md, CUBRID validation policy). gha-ci does not run them.
+
+## Terms
+
+- **Item**: one ctest test (`add_test`); the unit the selective run picks, `ctest -R` runs and a report counts.
+- **Layer**: what an item boots — nothing (pure logic), an in-process server (`SA_MODE`, `SERVER_MODE`, SQL through
+  the SA client), a client library (`CS_MODE`), or installed programs on a database of its own.
+- **Fixture**: what an item needs before it runs (a database, tables, a CUBRID root), as ctest
+  `FIXTURES_SETUP`/`FIXTURES_REQUIRED` items or as a GoogleTest environment.
+- **Selective run**: running only the items whose recorded coverage includes a function the change touched.
+- **Coverage map**: per item, the functions (file, lines, name) it executed on a coverage build at one commit.
+- **Changed function**: a function whose code lines differ between `<base>` and the change; comments and blank
+  space are not code.
+- **Path test**: an item that drives engine code along one TLC path of a TLA+ spec and compares the code's state
+  with the model's after every step.
+- **Step site**: a `UNIT_TEST_STEP` call at the code point where a model step's atomic section ends; the test
+  parks the thread there. **Choice**: a `UNIT_TEST_CHOICE`, a branch the model leaves open that the test decides.
+
+## Format: GoogleTest, the shape of unit_tests/oos
+
+- A new unit test is GoogleTest C++ in the shape of `unit_tests/oos` and `unit_tests/fold`: one case is one `TEST`,
+  the server, broker or database comes up in a fixture or a `::testing::Environment`, and a script runs only as a
+  fixture or a driver; only what C++ cannot drive (a JDBC driver's own behaviour) stays in its language as a ctest
+  item. A module that already uses Catch2 or its own `main` keeps its framework (`unit_tests/AGENTS.md`). (P1)
+- A check is `EXPECT_*`/`ASSERT_*`, never `assert`: release builds define `NDEBUG` and the test passes whatever
+  happens. (P2)
+- Files `test_<module>_<feature>.cpp`, each with its own `main ()` calling `::testing::InitGoogleTest` and
+  installing the environment of its layer; link `GTest::gtest`, not `gtest_main`. Guard the GoogleTest
+  `FetchContent` with `if(NOT TARGET GTest::gtest)` so modules can be enabled together.
+- A file-static engine function is reached through a `bridge_<name> ()` in the engine source under
+  `#if defined (CUBRID_UNIT_TEST_ENABLED)`; a class's private state through a `bridge_*` member under the same guard.
+  The bridge calls the code, never a copy of it: code the test needs to call separately is extracted into one
+  function that both the engine and the bridge call. (P3)
+
+## Layers and fixtures
+
+Pick the lowest layer that reaches the code. `LAYERS.md` has the environment classes and the files to copy.
+
+| Layer | Environment | Fixture | Copy |
+|---|---|---|---|
+| pure logic | none | none | `oos/test_oos_record_flags.cpp` |
+| `SA_MODE` storage | `ServerEnv` | shared `unittestdb`, `RESOURCE_LOCK OOS_SHARED_UNITTESTDB` | `oos/test_oos_delete.cpp` |
+| `SERVER_MODE` (MVCC, threads, vacuum) | `ServerModeEnv` | shared `unittestdb`, `RUN_SERIAL TRUE` | `oos/test_oos_server.cpp` |
+| SQL through the SA client | `SqlServerEnv` | shared `unittestdb`, `RUN_SERIAL TRUE` | `oos/sql/test_oos_sql_crud.cpp` |
+| `CS_MODE` client library | none | none | `oos/test_oos_sql_log_cache.cpp` |
+| own database (crash, no logging, damage) | none; a forked child boots | `setup_isolated_db.sh <db>` pair, `RESOURCE_LOCK OOS_DATABASES_REGISTRY` | `oos/test_oos_server_crash_recovery.cpp` |
+| installed programs, server and broker | `fold_test_env.hpp` | a CUBRID root of its own per binary, a port slot `RESOURCE_LOCK` | `fold/test_fold_thin_csql.cpp` (fork) |
+| in-process threads along a TLA+ path | none | none | `tla_paths/test_slot_lend_paths.cpp` (fork) |
+
+- A test that writes its CUBRID installation (OOS fixtures edit `$CUBRID/conf/cubrid.conf` and register databases)
+  runs only on a unit install of its own; a new module gives each binary a CUBRID root of its own instead
+  (`fold_test_env.hpp`: conf, var, log, tmp and databases real, the rest linked into the install), so the install
+  is never written and items run side by side. (P4)
+- A test that turns logging off, kills a writer, or damages its database owns its database (`FIXTURES_SETUP` /
+  `FIXTURES_CLEANUP` pair); everything else shares one fixture database per module.
+
+## Items: small enough to be selected
+
+- One ctest item covers one feature: a binary per feature, or one binary registered as several items by
+  `--gtest_filter`; an item that runs every case of a large file is picked by every change to that file and defeats
+  the selective run. A fixture's boot cost is shared by putting the cases that need the same booted state in one
+  item, not by merging features. (P5)
+- Every item has a `TIMEOUT` from 1 to 60 seconds, checked at configure by a deferred function
+  (`oos_check_test_timeouts`, `fold_check_test_timeouts`), and a `LABELS` naming its module.
+- Every item of a new module has an `_mc` twin: the same command under `MALLOC_CHECK_=3 MALLOC_PERTURB_=165`
+  (and `CUBRID_USE_SYSTEM_MALLOC=yes` / `use_system_malloc=yes` in its own root when it starts a server).
+- A skipped case is a failure: no `GTEST_SKIP` for a missing prerequisite; the fixture provides it or the item
+  fails.
+- `ctest` always runs with `--no-tests=error`: a regex that matches nothing prints "No tests were found!!!" and
+  exits 0. (P6)
+
+## Timing-dependent cases, deterministically
+
+In this order (`LAYERS.md` has the code of each):
+1. A hook in the code under `CUBRID_UNIT_TEST_ENABLED` that holds or fails the interleaving point
+   (`oos_test_set_reclaim_postpone_hook`), or the step sites and choices of a path test.
+2. A parameter through the environment: the server reads `CUBRID_<PARAMETER>` at every parameter load
+   (`CUBRID_PAGE_LATCH_TIMEOUT_IN_MSECS=2000`, `CUBRID_VACUUM_WORKER_COUNT=1` in `ENVIRONMENT`), and fault
+   injection ids (`CUBRID_FAULT_INJECTION_IDS=800000`).
+3. A crash in a forked child, the restart in the next child.
+4. A poll of the observable outcome until a deadline (`wait_for_vacuum (pred, timeout)`), never a bare `sleep`
+   followed by an assertion.
+
+## Build and run
+
+The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST*` option compiles
+`CUBRID_UNIT_TEST_ENABLED` hooks into every engine library and stays in the cache):
+
+| Recipe | Does |
+|---|---|
+| `JOBS=8 WORKSPACE=<wt> just unit-build [optdebug\|release\|coverage] ["OOS TLA_PATHS"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: `-DUNIT_TESTS=ON` |
+| `WORKSPACE=<wt> just unit-test [mode] [ctest args]` | `ctest --no-tests=error` with the unit install's environment; `MEMCHECK=1` adds the glibc checks and the system malloc |
+| `WORKSPACE=<wt> just unit-map` | the coverage map of every item (`build_unit_coverage`) → `.git_ignored_dir/unit-map/<wt>/<commit>.json` |
+| `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items the change `<base>..HEAD` touches (`SELECT.md`) |
+
+- OOS needs an assert-enabled mode for its environments (`ServerEnv` checks the boot with `assert`): run the OOS
+  items on `optdebug`; a release unit build runs the other modules. (P2)
+- Before judging a failure as yours, run the same items on the develop worktree's unit build: three develop items
+  fail on 2026-12-10 (`test_packing`, `test_oos_reference_errors` InlineReferencesUseZeroHeapAllocations,
+  `test_radix_sort`). (P7)
+- A change to a file that the server, SA and CS libraries all compile (`src/base/*`) is compiled for all three
+  before the commit (`cmake --build <tree> --target sa/CMakeFiles/cubridsa.dir/__/src/base/<f>.o` and the `cs/`
+  one): a test target builds only the library it links. (P8)
+
+- The cores a run of yours made are found by the executable path recorded in each core (`file <core>`, its `execfn`, inside your build tree or unit install) within the run's time, explained (develop's own failure, a mutant build, a reverted fix), and deleted by literal path before the work is reported done; the number of files in the shared `/data/core` is never the evidence, since other sessions write there too. (P18)
+
+## Proof of a fix
+
+- The test of a fix fails on the build without the fix and passes with it, by the same item: revert the fix's
+  source in the worktree (keep the test), rebuild the unit tree incrementally, run the item, restore. The report
+  names the item, both results and the commit.
+- The revert of a fix keeps what the fix's test calls (a `bridge_*`, a hook, a new declaration): the fix's logic is reverted inside the functions, never by reverting its whole source diff, which leaves the test unable to build. (P20)
+- The memory check runs the change's items once more as their `_mc` twins (or `MEMCHECK=1 just unit-test`); it
+  adds to the smoke's memory check (AGENTS.md), never replaces it.
+
+## Selective run
+
+The rules and the measurements are in `SELECT.md`. In short: `just unit-select <base>` maps every changed function
+to the items that executed it in the newest coverage map of an ancestor commit and runs only those.
+- A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a map's final gate,
+  when the change touches `CMakeLists.txt`, `*.cmake`, `CMakePresets.json`, a test's shared header or a fixture
+  script (`unit_tests/**/scripts/*`), when it changes an engine header outside a function body, and when the map is
+  rebuilt; otherwise the selected items are the unit-test evidence of the change.
+- A changed function that no item executes, in a file some item executes, stops the selective run (exit 2): add a
+  test that executes it in the same change, commit, measure that test's items with `just unit-map -R '<items>'` (a
+  partial map of HEAD, laid over the full map) and select again; it is never covered by running everything. A changed
+  file no item executes (broker, cas) is reported and left to CTP.
+
+## TLA+ spec to unit test
+
+A verified TLA+ model of our own change (an implementation, a `grill-with-tla` design) gets its path tests in
+`unit_tests/tla_paths/<spec dir>/`, committed with the change: one item per witness, mutant, trace-witness and
+reject cfg, and one per liveness cfg through a `witness-finished-*` cfg. The method, the driver and the mutant
+proof are in `TLA-PATHS.md`. A spec written while reviewing another author's PR gets no path tests and no
+suggestion of them (`cubrid-pr-review`). (P9)

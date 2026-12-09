@@ -22,6 +22,7 @@ as one loop over a single spec directory, `docs/tla/<CBRD-key or slug>/`:
   precise goes into GLOSSARY.md at once (domain-modeling).
 - **ADRs.** A decision that meets domain-modeling's three ADR conditions cites the spec directory,
   the claim it settles and the `RESULT: OK` run that verified it.
+- **Path tests.** When the design is implemented, its verified spec's witness, mutant and liveness cfgs become path tests in the engine's `unit_tests/tla_paths/` in the same change (cubrid-unit-test `TLA-PATHS.md`); the spec's cfgs are written so that their paths can be followed by threads of the code. (P1)
 
 The session is done when the grilling frontier is empty, `tools/tla/tla-check docs/tla/<key>/`
 prints `RESULT: OK` (every claim with its mutant, IndInv inductive; with `--prove` and its TLAPS

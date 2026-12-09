@@ -1,0 +1,183 @@
+# PITFALLS — the rules and the runs that produced them
+
+Each `P<n>` is one rule. The **Rule** line is the exact sentence SKILL.md or the reference file named in
+**Applies at** carries; keep the two byte-identical (`tools/skills/check-pitfalls-drift.sh
+.agents/skills/cubrid-unit-test`). **Case** is the run or user decision that paid for the rule.
+
+Adding a case: one `Case (YYYY-MM-DD):` line under the rule it confirms, in the session that hit it. A new rule only
+when no rule fits — then the sentence goes into the skill in the same commit. Rule numbers are stable.
+
+## Format
+
+### P1 — GoogleTest in the shape of OOS
+- Rule: A new unit test is GoogleTest C++ in the shape of `unit_tests/oos` and `unit_tests/fold`: one case is one `TEST`,
+- Applies at: SKILL.md Format
+- Case (2026-12-10, #698): the user fixed the form after the OOS benchmark (46 cpp files, 576 `TEST`s, 91 `add_test`
+  of which one runs a shell script): "oos의 테스트 방식이나 형식 ... 착실히 벤치마크해서 유닛테스트 형식화해서"; the fold
+  harness (68 shell scripts, 1.5–2 h a chain) moves to GoogleTest items, only JDBC-driver behaviour stays Java.
+
+### P2 — no assert in a test, and OOS runs on optdebug
+- Rule: A check is `EXPECT_*`/`ASSERT_*`, never `assert`: release builds define `NDEBUG` and the test passes whatever
+- Applies at: SKILL.md Format, Build and run; LAYERS.md
+- Case (2026-12-10, benchmark): `ServerEnv::StartServer` checks `db_restart` with `assert (err == NO_ERROR)`
+  (`test_oos_common.hpp:76`); on a release unit build a failed boot runs every test against no database. OOS
+  documents "configure an assert-enabled mode"; `unit_tests/AGENTS.md` asks own-`main` modules for a non-zero exit.
+
+### P3 — a bridge calls the code, never a copy
+- Rule: The bridge calls the code, never a copy of it: code the test needs to call separately is extracted into one
+- Applies at: SKILL.md Format
+- Case (2026-12-10, CBRD-27430-slot pilot): the daemon's steal of a waiting thread was a lambda inside
+  `steal_from_entries_if_excess`; it became `steal_slot_if_wait_expired`, called by the daemon and by
+  `bridge_steal`, so the `no_steal` and `steal_running` mutant patches change the one function both run.
+
+## Layers and fixtures
+
+### P4 — a test that writes its installation runs on its own
+- Rule: A test that writes its CUBRID installation (OOS fixtures edit `$CUBRID/conf/cubrid.conf` and register databases)
+- Applies at: SKILL.md Layers and fixtures
+- Case (2026-12-10, benchmark): `scripts/setup_unittestdb.sh` removes old fixture sections from
+  `$CUBRID/conf/cubrid.conf`, appends its own and restores a backup on exit, and `createdb` registers databases in
+  `$CUBRID_DATABASES/databases.txt`; run against `~/CUBRID` it edits the conf other sessions' servers read. ws-697
+  gave each fold binary a root of its own (`fold_test_env.hpp`, fork 72fc1e453f) and the items run on 4 port slots
+  side by side (30 items, 86.63 s).
+
+## Items
+
+### P5 — items small enough to be selected
+- Rule: One ctest item covers one feature: a binary per feature, or one binary registered as several items by
+- Applies at: SKILL.md Items
+- Case (2026-12-10, #698 round 1): the user's answer to Q2 — the selective run picks ctest items, so a new module
+  splits its items by feature; OOS already splits `test_oos_real_vacuum_server` into 9 items and
+  `test_oos_workspace` into 6 by `--gtest_filter`, each under the 60 s TIMEOUT.
+
+### P6 — ctest with --no-tests=error
+- Rule: `ctest` always runs with `--no-tests=error`: a regex that matches nothing prints "No tests were found!!!" and
+- Applies at: SKILL.md Items
+- Case (2026-12-10, benchmark): `unit_tests/AGENTS.md` records it; the first configure of the pilot module ran
+  before its path files existed (`file(GLOB)` at configure), and `ctest -N` listed 0 items until the tree was
+  configured again.
+
+## Build and run
+
+### P7 — develop's own failures first
+- Rule: Before judging a failure as yours, run the same items on the develop worktree's unit build: three develop items
+- Applies at: SKILL.md Build and run
+- Case (2026-12-10, develop c5d82b8d42, `UNIT_TESTS=ON` optdebug, 116 items, 281 s at -j8): `test_packing`
+  aborts with `free(): invalid pointer`, `test_oos_reference_errors` fails
+  `InlineReferencesUseZeroHeapAllocations` (17 allocations, expected 0), `test_radix_sort` aborts on
+  `db_make_numeric`'s digits assertion. gha-ci does not run unit tests, so nothing keeps develop green.
+
+### P8 — a base file is compiled for every library
+- Rule: A change to a file that the server, SA and CS libraries all compile (`src/base/*`) is compiled for all three
+- Applies at: SKILL.md Build and run
+- Case (2026-12-10, pilot): the step hooks in `fault_injection.c` built for `libcubrid` (the test's library) and
+  `libcubridsa`, and failed for `libcubridcs` (`pthread_mutex_unlock` not declared: CS mode does not include
+  `pthread.h` through the same headers); the test target alone never compiled the CS object.
+
+## TLA+ paths
+
+### P9 — path tests for our changes only
+- Rule: A spec written while reviewing another author's PR gets no path tests and no
+- Applies at: SKILL.md TLA+ spec to unit test
+- Case (2026-12-10, #698 §6): the user, "남의 PR에는 하지마": the rule applies to our implementation and to
+  `grill-with-tla` designs; `cubrid-tla` and `cubrid-pr-review` carry the exception.
+
+### P10 — a mutant item counts only when its mutant build fails it
+- Rule: A mutant item that passes on its own mutant build
+- Applies at: TLA-PATHS.md Which paths
+- Case (2026-12-10, CBRD-27430-slot): 21 of 23 items passed on the original code at once, the mutant items among
+  them; `tools/tla/mutant-paths` then showed `give_unchecked` and `intr_no_pass` surviving: their items passed on
+  the mutant builds too, because the code left those paths for another reason before the defect's step.
+
+### P11 — a step site holds no lock another actor needs
+- Rule: A site never parks a thread that holds a lock another actor's next step needs.
+- Applies at: TLA-PATHS.md The engine side
+- Case (2026-12-10, pilot design): the model lets an interrupt reach a waiter between the give and the waiter's
+  return (`Interrupt` with `rs = "resumed"`); a site after `pthread_cond_wait` that parked the waiter with its entry
+  lock held would block that interrupt forever. `UNIT_TEST_STEP_UNLOCKED` parks it with the lock released.
+
+### P12 — an unfollowable witness is a finding about the model or the code
+- Rule: A witness path the code cannot follow is a finding about the model or the code: compare the step with MAP.md.
+- Applies at: TLA-PATHS.md When the code cannot follow a path
+- Case (2026-12-10, CBRD-27430-slot): `witness-requeued` stopped at step 7: the model let the releasing session start
+  its next request before its own wake of the popped waiter, which the code's releaser (the same thread) finishes
+  first; the path is generated under `ACTION_CONSTRAINT Followable`. `witness-handed-then-interrupted` stopped at
+  its `Interrupt`: `thread_wakeup` keeps a `RESUMED` status (CBRD-28191), so the model's interrupt of a handed
+  slot never happens in the code; the model's guard is a user decision.
+
+### P13 — the test scheduler counts parks
+- Rule: The scheduler waits for the actor's next park by its park count, never for "not parked, then parked": an actor
+  can leave and park again before the test's thread wakes.
+- Applies at: TLA-PATHS.md The driver
+- Case (2026-12-10, pilot): the first `advance` waited for `!parked` then `parked`; the session parked at
+  `enter.done` again before the main thread woke and the test hung at its first step.
+
+### P14 — a tool script is not edited while it runs
+- Rule: `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
+  bash reads a running script from its open file.
+- Applies at: TLA-PATHS.md Files
+- Case (2026-12-10): `-V` was added to `tools/tla/mutant-paths` in place during the slot run; the lines after the
+  loop were read at shifted offsets (cubrid-tla P18 is the same lesson for `tla-check`).
+
+### P15 — a path constraint is shown to bite
+- Rule: A path-generation `ACTION_CONSTRAINT` is shown to bite before its paths are used: the regenerated path no longer contains the step it excludes; the conjunction bullets of a multi-line constraint start at one column, since a `/\` one column off parses into another formula without an error.
+- Applies at: TLA-PATHS.md When the code cannot follow a path
+- Case (2026-12-10, CBRD-27430-slot): `Followable` got a second conjunct with its `/\` one column left of the first;
+  TLC accepted the module, `witness-requeued` passed, and its new path let the releasing session enter while its
+  poke was in flight; the path test hung at that step until the item's 30 s TIMEOUT.
+
+### P16 — paths come from full-state logs
+- Rule: `tools/tla/tla2path` reads full-state TLC logs only: a cfg that runs with `\* tlc: -difftrace` (every trace-validation witness) is run again without that line from a copy of the spec directory under `.git_ignored_dir/scratch/`, since `-difftrace` leaves changed variables out of some states.
+- Applies at: TLA-PATHS.md Files
+- Case (2026-12-10, CBRD-27430-slot): the `-difftrace` log of `SlotLendTrace.witness-trace-sleep` printed a Shrink
+  state with `stall = 1`, `total = 2` and no `avail` line, so the path kept `avail = 3` from the state before; the
+  path test diverged on `avail+inflight` (code 2, model 3). The full-state run of the same cfg has `avail = 2`.
+  tla2path now refuses a log whose states lack a variable of the state before.
+
+## Selective run
+
+### P17 — the map's tree is optimized code with counters
+- Rule: `JOBS=8 WORKSPACE=<wt> just unit-build coverage`: `build_unit_coverage`, optdebug code with `--coverage -fPIE`
+- Applies at: SELECT.md The map
+- Case (2026-12-10, develop c5d82b8d42): the first map ran on the `coverage` preset (`-O0`): `test_memory_alloc`
+  took 91 s and `test_lockfree_cqueue` 181 s (25.5 s on optdebug); ctest 3.26 cannot lift a test's own TIMEOUT, and
+  an item killed at its TIMEOUT never reaches the exit that writes `.gcda`. The map tree became optdebug +
+  `--coverage`; its first configure failed in CMake's `sys/sdt.h` try-compile (`relocation R_X86_64_32 ... PIE`)
+  until `-fPIE` joined `--coverage` in `CMAKE_C_FLAGS`/`CMAKE_CXX_FLAGS`.
+
+### P18 — your cores, by executable path
+- Rule: The cores a run of yours made are found by the executable path recorded in each core (`file <core>`, its `execfn`, inside your build tree or unit install) within the run's time, explained (develop's own failure, a mutant build, a reverted fix), and deleted by literal path before the work is reported done; the number of files in the shared `/data/core` is never the evidence, since other sessions write there too.
+- Applies at: SKILL.md Build and run
+- Case (2026-12-10, #698): the orchestrator counted 34 new cores in `/data/core` during the session's runs; by
+  `execfn` 59 were this session's (develop's `test_packing` and `test_radix_sort` failures 6, the `no_register`
+  mutant build's assert in `leave_request` 3, the reverted `a75eb7b072` 50 including `recovery-redo` thread names)
+  and 2 were ws-697's, which stayed. A `cub_master` of the unit install, started by an OOS test at 03:26, was still
+  running at 05:10 and was stopped by its pid after matching `/proc/<pid>/exe`.
+
+### P19 — compared runs start from fresh databases
+- Rule: Runs whose failures are compared (a selected run against the whole suite, before against after) each start with none of the fixture databases: `cubrid deletedb` each one before the run, because the OOS fixture reuses an existing `unittestdb` (a run that crashed hands its database to the next) and its fixture items carry the `CUBRID_DATABASES` of configure time, which a per-run directory does not reach.
+- Applies at: SELECT.md The miss check
+- Case (2026-12-10, revert of `a75eb7b072`): the whole-suite run failed 14 items; the selected run after it, on the
+  same `$CUBRID_DATABASES`, failed 44, among them items the whole run had passed: `oos_setup_update_reuse_tables`
+  failed on the database the crashed run left, and every item requiring it failed after it.
+
+### P20 — revert the logic, keep what the test calls
+- Rule: The revert of a fix keeps what the fix's test calls (a `bridge_*`, a hook, a new declaration): the fix's logic is reverted inside the functions, never by reverting its whole source diff, which leaves the test unable to build.
+- Applies at: SKILL.md Proof of a fix
+- Case (2026-12-10, revert of `c5d82b8d42` src): `test_oos_bestspace.cpp` calls functions the fix added to
+  `oos_file.hpp`; the reverted tree did not build and the commit gave no measurement.
+
+### P21 — coverage is not an assertion
+- Rule: A selected run shows only that the items which execute the changed code passed; a defect no assertion observes passes the selected run and the whole suite alike, so a fix still needs its own test failing before the fix (Proof of a fix).
+- Applies at: SELECT.md The selection
+- Case (2026-12-10, develop c5d82b8d42): the hash branch of `oos_stats_evict_stale_hint` was emptied (the stale hint
+  stays); `just unit-select HEAD` selected the one item that executes the function, `test_oos_bestspace`, which
+  passed: no case of it checks that branch's effect.
+
+### P22 — inlined functions through their call sites
+- Rule: A changed function with no line counts of its own is looked up through its call sites before it is called uncovered: an inlined static function keeps no counts under `-O2` (gcov 8) while the line that calls it does, so the items that executed a call site (code-index `callers`, up to three levels) are its items.
+- Applies at: SELECT.md The selection
+- Case (2026-12-10, develop c5d82b8d42 map): `oos_insert_across_pages` and `oos_read_across_pages` had 0 counts in
+  every item while their call line in `oos_insert` (2404) ran 65 times in `test_oos` alone: GCC inlined them and gcov
+  8 attributed nothing to their bodies. A planted line in `oos_insert_across_pages` first came out uncovered; through
+  its call sites it selects 37 of 99 items.

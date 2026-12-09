@@ -266,6 +266,130 @@ ctest mode="debug":
     ctest --test-dir "build_preset_$mode" --output-on-failure
 
 # ---------------------------------------------------------------------------
+# Unit tests — the cubrid-unit-test skill. Any UNIT_TEST* option compiles CUBRID_UNIT_TEST_ENABLED hooks into every
+# engine library, so they live in a build tree and install of their own (never build_preset_<mode>):
+#   build tree <WORKSPACE>/build_unit_<mode>, install ~/<mode>/CUBRID-<worktree>-unit (+ databases/ inside it).
+#   just unit-build [mode] [MODULES]   configure + build + install; MODULES "OOS TLA_PATHS" -> -DUNIT_TEST_OOS=ON ...,
+#                                      empty -> -DUNIT_TESTS=ON (every module). mode: optdebug | release | coverage
+#                                      (coverage: optdebug with --coverage, the tree the selection map is made from)
+#   just unit-test [mode] [ARGS]       ctest --no-tests=error on the unit install; ARGS go to ctest (-R, -L, ...).
+#                                      MEMCHECK=1: MALLOC_CHECK_=3 MALLOC_PERTURB_=165 and use_system_malloc=yes
+#   just unit-map                      coverage map of every ctest entry of build_unit_coverage (tools/unit-select)
+#                                      -> .git_ignored_dir/unit-map/<worktree>/<commit>.json
+#   just unit-select BASE [mode]       build the unit tree incrementally, then run only the items the change
+#                                      BASE..HEAD (+ the working tree) touches, chosen with the newest full map of an
+#                                      ancestor commit and the partial maps after it; exit 2 = a changed function no
+#                                      item executes: commit a test that runs it, `just unit-map -R '<its items>'`
+#                                      (a partial map of HEAD), select again; a full run when the change requires one
+# UNIT_JOBS (default 8) is ctest's -j; the tests' own RUN_SERIAL / RESOURCE_LOCK still serialize what must be.
+# ---------------------------------------------------------------------------
+
+[doc("Build and install the unit tests in build_unit_<mode> (cubrid-unit-test skill)")]
+unit-build mode="optdebug" MODULES="": _submodules
+    #!/usr/bin/env bash
+    set -eu
+    mode="{{mode}}"; if [ "$mode" = debug ]; then mode=optdebug; fi
+    ws="{{workspace}}"
+    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
+    dest="$HOME/$mode/CUBRID-$(basename "$ws")-unit"
+    opts=()
+    if [ -z "{{MODULES}}" ]; then opts=(-DUNIT_TESTS=ON); else for m in {{MODULES}}; do opts+=("-DUNIT_TEST_${m^^}=ON"); done; fi
+    preset="$mode"
+    if [ "$mode" = coverage ]; then
+        # the selection map's tree: optdebug code (the items keep their speed and TIMEOUTs) with gcov counters;
+        # the coverage preset's -O0 runs items several times slower, and an item killed at its TIMEOUT writes no counters.
+        # -fPIE: CMake's try-compiles link a PIE with these flags alone
+        preset=optdebug
+        opts+=("-DCMAKE_C_FLAGS=--coverage -fPIE" "-DCMAKE_CXX_FLAGS=--coverage -fPIE"
+               -DCMAKE_EXE_LINKER_FLAGS=--coverage -DCMAKE_SHARED_LINKER_FLAGS=--coverage)
+    fi
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
+    ci_gcc_drop_stale_tree "$ws/build_unit_$mode"
+    mkdir -p "$dest/databases"
+    # unit_tests/oos reads $CUBRID at configure time and its fixtures edit $CUBRID/conf: always this install
+    export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
+    ( cd "$ws" && cmake --preset "$preset" $CI_GCC_CMAKE_ARGS -B "build_unit_$mode" "${opts[@]}" -DCMAKE_INSTALL_PREFIX="$dest"                 && cmake --build "build_unit_$mode" -j {{jobs}} --target install )
+    just install-locale "$dest"
+    CUBRID="$dest" just conf || echo "WARNING: could not re-apply conf to $dest"
+    echo "installed unit $mode ($ws) -> $dest"
+
+[doc("ctest --no-tests=error on build_unit_<mode> with its own install (MEMCHECK=1 for the memory check variant)")]
+unit-test mode="optdebug" *ARGS:
+    #!/usr/bin/env bash
+    set -eu
+    mode="{{mode}}"; if [ "$mode" = debug ]; then mode=optdebug; fi
+    ws="{{workspace}}"
+    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
+    dest="$HOME/$mode/CUBRID-$(basename "$ws")-unit"
+    [ -x "$dest/bin/cubrid" ] || { echo "ERROR: no unit install at $dest — run 'just unit-build $mode' first." >&2; exit 1; }
+    export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH" LD_LIBRARY_PATH="$dest/lib"
+    if [ "${MEMCHECK:-0}" = 1 ]; then
+        # the server reads CUBRID_<PARAMETER> at every parameter load: no conf edit
+        export MALLOC_CHECK_=3 MALLOC_PERTURB_=165 CUBRID_USE_SYSTEM_MALLOC=yes
+    fi
+    ctest --test-dir "$ws/build_unit_$mode" --no-tests=error --output-on-failure -j "${UNIT_JOBS:-8}" {{ARGS}}
+
+[doc("Coverage map of every ctest entry of build_unit_coverage, for unit-select")]
+unit-map *ARGS:
+    #!/usr/bin/env bash
+    set -eu
+    ws="{{workspace}}"
+    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
+    dest="$HOME/coverage/CUBRID-$(basename "$ws")-unit"
+    [ -f "$ws/build_unit_coverage/CMakeCache.txt" ] || { echo "ERROR: run 'just unit-build coverage' first." >&2; exit 1; }
+    out="{{justfile_directory()}}/.git_ignored_dir/unit-map/$(basename "$ws")"
+    mkdir -p "$out"
+    export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH" LD_LIBRARY_PATH="$dest/lib"
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh" >/dev/null
+    [ -z "$(git -C "$ws" status --porcelain --untracked-files=no -- src unit_tests)" ] \
+        || { echo "ERROR: commit the change first: a map belongs to a commit (src/ or unit_tests/ differ from HEAD)." >&2; exit 1; }
+    cmake --build "$ws/build_unit_coverage" -j {{jobs}} --target install > "$ws/build_unit_coverage/unit-map.build.log" 2>&1 \
+        || { echo "ERROR: coverage build failed: $ws/build_unit_coverage/unit-map.build.log" >&2; exit 1; }
+    # -R <regex>: only those items, a partial map laid over the full one by unit-select (an uncovered function's new test)
+    name="$(git -C "$ws" rev-parse HEAD)"; case " {{ARGS}} " in *" -R "*) name="$name.partial";; esac
+    GCOV="$CI_GCC_BIN/gcov" "{{justfile_directory()}}/tools/unit-select/unit-select" map "$ws/build_unit_coverage" \
+        "$out/$name.json" {{ARGS}}
+
+[doc("Run only the unit-test entries the change BASE..HEAD touches (tools/unit-select)")]
+unit-select BASE mode="optdebug":
+    #!/usr/bin/env bash
+    set -u
+    ws="{{workspace}}"
+    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
+    maps="{{justfile_directory()}}/.git_ignored_dir/unit-map/$(basename "$ws")"
+    map=""
+    # the newest full map whose commit is an ancestor of BASE, then the partial maps of the commits after it up to HEAD
+    for c in $(git -C "$ws" rev-list "{{BASE}}" 2>/dev/null | head -2000); do
+        [ -f "$maps/$c.json" ] && { map="$maps/$c.json"; full=$c; break; }
+    done
+    [ -n "$map" ] || { echo "ERROR: no unit map of an ancestor of {{BASE}} in $maps — run 'just unit-map' (a full run)." >&2; exit 1; }
+    partials=""
+    for c in $(git -C "$ws" rev-list --reverse "$full..HEAD"); do
+        [ -f "$maps/$c.partial.json" ] && partials="$partials $maps/$c.partial.json"
+    done
+    echo "map: $map${partials:+ + partial:$partials}"
+    # the items run on the change: build and install the unit tree incrementally first
+    . "{{justfile_directory()}}/tools/ci-gcc/env.sh" >/dev/null
+    export CUBRID="$HOME/{{mode}}/CUBRID-$(basename "$ws")-unit"
+    cmake --build "$ws/build_unit_{{mode}}" -j {{jobs}} --target install > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
+        || { echo "ERROR: unit build failed: $ws/build_unit_{{mode}}/unit-select.build.log" >&2; exit 1; }
+    t0=$(date +%s.%N)
+    out=$("{{justfile_directory()}}/tools/unit-select/unit-select" select "$ws" "{{BASE}}" "$map" $partials)
+    rc=$?
+    echo "$out"
+    echo "selection_s=$(echo "$(date +%s.%N) - $t0" | bc)"
+    regex=$(echo "$out" | tail -1)
+    case $rc in
+      0) [ -z "$regex" ] && { echo "nothing to run"; exit 0; }
+         just workspace="$ws" unit-test "{{mode}}" -R "'$regex'" ;;
+      2) echo "UNCOVERED changed functions above: add a test that executes them in this change (exit 2)." >&2
+         [ -n "$regex" ] && just workspace="$ws" unit-test "{{mode}}" -R "'$regex'"
+         exit 2 ;;
+      3) echo "the change requires a full run" ; just workspace="$ws" unit-test "{{mode}}" ;;
+      *) exit $rc ;;
+    esac
+
+# ---------------------------------------------------------------------------
 # CTP — one entry point, every suite, always inside podman.
 #
 # WHY CONTAINERS, ALWAYS: CTP's own teardown runs `pkill cub` and kills every

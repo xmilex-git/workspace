@@ -344,3 +344,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c
 - Case (2026-12-09, PR #8906 r7/r8, CBRD-28358): round 7 checked a2e51a232f with its own probes (95 queries over 2M, 64K and a parallel sort with `parallel workers: 4`, plus a system-malloc pass), all equal to develop, and posted. The PR's gha-ci run 48234862737 at the same head failed `_36_guava/cbrd_27802` with the debug assert in `sort_mt_play_slow ()` from `sort_put_worker_runs ()` (a head coded SORT_OVC_EQUAL beat an unknown head of equal key in the merge of worker runs), and the server crash failed `cbrd_27806` after it. Round 8's new probe of scattered duplicates and 17,005-byte records under a parallel sort did not reach it either; `just ctp sql _36_guava/cbrd_27802 _36_guava/cbrd_27806` on the a2e51a232f optdebug tarball reproduced the core locally.
 - Source: this review
+
+### P54 — no path tests from a review's model
+- Rule: A model built in a review gets no path tests (cubrid-unit-test), and neither the report nor a review comment suggests them: path tests come with our own changes only.
+- Applies at: SKILL.md Step 3d
+- Case (2026-12-10, #698 §6): asked whether a spec made in a PR review also gets unit tests, the user: "남의 PR에는
+  하지마" — nothing is made and nothing is suggested to the author.

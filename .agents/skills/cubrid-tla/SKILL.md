@@ -187,6 +187,7 @@ When the design was verified as an abstract spec (`docs/tla/<key>/`), the implem
 
 - A model is a result only once `tools/tla/tla-check` has run it to `RESULT: OK`; a spec written but not run, or run without a proof the user asked for, is reported as 미완, never as verified. (P45)
 - A TLAPS proof of an abstract spec reaches the code-level model only through a refinement PROPERTY TLC checks inside its bounds; the report says per claim what it has. (P16)
+- A verified model of our own change (an implementation, a `grill-with-tla` design) gets its path tests in the engine's `unit_tests/tla_paths/<spec dir>/` with the change, one item per witness, mutant, trace-witness and reject cfg and one per liveness cfg through a `witness-finished-*` cfg, each mutant item proven by `tools/tla/mutant-paths` (cubrid-unit-test `TLA-PATHS.md`); a model built in a review of another author's PR gets none, and the review does not suggest them. (P102)
 
 MAP.md's `## Result` holds the facts: date, `RESULT: OK` line, run dir, per-cfg states and depth, Apalache cfgs passed, obligations proved (or TLAPS 요청 없음), the spec sha256 lines from `summary.txt`, the engine sha and build the trace ran on. The report (review or design) carries this block in Korean:
 
