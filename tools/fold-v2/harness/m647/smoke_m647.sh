@@ -55,7 +55,7 @@ DIRECT_HANDOFF          =ON
 EOC
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/M647Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 jdbc() { java -cp "$OUT/java:$JAR" M647Jdbc $PORT "$DB" "$@" 2>&1; }
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 # fixture through CS csql as dba (itself a login over the wire)
@@ -88,7 +88,7 @@ if run 4; then
     ok 4 "$(grep '^SWITCH ERR' "$OUT/c4-wrong.out" | cut -c1-120)"
   else bad 4 "right: $(tail -1 "$OUT/c4-right.out") | wrong: $(tr '\n' ' ' < "$OUT/c4-wrong.out" | cut -c1-200) | dba: $(tail -1 "$OUT/c4-dba.out")"; fi
 fi
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 grep -l -i 'assert' "$INST"/log/server/*.err 2>/dev/null | head -3
 echo "SMOKE_M647: $PASS passed, $FAIL failed"

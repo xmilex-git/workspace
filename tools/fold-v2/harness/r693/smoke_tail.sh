@@ -62,7 +62,7 @@ echo "OBS x files in the database's directory: $(ls "$OUT/db/$DB" | /usr/bin/gre
 fi
 
 "$CTL" stop "$DB" > "$OUT/mid.stop" 2>&1
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "INFO cores: $cores_before -> $cores_after"
 echo "INFO fingerprint: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) sa $(sha256sum "$INST/lib/libcubridsa.so" | cut -c1-12)"
 echo "INFO out: $OUT"

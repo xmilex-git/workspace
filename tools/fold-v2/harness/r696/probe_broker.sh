@@ -50,7 +50,7 @@ mypid() { local p; for p in $(pgrep -u "$(id -un)" -x "$1"); do [ "$(readlink /p
 t() { local s=$(date +%s.%N); timeout 40 java -cp "$OUT/java:$JAR" B4Jdbc $BPORT $DB dba "" 'SELECT 1' > "$OUT/last.out" 2>&1 < /dev/null; local rc=$?
   printf 'P ct=%s %s rc=%s %.1fs | %s\n' "$CT" "$1" $rc $(echo "$(date +%s.%N) - $s" | bc) "$(sed -E 's/\[CAS INFO[^]]*\]//; s/,\[SESSION-[0-9]+\]//; s/ +$//' "$OUT/last.out" | tr '\n' '|' | cut -c1-200)"; }
 (cd "$OUT/db/$DB" && cubrid createdb --db-volume-size=64M --log-volume-size=64M $DB en_US.utf8 > "$OUT/createdb.out" 2>&1) || { echo "ABORT: createdb"; exit 2; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 for CT in ${CTS:-2 5 0 -1}; do
   # the server starts under the session conf as it is (cubrid server start cannot reach cub_master with 0); the
   # broker and its CASes read the conf with connection_timeout=CT
@@ -78,6 +78,6 @@ for CT in ${CTS:-2 5 0 -1}; do
   (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1)
   "$CTL" stop "$DB" > "$OUT/mid.stop" 2>&1; SP=0
 done
-echo "INFO cores: $cores_before before, $(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_") after"
+echo "INFO cores: $cores_before before, $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2) after"
 echo "INFO fingerprint: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) FOLD=$FOLD"
 echo "OUT $OUT"

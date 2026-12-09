@@ -16,5 +16,5 @@ TAG=$t bash $S/b2/smoke/smoke_b2.sh $I $S/smoke/db foldv2s0 > $S/b2/gate-b2-$t.l
 echo "b2 $t rc=$r4"; /usr/bin/grep -E "^CASE|^SMOKE|ABORT|new cores" $S/b2/gate-b2-$t.log | cut -c1-200
 sha256sum $I/lib/libcubrid.so.11.5
 bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && echo "LISTENER LEFT"
-ls /data/core/ 2>/dev/null | /usr/bin/grep -c "cub_" | sed 's/^/cores named cub_: /'
+bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2 | sed 's/^/cores named cub_: /'
 exit $((r1 + r2 + r3 + r4))

@@ -28,7 +28,7 @@ trap cleanup EXIT
 cp "$SESSCONF" "$OUT/session.conf"
 (cd $WS && CONF=$OUT/session.conf CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 (cd "$OUT/db/$DB" && cubrid createdb --db-volume-size=64M --log-volume-size=64M $DB en_US.utf8 > "$OUT/createdb.out" 2>&1) || { echo "ABORT: createdb"; exit 2; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
 
 norm() { sed -E -e "s#$OUT#OUT#g" -e "s#$INST#INST#g" -e 's/0x[0-9a-fA-F]+/ADDR/g' -e 's/(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) +[0-9]+ [0-9:]+ [0-9]+/TIMESTAMP/g' -e 's/[0-9]+(\.[0-9]+)?/N/g' -e 's/[ \t]+/ /g' -e 's/-{3,}/---/g' -e 's/={3,}/===/g' -e 's/#{3,}/###/g'; }
@@ -427,7 +427,7 @@ run ul-down cubrid unloaddb -C -O "$OUT/ul/down" "$DB"
 run ul-sa cubrid unloaddb -S -O "$OUT/ul/sa" -i "$OUT/ul/classes2" --input-class-only "$DB"; files ul-sa "$OUT/ul/sa"	# standalone runs are not touched by the move
 fi
 
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "INFO cores: $cores_before -> $cores_after"
 echo "INFO fingerprint: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) sa $(sha256sum "$INST/lib/libcubridsa.so" | cut -c1-12)"
 echo "INFO out: $OUT"

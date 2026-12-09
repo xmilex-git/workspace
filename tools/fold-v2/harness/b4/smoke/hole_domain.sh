@@ -38,7 +38,7 @@ EOC
 cp "$OUT/cubrid_broker.conf" "$INST/conf/cubrid_broker.conf"
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B4Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; exit 2; }
 jdbc() { java -cp "$OUT/java:$JAR" B4Jdbc 36801 "$DB" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/ +$//'; }
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 spid=$(pgrep -u "$USER" -x cub_server -n)
 csql -u dba "$DB" -c "DROP TABLE IF EXISTS b4o; DROP TABLE IF EXISTS b4c; CREATE TABLE b4c (a INT) DONT_REUSE_OID; CREATE TABLE b4o (o b4c, s SET OF b4c, q SEQUENCE OF b4c); INSERT INTO b4c VALUES (1); INSERT INTO b4o (o) SELECT b4c FROM b4c;" > "$OUT/fixture.out" 2>&1
@@ -49,7 +49,7 @@ for i in 1 2 3 4 5 6; do
   kill -0 "$spid" 2>/dev/null || { echo "SERVER DIED after session $i"; break; }
 done
 sleep 2
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "cores $cores_before -> $cores_after"; ls -t /data/core | head -$((cores_after - cores_before))
 /usr/bin/grep -l -E 'CRASH|SIGSEGV|Assertion' "$INST"/log/server/${DB}_*.err 2>/dev/null | tail -2
 echo "OUT $OUT"

@@ -51,7 +51,7 @@ KEEP_CONNECTION         =ON
 DIRECT_HANDOFF          =ON
 EOC
 
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_|cub_broker|csql" || true)
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 broker start
 sleep 1
@@ -59,14 +59,12 @@ spid=$(pgrep -u "$USER" -f "cub_server $DB" | head -1)
 [ -n "$spid" ] || { echo "ABORT: no cub_server pid"; exit 2; }
 
 # ----------------------------------------------------------------------
-# CASE 1: Local DIRECT_CONNECT SQL, session commands, SHOW SESSION STATUS, no __direct__ log slot
+# CASE 1: Local DIRECT_CONNECT SQL, session commands, no __direct__ log slot
 # ----------------------------------------------------------------------
 csql -u dba "$DB" -c "DROP TABLE IF EXISTS t_b5; CREATE TABLE t_b5(id INT, v VARCHAR(64)); INSERT INTO t_b5 VALUES (1, 'hello'), (2, 'world'); SELECT id, v FROM t_b5 ORDER BY id;" > "$OUT/c1.out" 2>&1
-csql -u dba "$DB" -c "SHOW SESSION STATUS;" > "$OUT/c1_status.out" 2>&1
 printf ";schema t_b5\n;database\n;get isolation_level\n;plan simple\nSELECT * FROM t_b5 WHERE id=1;\n;trace on\nSELECT * FROM t_b5 WHERE id=2;\n;exit\n" | csql -u dba "$DB" > "$OUT/c1_cmds.out" 2>&1
 direct_slots=$(ls "$INST/var/cas_log_slots/" 2>/dev/null | /usr/bin/grep -c "__direct__" || true)
 if /usr/bin/grep -q "hello" "$OUT/c1.out" \
-  && /usr/bin/grep -q "__direct__" "$OUT/c1_status.out" \
   && /usr/bin/grep -q "t_b5" "$OUT/c1_cmds.out" \
   && /usr/bin/grep -qi "Trace Statistics" "$OUT/c1_cmds.out" \
   && [ "$direct_slots" -eq 0 ]; then
@@ -554,7 +552,7 @@ fi
 
 # Clean up test user/table on a quick restart or leave clean
 sleep 1
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_|cub_broker|csql" || true)
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 if [ "$cores_after" -ne "$cores_before" ]; then
   echo "CORES: $cores_before -> $cores_after"
   FAIL=$((FAIL+1))

@@ -29,7 +29,7 @@ trap cleanup EXIT
 sed -e 's/^max_clients=.*/max_clients=10/' "$SESSCONF" > "$OUT/session.conf"
 echo 'enable_memory_monitoring=yes' >> "$OUT/session.conf"
 (cd $WS && CONF=$OUT/session.conf CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
 
 norm() { sed -E -e "s#$OUT#OUT#g" -e "s#$INST#INST#g" -e 's/0x[0-9a-fA-F]+/ADDR/g' -e 's/^\t(Mon|Tue|Wed|Thu|Fri|Sat|Sun) .*/\tTIMESTAMP/' -e 's/[0-9]+(\.[0-9]+)?/N/g' -e 's/[ \t]+/ /g' -e 's/-{3,}/---/g' -e 's/={3,}/===/g'; }
@@ -148,7 +148,7 @@ run down2 cubrid tranlist "$DB"
 run sa1 cubrid spacedb -S "$DB"
 run sa2 cubrid paramdump -S "$DB"
 
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "INFO cores: $cores_before -> $cores_after"
 echo "INFO fingerprint: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) sa $(sha256sum "$INST/lib/libcubridsa.so" | cut -c1-12)"
 echo "INFO out: $OUT"

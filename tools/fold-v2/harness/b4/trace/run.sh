@@ -51,7 +51,7 @@ multi|nosid)
   java -cp "$T/java:$JAR" B4Cancel 36801 $A $B & cp=$!
   sleep 4; JOPT=-Dct=60 jdbc 36801 $A "SELECT 1"
   wait $cp
-  jdbc 36801 $A "ROWS SHOW SESSION STATUS" "SELECT SLEEP(8)" > $T/$NAME.victim.out & vp=$!
+  jdbc 36801 $A "IDS" "SELECT SLEEP(8)" > $T/$NAME.victim.out & vp=$!
   sleep 3
   tok=$(awk '$2 == "ROW" {print $3; exit}' $T/$NAME.victim.out); sid=$(awk '$2 == "ROW" {print $8; exit}' $T/$NAME.victim.out)
   python3 $H/forge_cancel.py 36801 "$tok" sid $((sid + 1000)); python3 $H/forge_cancel.py 36801 "$tok" nosid
@@ -104,4 +104,4 @@ broker stop
 "$CTL" stop $A > $T/$NAME.stop.out 2>&1; "$CTL" stop $B >> $T/$NAME.stop.out 2>&1
 unset CUBRID_TLATRACE_OUT CUBRID_TLA_B4_NO_SCAN CUBRID_TLA_B4_OLD_DOMAIN CUBRID_TLA_B4_NO_SID
 cut -c1-150 $T/$NAME.out | head -30
-echo "raw=$(wc -l < $T/$NAME.raw) cores=$(ls /data/core | wc -l)"
+echo "raw=$(wc -l < $T/$NAME.raw) cores=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)"

@@ -19,7 +19,7 @@ cp "$INST/conf/cubrid.conf" "$OUT/cubrid.conf.bak"
 cleanup() { "$CTL" stop "$DB" > "$OUT/final.stop" 2>&1; cp "$OUT/cubrid.conf.bak" "$INST/conf/cubrid.conf"; }
 trap cleanup EXIT
 (cd $WS && CONF=$SESSCONF CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
 PASS=0; FAIL=0
 q() { o=$1; shift; timeout 60 csql "$@" "$DB" < /dev/null > "$OUT/$o" 2>&1; echo "rc=$?" >> "$OUT/$o"; sed "s/^/OBS $o: /" "$OUT/$o" | /usr/bin/grep -v '^OBS [^:]*: *$'; }
@@ -35,7 +35,7 @@ printf '%s\n' ';autocommit off' 'DROP TABLE IF EXISTS m659t;' 'CREATE TABLE m659
 timeout 60 csql -u dba -i "$OUT/c3.sql" "$DB" > "$OUT/c3" 2>&1; echo "rc=$?" >> "$OUT/c3"; sed 's/^/OBS c3: /' "$OUT/c3" | /usr/bin/grep -v '^OBS c3: *$'
 [ "$(/usr/bin/grep -c '^ *0 *$' "$OUT/c3")" = 5 ] && ! /usr/bin/grep -q 'ERROR' "$OUT/c3"; judge 3 $?
 
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" = "$cores_before" ] || { echo "CORES $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 echo "FINGERPRINT: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12)"
 echo "SMOKE_M659: $PASS passed, $FAIL failed"

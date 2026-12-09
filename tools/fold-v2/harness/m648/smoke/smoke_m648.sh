@@ -48,7 +48,7 @@ jdbc() { p=$1; shift; timeout 120 java -cp "$OUT/java:$JAR" LobJdbc "$p" "$DB" d
 RW=36801; RO=36802
 LOBDIR=$(awk -v d="$DB" '$1 == d { sub(/^file:/, "", $5); print $5 }' "$DBDIR/databases.txt")
 nlob() { find "$LOBDIR" -type f 2>/dev/null | wc -l; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 has() { /usr/bin/grep -q -E "$2" "$1"; }
 run() { case " ${ONLY:-$1} " in *" $1 "*) return 0;; esac; return 1; }
 obs() { sed "s/^/OBS $1: /" "$2"; echo "OBS $1: lob files $(nlob)"; }
@@ -93,7 +93,7 @@ if run 4; then
   obs c4 "$OUT/c4.out"; obs c4w "$OUT/c4w.out"
   has "$OUT/c4.out" '^1 OK 3$' && has "$OUT/c4.out" '^2 ERR@read -185' && has "$OUT/c4w.out" '^1 ERR@new -185'; judge 4 $?
 fi
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 echo "OUT $OUT"
 echo "SMOKE_M648: $PASS passed, $FAIL failed"

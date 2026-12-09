@@ -9,7 +9,7 @@ export PATH="$PYBIN:$HOME/.local/bin:$HOME/.nix-profile/bin:$PATH"
 cd "$WS" || exit 2
 
 FAIL=0
-before=$(ls /data/core 2>/dev/null | wc -l)
+before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 
 echo "=== 1. repro_entry (optdebug, release, mc) ==="
 for m in optdebug release; do
@@ -38,7 +38,7 @@ bash "$S/b1b/smoke/smoke_b1b.sh" "$HOME/optdebug/CUBRID-cas-fold-v2" "$S/smoke/d
 rc=$?; echo "smoke_b1b optdebug rc=$rc $(/usr/bin/grep -E '^SMOKE_B1B|^CASE .* FAIL' "$S/b5/b1b-final-optdebug.log" | tr '\n' ' ')"
 [ "$rc" -eq 0 ] || FAIL=$((FAIL+1))
 
-after=$(ls /data/core 2>/dev/null | wc -l)
+after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "=== 4. Hygiene ==="
 echo "cores: $before -> $after"
 [ "$after" -eq "$before" ] || FAIL=$((FAIL+1))

@@ -42,10 +42,10 @@ KEEP_CONNECTION         =${KEEP:-ON}
 EOC
 [ "$FOLD" = 1 ] && echo "DIRECT_HANDOFF          =ON"
 } > "$INST/conf/cubrid_broker.conf"
-cores_before=$(ls /data/core/ 2>/dev/null | wc -l)
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 broker start
 sleep 1
 python3 "$HERE/probe_cancel.py" "$BROKER_BASE" "$DB" 2>&1 | tee "$OUT/probe.out"
-echo "CORES: $cores_before -> $(ls /data/core/ 2>/dev/null | wc -l)"
+echo "CORES: $cores_before -> $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)"
 echo "FINGERPRINT: $(sha256sum "$INST/lib/libcubrid.so.11.5" | awk '{print $1}')"

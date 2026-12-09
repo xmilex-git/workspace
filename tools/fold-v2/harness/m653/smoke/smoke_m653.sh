@@ -34,7 +34,7 @@ one() { printf '\n[%%%s]\nSERVICE                 =ON\nBROKER_PORT             =
   one M653A $PA 1 AUTO 36891; one M653 $PO 4 ON 36892; } > "$INST/conf/cubrid_broker.conf"
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/M653Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 jdbc() { p=$1; shift; timeout 300 java -cp "$OUT/java:$JAR" M653Jdbc $p "$DB" "$@" 2>&1; }
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 csql -u dba "$DB" -c "DROP USER m653u; DROP USER m653v; DROP USER m653n;" > /dev/null 2>&1
 csql -u dba "$DB" -c "CREATE USER m653u; CREATE USER m653v PASSWORD 'pw1'; CREATE USER m653n;" > "$OUT/users.out" 2>&1
@@ -62,7 +62,7 @@ want sp 'commit_in_query ERR -889\|dml_in_query ERR -889\|write_other_in_dml OK\
 only victim && { LINE=$(scen victim $PO victim); echo "$LINE"
 want victim 'a_call (OK b_call ERR -72|ERR -72 b_call OK)\|commit (OK ERR -?[0-9]+|ERR -?[0-9]+ OK|OK OK)\|rows (1 10|10 1)\| 1$'; }
 grep -h 'session renewed\|restore v1\|ignored, resent\|not restored' "$INST"/log/broker/sql_log/M653*.log 2>/dev/null | cut -c1-160 | sort | uniq -c | head -8
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 grep -l -i 'assert' "$INST"/log/server/*.err 2>/dev/null | head -3
 echo "OUT $OUT"

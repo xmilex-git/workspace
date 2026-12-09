@@ -63,7 +63,7 @@ conf() { # extra cubrid.conf lines
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B3Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 jdbc() { p=$1; shift; java -cp "$OUT/java:$JAR" B3Jdbc "$p" "$DB" dba "" "$@" 2>&1 | sed -E 's/\[CAS INFO[^]]*\]//; s/ +$//'; }
 RW=36801; RO=36802; SO=36803
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 has() { grep -q -E "$2" "$1"; }
 
 conf ""
@@ -113,7 +113,7 @@ if run 5; then
   [ "$n" = 4 ] && ! grep -q -E '^(1|4|7|9) OK' "$OUT/c5.out" \
     && ok 5 "$(tr '\n' '|' < "$OUT/c5.out" | cut -c1-600)" || bad 5 "$(tr '\n' '|' < "$OUT/c5.out" | cut -c1-700)"
 fi
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 echo "OUT $OUT"
 echo "SMOKE_B3: $PASS passed, $FAIL failed"

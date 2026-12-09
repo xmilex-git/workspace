@@ -53,7 +53,7 @@ RW=36801; SO=36803; LOG=36850
 python3 "$HERE/fake.py" "$OUT/conn.log" $LOG:log & fp=$!
 n=0
 alt() { c=$(/usr/bin/grep -c "^$LOG " "$OUT/conn.log" 2>/dev/null); echo $((c - n)); n=$c; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 judge() { # case, ok?
   [ "${EXPECT:-0}" = 1 ] || return 0
   if [ "$2" = 0 ]; then echo "CASE $1 PASS"; PASS=$((PASS+1)); else echo "CASE $1 FAIL"; FAIL=$((FAIL+1)); fi
@@ -85,7 +85,7 @@ a=$(jdbc $RW $DB -); b=$(cci $RW $DB -); c=$(jdbc $SO $DB $RW)
 echo "OBS 6 restarted rw jdbc: $a"; echo "OBS 6 restarted rw cci: $b"; echo "OBS 6 restarted so,alt=rw jdbc: $c"
 [ "$a" = "OK 1" ] && [ "$b" = "OK 1" ] && [ "$c" = "OK 1" ]; judge 6 $?
 
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "cores: $cores_before -> $cores_after"
 [ "${EXPECT:-0}" = 1 ] && { echo "PASS=$PASS FAIL=$FAIL"; [ $FAIL -eq 0 ] && [ "$cores_before" = "$cores_after" ]; exit $?; }
 exit 0

@@ -81,7 +81,7 @@ KEEP_CONNECTION         =AUTO
 DIRECT_HANDOFF          =ON
 EOF
 
-cores_before=$(ls /data/core/ 2>/dev/null | wc -l)
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 err_before=$(ls "$INST"/log/server/*.err 2>/dev/null | wc -l)
 
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
@@ -121,7 +121,7 @@ else
   bad ro "$(tr '\n' '; ' < "$OUT/ro.out")"
 fi
 
-cores_after=$(ls /data/core/ 2>/dev/null | wc -l)
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 if [ "$cores_after" -ne "$cores_before" ]; then
   echo "CORES: $cores_before -> $cores_after"
   FAIL=$((FAIL + 1))

@@ -6,9 +6,10 @@
 #        2 two sessions at once write <broker>_1 and <broker>_2; the next one takes index 1 again
 #        3 access log NEW line
 #        4 ACCESS_CONTROL: a client address not in the file is rejected and logged; allowed after `server acl reload`
-#        5 broker_changer SQL_LOG: a live session and a later one both follow; a CAS number is refused
+#        5 broker_changer SQL_LOG: a live session and a later one both follow; a number names the session of that
+#          SQL log file (map ticket #677; a build before it refuses a CAS number)
 #        6 cubrid broker reset: an idle AUTO session yields (RESET in its SQL log) and its client goes on
-#        7 SHOW SESSION STATUS rows of the sessions, a row's counters as of a request boundary
+#        7 'cubrid broker status -f' row of a session (SHOW SESSION STATUS is gone, map ticket #679)
 #        8 cubrid killtran of a session's transaction ends its connection, the server stays
 #        9 SSL client through DIRECT_HANDOFF_SSL_DB: TLS ends in the server
 #       10 DDL audit log written by the session
@@ -95,7 +96,7 @@ mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B2Jdbc.java" > "$OUT/javac.out
 j() { java -cp "$OUT/java:$JAR" B2Jdbc 127.0.0.1 $PORT "$DB" dba - "$@"; }
 SQLDIR="$INST/log/broker/sql_log"; SLOWDIR="$INST/log/broker/sql_log"
 rm -f "$SQLDIR"/b2_*.sql.log "$SQLDIR"/b2s_*.sql.log "$SQLDIR"/b2_*.slow.log "$INST"/log/broker/b2.access* "$INST"/log/*ddl_audit*/* 2>/dev/null
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 
 /usr/bin/env ${ENVX:-} "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 broker start; sleep 1
@@ -124,11 +125,13 @@ if run 2; then
   sleep 1
   j "q:SELECT 4202 FROM db_root" "s:3" > "$OUT/c2-b.out" 2>&1 & pb=$!
   sleep 1
-  j "rows:SHOW SESSION STATUS" > "$OUT/c2-c.out" 2>&1
-  wait $pa $pb; sleep 0.5
+  j "q:SELECT 4203 FROM db_root" "s:2" > "$OUT/c2-c.out" 2>&1 & pc=$!
+  sleep 0.7
+  cubrid broker status b2 > "$OUT/c2-status.out" 2>&1
+  wait $pa $pb $pc; sleep 0.5
   j "q:SELECT 4204 FROM db_root" > "$OUT/c2-d.out" 2>&1; sleep 0.5
-  idx=$(grep '^B2: rows' "$OUT/c2-c.out" | awk -F'|' '{print $2}' | sort | tr '\n' ' ')
-  if grep -q 4201 "$SQLDIR"/b2_1.sql.log && grep -q 4202 "$SQLDIR"/b2_2.sql.log && grep -q "SESSION STATUS" "$SQLDIR"/b2_3.sql.log \
+  idx=$(awk '/^ +[0-9]+ +[0-9]+ /{print $1}' "$OUT/c2-status.out" | sort | tr '\n' ' ')
+  if grep -q 4201 "$SQLDIR"/b2_1.sql.log && grep -q 4202 "$SQLDIR"/b2_2.sql.log && grep -q 4203 "$SQLDIR"/b2_3.sql.log \
      && grep -q 4204 "$SQLDIR"/b2_1.sql.log && [ "$idx" = "1 2 3 " ]; then ok 2 "log indexes of three sessions at once: $idx; the next took 1"
   else bad 2 "idx=[$idx] files=$(ls "$SQLDIR" | grep -c '^b2_')"; fi
 fi
@@ -155,7 +158,10 @@ if run 5; then
   broker_changer B2 1 SQL_LOG ON > "$OUT/c5-cas.out" 2>&1; r3=$?
   wait $jp; sleep 0.5
   j "q:SELECT 4504 FROM db_root" > "$OUT/c5-d.out" 2>&1; sleep 0.5
-  if [ $r1 -eq 0 ] && [ $r2 -eq 0 ] && ! grep -q "^OK" "$OUT/c5-cas.out" && grep -q "no CAS" "$OUT/c5-cas.out" && [ -n "$f" ] \
+  # the live session writes b2_1.sql.log: a build that gives one session a mode of its own answers OK, an older one refuses
+  if strings "$INST/bin/broker_changer" | grep -q "Only SQL_LOG is changed for one session" && ! strings "$INST/bin/broker_changer" | grep -q "has no session"; then cas=$(grep -c "^OK" "$OUT/c5-cas.out")
+  else cas=$(grep -c "no CAS" "$OUT/c5-cas.out"); fi
+  if [ $r1 -eq 0 ] && [ $r2 -eq 0 ] && [ "$cas" = 1 ] && [ -n "$f" ] \
      && ! grep -q 4502 "$SQLDIR"/b2_*.sql.log && grep -q 4503 "$SQLDIR"/b2_*.sql.log && grep -q 4504 "$SQLDIR"/b2_*.sql.log; then
     ok 5 "OFF hid a live session's statement, ON brought it back; $(cat "$OUT/c5-cas.out" | head -1 | cut -c1-70)"
   else bad 5 "r=$r1/$r2/$r3 f=$f"; fi
@@ -169,28 +175,32 @@ if run 6; then
   else bad 6 "reset rc=$rr client rc=$rc $(cat "$OUT/c6-reset.out" | head -2 | tr '\n' ' ')"; fi
 fi
 if run 7; then
-  j "q:SELECT 4701 FROM db_root" "q:SELECT 4702 FROM db_root" "rows:SHOW SESSION STATUS" > "$OUT/c7.out" 2>&1
-  row=$(grep '^B2: rows' "$OUT/c7.out" | head -1)
-  # Token|Log_index|Broker|Client_ip|Db_user|Session_id|Tran_index|Num_requests|Num_transactions|Num_queries|...|Client_type|...|Client_version
-  if echo "$row" | awk -F'|' '{exit !($3 == "b2" && $4 == "127.0.0.1" && toupper($5) == "DBA" && $10 >= 2 && $19 == "JDBC")}'; then ok 7 "$(echo "$row" | cut -c10-90)"
+  j "q:SELECT 4701 FROM db_root" "q:SELECT 4702 FROM db_root" "s:3" > "$OUT/c7.out" 2>&1 & jp=$!
+  sleep 1.5
+  cubrid broker status -f b2 > "$OUT/c7-status.out" 2>&1
+  wait $jp
+  # ID PID QPS LQS PSIZE STATUS LAST-ACCESS(2) DB HOST LAST-CONNECT(2) CLIENT-IP CLIENT-VERSION SQL_LOG_MODE TRAN-STIME(2) #CONNECT #RESTART
+  row=$(grep -E '^ +[0-9]+ +[0-9]+ ' "$OUT/c7-status.out" | head -1)
+  if echo "$row" | awk -v db="$DB" '{exit !($5 == 0 && $6 ~ /_WAIT$/ && $9 == db && $10 == "localhost" && $13 == "127.0.0.1" && $18 == 1 && $19 == 0)}' \
+     && grep -q '^SQL: $' "$OUT/c7-status.out"; then ok 7 "$(echo "$row" | tr -s ' ' | cut -c1-110)"
   else bad 7 "$row"; fi
 fi
 if run 8; then
   j "q:SELECT 4801 FROM db_root" "s:6" "q:SELECT 4802 FROM db_root" > "$OUT/c8.out" 2>&1 & jp=$!
   sleep 2
-  j "rows:SHOW SESSION STATUS" > "$OUT/c8-status.out" 2>&1
-  # the holder is the row that is not the one asking (the asker has the largest token)
-  tran=$(grep '^B2: rows' "$OUT/c8-status.out" | sed 's/^B2: rows //' | sort -t'|' -k1,1n | head -1 | awk -F'|' '{print $7}')
+  cubrid tranlist "$DB@localhost" > "$OUT/c8-tranlist.out" 2>&1
+  # the holder is the one driver session
+  tran=$(awk '/driver_session/{sub(/\(.*/, "", $1); print $1; exit}' "$OUT/c8-tranlist.out")
   cubrid killtran -i "$tran" -f "$DB@localhost" > "$OUT/c8-kill.out" 2>&1; rk=$?
   sleep 1
-  j "rows:SHOW SESSION STATUS" > "$OUT/c8-after.out" 2>&1
-  n_after=$(grep -c '^B2: rows' "$OUT/c8-after.out")
+  cubrid broker status b2 > "$OUT/c8-after.out" 2>&1
+  n_after=$(grep -c -E '^ +[0-9]+ +[0-9]+ ' "$OUT/c8-after.out")
   wait $jp; sleep 0.5
-  if [ -n "$tran" ] && [ $rk -eq 0 ] && [ "$n_after" -eq 1 ] && pgrep -u "$(id -u)" -f "cub_server $DB" > /dev/null; then ok 8 "killtran $tran ended the session ($(grep -c 'q 4802' "$OUT/c8.out") reconnect read)"
+  if [ -n "$tran" ] && [ $rk -eq 0 ] && [ "$n_after" -eq 0 ] && pgrep -u "$(id -u)" -f "cub_server $DB" > /dev/null; then ok 8 "killtran $tran ended the session ($(grep -c 'q 4802' "$OUT/c8.out") reconnect read)"
   else bad 8 "tran=$tran kill rc=$rk rows after=$n_after $(tail -2 "$OUT/c8-kill.out" | tr '\n' ' ')"; fi
 fi
 if run 9; then
-  java -cp "$OUT/java:$JAR" B2Jdbc 127.0.0.1 $SPORT "$DB" dba ssl "q:SELECT 4901 FROM db_root" "rows:SHOW SESSION STATUS" > "$OUT/c9.out" 2>&1; rc=$?
+  java -cp "$OUT/java:$JAR" B2Jdbc 127.0.0.1 $SPORT "$DB" dba ssl "q:SELECT 4901 FROM db_root" > "$OUT/c9.out" 2>&1; rc=$?
   java -cp "$OUT/java:$JAR" B2Jdbc 127.0.0.1 $SPORT "$DB" dba - "q:SELECT 4902 FROM db_root" > "$OUT/c9-plain.out" 2>&1; rp=$?
   sleep 0.5
   if [ $rc -eq 0 ] && grep -q "q 4901" "$OUT/c9.out" && grep -q 4901 "$SQLDIR"/b2s_1.sql.log && [ $rp -ne 0 ]; then ok 9 "TLS session served; a cleartext client of the SSL broker is refused (rc=$rp)"
@@ -220,7 +230,7 @@ if run 13; then
   else bad 13 "$(grep prep "$OUT/c13.out" | tr '\n' ' ')"; fi
 fi
 "$CTL" stop "$DB" > "$OUT/end.stop" 2>&1 || { echo "STOP FAILED"; FAIL=$((FAIL+1)); }
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 grep -l -i -E 'assert|SIGSEGV|SIGABRT' "$INST"/log/server/*.err 2>/dev/null | head -3
 echo "SMOKE_B2: $PASS passed, $FAIL failed"

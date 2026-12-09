@@ -39,6 +39,12 @@ What this stage took from the old implementation and what it did not:
 - **A reader of SHOW SESSION STATUS never reads a session's slot** (user decision 2026-11-17): the session publishes
   a copy of its row at request boundaries. The old code read the slot of another thread with no synchronization.
 
+> **2026-12-10** ([브로커 상태 조회 티켓](https://github.com/xmilex-git/workspace/issues/679)): `SHOW SESSION STATUS` is
+> removed from the fold. `StatsKill`'s reader `registry_stats_snapshot` is unchanged and is now called by the
+> channel thread for `cubrid broker status` (`handle_session_status`); the counters of a row are still one
+> `stats = row` under `control_mutex` (C4). The status part a request publishes as it starts, and the paged
+> listing, are modeled in `docs/tla/CBRD-27430-status`. The `file:line` rows below are those of the stage's sha.
+
 ## Claim and sources
 
 | # | Claim | Source |

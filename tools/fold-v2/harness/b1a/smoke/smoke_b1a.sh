@@ -53,7 +53,7 @@ DIRECT_HANDOFF          =ON
 EOF
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B1aJdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; exit 2; }
 jdbc() { java -cp "$OUT/java:$JAR" B1aJdbc $PORT "$DB" "$@"; }
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 broker start; sleep 1
@@ -98,7 +98,7 @@ if run 5; then
   else bad 5 "stop rc=$src"; fi
   "$CTL" start "$DB" > "$OUT/c5.start" 2>&1
 fi
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 grep -l -i 'assert' "$INST"/log/server/*.err 2>/dev/null | head -3
 echo "SMOKE_B1A: $PASS passed, $FAIL failed"

@@ -55,7 +55,7 @@ DIRECT_HANDOFF          =ON
 EOC
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/B1bJdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 jdbc() { java -cp "$OUT/java:$JAR" B1bJdbc $PORT "$DB" "$@"; }
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 broker start; sleep 1
@@ -86,7 +86,7 @@ if run 5; then
   if [ $src -eq 0 ] && ! pgrep -u "$(id -u)" -f "cub_server $DB" > /dev/null; then ok 5 "stop with a kept session took $((t1 - t0))s"
   else bad 5 "stop rc=$src"; fi
 fi
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_|cub_broker|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 grep -l -i 'assert' "$INST"/log/server/*.err 2>/dev/null | head -3
 echo "SMOKE_B1B: $PASS passed, $FAIL failed"

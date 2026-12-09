@@ -5,7 +5,7 @@
 set -u
 WS=/home/cubrid/dev/workspace; O=$WS/.git_ignored_dir/scratch/fp684; D=$O/fold-v2; SM=$D/fp684/smoke
 tag=$1; R=$O/runs/$tag; mkdir -p $R
-echo "start $(date +%T) load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(ls /data/core | wc -l)"
+echo "start $(date +%T) load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)"
 for m in optdebug release; do sha256sum $HOME/$m/CUBRID-fp684/lib/libcubrid.so.11.5 | cut -c1-12,65- ; done | tee $R/fingerprints.txt
 sed -e '$a use_system_malloc=yes' $O/conf/fp684.conf > $R/fp684-mc.conf
 for t in optdebug release mc; do
@@ -19,7 +19,7 @@ for t in optdebug release mc; do
 done
 bash $D/u2/gate.sh > $R/gate-u2.out 2>&1; rc=$?
 cp $D/u2/regress-gate.out $R/regress-gate-u1.out; cp $D/u1/regress-gate.out $R/regress-gate.out
-echo "end $(date +%T) rc=$rc load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(ls /data/core | wc -l)"
+echo "end $(date +%T) rc=$rc load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)"
 echo "listeners left:"; ss -ltn | /usr/bin/grep -E ':(1714|374[0-9][0-9])\b'
 ps -u $USER -o pid,etime,args | /usr/bin/grep -E 'CUBRID-fp684' | /usr/bin/grep -v grep | cut -c1-150
 cat $R/gate-u2.out

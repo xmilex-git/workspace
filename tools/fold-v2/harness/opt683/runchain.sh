@@ -11,7 +11,7 @@ sw() { # $1 = to-base | to-head
 }
 nbase() { cat "${F[@]}" | /usr/bin/grep -c 'CUBRID-opt683-base'; }
 [ "$(nbase)" = 0 ] || { echo "harness already switched"; exit 2; }
-echo "start $(date +%T) side=$side load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(ls /data/core | wc -l)"
+echo "start $(date +%T) side=$side load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)"
 if [ $side = base ]; then
   sw to-base; echo "switched: $(nbase) lines"
   for m in optdebug release; do cmp -s $HOME/$m/CUBRID-opt683/conf/cubrid.conf $HOME/$m/CUBRID-opt683-base/conf/cubrid.conf || echo "conf differs: $m"; done
@@ -22,7 +22,7 @@ else
 fi
 cp $D/u1/regress-gate.out $R/regress-gate.out
 for m in optdebug release; do sha256sum $HOME/$m/CUBRID-opt683${side/head/}*/lib/libcubrid.so.11.5 2>/dev/null | cut -c1-12,65- ; done > $R/fingerprints.txt
-echo "end $(date +%T) rc=$rc load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(ls /data/core | wc -l)"
+echo "end $(date +%T) rc=$rc load=$(cut -d' ' -f1-3 /proc/loadavg) cores=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)"
 echo "listeners left:"; ss -ltn | /usr/bin/grep -E ':(1714|374[0-9][0-9])\b' | /usr/bin/grep -v ':37415 '
 ps -u $USER -o pid,etime,args | /usr/bin/grep -E 'CUBRID-opt683' | /usr/bin/grep -v grep | cut -c1-150
 cat $R/gate-u1.out

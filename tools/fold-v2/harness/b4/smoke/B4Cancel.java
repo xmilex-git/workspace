@@ -3,8 +3,13 @@ import java.sql.*;
 /* B4Cancel <port> <dbA> <dbB>: one client, a session of each database behind one broker, both in SELECT SLEEP(12).
  * After 2 s the statement of dbA is cancelled. Prints each session's token and what became of its statement. */
 public class B4Cancel {
-    static String tok(Connection c) throws SQLException {
-        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SHOW SESSION STATUS")) { rs.next(); return rs.getString(1); }
+    /* the cancel token the connect reply gave the driver */
+    static String tok(Connection c) throws Exception {
+        java.lang.reflect.Field f = null;
+        for (Class<?> k = c.getClass(); k != null && f == null; k = k.getSuperclass()) try { f = k.getDeclaredField("u_con"); } catch (NoSuchFieldException e) { }
+        f.setAccessible(true);
+        Object u = f.get(c);
+        return String.valueOf(u.getClass().getField("casProcessId").get(u));
     }
     public static void main(String[] a) throws Exception {
         Class.forName("cubrid.jdbc.driver.CUBRIDDriver");

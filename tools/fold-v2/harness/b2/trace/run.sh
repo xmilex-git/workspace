@@ -100,10 +100,12 @@ case "$SC" in
     sleep 2; "$CTL" stop "$DB" > $T/$NAME.d/stop-killed.out 2>&1
     "$CTL" start "$DB" > $T/$NAME.d/start2.out 2>&1 || { echo "ABORT: second start"; rc=1; }
     sleep 1; j "q:SELECT 5 FROM db_root" > $T/$NAME.d/e.out 2>&1 ;;
-  stats)    # two sessions; SHOW SESSION STATUS; killtran of one of them
+  stats)    # two sessions; cubrid broker status reads their rows; killtran of one of them
     j "q:SELECT 1 FROM db_root" "s:6" "q:SELECT 2 FROM db_root" > $T/$NAME.d/a.out 2>&1 & pa=$!
-    sleep 2; j "q:SELECT 3 FROM db_root" "rows:SHOW SESSION STATUS" > $T/$NAME.d/b.out 2>&1
-    tran=$(grep '^B2: rows' $T/$NAME.d/b.out | sed 's/^B2: rows //' | sort -t'|' -k1,1n | head -1 | awk -F'|' '{print $7}')
+    sleep 2; j "q:SELECT 3 FROM db_root" "s:2" > $T/$NAME.d/b.out 2>&1 & pb=$!
+    sleep 0.7; cubrid broker status b2 > $T/$NAME.d/status.out 2>&1
+    cubrid tranlist "$DB@localhost" > $T/$NAME.d/tranlist.out 2>&1; wait $pb
+    tran=$(awk '/driver_session/{sub(/\(.*/, "", $1); print $1}' $T/$NAME.d/tranlist.out | sort -n | head -1)
     cubrid killtran -i "$tran" -f "$DB@localhost" > $T/$NAME.d/kill.out 2>&1 || rc=1
     wait $pa ;;
   ssl)      # a TLS client through DIRECT_HANDOFF_SSL_DB

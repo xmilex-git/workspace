@@ -58,7 +58,7 @@ EOC
   sect M664 $PORT 36891 2 ON ""; sect M664OFF $PORT_OFF 36892 2 ON "MAX_CACHED_STMT_COUNT   =0"; sect M664AUTO $PORT_AUTO 36893 1 AUTO ""; } > "$INST/conf/cubrid_broker.conf"
 mkdir -p "$OUT/java"; javac -d "$OUT/java" "$HERE/M664Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 jdbc() { timeout 300 java -cp "$OUT/java:$JAR" M664Jdbc "$@" 2>&1; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; cat "$OUT/start.out"; exit 2; }
 csql -u dba "$DB" -c "DROP TABLE IF EXISTS m664t; DROP TABLE IF EXISTS m664d; CREATE TABLE m664t (a INT); INSERT INTO m664t VALUES (0), (1), (2); CREATE TABLE m664d (a INT); INSERT INTO m664d VALUES (1), (2)" > "$OUT/fixture.out" 2>&1 || { echo "ABORT: fixture"; cat "$OUT/fixture.out"; exit 2; }
 broker start; sleep 1
@@ -86,7 +86,7 @@ if [ "$FOLD" = 1 ]; then
 fi
 
 broker stop
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 /usr/bin/grep -l -i 'assert' "$INST"/log/server/*.err 2>/dev/null | head -3
 echo "FINGERPRINT: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12)"

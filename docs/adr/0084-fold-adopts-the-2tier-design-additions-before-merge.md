@@ -37,3 +37,14 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 - SSL 로 여러 DB 를 쓰려면 JDBC·CCI 가 바뀌어야 하고, 장애 알림도 드라이버가 읽어야 한다.
 - 슬롯·양보·토큰 표를 다룬 모델(`docs/tla/CBRD-27430-B1a`, `-B1b`, `-B4`)은 다시 세운다(ADR 0082: 동시성에 닿는 변경).
 - 설계안이 미결로 남긴 것(관리자를 가려내는 방법, DB 이름을 싣는 자리, 알림의 형식, 메모리 파라미터, 반복 크래시 차단의 설계 등)은 각 단계의 구현 전에 사용자와 정한다.
+
+## I11 — 브로커 상태 조회 (2026-12-10, [브로커 상태 조회 티켓](https://github.com/xmilex-git/workspace/issues/679))
+
+설계안 15장은 CAS별 줄이 없어진 자리를 관리자용 조회문(`SHOW SESSION STATUS`)의 새 칸과 새 명령줄 유틸리티로 채우자고 했다. 사용자가 2026-12-10에 다르게 정했다.
+
+- **새 유틸리티도 조회문도 두지 않는다. `cubrid broker status [-f]`가 폴드 세션을 develop의 CAS 행처럼 브로커별로 보인다.** 머리줄·칸·STATUS 문자열(BUSY / CLIENT_WAIT / CLOSE_WAIT)·`SQL:` 줄은 develop의 출력 코드가 그대로 찍는다. `SHOW SESSION STATUS`는 develop에 없던 문장이라 폴드에서 없앤다(문법의 `SESSION STATUS` 대안 둘, `show_meta.c`·`show_scan.c`·`storage_common.h`의 항목; 예약어는 늘지 않았었다).
+- **값을 낼 수 있는 칸은 develop과 같은 값이다.** LAST ACCESS TIME, LAST CONNECT TIME, CLIENT IP, CLIENT VERSION, QPS·LQS, TRANSACTION STIME(트랜잭션이 끝나도 지우지 않고 다음 트랜잭션이 시작할 때 덮어쓴다 — develop의 CAS와 같다).
+- **낼 수 없는 칸은 칸을 두고 값만 정한다.** 행은 세션이 있는 자리만(쉬는 CAS가 없으므로 IDLE 행이 없다), ID는 그 세션의 SQL 로그 파일 `<브로커>_<N>.sql.log`의 N(`broker_changer`가 받는 번호와 같다, ADR 0088), PID는 그 세션이 있는 `cub_server`의 pid, PSIZE는 0([I8](https://github.com/xmilex-git/workspace/issues/676)이 세션 메모리를 싣는다), #RESTART 0, #CONNECT 1, HOST `localhost`, SQL_LOG_MODE `-`.
+- **폴드 전용 한 줄(`ACCEPTED : n, HANDOFFS : n, REJECTED : n, SLOTS : u/m`)은 뺀다.** develop에 없는 줄이다. 같은 수치는 `-b` 출력에 남는다.
+- **읽는 길은 메시지다(ADR 0061 결정 5).** 모니터 → 브로커의 세션 제어 소켓(`BRD_CONTROL_STATUS`) → 서버마다 제어 채널 `SESSION_STATUS` → 세션이 게시한 복사본. 제어 채널은 접속 자리가 아니므로 `max_clients`가 가득 차도 나온다. 브로커나 서버가 답하지 않으면 그 세션들 없이 머리줄만 찍는다.
+- 세션별 메모리 칸은 I8에 딸린다.

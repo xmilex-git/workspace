@@ -46,4 +46,4 @@ else
   one create create:2
   one wcreate wcreate:1
 fi
-echo "cores: $(ls /data/core | wc -l); out $OUT"
+echo "cores: $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2); out $OUT"

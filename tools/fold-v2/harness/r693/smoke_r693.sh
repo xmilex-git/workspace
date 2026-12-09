@@ -54,7 +54,7 @@ toolpid() { local i p; for i in $(seq 1 100); do for p in $(/usr/bin/sudo /usr/s
 cp "$SESSCONF" "$OUT/session.conf"
 (cd $WS && CONF=$OUT/session.conf CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 (cd "$OUT/db/$DB" && cubrid createdb --db-volume-size=64M --log-volume-size=64M $DB en_US.utf8 > "$OUT/createdb.out" 2>&1) || { echo "ABORT: createdb"; exit 2; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; tail -3 "$OUT/start.out"; exit 2; }
 echo "INFO namespace peer $NSIP -> $HOSTIP, port $(sed -n 's/^cubrid_port_id=//p' "$OUT/session.conf")"
 
@@ -447,7 +447,7 @@ echo "OBS x files in the database's directory: $(ls "$OUT/db/$DB" | /usr/bin/gre
 fi
 
 "$CTL" stop "$DB" > "$OUT/mid.stop" 2>&1
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 echo "INFO cores: $cores_before -> $cores_after"
 echo "INFO fingerprint: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) sa $(sha256sum "$INST/lib/libcubridsa.so" | cut -c1-12)"
 echo "INFO out: $OUT"

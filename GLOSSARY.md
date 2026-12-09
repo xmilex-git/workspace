@@ -573,8 +573,8 @@ _Avoid_: 세션 슬롯 id(옛 구현의 서버 내 할당기), CAS 번호(CAS는
 _Avoid_: 제어 채널(브로커와 서버 사이의 연결 — 이 소켓은 관리 명령과 브로커 사이다), admin 소켓
 
 **세션 상태 행 (session status row)**:
-`SHOW SESSION STATUS`가 세션마다 돌려주는 한 줄로, 세션이 로그인 직후와 요청이 끝날 때마다 자기 통계를 통째로 복사해 게시한 것이다. 읽는 쪽은 게시된 복사본만 읽으므로 요청 도중의 값은 보이지 않는다. `cubrid broker status`의 CAS별 줄이 있던 자리다.
-_Avoid_: 실시간 통계(요청 경계 기준이다), as_info 슬롯(세션 스레드만 읽고 쓴다)
+DIRECT_HANDOFF 브로커의 `cubrid broker status`가 세션마다 찍는 한 줄의 원천으로, 세션이 자기 registry 항목에 mutex 아래에서 게시한 복사본이다. 통계는 로그인 직후와 요청이 끝날 때마다 통째로 복사되고, 상태(BUSY / CLIENT_WAIT / CLOSE_WAIT)·요청 시작 시각·실행 중인 문장은 요청이 실행을 시작할 때 게시된다. develop에서 CAS가 브로커 공유 메모리에 두던 CAS별 줄이 있던 자리다. 출력의 ID는 그 세션의 SQL 로그 파일 번호 N이고 `broker_changer`가 받는 번호와 같다(ADR 0061 결정 5).
+_Avoid_: `SHOW SESSION STATUS`(폴드가 한때 두었다가 없앤 문장), 실시간 통계(통계는 요청 경계 기준이다), as_info 슬롯(세션 스레드만 읽고 쓴다)
 
 **핸드셰이크 예산 (handshake budget)**:
 SSL 드라이버가 접속 응답을 받은 뒤 서버의 ServerHello를 기다려 주는 시간. JDBC는 1초(`BrokerHandler.TIMEOUT_UNIT`), CCI는 블로킹 `SSL_connect`라 상한이 없다. 접속 응답은 이 예산이 시작되기 전에 서버가 fd를 쥐고 있어야 한다는 제약을 낳는다.

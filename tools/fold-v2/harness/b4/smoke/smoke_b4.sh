@@ -69,7 +69,7 @@ jdbc() { p=$1; d=$2; shift 2; java ${JOPT:-} -cp "$OUT/java:$JAR" B4Jdbc "$p" "$
 flat() { tr '\n' '|' < "$1" | cut -c1-${2:-300}; }
 has() { grep -q -E "$2" "$1"; }
 P=36801; PAUTO=36802; PSO=36803; PONE=36804
-cores_before=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 for d in $A $B; do "$CTL" start $d > "$OUT/start-$d.out" 2>&1 || { echo "ABORT: start $d"; cat "$OUT/start-$d.out"; exit 2; }; done
 for d in $A $B; do csql -u dba $d -c "DROP TABLE IF EXISTS b4o; DROP TABLE IF EXISTS b4c; DROP TABLE IF EXISTS b4big; CREATE TABLE b4c (a INT) DONT_REUSE_OID; CREATE TABLE b4o (o b4c, s SET OF b4c, q SEQUENCE OF b4c); INSERT INTO b4c VALUES (1); INSERT INTO b4o (o) SELECT b4c FROM b4c; CREATE TABLE b4big (s STRING);" > "$OUT/fixture-$d.out" 2>&1; done
 broker start; sleep 1
@@ -109,8 +109,8 @@ if run 4; then
     && ok 4 "$(flat "$OUT/c4.out")" || bad 4 "$(flat "$OUT/c4.out" 500)"
 fi
 if run 5; then
-  forge() { # out-prefix mode: the victim sleeps, the cancel is forged from its row of SHOW SESSION STATUS
-    jdbc $P $A "ROWS SHOW SESSION STATUS" "SELECT SLEEP(10)" > "$OUT/$1.out" &
+  forge() { # out-prefix mode: the victim sleeps, the cancel is forged from the token and session id of its connect reply
+    jdbc $P $A "IDS" "SELECT SLEEP(10)" > "$OUT/$1.out" &
     vp=$!; sleep 3
     tok=$(awk '$2 == "ROW" {print $3; exit}' "$OUT/$1.out"); sid=$(awk '$2 == "ROW" {print $8; exit}' "$OUT/$1.out")
     [ "$2" = wrong ] && sid=$((sid + 1000))
@@ -129,8 +129,8 @@ if run 6; then
   cubrid_broker restart B4 1 < /dev/null > "$OUT/c6-restart.out" 2>&1
   # of this install only: another session's CTP containers run cub_cas under the same user
   ncas=0; for p in $(pgrep -u "$USER" -x cub_cas); do case "$(readlink /proc/$p/exe 2>/dev/null)" in "$(readlink -f "$INST")"/*) ncas=$((ncas+1));; esac; done
-  has "$OUT/c6-status.out" 'ACCEPTED : [1-9][0-9]*, HANDOFFS : [1-9][0-9]*, REJECTED : [0-9]+, SLOTS : 0/5' && [ "$ncas" = 0 ] && has "$OUT/c6-restart.out" 'hands its connections' \
-    && ok 6 "$(grep -m1 ACCEPTED "$OUT/c6-status.out" | sed 's/^ *//')" || bad 6 "cub_cas=$ncas status: $(flat "$OUT/c6-status.out" 400) restart: $(flat "$OUT/c6-restart.out")"
+  has "$OUT/c6-status.out" ' +ID +PID +QPS +LQS +PSIZE STATUS' && ! has "$OUT/c6-status.out" '^ +[0-9]+ +[0-9]+ ' && [ "$ncas" = 0 ] && has "$OUT/c6-restart.out" 'hands its connections' \
+    && ok 6 "status: the CAS header and no row (no session left)" || bad 6 "cub_cas=$ncas status: $(flat "$OUT/c6-status.out" 400) restart: $(flat "$OUT/c6-restart.out")"
 fi
 if run 7; then
   jdbc $PSO $A "SELECT 1" > "$OUT/c7-so.out"
@@ -179,7 +179,7 @@ if run 11; then
 fi
 sleep 1
 for d in $A $B; do cubrid tranlist $d < /dev/null > "$OUT/tranlist-$d.out" 2>&1; done
-cores_after=$(ls /data/core/ 2>/dev/null | grep -c -E "cub_")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 [ "$cores_after" -eq "$cores_before" ] || { echo "CORES: $cores_before -> $cores_after"; FAIL=$((FAIL+1)); }
 grep -l -E 'Assertion|SIGSEGV|SIGABRT' "$INST"/log/server/${A}_*.err "$INST"/log/server/${B}_*.err 2>/dev/null | tail -3
 echo "OUT $OUT"

@@ -27,7 +27,7 @@ trap cleanup EXIT
   [ "$FOLD" = 1 ] && echo "DIRECT_HANDOFF          =ON"; } > "$INST/conf/cubrid_broker.conf"
 javac -d "$OUT/java" "$HERE/Fp684Jdbc.java" > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; cat "$OUT/javac.out"; exit 2; }
 (cd "$OUT/db/$DB" && cubrid createdb --db-volume-size=128M --log-volume-size=64M $DB en_US.utf8 < /dev/null > "$OUT/createdb.out" 2>&1) || { echo "ABORT: createdb"; exit 2; }
-cores_before=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_|java")
+cores_before=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: server start"; tail -3 "$OUT/start.out"; exit 2; }
 spid=$(pgrep -u $USER -f "cub_server $DB\$" | head -1)
 cubrid broker start < /dev/null > "$OUT/broker.start" 2>&1; sleep 1
@@ -36,7 +36,7 @@ cat "$OUT/jdbc.out"
 alive=no; kill -0 "$spid" 2> /dev/null && alive=yes
 cubrid broker stop < /dev/null > "$OUT/broker.stop" 2>&1
 "$CTL" stop "$DB" > "$OUT/stop.out" 2>&1; src=$?
-cores_after=$(ls /data/core/ 2>/dev/null | /usr/bin/grep -c -E "cub_|java")
+cores_after=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 errs=$(cat "$INST"/log/server/${DB}_*.err 2> /dev/null | /usr/bin/grep -c -i -E 'assert|leak|fatal|internal error')
 echo "INFO fingerprint: $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) fold=$FOLD"
 echo "INFO cores: $cores_before -> $cores_after; server alive at end: $alive; stop rc=$src; err-log assert/leak/fatal lines: $errs"

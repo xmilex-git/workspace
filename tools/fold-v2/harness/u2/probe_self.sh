@@ -17,7 +17,7 @@ if [ ! -f "$OUT/db/$DB/$DB" ]; then
 else
   "$CTL" start "$DB" > "$OUT/start.out" 2>&1 || { echo "ABORT: start"; exit 2; }
 fi
-c0=$(ls /data/core | wc -l)
+c0=$(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2)
 for i in 1 2 3; do
   d="$OUT/ul-$i"; mkdir -p "$d"
   t0=$(date +%s%N)
@@ -25,4 +25,4 @@ for i in 1 2 3; do
   t1=$(date +%s%N)
   echo "$TAG run $i rc=$rc ms=$(( (t1 - t0) / 1000000 )) lines=$(wc -l < "$d/${DB}_objects") sum=$(LC_ALL=C sort "$d/${DB}_objects" | md5sum | cut -c1-12)"
 done
-echo "$TAG cores $c0 -> $(ls /data/core | wc -l) fp $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) load $(cut -d' ' -f1-3 /proc/loadavg)"
+echo "$TAG cores $c0 -> $(bash /home/cubrid/dev/workspace/tools/fold-v2/harness/cores.sh CUBRID-cas-fold-v2) fp $(sha256sum "$INST/lib/libcubrid.so.11.5" | cut -c1-12) load $(cut -d' ' -f1-3 /proc/loadavg)"
