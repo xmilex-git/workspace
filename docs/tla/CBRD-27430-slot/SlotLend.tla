@@ -486,6 +486,12 @@ NotHandedThenInterrupted == ~(\E s \in Sessions : pc[s] \in SlotWaits /\ rs[s] =
 NotRequeued == ~requeued
 NotRequestWaited == ~(\E s \in Sessions : pc[s] = "reqwait")
 NotRanWithoutSlot == ~(\E s \in Sessions : pc[s] = "run" /\ ~has[s])
+\* the run of a liveness cfg to its end, the path its unit test follows (cubrid-unit-test, TLA+ spec to unit test)
+NotFinished == ~Finished
+\* Path generation only (cubrid-unit-test): the model lets an idle session start a request while a slot it released is
+\* still on its way to a waiter (fly, poke); in the code that releaser is the same thread, which finishes the give or
+\* the wake before its call returns. A witness cfg whose path the code must follow adds ACTION_CONSTRAINT Followable.
+Followable == \A s \in Sessions : (pc[s] = "idle" /\ pc'[s] # "idle") => (fly = {} /\ poke = {})
 
 (* ---- inductive invariant ---- *)
 WaitShape == \A s \in Sessions :

@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+# usage: tools/tla/tla2path <TLC log> <cfg> [-o <out.path>]
+#
+# Turns the counterexample of a TLC log into a path file that a GoogleTest path test reads (cubrid-unit-test
+# skill, "TLA+ spec to unit test"): one `step` line per state, with the action that produced it, the session whose
+# pc it changed (`-` for none) and the function keys its changes touched, then the state flattened to `name=value` lines (function values per key
+# `has.s1=TRUE`, sets as a sorted comma list `reg=s1,s2`, tuples joined by ':' `fly=s2:1`). A lasso (a liveness
+# counterexample) ends with `loop <n>`: the run goes back to state n. The header carries the cfg's constants and
+# what the cfg expects, so a test knows the model's sizes and whether the path is a witness, a mutant or a
+# liveness counterexample.
+import importlib.machinery
+import importlib.util
+import os
+import re
+import sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+loader = importlib.machinery.SourceFileLoader("trace_steps", os.path.join(here, "trace-steps"))
+spec = importlib.util.spec_from_loader("trace_steps", loader)
+ts = importlib.util.module_from_spec(spec)
+loader.exec_module(ts)
+
+
+def atom(v):
+    """One value as text: sets as a sorted comma list, tuples joined by ':'."""
+    if isinstance(v, bool):
+        return "TRUE" if v else "FALSE"
+    if isinstance(v, dict) and "{}" in v:
+        return ",".join(sorted(atom(e) for e in v["{}"]))
+    if isinstance(v, dict) and "<<>>" in v:
+        return ":".join(atom(e) for e in v["<<>>"])
+    return str(v)
+
+
+def flat(name, v, out):
+    """name=value lines; a function or record gives one line per key."""
+    if isinstance(v, dict) and "{}" not in v and "<<>>" not in v:
+        for k in sorted(v):
+            flat(f"{name}.{k}", v[k], out)
+    else:
+        out.append(f"{name}={atom(v)}")
+
+
+def trace_runs(cfg):
+    """the TraceLog run a trace-validation cfg feeds (CONSTANT TraceLog <- X) and every run of the spec
+    directory's *TraceData.tla, as lists of event records"""
+    m = re.search(r"TraceLog\s*<-\s*(\w+)", open(cfg).read())
+    if not m:
+        return None, {}
+    d = os.path.dirname(os.path.abspath(cfg))
+    runs = {}
+    for f in os.listdir(d):
+        if f.endswith("TraceData.tla"):
+            text = open(os.path.join(d, f)).read()
+            for r in re.finditer(r"^(\w+) == <<(.*?)^>>", text, re.M | re.S):
+                runs[r.group(1)] = ts.Parser("<<" + r.group(2) + ">>").value()["<<>>"]
+    return m.group(1), runs
+
+
+def reject_main(reject_cfg, witness_path, out_path):
+    """a reject cfg feeds a recorded run with one event dropped: its path is the witness path of the original run
+    without the step of that event, which the code must fail to follow"""
+    run, runs = trace_runs(reject_cfg)
+    bad = runs[run]
+    orig = next((n for n, r in runs.items() if n != run and len(r) == len(bad) + 1
+                 and any(r[:k] + r[k + 1:] == bad for k in range(len(r)))), None)
+    if orig is None:
+        sys.exit(f"{reject_cfg}: no run of the data module is {run} plus one event")
+    k = next(k for k in range(len(runs[orig])) if runs[orig][:k] + runs[orig][k + 1:] == bad)
+    lines = open(witness_path).read().splitlines()
+    out, skip = [], False
+    for line in lines:
+        if line.startswith("cfg "):
+            line = "cfg " + os.path.basename(reject_cfg)[:-4]
+        elif line.startswith("expect "):
+            line = f"expect reject {orig} event {k + 1} ({runs[orig][k]['a']}) dropped"
+        elif line.startswith("step "):
+            skip = False
+            nxt = lines.index(line)
+            i_val = next((l.split("=", 1)[1] for l in lines[nxt + 1:nxt + 400] if l.startswith("  i=")), None)
+            if line.split()[2] not in ("Hidden", "Init") and i_val == str(k + 1):
+                skip = True
+                continue
+        elif skip:
+            continue
+        out.append(line)
+    open(out_path, "w").write("\n".join(out) + "\n")
+
+
+def main():
+    args = [a for a in sys.argv[1:]]
+    if args[:1] == ["--reject"]:
+        # tools/tla/tla2path --reject <reject cfg> <witness path of the original run> -o <out.path>
+        reject_main(args[1], args[2], args[args.index("-o") + 1])
+        return
+    out_path = None
+    if "-o" in args:
+        i = args.index("-o")
+        out_path = args[i + 1]
+        del args[i:i + 2]
+    if len(args) != 2:
+        sys.exit("usage: tools/tla/tla2path <TLC log> <cfg> [-o <out.path>]")
+    log, cfg = args
+    lines = open(log, errors="replace").read().splitlines()
+    cfg_text = open(cfg).read()
+    expect = next((l.split("expect:", 1)[1].strip() for l in cfg_text.splitlines() if "expect:" in l), "")
+    consts = re.search(r"CONSTANTS?\s+(.*?)(?:\n[A-Z]|\Z)", cfg_text, re.S)
+    const_line = " ".join(consts.group(1).split()) if consts else ""
+    violation = next((m.group(0)[len("Error: "):] for l in lines if (m := ts.VIOLATION.match(l))), None)
+
+    res = [f"# generated by tools/tla/tla2path from {os.path.basename(log)}; do not edit",
+           f"cfg {os.path.basename(cfg)[:-4]}", f"expect {expect}", f"violation {violation or ''}",
+           f"const {const_line}"]
+    run, runs = trace_runs(cfg)
+    events = runs.get(run) if run else None
+    prev = None
+    n = 0
+    envs = {}
+    for m, buf in ts.states(lines):
+        label = m.group(2)
+        a = ts.ACTION.match(label)
+        env = ts.assignment(buf)
+        if prev is not None:
+            env = {**prev, **env}  # -difftrace prints only what changed
+        changed = []
+        if prev is not None:
+            for v in env:
+                ts.diff(v, prev.get(v), env[v], changed)
+        keys = sorted({k for c in changed for k in re.split(r"[.\[\]]", c["path"])[1:2] if k})
+        actor = next((c["path"].split(".")[1] for c in changed if c["path"].startswith("pc.")), "-")
+        n = int(m.group(1))
+        action = a.group(1) if a else ("Init" if prev is None else label.split()[0])
+        if events is not None and action not in ("Init", "Hidden") and "i" in env:
+            # a recorded event: the spec action is the event's name, its process the event's p (w for a give)
+            ev = events[env["i"] - 1]
+            action = ev["a"]
+            actor = ev.get("p", ev.get("w", actor))
+        res.append(f"step {n} {action} {actor} {','.join(keys)}".rstrip())
+        state = []
+        for v in sorted(env):
+            flat(v, env[v], state)
+        res.extend("  " + s for s in state)
+        envs[n] = env
+        prev = env
+    if n == 0:
+        sys.exit(f"{log}: no counterexample (no 'State N:' lines)")
+    # a lasso: "Back to state k: <Action ...>" closes the cycle with that action; "State n: Stuttering" ends in a
+    # state the run never leaves
+    back = next((l for l in lines if l.startswith("Back to state")), None)
+    if back:
+        k = int(re.search(r"Back to state:? ?(\d+)", back).group(1))
+        a = ts.ACTION.match(back.split(": ", 1)[1].strip("<> ")) if ": " in back else None
+        changed = []
+        for v in envs[k]:
+            ts.diff(v, prev.get(v), envs[k][v], changed)
+        keys = sorted({x for c in changed for x in re.split(r"[.\[\]]", c["path"])[1:2] if x})
+        actor = next((c["path"].split(".")[1] for c in changed if c["path"].startswith("pc.")), "-")
+        res.append(f"loop {k} {a.group(1) if a else '-'} {actor} {','.join(keys)}".rstrip())
+    elif any(l.startswith("State") and "Stuttering" in l for l in lines):
+        res.append(f"loop {n}")
+    text = "\n".join(res) + "\n"
+    if out_path:
+        open(out_path, "w").write(text)
+    else:
+        sys.stdout.write(text)
+
+
+main()
