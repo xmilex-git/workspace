@@ -1,0 +1,31 @@
+
+Execute OK. (0.002204 sec) Committed. (0.000022 sec) 
+Execute OK. (0.000764 sec) Committed. (0.003478 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+            a  b                   
+===================================
+            1  'remote-old'        
+
+1 row selected. (0.027472 sec) Committed. (0.000036 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+            a  b                   
+===================================
+            1  'remote-old'        
+
+1 row selected. (0.006094 sec) Committed. (0.000030 sec) 
+1 row affected. (0.018355 sec) Committed. (0.000035 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+              count(*)
+======================
+                     2
+
+1 row selected. (0.006124 sec) Committed. (0.000033 sec) 
+1 row affected. (0.017977 sec) Committed. (0.000032 sec) 
+Execute OK. (0.000635 sec) Committed. (0.005937 sec) 
+csql rc=0
