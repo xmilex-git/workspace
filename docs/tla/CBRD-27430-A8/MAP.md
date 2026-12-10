@@ -134,6 +134,51 @@ type, B3), the abort; all return to `area_alloc`, which returns NULL.
 | `FoldOom.tla:190` (`AbortAlloc`'s `mutex = t` branch) | mutant-only branch (`cb_under_mutex`) |
 | `FoldOom.tla:208` (`recAbort' = TRUE`) | mutant-only branch (`no_guard`) |
 
+## Path tests
+
+`unit_tests/tla_paths/test_fold_oom_paths.cpp` of the engine fork drives the code along the paths of this directory
+(cubrid-unit-test `TLA-PATHS.md`, map ticket [#703](https://github.com/xmilex-git/workspace/issues/703)); the path
+files are `unit_tests/tla_paths/CBRD-27430-A8/*.path`. The server is booted in-process on a database of the test's
+own. The threads are in their roles: a bracket thread is a session thread whose in-process client is registered
+(`db_restart_ex`, as a driver session), the boot thread is inside the bracket of a context with no registered
+client, a worker has no bracket. They allocate from an area of the test's own (`area_create`; every area has
+`ws_abort_transaction` as its failure callback) whose entries the test has taken, so an allocation adds a block
+under `area_mutex`. Every step of the model runs in the server process. Engine `1c5912a2ce`.
+
+| Step | In the path test |
+|---|---|
+| `Lock` | engine: `area_alloc ()`, parked at `area.locked` (after `pthread_mutex_lock`) |
+| `MallocFail`, `AbortMallocFail` | engine: `area_alloc_block ()` refused by the test (`UNIT_TEST_CHOICE ("area.block.no_memory")`), parked at `area.failed` (after the unlock) |
+| `MallocOk`, `FastAlloc` | engine: `area_alloc ()` returns an entry |
+| `Callback` | engine: `area_call_failure_function ()` → `ws_abort_transaction ()`: parked at `ws.abort.begin` when the gate lets the abort go, at `area.called` when the callback returns |
+| `AbortAlloc`, `AbortMallocOk`, `AbortCallback` | an `area_alloc ()` of the same area the test has the thread make where the abort starts (`ws.abort.begin`): the abort's own allocations come from other areas, which the test does not exhaust |
+| `AbortEffect` | engine: `tran_unilaterally_abort ()`, parked at `ws.abort.done` |
+| `Return` | engine: `area_alloc ()` returns NULL |
+| `EnterServer`, `ExitServer` | engine: `enter_server ()`, `exit_server ()` through their bridges |
+| `DispatchIn`, `DispatchOut` | engine: `method_dispatch ()` of a `METHOD_REQUEST_END` with no handle, parked at `dispatch.in` (after `db_on_server = 0` and the libcas depth); the thread's steps inside the dispatch run where it is parked |
+| `Terminating` | mark: no code |
+
+Compared after every step: where each thread is (`ap`, `ip`, by its site), `mutex` (`bridge_area_mutex_is_held`),
+each allocating thread's error (`err`, read by the thread itself), `aborted` (the transaction index of a registered
+client has a new transaction id; for a thread with none, its abort having run), `recAbort` (a second abort started
+inside the abort's allocation), and `noCtx` as "the code did not": the gate asserts on a thread with no context
+(`csc_current`). `selfDeadlock` is the thread coming to no site within the wait. Not compared: `hat`, `outHat`,
+`qry`, `lost`, `uaf`, `serverAbort`, `wrongAbort`, `missed`, `guardHit` (ghosts of the model, or thread-locals the
+steps themselves set), `free`, `allocs`, `faults` (counters of the model's bounds).
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 5 `witness-*` | `tla_FoldOom.witness-<name>` and `_mc` | followed to the end |
+| `mutant-null`, `-no-guard`, `-old-a8`, `-old-a8-uaf` | `tla_FoldOom.mutant-<name>` and `_mc` | left by the code; on the build with their patch they follow their path to the end |
+| `mutant-cb-under-mutex` | same | left by the code; on the build with its patch the thread waits for the mutex it holds and the item ends in ctest's timeout |
+| `mutant-no-bracket` | same | left by the code; on the build with its patch the gate asserts (`tl_Csc_active != NULL`, optdebug) |
+| `mutant-no-registered` | same | left by the code; on the build with its patch the abort of a thread with no client ends in glibc's heap abort (`corrupted size vs. prev_size`) |
+| all 7 | | patches `mutants/{old_a8,no_registered,no_bracket,null,no_guard,cb_under_mutex}.patch`; `tools/tla/mutant-paths` `RESULT: OK`, 7 of 7 failed on their own build (2026-12-11, engine `70d417f559`) |
+| `witness-trace-client`, `-server`, `-worker`, `-dispatch` | `tla_FoldOomTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy; an event is its action (`Fail`, `Gate`, `Ret`, `Enter`, `Exit`), a step the run did not log (`Hidden`) is told by where it takes its thread |
+| `witness-trace-oldgate-mutant` | `tla_FoldOomTrace.witness-trace-oldgate-mutant` and `_mc` | the run of a build with the old gate: left by the code where the gate refuses the abort (step 35), followed to the end on the build with `old_a8.patch` (run by hand; `mutant-paths` takes `*.mutant-*` only) |
+| `reject-gate-flipped`, `reject-oldgate` | none | `tools/tla/tla2path --reject` finds no run that is theirs plus one event |
+| `FoldOom` (base), `scale-nb3`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
+
 ## Bounds
 
 Main: NB=2 bracket threads, HasBoot, NW=1, Block=2, MaxAllocs=2, MaxFaults=2, MaxMoves=3. Scale: NB=3. The

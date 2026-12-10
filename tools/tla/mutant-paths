@@ -15,7 +15,7 @@ tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 failed=0
 for path in "$dir"/*.mutant-*.path; do
   cfg=$(basename "$path" .path)
-  mutant=$(sed -n 's/^const .*Mutant = "\([a-z_]*\)".*/\1/p' "$path")
+  mutant=$(sed -n 's/^const .*Mutant = "\([a-z_0-9]*\)".*/\1/p' "$path")
   patch="$dir/mutants/$mutant.patch"
   if [ ! -f "$patch" ]; then
     echo "MISSING $cfg: no mutants/$mutant.patch"; failed=1; continue
