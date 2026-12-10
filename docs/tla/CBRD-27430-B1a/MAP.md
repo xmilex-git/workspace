@@ -69,6 +69,7 @@ Code at the B1a commit; `bd` = `src/broker/broker_direct.cpp`, `ad` = `src/conne
 | `SSendEnd(s)` | SESSION_END under that channel's `send_mutex` (fd checked), `active_finishers--` | under `send_mutex` |
 | `SClose(s)` | `ds`: `close (params.client_fd)` after the sign-off | one syscall |
 | `StopBegin` … `StopFree` | `ad:stop`: `stopping`, listen close + accept join; channel `shutdown`s; registry walk with pins (fd shutdown, interrupt); drain wait (`shutdown_wait_time_in_secs`); `active_finishers == 0`; map swapped out and joined; `delete` | one step per lock region |
+| `StopExit` | `ad:stop`: the drain wait (`shutdown_wait_time_in_secs`) ends with a session still registered → `er_log_debug`, `_exit (0)` (2026-12-10, ADR 0090; as `css_stop_all_workers` when its workers do not stop). Before, `stop` gave the manager up and returned, and the server went on shutting down under the session's thread: measured as an assert of `concurrency_slot_pool::leave_request` when that thread left its request (`tools/fold-v2/harness/r687/probe.sh stopsleep` on the instrumented build) | process boundary: nothing of the server runs after it |
 | `SCrash`, `SRestart` | server process death and restart (tokens restart at 1) | process boundary |
 | `BRestart` | broker process death (`broker.c:cleanup` → `exit`) and restart; adopted sessions survive | process boundary |
 
@@ -129,6 +130,7 @@ full" likewise (`DAdmit`, witness `full`).
 | `admit_before_dial` | `mutant-admit-before-dial` | the slot wait before the dial and its RESYNC (every old version) | `NoOverCap` | C4 |
 | `no_stop_recheck` | `mutant-no-stop-recheck` | registration without re-reading `stopping` under `registry_mutex` (every old version) | `NoUseAfterFree` | C5 |
 | `no_finisher_wait` | `mutant-no-finisher-wait` | `stop` not waiting for `active_finishers` (before codex F2) | `NoUseAfterFree` | C5 |
+| `stop_goes_on` | `mutant-stop-goes-on` | `stop` returning with a session still registered after the drain wait, the server shutting down under it (every version before [#687](https://github.com/xmilex-git/workspace/issues/687)) | `NoUseAfterFree` | C5 |
 
 ## Witnesses
 

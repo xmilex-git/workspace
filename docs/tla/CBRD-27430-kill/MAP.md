@@ -65,7 +65,7 @@ Not claimed:
 | `KIntr` | `cs` line 1401 → `lt` `logtb_set_tran_index_interrupt`: `tdes->interrupt = true` | the atomic store |
 | `KWake` | `lt` `logtb_set_tran_index_interrupt`: `thread_check_suspend_reason_and_wakeup (..., THREAD_SLEEP_FUNC_SUSPENDED)` | the status check and the signal are under the entry lock |
 | `KCount`, `kcnt` | `ss` `css_count_transaction_worker_threads` (first call of `ns` `net_server_wakeup_workers`) | the flag is read without a lock: its own step |
-| `KWake2` | `ns` `net_server_wakeup_workers`: the interrupt when it is not up, and the wake of the other suspended kinds | the raise is the atomic store; the model has no other suspended kind (SLEEP is woken by `KWake`) |
+| `KWake2` | `ns` `net_server_wakeup_workers`: with a thread counted, the interrupt when it is not up, and the wake of the transaction's suspended thread (SLEEP and the other kinds its switch names) | the raise is the atomic store, the wake is under the entry lock; the model has SLEEP as the one suspended kind |
 | `XIntr` | `ad` `stop`: `logtb_set_tran_index_interrupt (NULL, pin.tran_index, true)` for every session | as `KIntr` and `KWake`, in one step: no claim reads the order inside it |
 | `ACount`, `acnt`, `aSaw` | `lm` `log_abort_all_active_transaction`: `css_count_transaction_worker_threads (thread_p, i, tdes->client_id)` | as `KCount`; `aSaw` is a ghost |
 | `AAct`, `abortUnder` | `lm` the same loop: `css_push_external_task (... log_abort_task_execute ...)` or `repeat_loop` | by the shutdown's thread alone; `abortUnder` is a ghost |
@@ -108,7 +108,7 @@ Environment assumptions: none. No liveness claim, so no fairness.
 | `mutant-shut-only` | the fork before the change: the kill only shuts the socket | `KilledSeesInterrupt` (C1) |
 | `mutant-shut-only-asleep` | the same | `KilledNotAsleep` (C2) |
 | `mutant-gated` | the interrupt only when the count sees a running thread (the first draft of the fix): a request read and not yet entered is passed by | `KilledSeesInterrupt` (C1) |
-| `mutant-wake-first` | the wake before the interrupt: the sleeper checks, finds none, and suspends between the two | `KilledNotAsleep` (C2) |
+| `mutant-wake-first` | the wake before the interrupt: the sleeper checks, finds none, and suspends between the two. The wake `net_server_wakeup_workers` sends to a counted thread (`ns`, `THREAD_SLEEP_FUNC_SUSPENDED` in its switch) would reach that sleeper too, so the mutant takes both away: C2 holds by either the order or the second wake | `KilledNotAsleep` (C2) |
 | `mutant-pool-only` | the count leaves session threads out (before the change) | `NoAbortUnderRequest` (C3) |
 | `mutant-pool-only-kill` | the same, with the gated kill | `KilledSeesInterrupt` (C1) |
 
@@ -127,6 +127,35 @@ Environment assumptions: none. No liveness claim, so no fairness.
 
 None: `tla-check` lists no expression TLC left unevaluated over the cfgs of the directory.
 
+## Path tests
+
+`unit_tests/tla_paths/test_kill_wake_paths.cpp` of the engine fork drives the code along the paths of this
+directory (cubrid-unit-test `TLA-PATHS.md`); the path files are `unit_tests/tla_paths/CBRD-27430-kill/*.path`. The
+server is booted in-process on a database of the test's own, and three threads with thread entries of the server
+are the model's processes. Which model steps run engine code, and which are marks of the test:
+
+| Step | In the path test |
+|---|---|
+| `Enter`, `Leave` | engine: the outermost `enter_server ()` / `exit_server ()` through `bridge_enter_server` / `bridge_exit_server` (`ni`) |
+| `Sleep`, `Woken`, `SleepOver` | engine: `db_sleep ()`; the thread is parked at the step sites of its wait, `suspend.wait` and `suspend.woken` (`thread_entry.cpp` `thread_suspend_timeout_wakeup_and_unlock_entry`) |
+| `Check` | engine: the interrupt `db_sleep ()` takes after its wait, or `logtb_is_interrupted (clear)` |
+| `KIntr`, `KWake`, `KCount`, `KWake2` | engine: `css_wake_session_of_tran ()` (`cs`, the body of the session branch of `css_shutdown_conn_by_tran_index`, through `bridge_css_wake_session_of_tran`), parked at `kill.shut`, `interrupt.raised` (`lt`), `kill.woke`, `wakeup.counted` (`ns`) |
+| `ACount` | engine: `css_count_transaction_worker_threads ()` |
+| `XIntr` | engine: `logtb_set_tran_index_interrupt (NULL, tran, true)`, called by the test's own thread as `ad` `stop` calls it |
+| `Reply` | the engine call of `registry_request_end` only: `logtb_set_tran_index_interrupt (thread, tran, false)` by the session's thread |
+| `Send`, `Read`, `Eof`, the socket shutdown of `KShut` | marks of the test: the driver's socket and the CAS request loop are not in the test's process |
+| `AAct` | mark of the test: the aborter's decision is `log_abort_all_active_transaction`'s, which runs only at a shutdown |
+
+Compared after every step: `inreq`, `intr`, `resumed`, `acnt`, whether the session thread is suspended in SLEEP
+(`spc = "susp"`), and where the killer is (`kpc`, by the site it is parked at). `kcnt` is a local of
+`net_server_wakeup_workers` and is not compared.
+
+Items: one per `witness-*` cfg (6), `mutant-*` cfg (6) and `witness-trace-*` cfg (4), and
+`reject-sleep-kill-wake-dropped`. The other four reject cfgs corrupt a value or the order of a recorded run;
+`tools/tla/tla2path --reject` writes a path only for a run with one event dropped, so they have no item
+(the count they flip is what `mutant-pool-only` and `witness-abort-waited` compare). The mutant patches are
+`unit_tests/tla_paths/CBRD-27430-kill/mutants/{shut_only,gated,pool_only,wake_first}.patch`.
+
 ## Bounds
 
 `MaxReq = 2` (the driver's requests), scale `MaxReq = 3`; one session, one killer, one aborter. Apalache checks
@@ -135,9 +164,11 @@ None: `tla-check` lists no expression TLC left unevaluated over the cfgs of the 
 ## Result
 
 2026-12-10: `tools/tla/tla-check docs/tla/CBRD-27430-kill` → `RESULT: OK`, 24 cfgs, 0 failed, run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261210-072929-1957093`. TLAPS 요청 없음.
+`.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261210-100658-2880329` (the run after `KWake2` was given the wake
+`net_server_wakeup_workers` sends to a counted SLEEP waiter; the run before it,
+`CBRD-27430-kill-20261210-072929-1957093`, was `RESULT: OK` too). TLAPS 요청 없음.
 
-- `KillWake.cfg`: 4251 distinct states, depth 19. `scale-3`: 7906 distinct states, depth 22.
+- `KillWake.cfg`: 4216 distinct states, depth 19. `scale-3`: 7836 distinct states, depth 22.
 - `apalache-indinv`: IndInv inductive over `MaxReq` 1..4, both values of `WithAbort`.
 - 6 mutants rejected, 6 witnesses reached, 4 recorded runs accepted, 5 corrupted runs refused.
 - Engine: fork branch `wip/687-request-thread-predicate` `34f91d675e`; the traces ran on its instrumented optdebug
@@ -149,11 +180,14 @@ None: `tla-check` lists no expression TLC left unevaluated over the cfgs of the 
     SLEEP stays 66 s inside its request (`CUBRID_TLA_HOLD_MS`, a delay of the instrumented build): the aborter
     counts 1 and does not abort. The run ends in an assert of `concurrency_slot_pool::leave_request` when the
     session thread leaves its request, after the trace's last event: the shutdown went on under a session it had
-    not drained (`ad` `stop`, the `!drained` branch), which this model does not claim and the ticket records.
+    not drained (`ad` `stop`, the `!drained` branch), which this model does not claim. The landed change
+    (`d5d97d3225`, the same diff rebased, plus that branch) ends the server there instead (`_exit (0)`, ADR 0090,
+    `docs/tla/CBRD-27430-B1a` `StopExit`): the same scenario on its instrumented build stops in 61.2 s with no
+    assert and never reaches the abort stage, so `stop-abort` is a run of `34f91d675e` only.
   - `stop-abort-pool-only` (refused): the same run with `CUBRID_TLA_MUTANT=pool_only`, the count as it was before
     the change: the aborter counts 0 under the request and aborts (the build asserts in
     `qmgr_clear_trans_wakeup`).
-- Path tests: not written. `unit_tests/tla_paths` is not on `cas-fold-v2` yet (it is on the branch of
-  [cubrid-unit-test 스킬](https://github.com/xmilex-git/workspace/issues/698)); they follow its landing.
-- sha256: `KillWake.tla` `4320782d0e88…`, `KillWakeTrace.tla` `b944a16b0e36…`, `KillWakeTraceData.tla`
+- Path tests: `## Path tests`; 17 items and their memory-check twins, engine fork local branch `wip/687-unit`
+  (handed to [폴드 하네스를 unit_tests/fold 로 옮긴다](https://github.com/xmilex-git/workspace/issues/697)).
+- sha256: `KillWake.tla` `4489f7d3798b…`, `KillWakeTrace.tla` `b944a16b0e36…`, `KillWakeTraceData.tla`
   `8191775e3600…`.

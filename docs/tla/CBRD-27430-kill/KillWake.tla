@@ -116,10 +116,11 @@ KCount == /\ kpc = "count"
           /\ kcnt' = IF inreq /\ Mutant # "pool_only" THEN 1 ELSE 0
           /\ kpc' = "wake2"
           /\ UNCHANGED <<shut, victim>> /\ UNCHANGED sv /\ UNCHANGED av
-\* net_server_wakeup_workers: with a running thread counted, the interrupt if it is not up, and the wake
+\* net_server_wakeup_workers: with a running thread counted, the interrupt if it is not up, and the wake of a
+\* suspended thread (SLEEP is one of the suspended kinds it wakes)
 KWake2 == /\ kpc = "wake2"
           /\ intr' = (intr \/ kcnt > 0)
-          /\ resumed' = (resumed \/ (kcnt > 0 /\ spc = "susp" /\ Mutant \in {"gated", "pool_only"}))
+          /\ resumed' = (resumed \/ (kcnt > 0 /\ spc = "susp" /\ Mutant # "wake_first"))
           /\ kpc' = "done"
           /\ UNCHANGED <<spc, buf, reqs, cur, inreq, took>> /\ UNCHANGED <<shut, kcnt, victim>> /\ UNCHANGED av
 

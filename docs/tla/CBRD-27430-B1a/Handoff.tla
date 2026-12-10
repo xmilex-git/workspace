@@ -41,7 +41,7 @@ CONSTANTS J, MaxSlots, NT, MaxConn, MaxCrash, MaxRestart, MaxTimeout, MaxCancel,
 \* apalache-type: Mutant Str
 
 Mutants == {"none", "end_by_entry", "end_any_gen", "cancel_by_db", "no_pin", "hello_fail_shutdown",
-            "no_stop_recheck", "ack_ignored", "admit_before_dial", "close_before_erase", "resync_unlocked",
+            "no_stop_recheck", "stop_goes_on", "ack_ignored", "admit_before_dial", "close_before_erase", "resync_unlocked",
             "ack_after_spawn", "no_finisher_wait"}
 
 ASSUME Assm ==
@@ -132,7 +132,7 @@ HPcs == {"idle", "h_check", "h_reg", "h_ack", "h_spawn", "c_int", "r_send"}
 BChSt == {"none", "dial", "pub", "dead", "dropped", "gone"}
 DPcs == {"idle", "admit", "getch", "hello", "resync", "send", "wait"}
 JobSt == {"queued", "inflight", "acked", "rejected", "nosrv", "full", "lostack", "lost"}
-StopPcs == {"no", "shut_ch", "shut_sess", "drain", "fin_wait", "join", "free", "done"}
+StopPcs == {"no", "shut_ch", "shut_sess", "drain", "fin_wait", "join", "free", "done", "exit"}
 Ops == {"none", "HELLO", "HELLO_ACK", "HANDOFF", "ACK", "REJECT", "CANCEL", "RESYNC", "RESYNC_REPLY", "END"}
 
 TypeOK ==
@@ -605,6 +605,26 @@ StopDrain ==
   /\ stopPc' = "fin_wait"
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, mFreed, finishers, tranOwner, latest, sess, sCh, brkVars, wire, budgets, ghosts>>
 
+\* the drain wait's time is over with a session still registered: the process exits (as css_stop_all_workers
+\* when its workers do not stop): what a crash ends is ended, and the run of this server is over ("exit", as "done"
+\* after a stop that drained). Before: stop () returned and the server went on shutting down under the session
+\* (Mutant "stop_goes_on").
+StopExit ==
+  /\ stopPc = "drain" /\ \E s \in Jobs : sess[s].st \in InReg /\ sess[s].inc = sInc
+  /\ sUp' = FALSE
+  /\ IF Mutant = "stop_goes_on"
+     THEN /\ uaf' = TRUE /\ stopPc' = "done"
+          /\ UNCHANGED <<stopping, sess, tranOwner, latest, sCh, b2s, finishers>>
+     ELSE /\ stopPc' = "exit" /\ UNCHANGED stopping
+          /\ sess' = [s \in Jobs |-> IF sess[s].st \in Alive \cup {"reg"} THEN [sess[s] EXCEPT !.st = "dead"] ELSE sess[s]]
+          /\ tranOwner' = [x \in Trans |-> 0] /\ latest' = 0
+          /\ sCh' = [c \in Conns |-> IF sCh[c].st \in {"pend", "open"}
+                                     THEN [NoSCh EXCEPT !.st = "dead", !.inc = sCh[c].inc] ELSE [sCh[c] EXCEPT !.inMap = FALSE]]
+          /\ b2s' = [c \in Conns |-> <<>>]
+          /\ finishers' = 0
+          /\ UNCHANGED uaf
+  /\ UNCHANGED <<sInc, nextTok, mFreed, brkVars, s2b, budgets, badFd, wrongCancel, overCap, hit>>
+
 StopFinWait ==
   /\ stopPc = "fin_wait" /\ (finishers = 0 \/ Mutant = "no_finisher_wait")
   /\ stopPc' = "join"
@@ -663,7 +683,7 @@ BRestart ==
 Terminating ==
   /\ dpc = "idle" /\ cpc = "idle" /\ \A j \in Jobs : jobs[j] # "queued"
   /\ \A c \in Conns : sCh[c].hpc = "idle"
-  /\ stopPc \in {"no", "done"}
+  /\ stopPc \in {"no", "done", "exit"}
   /\ UNCHANGED vars
 
 -----------------------------------------------------------------------------
@@ -675,7 +695,7 @@ Next ==
   \/ \E c \in Conns : SAccept(c) \/ SRecv(c) \/ SEof(c) \/ SResync(c) \/ SHCheck(c) \/ SHReg(c) \/ SHAck(c)
                       \/ SHSpawn(c) \/ SCancel(c)
   \/ \E s \in Jobs : SLogin(s) \/ SEnd(s) \/ SClean(s) \/ SErase(s) \/ SPick(s) \/ SSendEnd(s) \/ SClose(s)
-  \/ StopBegin \/ StopShutCh \/ StopShutSess \/ StopDrain \/ StopFinWait \/ StopJoin \/ StopFree
+  \/ StopBegin \/ StopShutCh \/ StopShutSess \/ StopDrain \/ StopExit \/ StopFinWait \/ StopJoin \/ StopFree
   \/ SCrash \/ SRestart \/ BRestart
   \/ Terminating
 

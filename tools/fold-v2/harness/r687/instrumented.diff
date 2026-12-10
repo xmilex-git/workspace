@@ -33,10 +33,10 @@ index 41b305d27e..87911bf159 100644
    else
      {
 diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
-index bf052136eb..9f66816937 100644
+index 7944408f61..cf2e03ad1e 100644
 --- a/src/connection/adoption.cpp
 +++ b/src/connection/adoption.cpp
-@@ -593,6 +593,7 @@ namespace cubconn
+@@ -594,6 +594,7 @@ namespace cubconn
  		{
  		  /* this thread ran the request: a NULL entry would scan every thread entry of the server */
  		  (void) logtb_set_tran_index_interrupt (thread_get_thread_entry_info (), tran_index, false);
@@ -44,7 +44,7 @@ index bf052136eb..9f66816937 100644
  		}
  	    }
  	}
-@@ -991,6 +992,7 @@ namespace cubconn
+@@ -993,6 +994,7 @@ namespace cubconn
  	    {
  	      /* the read side only: a statement the kill interrupted still sends its error to the driver */
  	      shutdown (pin.client_fd, SHUT_RD);
@@ -52,7 +52,7 @@ index bf052136eb..9f66816937 100644
  	      return true;
  	    }
  	}
-@@ -2324,6 +2326,7 @@ channel_done:
+@@ -2380,6 +2382,7 @@ channel_done:
  	      {
  		/* a session mid-request won't see the fd close until it
  		 * returns to the wire; interrupt its transaction too */
