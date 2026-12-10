@@ -294,6 +294,26 @@ unit-build mode="optdebug" MODULES="": _submodules
     dest="$HOME/$mode/CUBRID-$(basename "$ws")-unit"
     opts=()
     if [ -z "{{MODULES}}" ]; then opts=(-DUNIT_TESTS=ON); else for m in {{MODULES}}; do opts+=("-DUNIT_TEST_${m^^}=ON"); done; fi
+    # unit_tests/fold starts servers and brokers on fixed ports: the lane passes its claimed ports, never CMake's defaults
+    fold=0
+    if [ -f "$ws/unit_tests/fold/CMakeLists.txt" ]; then
+        if [ -z "{{MODULES}}" ]; then fold=1; else case " $(echo "{{MODULES}}" | tr a-z A-Z) " in *" FOLD "*) fold=1;; esac; fi
+    fi
+    if [ "$fold" = 1 ]; then
+        if [ -z "${FOLD_PORT_BASE:-}" ] || [ -z "${FOLD_BROKER_BASE:-}" ]; then
+            echo "ERROR: fold items need the claimed ports of this lane: FOLD_PORT_BASE=<first cubrid_port_id> FOLD_BROKER_BASE=<first broker port> [FOLD_PORT_SLOTS=<n, default 1>] (cubrid-unit-test, Ports of the fold items)." >&2
+            exit 1
+        fi
+        slots="${FOLD_PORT_SLOTS:-1}"
+        for k in $(seq 0 $((slots - 1))); do
+            /usr/bin/grep -q -E "^\| *$((FOLD_PORT_BASE + k)) *\| *$((FOLD_BROKER_BASE + 100 * k))-" "{{justfile_directory()}}/.git_ignored_dir/port-registry/claims.md" \
+                || { echo "ERROR: no claim row '| $((FOLD_PORT_BASE + k)) | $((FOLD_BROKER_BASE + 100 * k))-… |' in .git_ignored_dir/port-registry/claims.md: claim slot $k first (docs/agents/port-registry.md)." >&2; exit 1; }
+        done
+        opts+=("-DFOLD_TEST_PORT_BASE=$FOLD_PORT_BASE" "-DFOLD_TEST_BROKER_BASE=$FOLD_BROKER_BASE" "-DFOLD_TEST_PORT_SLOTS=$slots"
+               "-DFOLD_TEST_RUN_DIR=$HOME/fu/$(basename "$ws")/$mode")
+        [ -z "${FOLD_OLD_RELEASE:-}" ] || opts+=("-DFOLD_TEST_OLD_RELEASE=$FOLD_OLD_RELEASE")
+        mkdir -p "$HOME/fu/$(basename "$ws")/$mode"
+    fi
     preset="$mode"
     if [ "$mode" = coverage ]; then
         # the selection map's tree: optdebug code (the items keep their speed and TIMEOUTs) with gcov counters;

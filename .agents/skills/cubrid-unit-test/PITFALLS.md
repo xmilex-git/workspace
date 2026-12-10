@@ -215,3 +215,22 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `prm_set_integer_list_value (PRM_ID_CALL_STACK_DUMP_ACTIVATION, NULL)` after `boot_restart_server` the 34 items
   took 181 s and passed.
 
+### P26 — fold items run on the ports of their lane
+- Rule: A unit build that has `unit_tests/fold` items gets the ports its lane claimed, `FOLD_PORT_BASE=<first cubrid_port_id> FOLD_BROKER_BASE=<first broker port> [FOLD_PORT_SLOTS=<n>]` before `just unit-build` (slot k uses `cubrid_port_id` base + k and the broker ports from base + 100 k, each a row of the port registry, all outside `net.ipv4.ip_local_port_range`); the recipe refuses a fold build without them or without their claim rows, and the ports stay in the tree's ctest items, so `unit-test`, `unit-select` and `unit-map` need nothing more.
+- Applies at: SKILL.md Build and run
+- Case (2026-12-11, #697): `unit_tests/fold/CMakeLists.txt` has default ports (21500 / 22000) for a build that names
+  none, and `just unit-build` passed no port option: two lanes building the fold items would have started their
+  servers and brokers on the same ports, each item's `RESOURCE_LOCK` holding only inside its own ctest. The first
+  author configured by a script of his own to get his claimed slots (1709 to 1711, 26900 to 27199). Brokers on
+  ports inside the outgoing port range had failed three items of a whole run earlier with "Address already in
+  use" (36600 to 36899; the fold CMake now refuses that range at configure). The recipe takes the ports from
+  the environment, checks each slot's row in `.git_ignored_dir/port-registry/claims.md` and passes
+  `-DFOLD_TEST_PORT_BASE`, `-DFOLD_TEST_BROKER_BASE`, `-DFOLD_TEST_PORT_SLOTS` and a run directory of the worktree.
+
+### P27 — an ignored file is not in the commit
+- Rule: A file a test keeps in the repository (a golden file, a fixture's data) is checked with `git status --short --ignored <dir>` before its commit: the engine's `.gitignore` ignores `*.out` among others, and an ignored file passes in the author's worktree and is missing in every other one.
+- Applies at: SKILL.md Build and run
+- Case (2026-12-10, #697): 307 golden files of `unit_tests/fold/golden/` ended in `.out` (a tool's standard
+  output) and were never committed; 58 commits of the branch passed in the author's worktree, and the work
+  sessions that had branched from it would have failed every comparison of those files. Found only when
+  `rg` did not list a golden file that was on disk. `golden/.gitignore` with `!*.out` keeps them.

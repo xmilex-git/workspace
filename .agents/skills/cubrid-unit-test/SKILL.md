@@ -104,11 +104,13 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
 
 | Recipe | Does |
 |---|---|
-| `JOBS=8 WORKSPACE=<wt> just unit-build [optdebug\|release\|coverage] ["OOS TLA_PATHS"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: `-DUNIT_TESTS=ON` |
+| `JOBS=8 WORKSPACE=<wt> [FOLD_PORT_BASE=… FOLD_BROKER_BASE=… FOLD_PORT_SLOTS=…] just unit-build [optdebug\|release\|coverage] ["OOS TLA_PATHS FOLD"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: `-DUNIT_TESTS=ON`; fold roots go under `~/fu/<wt>/<mode>` |
 | `WORKSPACE=<wt> just unit-test [mode] [ctest args]` | `ctest --no-tests=error` with the unit install's environment; `MEMCHECK=1` adds the glibc checks and the system malloc |
 | `WORKSPACE=<wt> just unit-map` | the coverage map of every item (`build_unit_coverage`) → `.git_ignored_dir/unit-map/<wt>/<commit>.json` |
 | `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items the change `<base>..HEAD` touches (`SELECT.md`) |
 
+- A unit build that has `unit_tests/fold` items gets the ports its lane claimed, `FOLD_PORT_BASE=<first cubrid_port_id> FOLD_BROKER_BASE=<first broker port> [FOLD_PORT_SLOTS=<n>]` before `just unit-build` (slot k uses `cubrid_port_id` base + k and the broker ports from base + 100 k, each a row of the port registry, all outside `net.ipv4.ip_local_port_range`); the recipe refuses a fold build without them or without their claim rows, and the ports stay in the tree's ctest items, so `unit-test`, `unit-select` and `unit-map` need nothing more. (P26)
+- A file a test keeps in the repository (a golden file, a fixture's data) is checked with `git status --short --ignored <dir>` before its commit: the engine's `.gitignore` ignores `*.out` among others, and an ignored file passes in the author's worktree and is missing in every other one. (P27)
 - OOS needs an assert-enabled mode for its environments (`ServerEnv` checks the boot with `assert`): run the OOS
   items on `optdebug`; a release unit build runs the other modules. (P2)
 - Before judging a failure as yours, run the same items on the develop worktree's unit build: three develop items
