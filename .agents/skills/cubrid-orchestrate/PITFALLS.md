@@ -171,7 +171,8 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user's feedback in the orchestrator session
 
 ### P28 — eight fable sessions at once hit the model's request limit
-- Rule: At most two work sessions run on the fable model at once: a third session opens without `--model` (the default model), and a running fable session beyond two is switched with `/model opus`, typed only while it is idle (P18); the two fable seats go to the sessions on the critical path (the ticket other lanes wait on).
+- Rule: At most two work sessions run on the fable model at once: a third session opens without `--model` (the default model), and a running fable session beyond two is switched with `/model opus`, typed only while it is idle (P18) and followed by `herdr pane send-keys <pane> Enter` on the "Switch model?" dialog it opens, which blocks the session (`agent_status` blocked, herdr prompts refused) until answered; the two fable seats go to the sessions on the critical path (the ticket other lanes wait on).
 - Applies at: Handoff
 - Case (2026-12-10, map #618): eight fold work sessions ran on fable (ws-677, ws-687, ws-697, ws-702, ws-703, ws-704, ws-705, ws-707); three stopped on "API Error: Server is temporarily limiting requests ... all 4 accounts are at their quota or rate limit" for claude-fable-5-2 and were resumed by hand. The user: "fable 세션은 동시에 2개만 돌리는것으로 제한하자". Fable kept for ws-697 (#697, the new gate) and ws-702 (#702, which #697 and #708 wait on); the other six switched with `/model opus`.
+- Case (same day): `/model opus` opened a "Switch model?" confirmation in ws-677, ws-687, ws-704 and ws-705; the sessions sat blocked and ws-703's `herdr agent prompt ws-704` was refused ("agent ws-704 is blocked and requires interactive input") until the orchestrator pressed Enter in each pane.
 - Source: the user's feedback in the orchestrator session
