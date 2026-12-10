@@ -104,6 +104,7 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
 
 1. Name = the route.
 2. `bash $O/open-session.sh <route>` (prints the pane id; an already-live route is reused).
+   At most two work sessions run on the fable model at once: a third session opens without `--model` (the default model), and a running fable session beyond two is switched with `/model opus`, typed only while it is idle (P18); the two fable seats go to the sessions on the critical path (the ticket other lanes wait on). (P28)
 3. Two prompts, in this order: `herdr agent prompt <route> "<block>"` with the block below, then
    `herdr agent prompt <route> "/<skill> <args>"`. A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line. (P3)
 

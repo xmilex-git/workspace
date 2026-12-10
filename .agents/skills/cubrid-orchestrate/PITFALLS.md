@@ -169,3 +169,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels
 - Case (2026-12-09, PR 8961 r2): the user moved the incremental review from Claude session `cbrd-27626` to an agy session. The orchestrator opened `agy-review-8961`, told it to append its reports to `.claude/review/PR-8961/ORCH-STATUS.md`, and ran `watch-agy.sh` in the background polling that file and the agent's status every 10 s. The user: "agy 그거 백그라운드 명령으로 감시하지말고 agy 세션에 herdr 통해서 완료보고 달라고 전해."
 - Source: the user's feedback in the orchestrator session
+
+### P28 — eight fable sessions at once hit the model's request limit
+- Rule: At most two work sessions run on the fable model at once: a third session opens without `--model` (the default model), and a running fable session beyond two is switched with `/model opus`, typed only while it is idle (P18); the two fable seats go to the sessions on the critical path (the ticket other lanes wait on).
+- Applies at: Handoff
+- Case (2026-12-10, map #618): eight fold work sessions ran on fable (ws-677, ws-687, ws-697, ws-702, ws-703, ws-704, ws-705, ws-707); three stopped on "API Error: Server is temporarily limiting requests ... all 4 accounts are at their quota or rate limit" for claude-fable-5-2 and were resumed by hand. The user: "fable 세션은 동시에 2개만 돌리는것으로 제한하자". Fable kept for ws-697 (#697, the new gate) and ws-702 (#702, which #697 and #708 wait on); the other six switched with `/model opus`.
+- Source: the user's feedback in the orchestrator session
