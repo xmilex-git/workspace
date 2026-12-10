@@ -143,7 +143,7 @@ Each of these once cost a lane rerun; check them before trusting a number: (P6)
 To explain why a function stopped being inlined, compile that TU alone with its SERVER_MODE line from `build_preset_release/compile_commands.json` (source and include paths swapped to the target tree, ccache dropped, `-o` to scratch) plus `-fdump-ipa-inline-details`, and read `Considering`, `Inlined … into`, `not inlinable: … <reason>` and `IPA function summary` in the `.079i.inline` dump; the host's `gcc (GCC) 8.5.0` is the CI release compiler, so sizes match to the byte. (P7)
 
 - GCC 8 splits `-fopt-info-inline-all=<file>` on `-`, so a dash in the path fails; `-fopt-info` printed nothing useful anyway.
-- Count real calls per execution with a uprobe (`sudo -n perf probe -x <lib> --add 'name=func'`, `perf stat -e probe_<lib>:name`, then `perf probe -d`).
+- Count real calls per execution with `valgrind --tool=callgrind` (the `calls=` lines of `callgrind_annotate`) or a counter compiled into a scratch build, never with a kernel uprobe (`perf probe -x`, bpftrace `uprobe:`): on 2026-12-10 a uprobe hit in csql panicked the kernel this host shares with every container of 6.2 (AGENTS.md).
 
 ## MEAS-16 — JCC-erratum padding is not a CUBRID build flag
 
