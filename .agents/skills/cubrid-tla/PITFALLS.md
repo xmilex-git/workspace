@@ -550,6 +550,12 @@ line under "Folded" at the end.
   could not show.
 - Case (2026-12-10, CBRD-28805): the orchestrator told the bitmap heap step session to port the path-test framework into the public engine PR and write path tests for its BitmapCopy spec; the user: "그 cas fold 같이 큰 일이 아니면 tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
 
+### P103 — a reused trace cfg's bound under a new recording
+- Rule: A trace cfg reused on a new recording (a later review round, a rebuilt head) is checked against the recording's counts before it runs: the per-process counts a run reaches (runs flushed per worker, matches per merge) move with how the work splits between workers, so a run over a cfg bound (`MaxFlush`) stops at the depth where that process passes it and reads as a refusal; raise the bound in that cfg, write the new bound and the count that needed it in MAP.md, and rerun.
+- Applies at: TRACE.md 3. Check
+- Case (2026-12-10, PR #8906 r9 `OvcPxTrace`): the r8 model copy's `witness-trace-nkoff` cfg (`MaxFlush = 40`) checked the `order by lp` run re-recorded on ebf58b8f0a's debug tarball. Worker 6 flushed 44 runs in that recording (r8's largest was 32 for any worker), so TLC stopped at depth 158 of 181 events and tla-check printed `RESULT: FAILED (1)` with `got=[pass]`, though the increment touched no leader/worker state. With `MaxFlush = 48` in that cfg alone the run was accepted.
+- Source: PR 8906 r9 review
+
 ## Folded
 
 - P30 (`-` binds tighter than `+`) and P40 (a quantifier swallows later conjuncts) → P35.
