@@ -131,6 +131,46 @@ No fairness is assumed (no liveness claim).
 | ReqEnd.tla:200 | the outermost end without the exchange: `mutant-no-end-wake`, `mutant-no-boundary` only |
 | ReqEnd.tla:204 | a nested end without the exchange: `mutant-outer-only`, `mutant-no-boundary` only |
 
+## Path tests
+
+`unit_tests/tla_paths/test_req_end_paths.cpp` of the engine fork drives the code along the paths of this directory
+(cubrid-unit-test `TLA-PATHS.md`, map ticket [#703](https://github.com/xmilex-git/workspace/issues/703)); the path
+files are `unit_tests/tla_paths/CBRD-27430-reqend/*.path`. The server is booted in-process on a database of the
+test's own; the session thread and one pool thread of its transaction are two threads with thread entries of the
+server. Every step of the model runs in the server process. Which steps run engine code, and which are marks of the
+test:
+
+| Step | In the path test |
+|---|---|
+| `ReqBegin`, `NestBegin` | engine: `enter_server ()` through `bridge_enter_server` (`ni`) |
+| `Undo` | engine: `lock_deferred_wake_mark ()` |
+| `RecWait` | engine: `lock_recheck_add_waited ()` through `bridge_lock_recheck_add_waited` (`lm`) |
+| `WriteRead`, `WriteCas`, `PWriteRead`, `PWriteCas` | engine: `lock_deferred_wake_on_row_write ()`, parked at `reqend.write.read` between the load of the due epoch and the CAS |
+| `PEndX`, `PEndHand` | engine: `lock_end_parallel_task ()`, parked at `reqend.task.exchanged` between its exchange and its hand-off; a task that saw no epoch returns at its first step |
+| `EndX`, `EndSend`, `EndRestore`, `EndReset` | engine: `exit_server ()` through `bridge_exit_server`, parked at `reqend.end.exchanged` (after the exchange in `lock_deferred_wake_on_request_end ()`) and `reqend.end.sent` (after the send) |
+| `TxnEnd` | engine: `lock_deferred_wake_clear ()` |
+| `PoolStart` | mark: a ghost (which request the task belongs to) |
+| `WaiterSleep` | mark: the writer of another transaction; with a real waiter the wake is the fold items `test_fold_request_boundary_waiterwakesatendofnextrequest` and `test_fold_request_boundary_waiterwakesatendofnestedrequest` |
+| `Done` | mark: no code |
+| `Deadlock` | no path of the directory takes it; the driver has no step for it |
+
+Compared after every step: `seen`, `pseen` (the two threads' `epoch_seen`), `due`, `last` (through
+`bridge_lock_deferred_wake_epochs`, as the distance from what the transaction table's entry had counted before the
+path), whether the recheck record is empty (`rec`), and where each thread is (`pc`, `ppc`, by the site it is parked
+at). The saved states of the levels below (`svSeen`, `svRec`) are thread-local to the session thread and are not
+compared; what they hold shows in `seen` and `rec` after `EndRestore`. `depth` is `fold_request_depth`, a
+thread-local of `ni`, and is not compared.
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 7 `witness-*` | `tla_ReqEnd.witness-<name>` and `_mc` | followed to the end |
+| `mutant-no-boundary`, `-no-boundary-clear`, `-no-end-wake`, `-no-reset`, `-outer-only`, `-outer-only-rec`, `-nested-all`, `-no-restore`, `-restore-cas` | `tla_ReqEnd.mutant-<name>` and `_mc` | left by the code; patches `mutants/{no_boundary,no_end_wake,no_reset,outer_only,nested_all,no_restore,restore_cas}.patch`; `tools/tla/mutant-paths` `RESULT: OK`, 9 of 9 followed to the end on their own build (2026-12-11, engine `81cd088a9f`) |
+| `mutant-end-before-tasks` | none | the mutant of the environment assumption, not of the mapped code: the driver orders the two threads, so the code without a defect follows this path too. The code that keeps the assumption is `px_worker_manager.cpp:107-116` `worker_manager::wait_workers ()` (called by `release_workers ()`, `:94`) and the order of `pop_task ()` `:128-130` (`lock_end_parallel_task ()` before the count of active tasks drops) (orchestrator 2026-12-11) |
+| `witness-trace-w1`, `-w2`, `-w3` | `tla_ReqEndTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy; a step the run did not log (`Hidden`) is told by where it takes the session thread |
+| `reject-w1-send-dropped` | `tla_ReqEndTrace.reject-w1-send-dropped` and `_mc` | the code cannot take `EndReset` from `reqend.end.exchanged` |
+| `reject-w2-boundary-dropped`, `reject-w3-restore-flipped` | none | `tools/tla/tla2path --reject` writes a path only for a run with one event dropped: the first drops two, the second changes a value |
+| `ReqEnd` (base), `scale-2`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
+
 ## Bounds
 
 `ReqEnd.cfg`: 2 epochs (undos), 2 outermost requests, 2 nested requests, depth 2, 1 task. `scale-2`: 3 epochs,
