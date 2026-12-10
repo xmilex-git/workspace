@@ -24,7 +24,7 @@ them session-owned (handed over in A4's body); the model is per session and hold
 |---|---|---|
 | C1 | Under READ COMMITTED every statement reads through a snapshot built after it started, and all reads of one statement read through one snapshot; under REPEATABLE READ all reads of a transaction share one snapshot. A statement run by a method inside a query starts a new one (existing behavior, kept). | manual `sql/transaction.rst` (READ COMMITTED: a new snapshot per statement); wire: `db_vdb.c:6854 db_invalidate_mvcc_snapshot_before_statement` sets `tm_Tran_invalidate_snapshot`, `client_support.cpp:276-284` sends it in the next request header and clears it, `network_sr.c:1009-1011 net_server_request` drops the snapshot; `db_method_static.cpp:761` (nested statement); `log_tran_table.c:4173` (RR keeps it) |
 | C2 | A call that leaves its transaction to be aborted (deadlock victim, or a later error over the victim's) rolls it back on the server before the client half sees the error, which is then `ER_LK_UNILATERALLY_ABORTED`, and clears the abort reason; a victim never enters `lock_suspend` again. The request of a stored procedure's callback is the exception develop CBRD-26793 made (`e638a2f224`, merged by map ticket #653): it leaves the rollback to the call that raised the callback, so the transaction is not rolled back under the open call, and that call's exit rolls it back. | wire: `network_interface_sr.cpp:360 need_to_abort_tran`, `415 return_error_to_client`; `lock_manager.c:2900` assert "I must not be a deadlock-victim thread"; old fold commit `788c32ff44` |
-| C3 | KILL TRANSACTION / KILL QUERY returns no error to the killer when it succeeded (the victims' `ER_CSS_CONN_SHUTDOWN` and unknown-target errors stay off the killer's session), and `ER_KILL_TR_NOT_ALLOWED` when a target was refused. | wire: `network_interface_sr.cpp:8931 sthread_kill_or_interrupt_tran` (other errors ignored, the refusal returned); `log_tran_table.c:6308 logtb_slam_transaction` sets the error on the calling thread; old fold commits `6ba92b9f1f`, `dcb86d9876` |
+| C3 | KILL TRANSACTION / KILL QUERY returns no error to the killer when it succeeded, and `ER_KILL_TR_NOT_ALLOWED` when a target was refused. (Until 2026-12-11 the claim also named the victims' `ER_CSS_CONN_SHUTDOWN` and unknown-target errors as kept off the killer's session: the kill no longer sets them on the killer, see Findings M1.) | wire: `network_interface_sr.cpp:8931 sthread_kill_or_interrupt_tran` (other errors ignored, the refusal returned); `log_tran_table.c:6308 logtb_slam_transaction` sets the error on the calling thread; old fold commits `6ba92b9f1f`, `dcb86d9876` |
 | C4 | A REPEATABLE READ prefetch that returned `NO_ERROR` leaves the RR transaction lock held on the server, and the client's `tm_Tran_rep_read_lock` never claims a lock the server does not hold when the client reads it. | wire: `compile.c:466-489 pt_class_pre_fetch`, `network_interface_sr.cpp:8653` (`slocator_find_lockhint_class_oids` takes it), `transaction_sr.c:816 xtran_lock_rep_read`; client mirror `network_interface_cl.c` CS branches, `transaction_cl.c:458 tran_commit`, `607 tran_abort_only_client`; old fold commit `8eaa1feb6f` |
 
 ## Refinement map (model -> code)
@@ -38,7 +38,7 @@ them session-owned (handed over in A4's body); the model is per session and hold
 | `LockWait`, `Grant`, `Victim` | `lock_manager.c lock_suspend`: suspend at 2424-2430, resume `LOCK_RESUMED` / `LOCK_RESUMED_ABORTED_FIRST` (`lock_set_error_for_aborted`, `lock_set_tran_abort_reason (TRAN_ABORT_DUE_DEADLOCK)`) | the deadlock detector sets the waiter's state under the thread entry mutex; the waiter reads it after wakeup |
 | `OtherErr` | any `er_set` of a call after its last logged step (including after a victim's error: `need_to_abort_tran`'s defence case) | a thread-local error |
 | `RRLock` | `tran_lock_rep_read` fold branch (11055: `xtran_lock_rep_read`) and the RR part of `locator_find_lockhint_class_oids`' fold branch (1599-1610), skipped for a victim (`er_errid () == ER_LK_UNILATERALLY_ABORTED` or `tran_abort_reason != TRAN_NORMAL`); `lock_rep_read_tran` (`lock_manager.c:12590`, S on `oid_Rr`) | one lock request; its wait is the `waiting` branch |
-| `KillStep(o)` | one `xlogtb_kill_or_interrupt_tran` of the fold loop (8998), then `er_clear ()` unless `ER_KILL_TR_NOT_ALLOWED` | one call on the killer's thread; the victim's side is not modeled (fault table) |
+| `KillStep(o)` | one `xlogtb_kill_or_interrupt_tran` of the fold loop (8998): only a refusal sets an error (`ER_KILL_TR_NOT_ALLOWED`), and the loop ends with it; the `er_clear ()` after any other target has nothing to clear (Findings M1) | one call on the killer's thread; the victim's side is not modeled (fault table) |
 | `CommitStep` | `xtran_server_commit` in `tran_server_commit`'s fold branch (after `xsession_set_row_count`) | one server call; releases the RR lock and the snapshot |
 | `Exit` | `network_interface_cl.c:244 exit_server`: when `er_errid () != NO_ERROR`, `network_interface_sr.cpp:409 abort_tran_on_error` (`need_to_abort_tran`, which also sees `tdes->abort_deferred`; `tran_server_unilaterally_abort_tran`, which defers when `session_is_pl_callback` — in a fold session the request runs on the thread of the call itself, `pl_session.cpp session::is_callback_thread`; abort reason cleared), then `er_restore_last_error`, `db_on_server--`; the client half's reaction on return: `tran_abort_only_client` on `ER_LK_UNILATERALLY_ABORTED` (mirror cleared), `tran_commit` (mirror cleared), the mirror set to the lock passed (`tran_lock_rep_read` on success, the lockhint call always) | the abort and the error-stack pop run on the session's thread with no other session touching its tdes abort state except the deadlock detector, which only marks waiters |
 | `Done` | the session ends | — |
@@ -95,7 +95,7 @@ same callers.
 | `no_abort_at_exit` | `mutant-no-abort-at-exit` (RC), `mutant-no-abort-victim-waits` (RR) | the fold before `788c32ff44`: no rollback at exit | `VictimRolledBack`, `NoVictimWait` | C2 |
 | `hint_victim_locks` | `mutant-hint-victim-locks` | the lockhint fold taking the RR lock before the rollback (the first A3 port: `xtran_lock_rep_read` inside the bracket, the victim's abort only at `exit_server`) | `NoVictimWait` | C2, C4 |
 | `no_defer` | `mutant-no-defer` | the fold boundary before map ticket #653's `is_callback_thread` change: a callback's request on the call's own thread is not seen as a callback and rolls back at its own exit | `NoAbortUnderCall` | C2 |
-| `kill_no_clear` | `mutant-kill-no-clear` | the fold before `dcb86d9876`: no `er_clear` after a killed or unknown target | `KillErrorsStay` | C3 |
+| `kill_refusal_cleared` | `mutant-kill-refusal-cleared` | a kill loop that clears the refusal's error as it clears the others: KILL of a refused target returns no error | `KillErrorsStay` | C3 |
 | `rr_noop` | `mutant-rr-noop` | the SA branches: `tran_lock_rep_read` returns `NO_ERROR` without the lock, the lockhint fold takes none | `RRLockHeld` | C4 |
 
 ## Witnesses
@@ -139,15 +139,25 @@ same callers.
   if the RR lock timed out while the lookup succeeded, the mirror says held and the next statement passes
   `NULL_LOCK`. Fault-table row "lock timeout"; not modeled, not reproduced.
 
+- **M1 (model followed the old kill path, fixed 2026-12-11, map ticket #703)**: the model had a successful kill and
+  a kill of a target that is gone leave `ER_CSS_CONN_SHUTDOWN` / an unknown-target error on the killer's thread,
+  which the fold loop's `er_clear ()` removed (mutant `kill_no_clear`). That was `logtb_slam_transaction`'s behavior;
+  `xlogtb_kill_or_interrupt_tran` (`log_tran_table.c:6453-6523` at `35c632bb63`) no longer calls it:
+  `css_shutdown_conn_by_tran_index` only returns a value and `logtb_check_kill_tran_auth` returns
+  `ER_CSS_KILL_UNKNOWN_TRANSACTION` without `er_set`, so only a refusal sets an error on the killer. Measured on a
+  unit build with the `er_clear ()` removed: after a kill of a transaction that is not there the killer's `er_errid ()`
+  is 0, and the path test of `mutant-kill-no-clear` could not be made to fail. The model now has only the refusal's
+  error (`Errs` lost `shutdown` and `unknown`), the mutant became `kill_refusal_cleared`, and the fold loop's
+  `er_clear ()` is defence code with nothing to clear today. No engine change (orchestrator 2026-12-11).
+
 ## Dead expressions
 
 | Line | Expression | Why TLC never evaluates it in the pass cfgs |
 |---|---|---|
-| FoldBoundary.tla:147 | `snap' = Invalidated /\ tmInv' = FALSE` in `EnterAt` | mutant-only branch (`snap_every_enter`); `mutant-snap-every-enter` fires it |
-| FoldBoundary.tla:149 | `UNCHANGED <<snap, tmInv>>` in `EnterAt` | mutant-only branch (`snap_never`); `mutant-snap-never` fires it |
-| FoldBoundary.tla:196 | `snap' = Invalidated /\ tmInv' = FALSE` in `NestedStmt` | mutant-only branch (`snap_every_enter`) |
-| FoldBoundary.tla:198 | `snap' = snap /\ tmInv' = flag` in `NestedStmt` | mutant-only branch (`snap_never`) |
-| FoldBoundary.tla:272 | line 272 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
+| FoldBoundary.tla:148 | `snap' = Invalidated /\ tmInv' = FALSE` in `EnterAt` | mutant-only branch (`snap_every_enter`); `mutant-snap-every-enter` fires it |
+| FoldBoundary.tla:150 | `UNCHANGED <<snap, tmInv>>` in `EnterAt` | mutant-only branch (`snap_never`); `mutant-snap-never` fires it |
+| FoldBoundary.tla:197 | `snap' = Invalidated /\ tmInv' = FALSE` in `NestedStmt` | mutant-only branch (`snap_every_enter`) |
+| FoldBoundary.tla:199 | `snap' = snap /\ tmInv' = flag` in `NestedStmt` | mutant-only branch (`snap_never`) |
 | FoldBoundary.tla:273 | line 273 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
 | FoldBoundary.tla:274 | line 274 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
 | FoldBoundary.tla:275 | line 275 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
@@ -155,7 +165,57 @@ same callers.
 | FoldBoundary.tla:277 | line 277 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
 | FoldBoundary.tla:278 | line 278 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
 | FoldBoundary.tla:279 | line 279 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
-| FoldBoundary.tla:282 | line 282 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
+| FoldBoundary.tla:280 | line 280 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
+| FoldBoundary.tla:283 | line 283 of `RRLock`'s body | RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR lock (`compile.c:466-476`); the RR cfgs evaluate it |
+
+## Path tests
+
+`unit_tests/tla_paths/test_fold_boundary_paths.cpp` of the engine fork drives the code along the paths of this
+directory (cubrid-unit-test `TLA-PATHS.md`, map ticket [#703](https://github.com/xmilex-git/workspace/issues/703));
+the path files are `unit_tests/tla_paths/CBRD-27430-A3/*.path`. The server is booted in-process on a database of the
+test's own; the session is a thread with a thread entry, a transaction, a connection entry with no socket and a
+session of the server, inside the bracket of a client context (`db_on_server = 0`, as `driver_session_run` leaves
+it); a second thread holds the locks it waits for. Every step of the model runs in the server process. `ni` is
+`src/communication/network_interface_cl.c`, coordinates at engine `41c66fdd63`.
+
+| Step | In the path test |
+|---|---|
+| `StmtStart` | engine: `db_invalidate_mvcc_snapshot_before_statement ()` |
+| `Enter(read)`, `Exit` of a read call | engine: `enter_server ()` / `exit_server ()` through `bridge_enter_server` / `bridge_exit_server` |
+| `Enter(rr)`, `Enter(hint)`, `Enter(kill)`, `Enter(commit)` | engine: `tran_lock_rep_read (S_LOCK)`, `locator_find_lockhint_class_oids ()` (no class, the RR lock unless the mirror says it is held), `thread_kill_or_interrupt_tran ()`, `tran_server_commit ()`, parked at `call.entered` after their `enter_server ()` |
+| `RRLock`, `CommitStep` | engine: the call goes on to `call.stepped` after its server step, or into the lock wait (`suspend.wait`) |
+| `KillStep(o)` | engine: one target of the kill loop, parked at `call.killed`; a refused target (the system transaction) ends the loop at `call.stepped`; any other target is a transaction index nobody has |
+| `Exit` of those calls | engine: the call returns from `call.stepped` (its `exit_server ()`, then the mirror it sets) |
+| `NestedStmt` | engine: the statement start and `enter_server ()` at depth 2; for a stored procedure's callback (`plNested`) after `cubpl::get_session ()->create_and_push_stack ()` on the thread, which makes its request a callback's (`pl_session.cpp` `is_callback_thread`) |
+| `Read` | engine: `logtb_get_mvcc_snapshot ()` |
+| `LockWait` | engine: `lock_object ()` for a lock the holder thread keeps, parked at `suspend.wait` (`thread_entry.cpp` `thread_suspend_wakeup_and_unlock_entry`); inside a lockhint call the request is made by the thread at `call.entered` (the lookup's lock wait: the call has no class to look up) |
+| `Victim` | engine: `lock_wakeup_deadlock_victim_aborted ()` through `bridge_lock_wakeup_deadlock_victim_aborted` (`lock_manager.c`), called by the test's own thread as the deadlock detector; the waiter then passes `suspend.woken` and the short sleeps of a victim that waits for its transaction's other threads |
+| `OtherErr` | engine: `er_set ()` on the thread, inside the call |
+| `Done` | mark: no code |
+| `Grant` | no path of the directory takes it; the driver has no step for it |
+
+Compared after every step: `depth` (`db_on_server`), `er` (the thread's error as none / unilat / notallowed / other),
+`tmInv`, `snap` (whether the transaction's snapshot is valid) and `snapCnt` (the snapshots the test saw built),
+`reason`, `tran` (rolled back: the transaction index has a new transaction id), `rrHeld` (the lock on
+`oid_get_rep_read_tran_oid ()`), `rrMirror`, `deferred` (`logtb_is_abort_deferred`), `waiting`. The thread-local
+values are read by the session's thread itself, at the site it is parked at.
+
+What the code does differently from one model step, without changing a claim:
+- After a failed RR lock a lockhint call sets `ER_GENERIC_ERROR` over the victim's error before its exit (`ni`
+  `locator_find_lockhint_class_oids`, the block after `call.lock_failed`): the model's `OtherErr`, which the code
+  always takes there. The test compares `er` at `call.lock_failed`, before it; `need_to_abort_tran`'s defence code
+  restores `ER_LK_UNILATERALLY_ABORTED` at the exit, as the model's `Exit` does.
+- `rrMirror` is not compared once a call returned `ER_LK_UNILATERALLY_ABORTED`: `tran_abort_only_client ()` clears
+  the mirror only in a restarted client (`BOOT_IS_CLIENT_RESTARTED`), which the test's thread is not.
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 8 `witness-*` | `tla_FoldBoundary.witness-<name>` and `_mc` | followed to the end |
+| `mutant-snap-every-enter`, `-snap-never`, `-no-abort-at-exit`, `-rr-noop`, `-no-defer`, `-kill-refusal-cleared` | `tla_FoldBoundary.mutant-<name>` and `_mc` | left by the code; patches `mutants/{snap_every_enter,snap_never,no_abort_at_exit,rr_noop,no_defer,kill_refusal_cleared}.patch`; `tools/tla/mutant-paths` `RESULT: OK`, 6 of 6 followed to the end on their own build (2026-12-11, engine `c58aa83687`) |
+| `mutant-no-abort-victim-waits` (`no_abort_at_exit`, RR), `mutant-hint-victim-locks` | none (decision open, cubrid-unit-test P23) | the defect is hidden by the lock manager: a victim's next lock request does not wait. `lock_manager.c:2881-2888` `lock_suspend_internal` returns `LOCK_RESUMED_ABORTED` when the transaction's group has `ER_LK_UNILATERALLY_ABORTED` (CBRD-26793, develop merge #653). Measured on a build with `no_abort_at_exit.patch`: the victim's second `lock_object ()` returns 3 (`LK_NOTGRANTED_DUE_ABORTED`) with error -72 and no wait, so the code leaves both paths at the step where the model's victim waits. `NoVictimWait` is kept by the boundary's rollback and by the lock manager both |
+| `witness-trace-rc-kill-bind`, `-rr-select`, `-rc-deadlock` | `tla_FoldBoundaryTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy |
+| `reject-inv-dropped` | none | `tools/tla/tla2path --reject` writes a path only for a run with one event dropped; this run has a value changed |
+| `FoldBoundary`, `.rr` (base), `scale-3`, `scale-3-rr`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
 
 ## Bounds
 
@@ -193,6 +253,13 @@ heap). The old implementation fixed this path in A4 (`c90ec1b5a`) and A5 (`cdea4
 
 ## Result
 
+- 2026-12-11 (map ticket #703, Findings M1: the kill outcomes follow the code, mutant `kill_no_clear` replaced by
+  `kill_refusal_cleared`), `tools/tla/tla-check --workers 8 docs/tla/CBRD-27430-A3`: `RESULT: OK` (25 cfgs), run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-A3-20261211-034722-3850790`. `FoldBoundary` 843,641 states / 422,010
+  distinct, depth 39; `.rr` 2,384,122 / 1,212,695; `.scale-3` 7,617,431 / 3,679,764; `.scale-3-rr` 35,038,542 /
+  17,279,974 (the same counts as before: a successful kill left `er = none` in the correct variant already). `IndInv`
+  inductive (Apalache). The three recorded traces are still accepted. spec sha256
+  `343e732cf0274abc0863919b97cdb78d7845b83b5cef08738a228a80d0bdc991  FoldBoundary.tla`.
 - 2026-11-30 (map ticket #653, the develop merge that brought CBRD-26793), `tools/tla/tla-check --workers 8
   docs/tla/CBRD-27430-A3`: `RESULT: OK` (25 cfgs), run dir
   `.git_ignored_dir/scratch/tla/CBRD-27430-A3-20261130-173809-2246418`. The model gained the deferred abort of a

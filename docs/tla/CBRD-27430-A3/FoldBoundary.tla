@@ -30,7 +30,7 @@
      Nested     a call of a statement runs one nested statement (a method or
                 stored procedure running SQL from the in-process client half)
      Mutant     "none" | "snap_every_enter" | "snap_never" | "no_abort_at_exit"
-                | "kill_no_clear" | "rr_noop" | "hint_victim_locks" | "no_defer" *)
+                | "kill_refusal_cleared" | "rr_noop" | "hint_victim_locks" | "no_defer" *)
 EXTENDS Naturals
 
 CONSTANTS Iso, MaxStmts, MaxCalls, Nested, Mutant
@@ -79,15 +79,16 @@ ASSUME Assm ==
   /\ Iso \in {"RC", "RR"}
   /\ MaxStmts \in Nat \ {0} /\ MaxCalls \in Nat \ {0}
   /\ Nested \in BOOLEAN
-  /\ Mutant \in {"none", "snap_every_enter", "snap_never", "no_abort_at_exit", "kill_no_clear", "rr_noop",
+  /\ Mutant \in {"none", "snap_every_enter", "snap_never", "no_abort_at_exit", "kill_refusal_cleared", "rr_noop",
                 "hint_victim_locks", "no_defer"}
 
 \* read: any call (query execution, fetches); rr: tran_lock_rep_read; hint: locator_find_lockhint_class_oids
 \* under REPEATABLE READ (the RR lock rides it); kill: KILL; commit: tran_server_commit
 Kinds == {"read", "rr", "hint", "kill", "commit"}
-\* "unilat" ER_LK_UNILATERALLY_ABORTED, "other" any other server error, "shutdown" ER_CSS_CONN_SHUTDOWN
-\* (a killed victim), "unknown" a kill target that is gone, "notallowed" ER_KILL_TR_NOT_ALLOWED
-Errs == {"none", "unilat", "other", "shutdown", "unknown", "notallowed"}
+\* "unilat" ER_LK_UNILATERALLY_ABORTED, "other" any other server error, "notallowed" ER_KILL_TR_NOT_ALLOWED.
+\* A kill that succeeded and a kill of a target that is gone set no error on the killer's thread
+\* (xlogtb_kill_or_interrupt_tran sets one only when it refuses).
+Errs == {"none", "unilat", "other", "notallowed"}
 KillTargets == 2
 KillOutcomes == {"ok", "unknown", "notallowed"}
 Levels == 1..2
@@ -281,12 +282,13 @@ RRLock ==
                  stale, unstable, victimLeak>>
   /\ UNCHANGED <<plNested, deferred, underCall>>
 
-\* one xlogtb_kill_or_interrupt_tran of the KILL loop; the victim's error lands on this thread
+\* one xlogtb_kill_or_interrupt_tran of the KILL loop: only a refusal sets an error, and it ends the loop with it
 KillStep(o) ==
   /\ depth = 1 /\ kind[1] = "kill" /\ killRes = "running" /\ killLeft > 0
   /\ IF o = "notallowed"
-     THEN er' = "notallowed" /\ killRes' = "notallowed" /\ killLeft' = killLeft
-     ELSE /\ er' = IF Mutant = "kill_no_clear" THEN (IF o = "ok" THEN "shutdown" ELSE "unknown") ELSE "none"
+     THEN /\ er' = IF Mutant = "kill_refusal_cleared" THEN "none" ELSE "notallowed"
+          /\ killRes' = "notallowed" /\ killLeft' = killLeft
+     ELSE /\ er' = "none"
           /\ killLeft' = killLeft - 1
           /\ killRes' = IF killLeft = 1 THEN "ok" ELSE "running"
   /\ UNCHANGED <<depth, kind, saved, waiting, stepDone, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
