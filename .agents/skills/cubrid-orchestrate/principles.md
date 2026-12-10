@@ -300,3 +300,13 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-10):** the orchestrator answered CBRD-28805's question (port the path-test framework into the
   public PR, or defer) with "port it now" by the one-pass principle. The user: "그 cas fold 같이 큰 일이 아니면
   tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
+
+## A form my fix missed reopens my issue
+
+- **Rule:** when QA reports that a resolved issue of mine still fails in another form of the same defect (the
+  original form fixed, a nearby form crashing on the fix's builds), the issue is reopened and the missed form is
+  fixed by another PR under the same key, not filed as a new issue.
+- **Case (2026-12-10):** CBRD-28247, kimhak comment 4780944: a twice-referenced CTE inside a derived table still
+  stops the server on the second run (nested `run_jobs` over the reserved workers) from the first fixed nightly to
+  develop f3cf601; QA asked reopen or new issue. The orchestrator recommended a new issue; the user: "이 이슈 재오픈".
+
