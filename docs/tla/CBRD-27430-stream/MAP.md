@@ -139,6 +139,7 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 
 - **H1 (pre-fix `session.c:3591-3620`, `session_take_stream_session`)**: when `state_p->stream_user == taker`, the existing code skips the `stream_cond` wait AND immediately removes `stream_session_p` so `session_end_stream_session` / `session_end_tran_streams` calls `abort ()` and `delete` while the outer `stream_receive` / `stream_finish` frame on the same thread still holds `stream_session *session` and later calls `stream_drop_session` (UAF + double-free). Captured by `StreamBoundary.mutant-reentrant-take-frees` (violates `NoUaf`); fixed by `stream_abort_pending` deferred teardown in `session_unuse_stream_session`.
 - **H2 (pre-fix `locator_cl.c:193-201`, `locator_set_sig_interrupt`)**: in `SERVER_MODE`, `adoption.cpp:1544` (`handle_cancel`) sets `tdes->interrupt` directly without setting `lc_Is_siginterrupt`, so `cas_dispatch.c:580` `db_set_interrupt (0)` is a no-op and a late cancel stays armed and kills the next request / new stream. Captured by `StreamBoundary.mutant-sigintr-gate` (violates `NoLateCancelKill`); fixed by calling `log_set_interrupt (set)` unconditionally under `SERVER_MODE`.
+- **P1 (model, 2026-12-11, map ticket #703)**: `DownloadReadOrRelease` left the released handle to the transaction end's cleanup (`CloseTranH`) on its auto-commit branch, where the code closes it in the release itself (`xstream_release`) before the commit. With `no_end_tran_handles` the model kept a handle the code never keeps, so the mutant's path could not be followed by a build with the defect. The model now closes the handle in the step; the mutant's counterexample is a download left open at an explicit commit. No claim changes.
 
 ## Dead expressions
 
@@ -160,10 +161,84 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 | StreamBoundary.tla:363 | `upObj' = "none"` in `ExitSrv` (`hitWhileHeld`) | mutant-only branch (`unuse_after_exit`) |
 | StreamOwnership.tla:180 | `badResume'` in `UploadOpen` (`IF srvUp[s]`) | mutant-only branch (`no_end_client_on_yield` / `shared_cl_state`): under `Mutant = "none"`, `MirrorSync` implies `~clUp[s] => ~srvUp[s]` |
 | StreamOwnership.tla:181 | `UNCHANGED` in `UploadOpen` (`IF srvUp[s]`) | mutant-only branch (same as above) |
-| StreamOwnership.tla:294 | `UNCHANGED <<hSess, hCid, hTrid>>` in `DownloadReadOrRelease` (`~resolved`) | mutant-only branch (`shared_cl_state`): under `Mutant = "none"`, `MirrorSync` + `HandleScoped` imply every `h \in clDl[s]` resolves |
-| StreamOwnership.tla:396 | `clUp'` in `Yield` (`~dropClient`) | mutant-only branch (`no_end_client_on_yield`); `mutant-no-end-client-yield` fires it |
-| StreamOwnership.tla:397 | `clDl'` in `Yield` (`~dropClient`) | mutant-only branch (`no_end_client_on_yield`) |
-| StreamOwnership.tla:398 | `UNCHANGED` in `Yield` (`~dropClient`) | mutant-only branch (`no_end_client_on_yield`) |
+| StreamOwnership.tla:296 | `UNCHANGED <<hSess, hCid, hTrid>>` in `DownloadReadOrRelease` (`~resolved`) | mutant-only branch (`shared_cl_state`): under `Mutant = "none"`, `MirrorSync` + `HandleScoped` imply every `h \in clDl[s]` resolves |
+| StreamOwnership.tla:398 | `clUp'` in `Yield` (`~dropClient`) | mutant-only branch (`no_end_client_on_yield`); `mutant-no-end-client-yield` fires it |
+| StreamOwnership.tla:399 | `clDl'` in `Yield` (`~dropClient`) | mutant-only branch (`no_end_client_on_yield`) |
+| StreamOwnership.tla:400 | `UNCHANGED` in `Yield` (`~dropClient`) | mutant-only branch (`no_end_client_on_yield`) |
+
+## Path tests
+
+`unit_tests/tla_paths/test_stream_ownership_paths.cpp` and `test_stream_boundary_paths.cpp` of the engine fork drive
+the code along the paths of this directory (cubrid-unit-test `TLA-PATHS.md`, map ticket
+[#703](https://github.com/xmilex-git/workspace/issues/703)); the path files are
+`unit_tests/tla_paths/CBRD-27430-stream/*.path`. The server is booted in-process on a database of the test's own
+(with `cas_server_speaker_boot_init`, the CAS part of the server's boot). A session thread serves the requests the
+test writes on a socket pair with `cas_process_request ()` (`cas_dispatch.c`), the frame of a session thread's
+request loop: the interrupt clear, the status note and restore, the auto commit and the yield check run as the code
+has them. The streams are of kinds the test registers (kinds 1 to 3; the tree's only consumer is the debug echo,
+which a release build does not have). Every step of both models runs in the server process. Engine `d6dc2658d7`.
+
+### StreamOwnership
+
+| Step | In the path test |
+|---|---|
+| `Begin` | the calls of `driver_session_run` for a new connection, in its order: `new client_session_context`, `csc_activate`, `css_make_conn (INVALID_SOCKET)`, `cas_server_session_slot_begin`, `db_restart_ex`, `session_adopt_client_context`, `ux_get_default_setting`, the net buffer and `req_info` of `request_loop`. The socket, the broker's handoff and the registry are not there: marks (fold items `test_fold_stream_upload`, `test_fold_stream_download`, `test_fold_stream_sessions`, `test_fold_stream_kept_session`, `test_fold_keep_connection_resume_key` run them through a broker) |
+| `UploadOpen (uow, ac)` | request `STREAM_INIT` (kind 1, or kind 2 whose END finishes its statement; flag `AUTO_COMMIT`) |
+| `UploadEnd (ok)` | request `STREAM_END` or `STREAM_ABORT`: the one whose outcome in the model is the step's (`wRelDeferred`, `wGaveUpOut`, `badStranded` change only with an ABORT) |
+| `DownloadOpen`, `DownloadReadOrRelease` | requests `STREAM_READ_OPEN` (kind 3), `STREAM_READ` or `STREAM_RELEASE` (with its auto-commit argument) |
+| `Commit`, `Rollback` | request `END_TRAN` |
+| `Yield` | a request served with `as_info->reset_flag` set: the frame returns `FN_KEEP_SESS` when the connection holds nothing (`cas_dispatch.c` reset check), then the calls of `driver_session_run`'s retire for a yielded connection. `request_loop`'s own check before `registry_auto_ready` is a mark |
+| `Resume` | `session_claim_kept_context`, `csc_activate (kept)`, `boot_resume_client` (through `bridge_ux_resume_client`: the credential's strings must be the library's) |
+| `Disconnect` | the calls of the retire for a connection that is not yielded (`ux_end_tran (ROLLBACK)`, `ux_end_session`, `ux_stream_reset`, ...) |
+| `Expire` | a round of `session_remove_expired_sessions` through its bridge, with `CUBRID_UNIT_TEST_SESSION_STATE_TIMEOUT=1` |
+| `TiedResult` | in no path |
+
+The session of a step is the one whose state the step changes (the path's keys name its other arguments too).
+Compared after every step, per running session: `clUp`, `clDl` (empty or not), `inTran` (`as_info->con_status`,
+from the connection's first request on: a new connection is marked in a transaction until then), `casDefAC`,
+`casRelAC`, `casBeforeUp` (`bridge_ux_stream_state`), `srvUp` and the number of the session's handles
+(`bridge_session_stream_peek`), whether the step ended the transaction (`trid`), and over all sessions `clDlBuf`
+(`bridge_stream_download_lists`). Not compared: `cid`, `cgen`, `hCid`, `hTrid`, `srvUpCid`, `srvUpTrid`, `srvUow`,
+`hTblClosed`, the ghosts.
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 5 `witness-*` | `tla_StreamOwnership.witness-<name>` and `_mc` | followed to the end |
+| `mutant-no-status-restore`, `-restore-with-dl`, `-no-teardown-free`, `-shared-cl-state`, `-yield-with-upload`, `-yield-with-download`, `-yield-with-tied-res`, `-no-end-tran-handles` | `tla_StreamOwnership.mutant-<name>` and `_mc` | left by the code; on the build with their patch they follow their path to the end (`tools/tla/mutant-paths` `RESULT: OK`, 8 of 8, 2026-12-11). The yield patches drop the condition of the model's mutant and the status check from the reset check of `cas_dispatch.c`. `mutant-no-end-tran-handles` is the path of the corrected model (Findings P1) |
+| `mutant-commit-in-upload` | none (decision open) | the commit inside an upload is refused three times: `ux_end_tran`, `tran_commit`, and the server's `stran_server_commit_internal` (`network_interface_sr.cpp`), which the model's mutant does not name. With the first two removed the server still refuses |
+| `mutant-no-end-client-yield` | none (decision open) | the defect is the order of the retire's own calls (`session_destroy_attached_sessions` in `driver_session.cpp`), which the test makes; planted in the callee, the resume is refused with `ER_STREAM_INVALID_USE` where the model resumes |
+| `witness-trace-auto-expire`, `-concurrent-dl`, `-multi` | `tla_StreamOwnershipTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy; a read that changes nothing is of a session that holds a download |
+| `reject-commit-in-upload`, `-restore-with-dl`, `-yield-with-dl` | none | `tools/tla/tla2path --reject` finds no run that is theirs plus one event |
+| `StreamOwnership` (base), `scale-nh3`, `apalache-indinv`, `apalache-indinv3` | none | not paths |
+
+### StreamBoundary
+
+| Step | In the path test |
+|---|---|
+| `Dispatch (o)` | the request written and served up to the client call: parked at `stream.call` (before `enter_server` in `stream_from_init` / `_send_data` / `_end` / `_abort`). An open whose body fails carries its first chunk |
+| `EnterSrv` | parked at `stream.in_srv` (after `session_reserve_stream_slot` / `session_use_stream_session` took the slot), or at `stream.exiting` when the modification gate refuses |
+| `NestedAbort` | the upload's chunk parks at `stream.body` (the test's consumer), where the same thread runs `session_end_stream_session ()`, what `abort_tran_on_error` does for a nested victim |
+| `BodyFinish (out)` | parked at `stream.unusing` (start of `session_unuse_stream_session`); `deadlock` is the test's consumer failing with `ER_LK_UNILATERALLY_ABORTED` set, `intr` the code's own `stream_check_interrupt` |
+| `Unuse`, `ExitSrv`, `ClPost` | parked at `stream.exiting` (before `exit_server`), `stream.cl_post` (start of `stream_fold_error`), then the request's return and its reply |
+| `EnvCancel`, `EnvReadOnly` | the test's thread: `logtb_set_tran_index_interrupt ()`; `tdes->disable_modifications` of the session's transaction (what `CHECK_MODIFICATION_NO_RETURN` reads) |
+| `dl_open`, `dl_read` requests | no site: served to their end at `Dispatch`; their other steps are marks, and the request's outcome is compared where the model has it |
+
+Compared after every step: where the thread is (`pc`), `srvUp`, `srvUser`, `srvPend` (`bridge_session_stream_peek`;
+an open's slot counts as `srvUp` from its reservation), `tdesIntr`, and between two requests `clUp`, `clDl` and the
+error the reply names (`er`). Not compared: `upObj`, `stackRef`, `abortCnt`, `victim`, `resetOnCommit`, `srvDl`,
+`lcSigIntr`, `lateCancel`, `upCancel`, the ghosts.
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 6 `witness-*` | `tla_StreamBoundary.witness-<name>` and `_mc` | followed to the end |
+| `mutant-clear-in-upload`, `-gate-abort`, `-gate-read`, `-no-client-abort`, `-no-write-gate`, `-reentrant-take-frees`, `-sigintr-gate` | `tla_StreamBoundary.mutant-<name>` and `_mc` | left by the code; on the build with their patch they follow their path to the end |
+| `mutant-wait-self`, `mutant-unuse-after-exit` | same | left by the code; on the build with their patch the thread waits for the slot it holds and the item ends in ctest's timeout |
+| all 9 | | `tools/tla/mutant-paths` over the directory: 9 of 9 failed on their own build (2026-12-11) |
+| `mutant-drop-unilat-code` | none (decision open) | with the promotion removed from `stream_fold_error` the reply still names the victim's error (the CAS builds it from the thread's error); what changes is that the client half is not rolled back, which no compared state shows |
+| `mutant-query-commits` | none | a query with a commit flag inside an open upload is a direct call of the client library the request frame does not admit (`ux_stream_admits_request`): no driver step |
+| `witness-trace-cancel-h2`, `witness-trace-ro-gate` | `tla_StreamBoundaryTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy |
+| `reject-late-cancel-kills`, `reject-ro-allows-init` | none | `tools/tla/tla2path --reject` finds no run that is theirs plus one event |
+| `StreamBoundary` (base), `scale-6`, `apalache-indinv` | none | not paths |
 
 ## Bounds
 
@@ -222,6 +297,8 @@ d1a2577ec455134769cd282478a081850c507f93395704dd6d2c7aebd0b96103  StreamBoundary
 7cb34dbfee8e7c04541a7a7b64b02f15174a5cc8e569e3f8b1e9f35e66130b9a  StreamBoundary.cfg
 0396d704fa9ff79cf0fb69000b793ecf7f2559f59c105082f8ed9611922b9b6e  StreamOwnership.cfg
 ```
+
+2026-12-11 (after Findings P1), `tools/tla/tla-check --workers 4 docs/tla/CBRD-27430-stream`: **`RESULT: OK`**, 49 cfgs PASS, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-stream-20261211-065555-1227808`. `StreamOwnership.tla` changed (two comment lines and the three handle lines of the release's commit branch); the dead-expression lines of the table above moved by two.
 
 ## After the develop merge of map ticket #659 (`cas-fold-v2` `4df8dc8a64`)
 

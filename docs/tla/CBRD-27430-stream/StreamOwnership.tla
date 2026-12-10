@@ -283,9 +283,11 @@ DownloadReadOrRelease(s, h, ac, rel) ==
                        THEN /\ trid' = [trid EXCEPT ![s] = trid[s] + 1]
                             /\ inTran' = [inTran EXCEPT ![s] = FALSE]
                             /\ tiedRes' = [tiedRes EXCEPT ![s] = FALSE]
-                            /\ hSess' = CloseTranH(s, trid[s])
-                            /\ hCid' = CloseTranCid(s, trid[s])
-                            /\ hTrid' = CloseTranTrid(s, trid[s])
+                            \* the release closes its own handle (xstream_release) before the commit closes
+                            \* what else the transaction holds
+                            /\ hSess' = [CloseTranH(s, trid[s]) EXCEPT ![h] = IF resolved THEN 0 ELSE @]
+                            /\ hCid' = [CloseTranCid(s, trid[s]) EXCEPT ![h] = IF resolved THEN 0 ELSE @]
+                            /\ hTrid' = [CloseTranTrid(s, trid[s]) EXCEPT ![h] = IF resolved THEN 0 ELSE @]
                             /\ UNCHANGED casRelAC
                        ELSE /\ IF resolved
                                  THEN /\ hSess' = [hSess EXCEPT ![h] = 0]
