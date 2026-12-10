@@ -540,14 +540,15 @@ line under "Folded" at the end.
 - Case (2026-12-09, PR #8940 r3, continued): with plain `SL` and `Enc`, the three IndInv groups spent 9 minutes encoding step 0 and had not finished its first SMT query at 5,400 s (host load 75 to 84). With the constants fixed in the Apalache cfgs and `SL`, `Eligible` and `MiddleSpec` reading `LitRow` (the three core pairs), step 0 passed in 4 minutes and each group ran out of a 6 GB heap translating `Read`, whose `Decode` computes a split of a split on the symbolic record; with `Read` taking `LitDecOK` (a core pair's record decodes to its redo unless the old binary reads a split record) the groups passed in 527, 467 and 762 s with a 12 GB heap. `LitOK` passed in the main cfg and was FALSE with `LitDecOK` replaced by TRUE and with `PMin` by 4. Apalache's cfg reader refused `F <- G` for a one-parameter `G` ("Met a replacement F <- G, where G is an operator of 1 parameters"), and folded a nullary replacement and `CONSTANTS Mode = "a"`: a toy with `Cardinality(Nat)` in the branch they cut passed, and failed with `Mode = "b"`.
 - Source: PR 8940 r3 review
 
-### P102 — a verified model of our change comes with its path tests
-- Rule: A verified model of our own change (an implementation, a `grill-with-tla` design) gets its path tests in the engine's `unit_tests/tla_paths/<spec dir>/` with the change, one item per witness, mutant, trace-witness and reject cfg and one per liveness cfg through a `witness-finished-*` cfg, each mutant item proven by `tools/tla/mutant-paths` (cubrid-unit-test `TLA-PATHS.md`); a model built in a review of another author's PR gets none, and the review does not suggest them.
+### P102 — path tests only in the CAS fold program; other changes end with TCs
+- Rule: Path tests come only with a verified model of a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`, `unit_tests/tla_paths`): one item per witness, mutant, trace-witness and reject cfg and one per liveness cfg through a `witness-finished-*` cfg, each mutant item proven by `tools/tla/mutant-paths` (cubrid-unit-test `TLA-PATHS.md`). Any other change of ours (a CBRD fix or improvement) keeps its verified model and ends with CTP testcases (`cubrid-tc-author`): no path test, no unit test, no unit-test framework in its PR. A model built in a review of another author's PR gets none, and the review does not suggest them.
 - Applies at: SKILL.md 10. Record and report
 - Case (2026-12-10, #698): the user, "tla 스펙도 같이 unit test화하고 tla 만들면 unittest도 추가하게 스킬도 고쳐", and for reviews
   "남의 PR에는 하지마". Pilot `docs/tla/CBRD-27430-slot`: 23 path items in the fork's `unit_tests/tla_paths/` (local
   branch `ws698-slot-unit`); the paths found two places where the model is more permissive than the code (a
   releaser starting its next request before its own give; an interrupt taking back a handed slot), which TLC alone
   could not show.
+- Case (2026-12-10, CBRD-28805): the orchestrator told the bitmap heap step session to port the path-test framework into the public engine PR and write path tests for its BitmapCopy spec; the user: "그 cas fold 같이 큰 일이 아니면 tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
 
 ## Folded
 

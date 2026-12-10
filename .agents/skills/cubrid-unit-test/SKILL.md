@@ -144,8 +144,4 @@ to the items that executed it in the newest coverage map of an ancestor commit a
 
 ## TLA+ spec to unit test
 
-A verified TLA+ model of our own change (an implementation, a `grill-with-tla` design) gets its path tests in
-`unit_tests/tla_paths/<spec dir>/`, committed with the change: one item per witness, mutant, trace-witness and
-reject cfg, and one per liveness cfg through a `witness-finished-*` cfg. The method, the driver and the mutant
-proof are in `TLA-PATHS.md`. A spec written while reviewing another author's PR gets no path tests and no
-suggestion of them (`cubrid-pr-review`). (P9)
+Unit tests and TLA+ path tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`, `unit_tests/tla_paths`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test, no path test, no unit-test framework in its PR. A spec written while reviewing another author's PR gets no path tests and no suggestion of them (`cubrid-pr-review`). (P9) In the fold program, a verified TLA+ model of our change gets its path tests in `unit_tests/tla_paths/<spec dir>/`, committed with the change: one item per witness, mutant, trace-witness and reject cfg, and one per liveness cfg through a `witness-finished-*` cfg. The method, the driver and the mutant proof are in `TLA-PATHS.md`.

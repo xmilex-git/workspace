@@ -76,11 +76,12 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 
 ## TLA+ paths
 
-### P9 — path tests for our changes only
-- Rule: A spec written while reviewing another author's PR gets no path tests and no
+### P9 — unit and path tests only in the CAS fold program
+- Rule: Unit tests and TLA+ path tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`, `unit_tests/tla_paths`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test, no path test, no unit-test framework in its PR. A spec written while reviewing another author's PR gets no path tests and no suggestion of them (`cubrid-pr-review`).
 - Applies at: SKILL.md TLA+ spec to unit test
 - Case (2026-12-10, #698 §6): the user, "남의 PR에는 하지마": the rule applies to our implementation and to
   `grill-with-tla` designs; `cubrid-tla` and `cubrid-pr-review` carry the exception.
+- Case (2026-12-10, CBRD-28805): a CBRD improvement was told to port the path-test framework into its public PR and write 14 path items; the user: "그 cas fold 같이 큰 일이 아니면 tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
 
 ### P10 — a mutant item counts only when its mutant build fails it
 - Rule: A mutant item that passes on its own mutant build proves nothing; its patch or its driver step is fixed before the item counts.

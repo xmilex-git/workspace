@@ -289,3 +289,14 @@ its provisional status is carried into what it decides.
   추가하게 스킬도 고쳐." → #697 (all fold harnesses + 24 fold specs to GoogleTest) and #698 (skill,
   `cubrid-tla` / `grill-with-tla` rule) widened. The orchestrator then had #697 wait for #698's skill and slot
   pilot (blocked-by); the user: "아니 이번에 같이 만들라고." → the block was removed and both write code at once.
+
+## Unit and path tests only in the CAS fold program
+
+- **Rule:** unit tests and TLA+ path tests are written only for a large program that already carries its own
+  unit-test suite (the CAS fold map #618). Any other change — a CBRD fix or improvement, even one grilled with
+  TLA+ — keeps its verified model, is verified by builds, smoke, CTP and the memory check, and ends with CTP
+  testcases (`cubrid-tc-author`); no unit test, path test or unit-test framework goes into its PR. This narrows
+  "a new test form is adopted everywhere in one pass" to the program that adopted it.
+- **Case (2026-12-10):** the orchestrator answered CBRD-28805's question (port the path-test framework into the
+  public PR, or defer) with "port it now" by the one-pass principle. The user: "그 cas fold 같이 큰 일이 아니면
+  tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
