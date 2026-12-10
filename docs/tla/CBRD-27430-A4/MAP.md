@@ -220,6 +220,66 @@ save/restore works on them unchanged.
 | CscSessions.tla:553 | `AUnrefEarly` | as line 545 |
 | CscSessions.tla:597 | `AReread` | mutant-only action (`reread`) |
 
+## Path tests
+
+`unit_tests/tla_paths/test_csc_sessions_paths.cpp` of the engine fork drives the code along the paths of this
+directory (cubrid-unit-test `TLA-PATHS.md`, map ticket [#703](https://github.com/xmilex-git/workspace/issues/703));
+the path files are `unit_tests/tla_paths/CBRD-27430-A4/*.path`. The server is booted in-process on a database of the
+test's own. The tracer this map names (`server_compile_tracer.cpp`) is gone: a session thread is
+`driver_session.cpp` `driver_session_run` / `internal_session_run` now, which needs a socket or runs to its end in
+one call, so the test's session threads make the same engine calls in the same order, one model step at a time.
+Every step of the model runs in the server process. Coordinates at engine `2d4753b1e4`.
+
+| Step | In the path test |
+|---|---|
+| `TNew` | engine: `new client_session_context ()` |
+| `TAct`, `AAct` | engine: `csc_activate ()` (a session thread also gets its connection entry with no socket: `css_make_conn`, `css_insert_into_active_conn_list`, `db_on_server = 0`) |
+| `TBootLock`, `TAreaCheck`, `TAreaMake` | marks: no code since A5 (the server's boot creates the shared areas, `boot_cl.c` `boot_initialize_client_modules`; `ws_area_init` has no guard and no session boot calls it). The areas exist from the start; `areaLive` is compared once the model has made them (orchestrator 2026-12-10) |
+| `TReg` | engine: `db_restart_ex ()`, the in-process client's boot, which registers the client and creates its session with the connection's reference |
+| `TBootFail` | engine: `db_restart_ex ()` with `ws_init`'s table allocation refused by the test (`UNIT_TEST_CHOICE ("ws.init.no_memory")`, `work_space.c`): the boot leaves through `ws_init`'s error path after the shared areas are there |
+| `TAdopt` | engine: `session_adopt_client_context ()` |
+| `TStmt`, `TEnter1`, `TEnter2` | engine: `db_invalidate_mvcc_snapshot_before_statement ()`; `enter_server ()` and `exit_server ()` through their bridges |
+| `TRR` | engine: `tran_lock_rep_read (S_LOCK)` unless the mirror says the lock is held |
+| `TFetch`, `AWork` | engine: `db_private_alloc ()` and `db_private_free ()` in the client half |
+| `TRollback` | engine: `db_abort_transaction ()` |
+| `TEnd1`, `TEnd2`, `AEnd2` | engine: `db_end_session ()` → `session_state_destroy ()`, parked at `session.destroy.locked` under the state mutex |
+| `TDoneWork` | mark: no code point |
+| `TUnreg` | engine: `boot_unregister_client ()`, then `css_prepare_shutdown_conn ()` and `css_free_conn ()` |
+| `TDeact`, `TUnlock`, `TDel` (and the attacher's) | engine: `csc_deactivate ()`, parked at `csc.deact` (before its unlock) and `csc.unlocked` |
+| `TNotAdopted`, `TRAct`, `TRTear` | engine: `csc_retire_and_delete ()` by the creator, parked at `csc.retire` and `csc.retire.active` |
+| `ARef` | engine: `session_check_session ()` on a connection entry of the attacher's own |
+| `ARead` | the test reads the session's context when it activates it (no step of its own) |
+| `AUnref` | engine: `css_free_conn ()` of the attacher's connection |
+| `DScan`, `DUninit`, `DAct`, `DTear`, `DDel`, `DErase` | engine: one round of `session_remove_expired_sessions ()` through `bridge_session_remove_expired_sessions`, parked at `session.expire.locked`, `csc.retire` (or `session.uninit.csc_done` for a session with no context), `csc.retire.active`, `csc.retire.torn`, `session.uninit.csc_done`, `session.expire.erased`; the session expires by `CUBRID_UNIT_TEST_SESSION_STATE_TIMEOUT=1` |
+| `TReread`, `AReread` | only on a build with `mutants/reread.patch`, which adds the site `csc.reread` |
+| `TXfer`, `TLateOp`, `AUnrefEarly`, `TSessOp` | no driver step: see the cfg table (`TSessOp` is in no path) |
+| `Finished` | mark: no code |
+
+Compared after every step: where each thread is (`pc`, by its site), how many contexts exist (`cst`, through
+`bridge_csc_live_count`: a deleted context is not read), each live context's bracket and orphan mark (`owner`,
+`orphan`), each live session's `ref`, `cscp` and `smx` (`bridge_session_peek`), `areaLive`
+(`bridge_ws_area_is_live`), and, for a session thread in its bracket between two steps, its snapshot flag and RR
+mirror (`inv`, `rrMir`; `sharedInv`, `sharedMir` on a `shared_tm` path). `badFree` is compared as "the code did
+none": a free into a foreign heap aborts the process (`mspace_free`). Not compared: `active` (a thread-local),
+`clsH`, `pvH` (no way to ask which heap a chunk is on), the ghosts.
+
+One difference from a model step, without changing a claim: the session's pointer to a context the daemon retired
+is cleared when the retire returns (`session_state_uninit`), where the model clears `cscp` with the erase; `cscp` is
+not compared while the daemon is at `session.uninit.csc_done`.
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 4 `witness-*` | `tla_CscSessions.witness-<name>` and `_mc` | followed to the end |
+| `mutant-no-mutex`, `-reread`, `-no-delete`, `-shared-tm-rr`, `-shared-tm-stale`, `-shared-tm-unstable` | `tla_CscSessions.mutant-<name>` and `_mc` | left by the code; on the build with their patch they follow their path to the end |
+| `mutant-retire-reactivate`, `-no-route`, `-tear-server-hat`, `-err-frees-areas`, `-tear-frees-areas` | `tla_CscSessions.mutant-<name>` and `_mc` | left by the code; on the build with their patch the item ends in the abort the defect leads to: the nested bracket's assert (`csc_activate`), `mspace_free`'s abort, `area_alloc`'s `area != NULL` assert (optdebug) |
+| all 11 | | patches `mutants/{no_mutex,reread,retire_reactivate,no_delete,tear_sv_hat,no_route,err_frees_areas,tear_frees_areas,shared_tm}.patch`; `tools/tla/mutant-paths` `RESULT: OK`, 11 of 11 failed on their own build (2026-12-11, engine `2d4753b1e4`). `no_delete.patch` skips the delete only for a retire by a server thread (the session's), as the model's mutant does (`TRTear` still deletes) |
+| `mutant-no-boot-lock`, `mutant-no-area-guard` | none | their defect is in code that no longer exists (the tracer's boot mutex, the area guard); `AreaOnce` at a session boot is the A5 spec's `mutant-lazy-init` (map ticket #704) (orchestrator 2026-12-10) |
+| `mutant-xfer` | none | the assumption A-XFER (the `Xfer` constant, not a `Mutant` value): no code to plant it in |
+| `mutant-sessop-unref`, `mutant-attach-unref-early` | none (decision open) | their defect is the order of a session thread's own calls (a session call after `css_free_conn`, a reference dropped before the bracket): `driver_session.cpp:1035-1058` and `internal_session_run` `:1138-1165`, and after `session_claim_kept_context` for a second thread. The path test makes that order itself, so a patch of the engine does not change what it runs |
+| `witness-trace-two-end`, `-two-expire`, `-two-shutdown` | `tla_CscSessionsTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy; an event is the action of the thread it is of, a step the run did not log (`Hidden`) is told by where it takes its thread |
+| `reject-end2-dropped` | none | `tools/tla/tla2path --reject` writes a path only for a run with one event dropped; this one drops two |
+| `CscSessions` (base), `scale-work2`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
+
 ## Bounds
 
 Main: `N = 2` sessions (+ attacher + daemon), `MaxWork = 1`; scale: `MaxWork = 2`. IndInv: Apalache with
