@@ -572,6 +572,26 @@ _Avoid_: 세션 슬롯 id(옛 구현의 서버 내 할당기), CAS 번호(CAS는
 `DIRECT_HANDOFF` 브로커가 여는 유닉스 소켓(`br_session_<appl shm key>`)으로, `broker_changer`와 `cubrid broker reset`이 여기에 요청하면 브로커가 제어 채널로 서버들에게 세션 설정 사본이나 RESET을 보낸다. 같은 OS 사용자만 쓸 수 있다.
 _Avoid_: 제어 채널(브로커와 서버 사이의 연결 — 이 소켓은 관리 명령과 브로커 사이다), admin 소켓
 
+**SQL 로그 대상 조건 (SQL log units)**:
+`DIRECT_HANDOFF` 브로커 절의 `SQL_LOG_USER`, `SQL_LOG_CLIENT_IP` 로, 그 브로커의 `SQL_LOG` 모드를 적용할 세션을 DB 사용자와 접속 주소로 고른다. 쉼표로 나눈 목록이고 비어 있으면 모든 세션이다. 둘 다 있으면 둘 다 맞아야 하고, 맞지 않는 세션은 SQL 로그를 쓰지 않는다. 세션 설정 사본에 실려 오고 `broker_changer` 로 바꾼다(ADR 0088).
+_Avoid_: 접근 제어(ACCESS_CONTROL — 접속을 받을지의 판정이다), 세션 지정 모드(한 세션만 고르는 변경)
+
+**세션 지정 모드 (a session's own SQL log mode)**:
+`broker_changer <브로커> <N> SQL_LOG <모드>` 가 한 세션에 준 `SQL_LOG` 모드다. N 은 그 세션의 SQL 로그 파일 `<브로커>_<N>.sql.log` 의 번호이자 `cubrid broker status` 의 ID 다. 그 세션은 SQL 로그 대상 조건과 브로커의 `SQL_LOG` 대신 이 모드를 쓴다. 브로커의 `SQL_LOG`·`SQL_LOG_USER`·`SQL_LOG_CLIENT_IP` 가 그 뒤에 바뀌거나 브로커가 재시작하면 끝나고, 다른 파라미터의 변경으로는 끝나지 않는다. 접속의 것이라 세션 양보 뒤 재개한 연결에는 없다(ADR 0088).
+_Avoid_: 세션 설정 사본(브로커의 conf 전체), CAS 번호 지정(폴드에는 CAS 번호가 없다)
+
+**SQL 로그 seq (sql_log_seq)**:
+세션 설정 사본이 싣는 번호로, `SQL_LOG`·`SQL_LOG_USER`·`SQL_LOG_CLIENT_IP` 가 마지막으로 바뀐 뒤(또는 브로커가 시작한 뒤) 브로커가 처음 찍은 사본의 설정 seq 다. 세션 지정 모드는 자기 seq 가 이 값보다 클 때만 선다. "뒤에 온 변경이 이긴다"를 메시지가 도착한 순서가 아니라 브로커가 번호를 매긴 순서로 정하는 장치다.
+_Avoid_: 설정 seq(사본마다 하나씩 오르는 번호 — SQL 로그 seq 는 그 가운데 SQL 로그 설정이 바뀐 지점의 값이다)
+
+**크래시 SQL 기록 (crash SQL record)**:
+서버가 `SIGABRT` 나 fault 로 죽을 때 크래시 콜스택 파일(`log/coredump/cub_server_<시각>.coredump`)의 콜스택 앞에 쓰는 절로, 그 순간 드라이버의 문장을 컴파일하거나 실행하던 세션마다 세션 id, 트랜잭션 인덱스, 사용자, 접속 주소, 브로커와 SQL 로그 파일 번호, 문장, 바인드 값을 남긴다. `SQL_LOG` 가 꺼진 세션도 남고, 비밀번호가 든 문장은 남지 않는다(ADR 0088).
+_Avoid_: SQL 로그(세션이 평소에 쓰는 파일), 코어 덤프(프로세스 메모리 전체)
+
+**크래시 슬롯 (crash slot)**:
+세션 스레드가 크래시 SQL 기록을 위해 쥐는 노드로, 실행 중인 문장과 요청 버퍼의 바인드 인자 자리를 포인터와 길이로 게시하는 곳이다. 노드는 늘기만 하는 목록에 있고 해제되지 않아, 크래시 핸들러가 잠금 없이 목록을 훑는다. 핸들러는 노드만 직접 읽고 가리키는 바이트는 시스템 콜로 복사한다.
+_Avoid_: 세션 상태 행(`cubrid broker status` 용 복사본 — mutex 아래에 있어 핸들러가 읽지 못한다), 브로커 슬롯
+
 **세션 상태 행 (session status row)**:
 DIRECT_HANDOFF 브로커의 `cubrid broker status`가 세션마다 찍는 한 줄의 원천으로, 세션이 자기 registry 항목에 mutex 아래에서 게시한 복사본이다. 통계는 로그인 직후와 요청이 끝날 때마다 통째로 복사되고, 상태(BUSY / CLIENT_WAIT / CLOSE_WAIT)·요청 시작 시각·실행 중인 문장은 요청이 실행을 시작할 때 게시된다. develop에서 CAS가 브로커 공유 메모리에 두던 CAS별 줄이 있던 자리다. 출력의 ID는 그 세션의 SQL 로그 파일 번호 N이고 `broker_changer`가 받는 번호와 같다(ADR 0061 결정 5).
 _Avoid_: `SHOW SESSION STATUS`(폴드가 한때 두었다가 없앤 문장), 실시간 통계(통계는 요청 경계 기준이다), as_info 슬롯(세션 스레드만 읽고 쓴다)

@@ -1,0 +1,33 @@
+TLATRACE seq=1 a=AllocNew p=0 s=1 n=1
+TLATRACE seq=2 a=Push p=0 s=1
+TLATRACE seq=3 a=Identify p=0 s=1
+TLATRACE seq=4 a=Begin p=0 s=1 pub=0
+TLATRACE seq=5 a=Begin p=0 s=1 pub=0
+TLATRACE seq=6 a=Begin p=0 s=1 pub=1
+TLATRACE seq=7 a=PubPtr p=0 s=1
+TLATRACE seq=8 a=PubLen p=0 s=1
+TLATRACE seq=9 a=Clear p=0 s=1
+TLATRACE seq=10 a=Begin p=0 s=1 pub=1
+TLATRACE seq=11 a=PubPtr p=0 s=1
+TLATRACE seq=12 a=PubLen p=0 s=1
+TLATRACE seq=13 a=AllocNew p=0 s=2 n=2
+TLATRACE seq=14 a=Push p=0 s=2
+TLATRACE seq=15 a=Identify p=0 s=2
+TLATRACE seq=16 a=Begin p=0 s=2 pub=1
+TLATRACE seq=17 a=PubPtr p=0 s=2
+TLATRACE seq=18 a=PubLen p=0 s=2
+TLATRACE seq=19 a=Clear p=0 s=2
+TLATRACE seq=20 a=Begin p=0 s=2 pub=1
+TLATRACE seq=21 a=PubPtr p=0 s=2
+TLATRACE seq=22 a=PubLen p=0 s=2
+TLATRACE seq=23 a=Clear p=0 s=2
+TLATRACE seq=24 a=Crash p=0 c=0
+TLATRACE seq=25 a=HPick p=0 n=2
+TLATRACE seq=26 a=HInUse p=0 use=1
+TLATRACE seq=27 a=HLen p=0 len=0
+TLATRACE seq=28 a=HPick p=0 n=1
+TLATRACE seq=29 a=HInUse p=0 use=1
+TLATRACE seq=30 a=HLen p=0 len=1
+TLATRACE seq=31 a=HPtr p=0 
+TLATRACE seq=32 a=HCopy p=0 ok=1
+TLATRACE seq=33 a=HDone p=0 
