@@ -104,7 +104,7 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
 
 1. Name = the route.
 2. `bash $O/open-session.sh <route>` (prints the pane id; an already-live route is reused).
-   At most two work sessions run on the fable model at once: a third session opens without `--model` (the default model), and a running fable session beyond two is switched with `/model opus`, typed only while it is idle (P18) and followed by `herdr pane send-keys <pane> Enter` on the "Switch model?" dialog it opens, which blocks the session (`agent_status` blocked, herdr prompts refused) until answered; the two fable seats go to the sessions on the critical path (the ticket other lanes wait on). (P28)
+   At most two work sessions run on the fable model at once, and fold work sessions are scheduled into those two seats: the orchestrator keeps the queue (in `orchestrate-pending.md`), gives the seats to the tickets other lanes wait on, tells every other fold session to stop after its current step (running builds, TLC and ctest left to finish, no new work, state in auto-memory, one line "일시정지: <next step>") and resumes the next one by herdr when a seat frees; a session is never switched to another model to make room (`/model` opens a "Switch model?" dialog that blocks the session until Enter). (P28)
 3. Two prompts, in this order: `herdr agent prompt <route> "<block>"` with the block below, then
    `herdr agent prompt <route> "/<skill> <args>"`. A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line. (P3)
 
