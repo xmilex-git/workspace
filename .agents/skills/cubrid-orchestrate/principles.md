@@ -310,3 +310,12 @@ its provisional status is carried into what it decides.
   stops the server on the second run (nested `run_jobs` over the reserved workers) from the first fixed nightly to
   develop f3cf601; QA asked reopen or new issue. The orchestrator recommended a new issue; the user: "이 이슈 재오픈".
 
+## A missing regression TC on another team's PR is asked for when it guards a wrong result in my program
+
+- **Rule:** cubrid-pr-review P19 (no process asks to other teams) stands, except when the PR is a sub-task of my
+  own parent issue and the asked TC case is the only regression check that would catch a wrong result the review
+  found: then the review proposes the case on the TC PR as a COMMENT with the repro SQL and the counts.
+- **Case (2026-12-10):** PR 7799 (CBRD-27187, sub-task of CBRD-27182) r4: TC #3358's cases do not run in
+  parallel, so reverting the r3 #1 fix (parallel skip join + heap inner, 49,913~49,924 groups instead of 50,001)
+  would pass. The user: "요청한다". Posted as TC #3358 COMMENT 6276816524.
+
