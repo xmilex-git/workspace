@@ -188,6 +188,7 @@ line under "Folded" at the end.
 - Rule: An operator whose body reads a parameter more than once takes a name, never a compound expression: the call site binds the expression in a LET and passes the name, because TLC's `-coverage` and Apalache's InlinePass copy the argument per reference, which multiplies through nested calls.
 - Applies at: SKILL.md step 4
 - Case (2026-11-09, PR 8398 review `GcFields`): `AppStep(..., CutV(x, res, adj, cnt), ...)` with its value parameter read in several branches ran TLC out of heap under `-coverage`, and Apalache's InlinePass ran out of 12 GB on the same calls; `Feed` binding `LET v == CutV(...) IN AppStep(..., v, v, ...)` fixed both.
+- Case (2026-12-10, PR 8940 review round 5 `RedoDiffSplit`): a new helper `Rd(img, i)` (reads `i` twice, `img` three times) called as `Rd(u, P(k) + 1)` inside `SplitLen`, which the trace spec reaches through `Sp(log'[nw + 1])`, made every trace cfg run out of 12 GB before its first state while the main cfgs passed; jstack showed `CostModelCreator.preVisit` walking the graph. Binding `LET i == P(k) + 1 IN Rd(u, i)`, `LET sl == SL(x)` in `Sp` and `LET y == log'[nw + 1] IN Sp(y)` at the trace call site brought run1 back to 43,546 states in 170 s. A bisect that swaps in the previous module first tells the model change from the trace data.
 
 ## Step 5 — check, then hunt
 
