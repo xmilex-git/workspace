@@ -1,0 +1,17 @@
+TLATRACE seq=1 a=Build p=107 k=1 x0=1 x1=2 x5=3 n=3 stale=0
+TLATRACE seq=2 a=ZStart p=107 x=1
+TLATRACE seq=3 a=YStart p=61 x=13
+TLATRACE seq=4 a=YEnd p=61 x=13 err=0
+TLATRACE seq=5 a=ZCte p=107 x=4
+TLATRACE seq=6 a=ZEnd p=107 x=1 err=0
+TLATRACE seq=7 a=RunEnd p=107
+TLATRACE seq=8 a=EndTop p=107 e=1
+TLATRACE seq=9 a=Stop p=107 e=1
+TLATRACE seq=10 a=FreeRoot p=107 e=1
+TLATRACE seq=11 a=Sweep p=107 n=2
+TLATRACE seq=12 a=Build p=107 k=2 x0=4 x1=5 x5=6 n=3 stale=0
+TLATRACE seq=13 a=ErrEnd p=107
+TLATRACE seq=14 a=EndTop p=107 e=4
+TLATRACE seq=15 a=Stop p=107 e=4
+TLATRACE seq=16 a=FreeRoot p=107 e=4
+TLATRACE seq=17 a=Sweep p=107 n=2
