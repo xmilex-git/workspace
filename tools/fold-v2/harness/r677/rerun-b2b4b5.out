@@ -1,0 +1,13 @@
+chain: 98 scripts covered, PREFIX=CUBRID-cas-fold-v2-677
+b2 optdebug rc=0 SMOKE_B2: 13 passed, 0 failed | CASE 5 PASS OFF hid a live session's statement, ON brought it back; OK
+b4 optdebug rc=0 SMOKE_B4: 11 passed, 0 failed | CASE 10 PASS OK|OK|
+b5 optdebug rc=0 SMOKE_B5: 12 passed, 0 failed
+b2 release rc=0 SMOKE_B2: 13 passed, 0 failed | CASE 5 PASS OFF hid a live session's statement, ON brought it back; OK
+b4 release rc=0 SMOKE_B4: 11 passed, 0 failed | CASE 10 PASS OK|OK|
+b5 release rc=0 SMOKE_B5: 12 passed, 0 failed
+b2 mc rc=0 SMOKE_B2: 13 passed, 0 failed | CASE 5 PASS OFF hid a live session's statement, ON brought it back; OK
+b4 mc rc=0 SMOKE_B4: 11 passed, 0 failed | CASE 10 PASS OK|OK|
+b5 mc rc=0 SMOKE_B5: 12 passed, 0 failed
+optdebug 741a75733e74
+release 0978a8210501
+R677_B2B4_FAIL=0

@@ -8,5 +8,5 @@ bash $S/b3/gate-smoke.sh $m $t > $S/b4/gate-prev-$t.out 2>&1; r1=$?
 TAG=$t bash $S/b4/smoke/smoke_b4.sh $I $S/b4/db > $S/b4/gate-b4-$t.log 2>&1; r2=$?
 echo "b4 $t rc=$r2 $(/usr/bin/grep -E '^SMOKE' $S/b4/gate-b4-$t.log)"; /usr/bin/grep -E '^CASE [0-9]+ FAIL|^CORES|^ABORT|^INFO' $S/b4/gate-b4-$t.log | cut -c1-300
 sha256sum $I/lib/libcubrid.so.11.5
-bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && echo "LISTENER LEFT"
-exit $((r1 + r2))
+l=0; bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && { echo "LISTENER LEFT"; l=1; }
+exit $((r1 + r2 + l))

@@ -1,0 +1,13 @@
+mc m647 rc=0 SMOKE: 1 passed, 0 failed 
+mc repro_entry rc=0 
+B4_GATE_ALL_FAIL=0
+counter-demo bad=none: gate-all exit=0
+=====
+== gate optdebug rc=1
+b2 demo-optdebug rc=1
+CASE 5 FAIL stub
+== gate release rc=1
+b2 demo-release rc=1
+CASE 5 FAIL stub
+B4_GATE_ALL_FAIL=2
+counter-demo bad=smoke_b2.sh: gate-all exit=2

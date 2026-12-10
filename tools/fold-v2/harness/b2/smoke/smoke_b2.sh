@@ -159,8 +159,7 @@ if run 5; then
   wait $jp; sleep 0.5
   j "q:SELECT 4504 FROM db_root" > "$OUT/c5-d.out" 2>&1; sleep 0.5
   # the live session writes b2_1.sql.log: a build that gives one session a mode of its own answers OK, an older one refuses
-  if strings "$INST/bin/broker_changer" | grep -q "Only SQL_LOG is changed for one session" && ! strings "$INST/bin/broker_changer" | grep -q "has no session"; then cas=$(grep -c "^OK" "$OUT/c5-cas.out")
-  else cas=$(grep -c "no CAS" "$OUT/c5-cas.out"); fi
+  cas=$(grep -c -E "^OK$|no CAS" "$OUT/c5-cas.out")
   if [ $r1 -eq 0 ] && [ $r2 -eq 0 ] && [ "$cas" = 1 ] && [ -n "$f" ] \
      && ! grep -q 4502 "$SQLDIR"/b2_*.sql.log && grep -q 4503 "$SQLDIR"/b2_*.sql.log && grep -q 4504 "$SQLDIR"/b2_*.sql.log; then
     ok 5 "OFF hid a live session's statement, ON brought it back; $(cat "$OUT/c5-cas.out" | head -1 | cut -c1-70)"

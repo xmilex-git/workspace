@@ -10,5 +10,5 @@ echo "m647 $t rc=$r2 $(/usr/bin/grep -E '^SMOKE' $S/b3/gate-m647-$t.log)"; /usr/
 TAG=$t bash $S/b3/smoke/smoke_b3.sh $I $S/smoke/db foldv2s0 > $S/b3/gate-b3-$t.log 2>&1; r3=$?
 echo "b3 $t rc=$r3 $(/usr/bin/grep -E '^SMOKE' $S/b3/gate-b3-$t.log)"; /usr/bin/grep -E '^CASE [0-9]+ FAIL|^CORES|^ABORT' $S/b3/gate-b3-$t.log | cut -c1-300
 sha256sum $I/lib/libcubrid.so.11.5
-bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && echo "LISTENER LEFT"
-exit $((r1 + r2 + r3))
+l=0; bash /home/cubrid/dev/workspace/tools/fold-v2/harness/listeners.sh '1708|368[0-9][0-9]' | /usr/bin/grep . && { echo "LISTENER LEFT"; l=1; }
+exit $((r1 + r2 + r3 + l))

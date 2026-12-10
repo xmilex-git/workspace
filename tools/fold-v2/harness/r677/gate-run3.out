@@ -1,0 +1,44 @@
+installed (incremental) optdebug (/home/cubrid/dev/cubrid-worktree/cas-fold-v2-677) -> /home/cubrid/optdebug/CUBRID-cas-fold-v2-677
+9e423ab36ef5f9e28e1f5ef633f917b122244df1ef624fd9f6e031cb12d0412b  /home/cubrid/optdebug/CUBRID-cas-fold-v2-677/lib/libcubrid.so.11.5
+installed (incremental) release (/home/cubrid/dev/cubrid-worktree/cas-fold-v2-677) -> /home/cubrid/release/CUBRID-cas-fold-v2-677
+99e0f680f5c19f6926d1795e334ffbc530137e550f6da03e86dc3fbdc3c8210a  /home/cubrid/release/CUBRID-cas-fold-v2-677/lib/libcubrid.so.11.5
+head 4e900c5fb8
+r677 optdebug rc=0: install /home/cubrid/optdebug/CUBRID-cas-fold-v2-677 libcubrid 9e423ab36ef5 SMOKE r677 optdebug pass=6 fail=0 
+r677 release rc=0: install /home/cubrid/release/CUBRID-cas-fold-v2-677 libcubrid 99e0f680f5c1 SMOKE r677 release pass=6 fail=0 
+r677 mc rc=0: install /home/cubrid/optdebug/CUBRID-cas-fold-v2-677 libcubrid 9e423ab36ef5 SMOKE r677 optdebug pass=6 fail=0 
+R677_SMOKE_FAIL=0
+chain rc=0
+chain: 98 scripts covered, PREFIX=CUBRID-cas-fold-v2-677
+r693 optdebug: 4195 OBS lines, 9 differ from develop's, 0 not in expected-diff-optdebug.txt; 15 FOLD lines, 0 not as expected-fold.txt; INFO cores: 6 -> 6; INFO fingerprint: 9e423ab36ef5 sa ee785d79564c
+r693 release: 4195 OBS lines, 6 differ from develop's, 0 not in expected-diff-release.txt; 15 FOLD lines, 0 not as expected-fold.txt; INFO cores: 6 -> 6; INFO fingerprint: 99e0f680f5c1 sa d2c167340efc
+r693 mc: 4195 OBS lines, 9 differ from develop's, 0 not in expected-diff-optdebug.txt; 15 FOLD lines, 0 not as expected-fold.txt; INFO cores: 6 -> 6; INFO fingerprint: 9e423ab36ef5 sa ee785d79564c
+u2/gate rc=0
+u2 optdebug rc=0: 5259 OBS lines, 23 differ from the baseline, 0 not in expected-diff-optdebug.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 0 -> 0; INFO fingerprint: 9e423ab36ef5 sa ee785d79564c
+u2 release rc=0: 5259 OBS lines, 20 differ from the baseline, 0 not in expected-diff-release.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 0 -> 0; INFO fingerprint: 99e0f680f5c1 sa d2c167340efc
+u2 mc rc=0: 5259 OBS lines, 23 differ from the baseline, 0 not in expected-diff-optdebug.txt; tools mapped 3, with libcubridcs or without libcubridsa 0; INFO cores: 0 -> 0; INFO fingerprint: 9e423ab36ef5 sa ee785d79564c
+u1/gate rc=0
+listeners: clean
+9e423ab36ef5f9e28e1f5ef633f917b122244df1ef624fd9f6e031cb12d0412b  /home/cubrid/optdebug/CUBRID-cas-fold-v2-677/lib/libcubrid.so.11.5
+99e0f680f5c19f6926d1795e334ffbc530137e550f6da03e86dc3fbdc3c8210a  /home/cubrid/release/CUBRID-cas-fold-v2-677/lib/libcubrid.so.11.5
+FINAL_GATE_FAIL=0
+M648_GATE_FAIL=0
+M650_GATE_FAIL=0
+M659_GATE_FAIL=0
+M661_GATE_FAIL=0
+listeners left: 0
+M664_GATE_FAIL=0
+listeners left: 0
+U0_GATE_FAIL=0
+listeners left: 0
+U1_GATE_FAIL=0
+listeners left: 0
+U2_GATE_FAIL=0
+listeners left: 2
+R693_GATE_FAIL=0
+u3 rc=0
+chain: 98 scripts covered, PREFIX=CUBRID-cas-fold-v2-677
+u3 optdebug rc=0: 143 OBS lines, 2 differ from the baseline, 0 not in expected-diff-optdebug.txt; maps lines 4, with libcubridcs 0; nodes with a daemon process 0; INFO cores: 0; INFO asserts: 0; INFO install: /home/cubrid/optdebug/CUBRID-cas-fold-v2-677 libcubrid 9e423ab36ef5
+u3 release rc=0: 143 OBS lines, 0 differ from the baseline, 0 not in expected-diff-release.txt; maps lines 4, with libcubridcs 0; nodes with a daemon process 0; INFO cores: 0; INFO asserts: 0; INFO install: /home/cubrid/release/CUBRID-cas-fold-v2-677 libcubrid 99e0f680f5c1
+u3 mc rc=0: 143 OBS lines, 2 differ from the baseline, 0 not in expected-diff-optdebug.txt; maps lines 4, with libcubridcs 0; nodes with a daemon process 0; INFO cores: 0; INFO asserts: 0; INFO install: /home/cubrid/optdebug/CUBRID-cas-fold-v2-677 libcubrid 9e423ab36ef5
+U3_GATE_FAIL=0
+R677_GATE_FAIL=0
