@@ -110,6 +110,13 @@ its provisional status is carried into what it decides.
   JOB gain, workers still hold within one OID batch) against A (revert all). The user chose A, although A does not
   make workers hold nothing either (their inner heap scan already holds across rows). A narrow residual hold does
   not buy back a few percent.
+- **Scope (user 2026-12-10):** the rule is about a page held across rows by a random heap fetch (an index
+  lookup's OID). A heap scan and a bitmap heap scan read one page's rows in order and are expected to hold that
+  page (fixed or cached scan); that hold is develop's own design and is left as it is, and a place that reads such
+  a scan row by row with a fix per row is the anomaly to look for. Case: CBRD-28689 per-path table (rows 6–9:
+  fixed heap scan serial/worker, bitmap heap scan serial/worker) — the user: "손대지 않음", and "index scan
+  lookup에서 페이지 놓는건 이해가 가는데, 그냥 heap scan이나 bitmap heap scan에서 fixed/cached scan 안하는건
+  이해가 안가거든? 이걸 안지키는(그게 해시빌드건 뭐건) 곳이 있는지 조사해와봐".
 
 - **Rule, when the fold succeeds where develop failed:** a difference that comes from the fold's structure, where a
   case that failed on develop now works and nothing that worked stops working, is kept and recorded as one
