@@ -117,6 +117,10 @@ its provisional status is carried into what it decides.
   fixed heap scan serial/worker, bitmap heap scan serial/worker) — the user: "손대지 않음", and "index scan
   lookup에서 페이지 놓는건 이해가 가는데, 그냥 heap scan이나 bitmap heap scan에서 fixed/cached scan 안하는건
   이해가 안가거든? 이걸 안지키는(그게 해시빌드건 뭐건) 곳이 있는지 조사해와봐".
+  The survey's answers (same day): index-lookup heap fetches keep releasing per row and their JOB regression
+  (19d, 10c, 3a/3b/3c) is accepted — "C: 아무것도 안 함" over a no-hold page copy; a bitmap heap step that fixes
+  per row gets a cached (page-copy) path like CBRD-27041 — "예, 새 CBRD 이슈로"; the UPDATE/DELETE target heap
+  scan that fixes per row since 2014 is left — "손대지 않음".
 
 - **Rule, when the fold succeeds where develop failed:** a difference that comes from the fold's structure, where a
   case that failed on develop now works and nothing that worked stops working, is kept and recorded as one
