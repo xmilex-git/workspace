@@ -74,7 +74,7 @@ develop `c5d82b8d42`(2026-12-10)의 `unit_tests/oos/`를 읽고, 같은 커밋�
   - `test_packing`: `free(): invalid pointer` abort
   - `test_oos_reference_errors`: `InlineReferencesUseZeroHeapAllocations` 실패(할당 17회, 기대 0)
   - `test_radix_sort`: `db_make_numeric` digits assertion으로 abort
-- 로그: `.git_ignored_dir/scratch/ws-698/ctest_full_1.log`.
+- 로그(`.git_ignored_dir/scratch/ws-698/ctest_full_1.log`)는 세션 정리 때 지웠다. 재현은 `just unit-build optdebug` 뒤 `just unit-test optdebug`로 한다(#700).
 
 ## 7. 성장 방식
 
@@ -118,7 +118,7 @@ develop `c5d82b8d42`(2026-12-10)의 `unit_tests/oos/`를 읽고, 같은 커밋�
 
 ### 누락 검사 (수정 되돌림)
 develop의 OOS 수정 커밋에서 `src/`만 되돌리고 테스트는 남긴 채 빌드했다. 실행마다 픽스처 DB를 지우고 시작했다
-(첫 시도는 크래시한 실행의 unittestdb가 다음 실행으로 넘어가 무효, 스킬 P19). 스크립트 `.git_ignored_dir/scratch/ws-698/revert_experiment.sh`.
+(첫 시도는 크래시한 실행의 unittestdb가 다음 실행으로 넘어가 무효, 스킬 P19). 스크립트는 `tools/unit-select/miss-check`다(당시의 scratch 스크립트를 옮겼다).
 
 | 커밋 | 고른 항목 | 선택 시간 | 전체 실행 / 고른 실행 | 전체가 잡은 새 실패 | 고른 실행이 잡았나 |
 |---|---|---|---|---|---|

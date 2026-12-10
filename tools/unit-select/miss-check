@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# usage: tools/unit-select/miss-check <engine worktree> <map.json> <fix commit>...
+#
+# The miss check of the selective run (cubrid-unit-test SELECT.md): for each fix commit (its test already in the
+# worktree's HEAD), reverts the commit's src/ part (tests kept), selects items with the coverage map, rebuilds and
+# installs the optdebug unit tree (`just unit-build optdebug` made it), runs the whole suite and the selected items,
+# and prints "missed by selection:" — the whole suite's failures the selected run lacks (must be empty, apart from
+# failures develop already has). Restores src/ and the build at the end. The worktree must have no change in src/.
+# Logs: .git_ignored_dir/scratch/unit-miss-check/<worktree name>/.
+set -u
+ws="$(cd "${1:?engine worktree}" && pwd)"
+map="$(readlink -f "${2:?map.json}")"; shift 2
+tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+out=$tool/.git_ignored_dir/scratch/unit-miss-check/$(basename "$ws")
+mkdir -p "$out"
+dest=$HOME/optdebug/CUBRID-$(basename "$ws")-unit
+[ -z "$(git -C "$ws" status --porcelain --untracked-files=no -- src)" ] || { echo "ERROR: $ws has changes in src/" >&2; exit 1; }
+. "$tool/tools/ci-gcc/env.sh" >/dev/null
+export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH" LD_LIBRARY_PATH="$dest/lib"
+# the OOS fixture items carry the CUBRID_DATABASES of configure time: start each run with none of their databases
+fresh_dbs () { for db in unittestdb oosnologdb oosrecoverydb oosservercrashdb oosserialdb oosformatdb oosconcurdb; do cubrid deletedb "$db" > /dev/null 2>&1; done; }
+# a run's leftover servers of this install (an OOS script may start cub_master): stop them by pid
+stop_mine () { for p in $(pgrep -u "$USER" -f "cub_server|cub_master|cub_pl"); do case "$(readlink /proc/$p/exe 2>/dev/null)" in "$dest"/*) echo "stopping leftover $p $(readlink /proc/$p/exe)"; kill "$p";; esac; done; }
+fails () { /usr/bin/grep -oE '[0-9]+ - [A-Za-z0-9_.]+ \(' "$1" | awk '{print $3}' | sort -u; }
+for c in "$@"; do
+  echo "=== $c $(git -C "$ws" log -1 --format=%s "$c" | cut -c1-80)"
+  git -C "$ws" diff "$c^" "$c" -- src | git -C "$ws" apply -R || { echo "revert failed"; continue; }
+  t0=$(date +%s.%N)
+  "$tool/tools/unit-select/unit-select" select "$ws" HEAD "$map" > "$out/$c.select" 2>&1
+  src=$?
+  t1=$(date +%s.%N)
+  regex=$(tail -1 "$out/$c.select")
+  echo "select rc=$src $(/usr/bin/grep '^selected' "$out/$c.select") select_s=$(echo "$t1 - $t0" | bc)"
+  /usr/bin/grep -E "UNCOVERED|FULL RUN" "$out/$c.select" | head -5
+  if cmake --build "$ws/build_unit_optdebug" -j 8 --target install > "$out/$c.build.log" 2>&1; then
+    t2=$(date +%s)
+    # each run on databases of its own (cubrid-unit-test P19)
+    fresh_dbs
+    ctest --test-dir "$ws/build_unit_optdebug" --no-tests=error -j 8 > "$out/$c.full.log" 2>&1
+    stop_mine
+    t3=$(date +%s)
+    if [ -n "$regex" ]; then
+      fresh_dbs
+      ctest --test-dir "$ws/build_unit_optdebug" --no-tests=error -j 8 -R "$regex" > "$out/$c.sel.log" 2>&1
+      stop_mine
+    else
+      : > "$out/$c.sel.log"
+    fi
+    t4=$(date +%s)
+    fails "$out/$c.full.log" > "$out/$c.full.fails"
+    fails "$out/$c.sel.log" > "$out/$c.sel.fails"
+    echo "full_s=$((t3 - t2)) sel_s=$((t4 - t3))"
+    echo "full fails: $(tr '\n' ' ' < "$out/$c.full.fails")"
+    echo "sel  fails: $(tr '\n' ' ' < "$out/$c.sel.fails")"
+    echo "missed by selection: $(comm -23 "$out/$c.full.fails" "$out/$c.sel.fails" | tr '\n' ' ')"
+  else
+    echo "build failed: $out/$c.build.log"
+  fi
+  git -C "$ws" diff "$c^" "$c" -- src | git -C "$ws" apply
+  git -C "$ws" status --short -- src | head -3
+done
+cmake --build "$ws/build_unit_optdebug" -j 8 --target install > "$out/restore.build.log" 2>&1
+echo "restored build rc=$?"

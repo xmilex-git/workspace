@@ -52,11 +52,26 @@ or the whole suite on exit 3.
 At a map's final gate, on exit 3, when a map is made (`just unit-map` after `just unit-test`), and when a full run is
 the only evidence a reviewer will take. Otherwise the selected items are the unit-test evidence of a commit.
 
+## The fold lanes' gate (user 2026-12-10, from #697's landing on the fork)
+
+Tickets that started before #697 landed keep the old rule (the whole shell gate chain once per ticket). From the
+landing on, a fold lane runs:
+- at every commit: `just unit-select <base>` and every `tla_paths` item; until fold items are in a coverage map,
+  the whole fold unit suite instead of the selection;
+- at the ticket's last commit: the whole fold unit suite once;
+- the whole shell gate chain and CTP only at #662's final gate;
+- no `gate.lock`: the port-slot `RESOURCE_LOCK` of the fold items keeps lanes apart.
+
+To check after #697's landing, before fold items enter a map: fold items start the installed `cub_server`, so a map
+holds their server-side lines only if the coverage build's server writes its `.gcda` files at a normal shutdown
+(a server killed by a signal writes none); check it on one fold item (`.gcda` timestamps of `src/` objects in
+`build_unit_coverage/` before and after the item), then `just unit-map` the fold items.
+
 ## The miss check
 
 For a fix commit with its test: revert the commit's `src/` part, keep its test, select with the map, rebuild, run the
 whole suite and the selected items; the selected failures must contain every failure of the whole suite (the
-failures develop already has excepted). Script: `.git_ignored_dir/scratch/ws-698/revert_experiment.sh` (#698).
+failures develop already has excepted). Script: `tools/unit-select/miss-check <worktree> <map.json> <fix commit>...`.
 - Runs whose failures are compared (a selected run against the whole suite, before against after) each start with none of the fixture databases: `cubrid deletedb` each one before the run, because the OOS fixture reuses an existing `unittestdb` (a run that crashed hands its database to the next) and its fixture items carry the `CUBRID_DATABASES` of configure time, which a per-run directory does not reach. (P19)
 
 ## Numbers (develop c5d82b8d42, this host)

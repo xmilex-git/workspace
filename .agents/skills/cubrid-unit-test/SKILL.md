@@ -131,7 +131,7 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
 
 ## Selective run
 
-The rules and the measurements are in `SELECT.md`. In short: `just unit-select <base>` maps every changed function
+The rules, the fold lanes' gate from #697's landing on, and the measurements are in `SELECT.md`. In short: `just unit-select <base>` maps every changed function
 to the items that executed it in the newest coverage map of an ancestor commit and runs only those.
 - A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a map's final gate,
   when the change touches `CMakeLists.txt`, `*.cmake`, `CMakePresets.json`, a test's shared header or a fixture
