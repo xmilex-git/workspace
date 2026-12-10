@@ -67,6 +67,7 @@ A mutant that survives because the code's other path does the same work (the def
 - The invariants the code's own state can show (Conserved, CapOK) are checked at every step and where the code
   leaves a mutant path.
 - `MODEL_PATH_TRACE=1` prints every step the driver takes.
+- A path test that boots the server in-process turns the call stack dump of errors off after the boot (`call_stack_dump_on_error`, `call_stack_dump_activation_list`): a notification or error of the driven thread dumps its stack through addr2line, which takes seconds on a loaded host and outlasts the driver's wait for the next step. (P25)
 - The scheduler waits for the actor's next park by its park count, never for "not parked, then parked": an actor
   can leave and park again before the test's thread wakes. (P13)
 
@@ -78,3 +79,4 @@ A mutant that survives because the code's other path does the same work (the def
   the over-approximation, and the witness cfg names the constraint; when the outcome itself is unreachable in the
   code, the model's guard is fixed after the user's decision, never the test. (P12)
 - A path-generation `ACTION_CONSTRAINT` is shown to bite before its paths are used: the regenerated path no longer contains the step it excludes; the conjunction bullets of a multi-line constraint start at one column, since a `/\` one column off parses into another formula without an error. (P15)
+- A step the path tests cannot drive (an error of the code's own files) is turned off by a constant of the spec in the witness and mutant cfgs, never by an `ACTION_CONSTRAINT`, when it can be the last step of a counterexample: TLC checks the invariant on a successor the action constraint refuses, so the excluded step still ends the path. (P24)

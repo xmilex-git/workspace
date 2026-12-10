@@ -193,3 +193,25 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `acquire_slot` is reachable but redundant, so no mutant can show it necessary; the user removed claim C8 with the
   mutant, kept the code, and the narrowed guard gave the claim C9 `HandedKept` with the mutant `intr_resumed`
   instead. Its sibling `witness-handed-then-interrupted` was unreachable (P12).
+
+### P24 — an action constraint does not keep the last step out
+- Rule: A step the path tests cannot drive (an error of the code's own files) is turned off by a constant of the spec in the witness and mutant cfgs, never by an `ACTION_CONSTRAINT`, when it can be the last step of a counterexample: TLC checks the invariant on a successor the action constraint refuses, so the excluded step still ends the path.
+- Applies at: TLA-PATHS.md When the code cannot follow a path
+- Case (2026-12-10, CBRD-27430-U3 `RecvStop`, #702): `ACTION_CONSTRAINT Followable` with
+  `Followable == ~(rpc = "wait" /\ rpc' = "ended")` was added to the witness cfgs to keep `RecvErrors` out of the
+  paths. `RecvStop.witness-stopped-in-wait` still ended `StopRequest`, `RecvErrors` (3 states): the violating state
+  is the successor of the refused step, and TLC reports the invariant before it drops the state. A constant
+  `Errors` guarding the action (`FALSE` in the witness and mutant cfgs, `TRUE` in the main, scale, Apalache and
+  trace cfgs) gave paths through `RecvFails`, `RecvClassifies`. The slot spec's `Followable` bites because the step
+  it excludes is never the last one of its witnesses.
+
+### P25 — no call stack dump in an in-process path test
+- Rule: A path test that boots the server in-process turns the call stack dump of errors off after the boot (`call_stack_dump_on_error`, `call_stack_dump_activation_list`): a notification or error of the driven thread dumps its stack through addr2line, which takes seconds on a loaded host and outlasts the driver's wait for the next step.
+- Applies at: TLA-PATHS.md The driver
+- Case (2026-12-10, #702, `test_recv_stop_paths`): with the host's load at 200 to 300, 17 of 34 path items timed
+  out at `RecvWrites`; gdb showed the receiver's thread in `er_set` → `er_dump_call_stack` →
+  `er_resolve_function_name` (fgets from addr2line) for the notification -1040 of `logwr_flush_header_page`. With
+  `prm_set_bool_value (PRM_ID_CALL_STACK_DUMP_ON_ERROR, false)` and
+  `prm_set_integer_list_value (PRM_ID_CALL_STACK_DUMP_ACTIVATION, NULL)` after `boot_restart_server` the 34 items
+  took 181 s and passed.
+
