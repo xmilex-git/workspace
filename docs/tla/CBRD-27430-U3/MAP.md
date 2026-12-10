@@ -464,7 +464,11 @@ implementation spec that refines it, and recorded runs of the instrumented build
   runs accepted and 2 corrupted runs refused (instrumented unit build libcubrid `6dd499653a8d`). TLAPS 요청 없음.
   Unit build of the fix: libcubrid `b7a3b1ff01f9`. Path tests (fork branch `wip/702-unit`, `acaea7e5c6` and
   `081665e36f`, handed to #697): `ctest -L CBRD-27430-U3` 34 of 34 items, `tools/tla/mutant-paths` `RESULT: OK`
-  (3 mutant paths, each followed to its end on its own mutant build and left on the fixed one). Spec sha256: `RecvStop.tla` f1a70d79f5ce9448be1fa7cf01ef79f18d3cc78f8baee0eaf4798cf9ed9ace28,
+  (3 mutant paths, each followed to its end on its own mutant build and left on the fixed one).
+  Gate of the code (`tools/fold-v2/harness/r702/gate.sh`, fork `cas-fold-v2` `98696ce404`, optdebug libcubrid
+  `aa87076ce54a`, release `c332e05156b6`): the HA gate `u3/gate.sh` 0 (3 lanes, no line outside the expected
+  diffs); the chain's one run had two failures in its optdebug lane (b2 case 2, b5 case 7: broker session checks
+  of servers without HA), and the same installs passed `r702/rerun-b2b4.sh` (b2, b4, b5 in 3 lanes). Spec sha256: `RecvStop.tla` f1a70d79f5ce9448be1fa7cf01ef79f18d3cc78f8baee0eaf4798cf9ed9ace28,
   `RecvStopTrace.tla` 12c0dd3dc64e4f4df2556c67c883e072443c643f50f4df3fd6926123a2aa8c70.
 - Not covered: what a receiver and an applier do with the log itself (`logwr_*`, `la_*` are moved as they are);
   the peer server's side of the receiver's session (`xlogwr_get_log_pages` and the log flush thread, unchanged;
