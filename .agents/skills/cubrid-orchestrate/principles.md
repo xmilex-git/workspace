@@ -319,3 +319,12 @@ its provisional status is carried into what it decides.
   parallel, so reverting the r3 #1 fix (parallel skip join + heap inner, 49,913~49,924 groups instead of 50,001)
   would pass. The user: "요청한다". Posted as TC #3358 COMMENT 6276816524.
 
+## A lifetime bug is fixed at the owner, not at the missed path
+
+- **Rule:** when a resource outlives its statement because one clear path skipped it, the fix gives the resource
+  to an owner that always ends (the root deletes what it created), instead of patching the path that missed it.
+- **Case (2026-12-10):** CBRD-28247 reopened: a CTE body's child parallel executor survived the statement because
+  the job-end parallel clear reset the block and the statement-end clear skipped reset blocks. Offered A (the root
+  executor owns and deletes every child executor and clears the pointers) or B (also delete in the CTE_PROC clear
+  branch); #8556 had blocked one path and missed this one. The user: A, "이거로 가".
+
