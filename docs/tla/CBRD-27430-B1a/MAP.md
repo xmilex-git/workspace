@@ -189,6 +189,8 @@ Lines of `Handoff.tla` the main and scale cfgs (`Mutant = "none"`) never evaluat
   (1,044,298 times in `mutant-no-pin`).
 - `Handoff.tla:554`, `Handoff.tla:556`, `Handoff.tla:557` — `SPick` choosing the entry's own channel or any live one,
   taken only under `Mutant = "end_by_entry"` (142,246 / 7,803 / 3,443 times in `mutant-end-by-entry`).
+- `Handoff.tla:616`, `Handoff.tla:617` — `StopExit` going on with the shutdown under a session still registered,
+  taken only under `Mutant = "stop_goes_on"` (the branch `mutant-stop-goes-on` reaches `NoUseAfterFree` through).
 
 ## Bounds
 
@@ -239,6 +241,64 @@ The accepted runs log 37 of the model's actions. Not in any run: `DDialFail` (HE
 step of a cancel that found no transaction is hidden (`HandoffTrace!Hidden`): the code logs no interrupt there.
 
 ## Result
+
+- 2026-12-10/11, after `StopExit` and `mutant-stop-goes-on` were added (workspace issue 687, ADR 0090). **No
+  directory-level `RESULT: OK`**, as before: `HandoffInd.apalache-indinv` is not established (timeout after 5400 s
+  in this run; the user's decision of 2026-11-09 below stands). TLC and trace cfgs: 30 of 30 got the expected verdict
+  and are `PASS` lines of `tools/tla/tla-check`:
+  - whole directory, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B1a-20261210-195527-3154896`:
+    `RESULT: FAILED (3)` — 28 `PASS`; the Apalache cfg; and `Handoff`, `Handoff.scale-slots2` with
+    `expect=[pass] got=[pass]` failed only by the dead expressions `Handoff.tla:616`, `Handoff.tla:617` not yet
+    explained in `## Dead expressions`.
+  - after that explanation was written, with `Handoff.tla` unchanged: `--only Handoff`
+    (`…-20261210-231225-1029352`, `RESULT: PARTIAL (… 0 failed)`) and `--only Handoff.scale-slots2`
+    (`…-20261211-000559-1649526`, `RESULT: PARTIAL (… 0 failed)`).
+- Per cfg (states generated / distinct, depth):
+
+```
+Handoff expect=[pass] got=[pass] states=362671243/71322753 depth=75 3213s dead-expr-lines=390,413,414,459,461,523,524,554,556,557,616,617
+Handoff.mutant-ack-after-spawn expect=[violation NoLeak] got=[violation NoLeak] states=2178597/547639 depth=28 9s
+Handoff.mutant-ack-ignored expect=[violation NoUndercount] got=[violation NoUndercount] states=15225902/3717215 depth=36 46s
+Handoff.mutant-admit-before-dial expect=[violation NoOverCap] got=[violation NoOverCap] states=2699778/690625 depth=29 13s
+Handoff.mutant-cancel-by-db expect=[violation CancelIsolation] got=[violation CancelIsolation] states=82639711/17800581 depth=47 223s
+Handoff.mutant-close-before-erase expect=[violation NoBadFd] got=[violation NoBadFd] states=862826/223881 depth=23 5s
+Handoff.mutant-end-any-gen expect=[violation NoLeak] got=[violation NoLeak] states=38159079/8624341 depth=42 127s
+Handoff.mutant-end-by-entry expect=[violation NoLeak] got=[violation NoLeak] states=11482511/2824133 depth=35 40s
+Handoff.mutant-hello-fail-shutdown expect=[violation NoBadFd] got=[violation NoBadFd] states=689/401 depth=8 2s
+Handoff.mutant-no-finisher-wait expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=2250540/544911 depth=28 11s
+Handoff.mutant-no-pin expect=[violation CancelIsolation] got=[violation CancelIsolation] states=79866145/17089081 depth=47 205s
+Handoff.mutant-no-stop-recheck expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=1541997/387061 depth=25 9s
+Handoff.mutant-resync-unlocked expect=[violation NoLeak] got=[violation NoLeak] states=18484992/4405444 depth=38 63s
+Handoff.mutant-stop-goes-on expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=489556/135517 depth=21 3s
+Handoff.scale-slots2 expect=[pass] got=[pass] states=716264195/132885383 depth=75 7511s dead-expr-lines=390,413,414,459,461,523,524,554,556,557,616,617
+Handoff.witness-acked expect=[violation NotAcked] got=[violation NotAcked] states=451889/127206 depth=20 3s
+Handoff.witness-cancelled expect=[violation NotCancelled] got=[violation NotCancelled] states=1738388/432839 depth=26 8s
+Handoff.witness-full expect=[violation NotFull] got=[violation NotFull] states=824632/215085 depth=23 5s
+Handoff.witness-noserver expect=[violation NotNoServer] got=[violation NotNoServer] states=90/60 depth=6 2s
+Handoff.witness-readmitted expect=[violation NotReadmitted] got=[violation NotReadmitted] states=1987801/494825 depth=26 9s
+Handoff.witness-stoppedclean expect=[violation NotStoppedClean] got=[violation NotStoppedClean] states=3903819/994287 depth=31 15s
+Handoff.witness-timedout expect=[violation NotTimedOut] got=[violation NotTimedOut] states=57720/20912 depth=15 2s
+Handoff.witness-undone expect=[violation NotUndone] got=[violation NotUndone] states=304991/89643 depth=20 3s
+HandoffTrace.reject-admit-before-dial expect=[pass] got=[pass] states=4/2 depth=2 1s
+HandoffTrace.reject-end-old-channel expect=[pass] got=[pass] states=57/56 depth=56 2s
+HandoffTrace.reject-spawn-before-ack expect=[pass] got=[pass] states=18/16 depth=16 1s
+HandoffTrace.witness-trace-basic expect=[violation TraceNotDone] got=[violation TraceNotDone] states=91/87 depth=87 2s
+HandoffTrace.witness-trace-oldadmit-mutant expect=[violation TraceNotDone] got=[violation TraceNotDone] states=70/68 depth=68 2s
+HandoffTrace.witness-trace-stopopen expect=[violation TraceNotDone] got=[violation TraceNotDone] states=46/42 depth=42 2s
+HandoffTrace.witness-trace-survivor expect=[violation TraceNotDone] got=[violation TraceNotDone] states=70/68 depth=68 2s
+```
+
+- TLAPS: 요청 없음.
+- Module sha256 (the whole-directory run's summary): 
+
+```
+8637a2189f5f3565945365ae82a50a9155b9702d2c2ddcc9dc6532f68fee3674  Handoff.tla
+72517f6e46c7a1dc180cf56cc885044906f7dd6fc585e3b184bc131d024c7743  HandoffInd.tla
+1ff694d381f7e6b7a2309b672714f73aeefe5cf8d7be9f7ee946df634c211b41  HandoffTrace.tla
+76d9ede7205b896ae698ae509259158928be9b711193102bbded71a3cf0ff4f8  HandoffTraceData.tla
+```
+
+### Record of 2026-11-09 (before `StopExit`)
 
 - Date: 2026-11-09 (TLC, trace), closed 2026-11-10. **No directory-level `RESULT: OK`**: IndInv's inductiveness
   (`HandoffInd.apalache-indinv`) is not established (`## Bounds`), by the user's decision of 2026-11-09 to close B1a on
