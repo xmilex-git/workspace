@@ -330,7 +330,9 @@ unit-build mode="optdebug" MODULES="": _submodules
     export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
     ( cd "$ws" && cmake --preset "$preset" $CI_GCC_CMAKE_ARGS -B "build_unit_$mode" "${opts[@]}" -DCMAKE_INSTALL_PREFIX="$dest"                 && cmake --build "build_unit_$mode" -j {{jobs}} --target install )
     just install-locale "$dest"
-    CUBRID="$dest" just conf || echo "WARNING: could not re-apply conf to $dest"
+    # the engine's own defaults, as every incremental install (unit-select) leaves them: the campaign conf turns the
+    # double write buffer off and hid a leaked transaction (cubrid-unit-test P35)
+    cp "$ws/conf/cubrid.conf" "$dest/conf/cubrid.conf"
     echo "installed unit $mode ($ws) -> $dest"
 
 [doc("ctest --no-tests=error on build_unit_<mode> with its own install (MEMCHECK=1 for the memory check variant)")]

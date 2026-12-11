@@ -290,7 +290,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   sweep had killed them. Stopped, the same 13 passed.
 
 ### P35 — a driver that leaks its transaction passes only with the double write buffer off
-- Rule: An in-process path driver ends a connection (rollback, `boot_unregister_client`) by whether the connection began, never by the error of its last request, and a path change is run once on a unit install whose conf is the engine's own `conf/cubrid.conf`: a transaction left active at `xboot_shutdown_server` is aborted through `css_push_external_task`, which with no worker pool runs on the main thread and leaves the main entry `TS_FREE`, and only the checkpoint's double write buffer wait then asserts (`thread_prepare_suspension`) — the campaign conf that `just unit-build` installs has `double_write_buffer_size=0` and hides it. (P35)
+- Rule: An in-process path driver ends a connection (rollback, `boot_unregister_client`) by whether the connection began, never by the error of its last request: a transaction left active at `xboot_shutdown_server` is aborted through `css_push_external_task`, which with no worker pool runs on the main thread and leaves the main entry `TS_FREE`, and only the checkpoint's double write buffer wait then asserts (`thread_prepare_suspension`). A unit install's conf is the engine's own `conf/cubrid.conf` (double write buffer on), which `just unit-build` installs and every incremental install keeps, so one commit gives one result; a value a test needs is appended in the recipe with a one-line reason, never the campaign conf, whose `double_write_buffer_size=0` hid this leak. (P35)
 - Applies at: SKILL.md TLA+ spec to unit test
 - Case (2026-12-11, #703 reopened): fork `b9cac9668d` landed with 733/733 on a unit install holding the campaign
   conf; ws-704 and ws-705 ran the same items on installs whose conf was the engine template (DWB on) and 10
@@ -299,3 +299,8 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `end_connection` reads as "the connection began"; a watchpoint on the main entry's `m_status` showed
   `css_server_external_task::execute` setting it to `TS_FREE` under `log_abort_all_active_transaction`. Fix
   `5a4dcda1cf` (the line deleted); the `tla` label then passed 352/352 on the template conf.
+- Case (2026-12-11, #703 conf): the same install flipped between confs: a fresh `just unit-build` applied the
+  campaign conf after its install, and the next `just unit-select` reinstalled through CMake's install step,
+  which copies the template back (workspace#157), so the landing gate and the sessions after it ran different
+  confs on one commit. `just unit-build` now copies the worktree's `conf/cubrid.conf`; the whole `fold` + `tla`
+  set on `5a4dcda1cf` passed 733/733 on it, with no value to append.
