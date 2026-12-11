@@ -340,3 +340,14 @@ its provisional status is carried into what it decides.
   rollback. The user: "모델에서 뺀다". Applied by the same rule to stream `commit_in_upload` (three refusal
   layers) and `drop_unilat_code` (CAS builds the reply code from the thread error).
 
+## A path-test situation is built by fault injection before any planted-build probe
+
+- **Rule:** a step or mutant whose situation other threads, timing or an error would normally bring (a deadlock
+  victim, a server error inside a callback) is driven deterministically through the path test's own fault
+  injection (`UNIT_TEST_STEP` / `UNIT_TEST_CHOICE` sites, `model_path::scheduler::inject` setting the error or
+  state at the site) and becomes a path item. A planted-build probe stands in only after the session shows the
+  situation cannot be built that way, and MAP.md's table says why.
+- **Case (2026-12-11):** #704 A7 `TVictim` (the dispatch's rollback that unfixes every page under an outer fix).
+  The orchestrator had allowed "a planted build once" if the victim could not be made deterministic; the user:
+  "fault-injection 방식이나 unit test 로 그 상황 구현할수있지않아?". ws-704 already drives it by injecting
+  `ER_DB_NO_MODIFICATIONS` at the callback query's `query.out` site.
