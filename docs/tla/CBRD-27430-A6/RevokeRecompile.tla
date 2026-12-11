@@ -35,7 +35,7 @@
                transaction, the next statement starts one)
      AllowRR   whether a transaction may run under REPEATABLE READ
      Mutant    "none" | "snapshot-auth" | "committed-locks" | "cached-lock"
-               | "no-touch" | "touch-no-lock" | "no-recheck" | "no-au-reset"
+               | "no-touch" | "touch-no-lock" | "no-recheck"
                | "drop-free-first" *)
 EXTENDS Naturals
 
@@ -74,7 +74,7 @@ ASSUME Assm ==
   /\ NS \in Nat \ {0} /\ MaxStmt \in Nat \ {0}
   /\ AllowRR \in BOOLEAN
   /\ Mutant \in {"none", "snapshot-auth", "committed-locks", "cached-lock", "no-touch", "touch-no-lock",
-                "no-recheck", "no-au-reset", "drop-free-first"}
+                "no-recheck", "drop-free-first"}
 
 VARIABLES rev, \* the revoker: idle, updated, locked, committed, cleaned, done, aborted
   pc,         \* a grantee session's step
@@ -301,14 +301,14 @@ SNext(s) ==
   /\ UNCHANGED <<rev, iso, sLock, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
 
 \* commit, or rollback after a lock timeout / deadlock while waiting: locks released (the workspace's locks
-\* too), snapshot dropped, Au_cache reset (the workspace's transaction callback)
+\* too), snapshot dropped, Au_cache reset (the workspace's transaction callback; no mutant, MAP.md Mutants)
 EndTran(s) ==
   /\ pc' = [pc EXCEPT ![s] = "idle"]
   /\ sLock' = [sLock EXCEPT ![s] = FALSE]
   /\ auS' = [auS EXCEPT ![s] = FALSE]
   /\ wsAuth' = [wsAuth EXCEPT ![s] = "none"]
   /\ snap' = [snap EXCEPT ![s] = "none"]
-  /\ auc' = [auc EXCEPT ![s] = IF Mutant = "no-au-reset" THEN @ ELSE "none"]
+  /\ auc' = [auc EXCEPT ![s] = "none"]
   /\ UNCHANGED <<rev, iso, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
 
 SCommit(s) == pc[s] = "end" /\ EndTran(s)

@@ -49,6 +49,17 @@ GRANT does not bump (#118 D2: widening a privilege endangers no plan); not model
 | `xdel`, `live`, `handle` | `cache_flag & XCACHE_ENTRY_MARK_DELETED`; the entry `xcache_find_sha1` returns; the prepared statement's `XASL_ID` | |
 | `tranAfter`, `xpost`, `bad`, `badDel`, `dropCrash` | ghosts | — |
 
+Path tests (map ticket #704): `unit_tests/tla_paths/test_revoke_recompile_paths.cpp` in the engine fork drives the
+revoker, the grantees and the dropper as session threads along every witness, mutant, trace and reject cfg of this
+directory. Step sites: `revoke.updated` and `revoke.touched` (`au_revoke_class`, around `sm_touch_class`),
+`revoke.committed` and `revoke.cleaned` (`log_commit_local`, after `logtb_complete_mvcc` and after
+`log_cleanup_modified_class_list`), `auth.locked`, `auth.passed` and `auth.refused` (`check_authorization` of the
+class the test names through the choice `auth.watched`), `prepare.inserted` (`xqmgr_prepare_query`), `execute.gone`,
+`execute.found`, `execute.locked` and `execute.removed` (`xcache_find_xasl_id_for_execute`), `drop.revoked` and
+`drop.freed` (`sm_delete_class_mop`). `SAuOther` is driven as the check of another class's authorization in the same
+transaction (an earlier statement); `RAbort` from `updated` as an interrupt of the revoker's transaction, which fails
+the statement before its touch; `SAbort` of a statement in flight as an interrupt of the grantee's transaction.
+
 Callers of the entry points (code-index `callers`): `au_revoke_class` <- `au_revoke` <- `db_revoke`,
 `db_revoke_object` (REVOKE), `au_user_revoke_all_privileges` (DROP USER: a revoke of another user's grants —
 same steps), `au_object_revoke_all_privileges` (DROP CLASS / DROP PROCEDURE: `DRevoke`). `authenticate_cache::
@@ -96,9 +107,19 @@ authorization).
 | `mutant-committed-locks` | the committed read takes S on the authorization instance (before `locator_sr.c:16921`) | violation `NoGranteeAuthLock` | C5 |
 | `mutant-no-touch` | no `sm_touch_class` (develop) | violation `NoRevokedRun` | C1 |
 | `mutant-touch-no-lock` | the touch removes the entries without SCH_M | violation `NoRevokedRun` | C1 |
-| `mutant-no-au-reset` | Au_cache kept across transactions | violation `NoRevokedRun` | C2 |
 | `mutant-no-recheck` | no `MARK_DELETED` check after the locks | violation `NoRemovedRun` | C4 |
 | `mutant-drop-free-first` | the old DROP order (free, then revoke) | violation `NoDropCrash` | C3 |
+
+C2 has no mutant (map ticket #704, 2026-12-11, by the rule "a mutant masked by other code leaves the model"): the
+mutant `no-au-reset` (Au_cache kept across transactions) and its cfg were removed, because on a build without the two
+resets (`work_space.c:3637` `ws_clear_all_hints`, `:3680` `ws_abort_mops`) the bits of the revoked class are still
+dropped before any check can read them, by two other places. A rollback decaches every class of the workspace
+(`work_space.c:3704` `ws_abort_mops` -> `ws_decache` -> `classobj_free_class`, `class_object.c:6991`
+`au_free_authorization_cache_and_init`), and after the REVOKE's touch committed, the grantee's next fetch of the
+class brings the new version, whose caching frees the old class object and its bits (`work_space.c:2767` `ws_cache`
+-> `ws_free_class_memory`). Measured with the planted build: its path was followed through `SCommit` with the bits
+kept and left at the next `SPLock` with the bits gone. C2 stays what `EndTran` does in the model (`auc' = "none"`)
+and what the path tests compare after every `SCommit` and `SAbort`.
 
 ## Witnesses
 
@@ -180,3 +201,20 @@ while the entry lives).
   `RevokeRecompileTrace.tla` ba973d6337648dae5a67cd485d6d9358a3a7ae725e5effe5f39636959980b0a3,
   `RevokeRecompileTraceData.tla` be6cd77dd069161c255c48d41972a206203411d80ac22ce58eedf892c8785e74.
 - Engine: `cas-fold-v2` `07b856c43`; smoke 37/37 on its optdebug and release builds.
+
+### 2026-12-11 (map ticket #704: the mutant `no-au-reset` removed, the path tests)
+
+- `tools/tla/tla-check --workers 4 docs/tla/CBRD-27430-A6` → `RESULT: OK` (18 cfgs), run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-A6-20261211-123258-3779157`.
+- `RevokeRecompile.cfg`: pass, 3,675,804 states / 905,133 distinct, depth 47; `scale-4stmt`: pass, 13,062,136 /
+  3,127,161, depth 57; `apalache-indinv`: pass. Mutants 7/7 rejected, witnesses 4/4 reached, 3 runs accepted and 1
+  refused (the recorded runs of 2026-11-08).
+- Spec sha256: `RevokeRecompile.tla` 5b96d6091059e1719cceb7c6dea4488f0a75e4ba4ed043f90a8b5e9602e07d62 (the trace
+  modules unchanged).
+- Path tests, engine fork branch `wip/704-tla-paths-a5-a6-a7` `f1ef5c9102` (on `cas-fold-v2` `b9cac9668d`), optdebug
+  unit build: 15 path items and their memory-check twins pass (`ctest -L CBRD-27430-A6`, 32 items with the database
+  fixture); `tools/tla/mutant-paths <worktree> <build> test_revoke_recompile_paths CBRD-27430-A6` → `RESULT: OK`,
+  7 mutants KILLED (`drop-free-first` by an abort of the planted build, the others by the item's failure). The
+  reject path is `tools/tla/tla2path --reject ... --flip pc=elock` of `witness-trace-kept-recompiled` (the corrupted
+  run changes an event's outcome, it drops none).
+
