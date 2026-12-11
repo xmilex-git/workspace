@@ -37,13 +37,14 @@ Line numbers are at the A7 commit.
 
 | Model | Code | One step because |
 |---|---|---|
-| `TStart(s)` | `xqmgr_execute_query` → `qmgr_process_query` installs the outer XASL's unpack info (`query_manager.c`), `qexec_execute_query` starts; a parallel heap scan starts its workers (`px_scan.cpp` `start`); `fetch_peek_dbval` reaches a `TYPE_SP` regu (`fetch.c`) with the executor's scan pages fixed | the tracer thread's own state; the workers are launched, their clone is `PClone` |
+| `TStart(s)` | `xqmgr_execute_query` → `qmgr_process_query` installs the outer XASL's unpack info (`query_manager.c`), `qexec_execute_query` starts; a parallel heap scan starts its workers (`px_scan.cpp` `start`); `fetch_peek_dbval` reaches a `TYPE_SP` regu (`fetch.c`) with the executor's scan pages fixed (`okind = "query"`); or a CALL statement (`okind = "call"`: `NET_SERVER_PL_CALL`, `network_interface_cl.c`, sets `sp_Sa_query_request = false`), no scan, no fix | the tracer thread's own state; the workers are launched, their clone is `PClone` |
 | `TNext(s)` | the routine's next callback: `execution_stack::send_data_to_client_recv` again from the same `cubpl::executor` (one dispatch per prepare, execute, fetch, …), from the outer executor between callbacks or inside a nested query whose routine still runs | no shared state; the next `TCall` does the work |
 | `TCall(s)` | `cubpl::executor` → `cubpl::get_session` (`pl_session.cpp:48`, the gate admits `csc_bracket_is_active ()`) → `session_get_pl_session` (session lookup) → `xs_callback_send_and_receive` → `xs_callback_send` (`network_callback_sr.cpp`): with a bracket, `method_dispatch` (`query_method.cpp`): `db_on_server = 0`, `er_stack_push`, `er_dispatch_floor = er_stack_depth ()`, `tran_begin_libcas_function`, the depth check: above the limit `ER_SP_TOO_MANY_NESTED_CALL` (`deep`), except a `METHOD_CALLBACK_CHANGE_RIGHTS` notification (`rights`, `method_is_change_rights`), which does no work | thread-local state and the csc (bracket held, A4 C1); the pl session lookup takes the session mutex, the pl session lives while the session is registered |
 | `TQuery1(s)` | `callback_handler::prepare` / `execute` (`method_callback.cpp`) on `get_callback_handler ()` (the csc's, created on first use) → `db_execute` → folded `qmgr_execute_query` → `qmgr_process_query`: saves the caller's unpack info, installs the nested one (one-shot stream or NULL for a cached clone); a nested query that calls a routine re-enters `TCall` with the handle's execute on the stack | the csc's handler (bracket); the thread's unpack info is read by the workers only through the query entry (`PClone`) |
 | `TQuery2(s)` | end of `qmgr_process_query`: one-shot tree freed (`query_entry->xasl_buf_info = NULL` first), `set_xasl_unpack_info_ptr (thread_p, outer_unpack_info)`; the handle's execute returns through the handle | thread-local |
 | `TErr(s)` | the callback's query fails: `m_error_ctx` packs the error into the response (`xs_pack_and_queue (METHOD_RESPONSE_ERROR, …)`), the dispatch status stays `NO_ERROR`, the client half's `er_set` is the thread's current error | thread-local |
-| `TCommit(s)` | `callback_handler::end_transaction` → `tran_commit`/`tran_abort` (`transaction_cl.c`): `free_query_handle_all (true)` moves the handles to the deferred list (`db_admin.c`, `execute_statement.c`), `er_stack_clear_above (csc_er_stack_floor ())` (was `er_stack_clearall`), the folded `xtran_server_commit` → `lock_unlock_all` → `pgbuf_unfix_all`, which returns at once inside a dispatch (`page_buffer.c`, `csc_in_method_dispatch ()`) | the csc's handler and the thread's own error stack and fixes |
+| `TCommit(s)` | `callback_handler::end_transaction` → `tran_commit`/`tran_abort` (`transaction_cl.c`): `free_query_handle_all (true)` moves the handles to the deferred list (`db_admin.c`, `execute_statement.c`), `er_stack_clear_above (csc_er_stack_floor ())` (was `er_stack_clearall`), the folded `xtran_server_commit` → `lock_unlock_all` → `pgbuf_unfix_all`, which returns at once inside a dispatch (`page_buffer.c`, `csc_in_method_dispatch ()`). Only at depth 1 under a CALL statement: in a SQL statement `method_dispatch` raises `sp_In_sql_depth` (`sp_depth_guard` on `sp_Sa_query_request`, which `qmgr_execute_query` sets), and `db_commit_transaction`/`db_abort_transaction` refuse the TCL statement (`sp_check_statement_allowed`, `ER_SP_TCL_DDL_IN_QUERY`): a callback error, `TErr` | the csc's handler and the thread's own error stack and fixes |
+| `TVictim(s)` | a callback's request fails with `ER_DB_NO_MODIFICATIONS`: `exit_server` → `abort_tran_on_error` → `tran_server_unilaterally_abort_tran` → `xtran_server_abort` → `log_abort` → `lock_unlock_all` → `pgbuf_unfix_all`, which returns at once inside a dispatch; any depth, either kind of outer statement. A deadlock victim's abort is left to the PL caller instead (`tran_defer_abort_to_pl_caller`, `session_is_pl_callback`) | the thread's own fixes |
 | `TDone`, `TExit(s)` | `method_dispatch_internal` returns; `tran_end_libcas_function`; at depth 0 `free_deferred_query_handler` (between `er_stack_push`/`pop`); `er_dispatch_floor` restored; `er_stack_pop` (status `NO_ERROR`) or `er_stack_pop_and_keep_error`; `db_on_server` restored; `xs_callback_send` returns `er_errid ()` for an error status; `xs_callback_receive` takes the response off the csc handler's queue | the thread's own state and the csc |
 | `TResume(s)` | the executor reads the response (`func (buffer)`), `fetch.c` checks `er_errid ()` after `executor.execute`, normalizes an object result (`method_result_to_server_semantics`), and goes on with its fixed pages | thread-local |
 | `TEnd(s)` | end of `qexec_execute_query` (the parallel scans closed: workers joined), end of `qmgr_process_query` | the workers are joined before |
@@ -90,7 +91,8 @@ the single exit block of `method_dispatch`.
 | error return of a callback query | yes | `TErr` (the error in the response, status `NO_ERROR`) |
 | error status of a dispatch | yes | the refused depth (`TCall` deep, DeepAt=1 cfgs); `method_dispatch_internal` errors and a pack failure take the same exit block (`TExit` with `st # "ok"`) |
 | interrupt | as an error | the callback's query returns `ER_INTERRUPTED` (`TErr`), or the PL session reports it at `get_session` (an error return before the dispatch: no state changed) |
-| lock timeout, deadlock victim of a callback query | as an error | the query fails (`TErr`); `lock_suspend`'s victim path calls `pgbuf_unfix_all`, which returns inside a dispatch like `TCommit` (`OuterFixes`) |
+| lock timeout, deadlock victim of a callback query | as an error | the query fails (`TErr`); a victim's abort is deferred to the PL caller (`tran_defer_abort_to_pl_caller`), so no rollback runs inside the dispatch; a rollback that does (`ER_DB_NO_MODIFICATIONS`, and `lock_suspend`'s abort-during-abort `pgbuf_unfix_all`) is `TVictim` (`OuterFixes`) |
+| COMMIT or ROLLBACK of a routine run inside a SQL statement | yes | refused with `ER_SP_TCL_DDL_IN_QUERY` (`TErr`); `TCommit` only under a CALL statement at depth 1 (`NoCommitIn`) |
 | a nested query waiting for a lock while the outer executor holds page fixes | no (equivalence) | the latch-holding wait existed in CS: the outer executor's thread held the same fixes while the CAS ran the callback's query on another server thread; the fold has the same fixes and the same wait. `lock_suspend`'s assert is skipped inside a dispatch (`shortcut:` comment) |
 | OOM | no | `new callback_handler` failing throws out of the dispatch (as in CS's CAS); a failed `db_private_alloc` in `qmgr_server_db_values` returns an error before the session variable is set |
 | crash / `kill -9` | no | handlers, runtime arguments and the error stack are process memory |
@@ -113,7 +115,6 @@ the single exit block of `method_dispatch`.
 | `process_handler` | one handler for the process (develop's `static CUB_THREAD_LOCAL`, empty under SERVER_MODE: the A6 code) | `OwnHandles` | C2 |
 | `handler_on_pl` | the handler lives on `cubpl::session`, retired by its delete in `session_state_uninit` | `OwnHandles` | C2 |
 | `no_retire` | `csc_teardown` does not retire the handler | `NoHandleLeak` | C2 |
-| `drain_each_exit` | the deferred handles are freed at every dispatch exit | `OwnHandles` | C2 |
 | `no_drain` | the deferred handles are never freed before the teardown | `NoHandleLeak` | C2 |
 | `no_isolation` | no error-stack frame around the dispatch | `ErBalanced` | C3 |
 | `clearall` | the client half's clear-all reaches below the floor | `ErBalanced` | C3 |
@@ -121,7 +122,16 @@ the single exit block of `method_dispatch`.
 | `ci_compile` | `~execute_info` deletes `call_info` under SERVER_MODE (the A6 code) | `CallInfoOwned` | C4 |
 | `thread_ptr` | the workers unpack the main thread's current unpack info (the A6 code) | `OuterXasl` | C5 |
 | `no_restore` | `qmgr_process_query` leaves the nested unpack info on the thread (the A6 code) | `OuterXasl` | C5 |
-| `sweep` | `pgbuf_unfix_all` sweeps inside a dispatch (the A6 code) | `OuterFixes` | C6 |
+| `sweep` | `pgbuf_unfix_all` sweeps inside a dispatch (the A6 code); reached by `TVictim` (a commit cannot run while the outer query holds a fix) | `OuterFixes` | C6 |
+
+Removed 2026-12-11 (map ticket #704), masked by other code: `drain_each_exit` (the deferred handles freed at every
+dispatch exit). A handle is deferred only by a transaction end inside a dispatch, and since `TCommit` runs only at
+depth 1 under a CALL statement (`db_commit_transaction`/`db_abort_transaction` refuse TCL inside a SQL statement:
+`sp_check_statement_allowed`, `ER_SP_TCL_DDL_IN_QUERY`, with `sp_In_sql_depth` raised by `method_dispatch`'s
+`sp_depth_guard`), no deferred handle is busy below an inner exit: TLC explores the mutant's whole space
+(40,145,343 states / 12,552,473 distinct, depth 72) without an `OwnHandles` violation. The claim stays an invariant
+(`OwnHandles`); the code that keeps it besides the guard is `method_dispatch`'s outermost-exit drain
+(`!tran_is_in_libcas ()`, `query_method.cpp`).
 
 ## Witnesses
 
@@ -132,7 +142,7 @@ the single exit block of `method_dispatch`.
 | `witness-drained` | the outermost exit frees deferred handles |
 | `witness-retired` | a teardown retires a handler holding handles |
 | `witness-clone-nested` | a worker clones while a nested query owns the thread's unpack info |
-| `witness-commit-in` | a transaction ends inside a dispatch while the outer executor holds a fix |
+| `witness-victim-in` | a transaction is rolled back inside a dispatch while the outer executor holds a fix (was `witness-commit-in`: a COMMIT cannot do this, `NoCommitIn` is an invariant of the main cfgs since 2026-12-11) |
 | `witness-rights-over` | a change-rights notification above the limit is dispatched, not refused (DeepAt = 1) |
 
 ## Counterexamples (correct variant) and their classification
@@ -201,8 +211,8 @@ and linked the native method (-390 instead of -237).
 
 | Expression | Why |
 |---|---|
-| `MethodFold.tla:222`, `MethodFold.tla:223` (`TCall`'s `gate_worker` branch) | mutant-only branch |
-| `MethodFold.tla:225`, `MethodFold.tla:226` (`TCall`'s `wire` branch) | mutant-only branch |
+| `MethodFold.tla:232`, `MethodFold.tla:233` (`TCall`'s `gate_worker` branch) | mutant-only branch |
+| `MethodFold.tla:235`, `MethodFold.tla:236` (`TCall`'s `wire` branch) | mutant-only branch |
 
 ## Bounds
 
@@ -261,3 +271,18 @@ during a nested query (smoke case 46 runs one, not traced).
   `MethodFoldTrace.tla` 5cdc086a4514c4bb12405cc2476bcfaea72914b617dadc4908143d74b081582d,
   `MethodFoldTraceData.tla` 26dff3f935dc0b62d75bb8dc2ff484709a401ed75301c0e0ff3386a44ef39e03.
 - Engine: `cas-fold-v2` `d5ccd9ad8`; smoke 48/48 on its optdebug and release builds.
+
+### 2026-12-12 (map ticket #704: the TCL rule and the rollback inside a dispatch, the path tests)
+
+- Model change (orchestrator 2026-12-11, decision A with `TVictim`): the outer statement is a query (holds a fix) or
+  a CALL statement (`okind`); `TCommit` only at depth 1 under a CALL statement, a TCL statement inside SQL is a
+  callback error; `TVictim` is a rollback inside a dispatch (`ER_DB_NO_MODIFICATIONS`, any depth) and reaches
+  `sweep`; `NoCommitIn` is an invariant of the main, deep and scale cfgs; `witness-commit-in` became
+  `witness-victim-in`; `drain_each_exit` left the model (masked, see Mutants).
+- `tools/tla/tla-check --workers 12 --stretch 3 docs/tla/CBRD-27430-A7` → `RESULT: OK` (52 cfgs), run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-A7-20261211-222357-310100`.
+- `MethodFold.cfg`: pass, 40,145,343 states / 12,552,473 distinct, depth 72; `deep`: pass, 76,134,695 / 24,440,424,
+  depth 76; `scale-ops3`: pass, 406,980,927 / 117,126,863, depth 78; `apalache-indinv`: pass. Mutants 14/14 rejected,
+  witnesses 7/7 reached; trace 5 runs accepted, 1 refused.
+- Spec sha256: `MethodFold.tla` b4f41b5ff647d65e90c26ef08f61875281fd5c9ce1e81fda8cf7211beecced8b, `MethodFoldTrace.tla`
+  d1a126c08769dba6f845cf22d8b683d6498b369a3f55330ac010252af7805ef4.

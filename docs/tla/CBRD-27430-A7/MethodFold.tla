@@ -75,14 +75,18 @@ CONSTANTS MaxDepth, DeepAt, MaxOps
 \* apalache-type: cloneNested Bool
 \* apalache-type: commitIn Bool
 \* apalache-type: rightsOver Bool
+\* apalache-type: okind Int -> Str
+\* apalache-type: victimIn Bool
 
 VARIABLES sp, dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf,
   wireFail, gateRefused, crossH, hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad,
-  caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver
+  caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver, okind, victimIn
 
 v7 == <<sp, dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf,
   wireFail, gateRefused, crossH, hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad,
-  caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver>>
+  caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver, okind, victimIn>>
+\* the two that only the statement's start and end and the rollback inside a dispatch change
+vx == <<okind, victimIn>>
 all == <<vars, v7>>
 
 Errs == {"none", "cb", "deep", "fail"}
@@ -141,6 +145,7 @@ Init7 ==
   /\ erLeak = FALSE /\ hatBad = FALSE /\ plUaf = FALSE /\ xaslBad = FALSE /\ pageUaf = FALSE /\ ciBad = FALSE
   /\ caught = FALSE /\ deepSeen = FALSE /\ drained = FALSE /\ retired = FALSE /\ cloneNested = FALSE
   /\ commitIn = FALSE /\ rightsOver = FALSE
+  /\ okind = [s \in Sess |-> "none"] /\ victimIn = FALSE
 
 (* ---- hooks: what an A4 lifecycle step does to the A7 state ---- *)
 
@@ -188,14 +193,19 @@ UseH(s) ==
   /\ hUaf' = (hUaf \/ hl[Loc(s)] = "freed")
   /\ hl' = [hl EXCEPT ![Loc(s)] = IF @ = "none" THEN "live" ELSE @]
 
-\* xqmgr_execute_query: the outer query starts, in the environment that exposes every claim at once (the
-\* others only check less): a one-shot XASL with a parallel scan whose worker clones its own copy later, an
-\* executor holding a page fix when it evaluates the procedure, a server error-stack frame below the callback
+\* the outer statement starts. A query (xqmgr_execute_query), in the environment that exposes every claim at once
+\* (the others only check less): a one-shot XASL with a parallel scan whose worker clones its own copy later, an
+\* executor holding a page fix when it evaluates the procedure, a server error-stack frame below the callback. Or a
+\* CALL statement (NET_SERVER_PL_CALL), which runs the routine outside any SQL statement: no scan, no fix, and its
+\* callbacks may end the transaction (sp_Sa_query_request is false; a query's callbacks run at sp_In_sql_depth > 0)
 TStart(s) ==
   /\ CanWork(s) /\ sp[s] = "idle"
   /\ Touch(s) /\ Step(s, "work")
-  /\ pw' = [pw EXCEPT ![s] = "ready"]
-  /\ fix' = [fix EXCEPT ![s] = 1]
+  /\ \E k \in {"query", "call"} :
+       /\ okind' = [okind EXCEPT ![s] = k]
+       /\ pw' = [pw EXCEPT ![s] = IF k = "query" THEN "ready" ELSE "done"]
+       /\ fix' = [fix EXCEPT ![s] = IF k = "query" THEN 1 ELSE 0]
+  /\ UNCHANGED victimIn
   /\ er' = [er EXCEPT ![s][1] = [tag |-> "x", sv |-> "none"]]
   /\ el' = [el EXCEPT ![s] = 1]
   /\ xf' = [xf EXCEPT ![s] = TRUE]
@@ -295,9 +305,13 @@ TErr(s) ==
 
 \* the PL routine commits (METHOD_CALLBACK_END_TRANSACTION -> tran_commit): the handles move to the deferred list
 \* (free_query_handle_all (true), db_admin.c), the client half's error-stack clear-all stops at the floor
-\* (tran_er_stack_clearall), and pgbuf_unfix_all leaves the suspended outer executor's fixes alone
+\* (tran_er_stack_clearall), and pgbuf_unfix_all leaves the suspended outer executor's fixes alone. Only a routine
+\* that a CALL statement runs gets here: inside a SQL statement (an outer query, or the query of a callback whose
+\* routine raised a nested one) db_commit_transaction refuses the TCL statement (sp_check_statement_allowed,
+\* ER_SP_TCL_DDL_IN_QUERY), which is a callback error (TErr)
 TCommit(s) ==
   /\ CanOp(s) /\ Op(s) /\ UseH(s)
+  /\ dep[s] = 1 /\ okind[s] = "call"
   /\ LET fl == IF Mutant = "clearall" THEN 0 ELSE flr[s] IN
      /\ el' = [el EXCEPT ![s] = IF @ > fl THEN fl ELSE @]
      /\ er' = [er EXCEPT ![s] = [i \in 1..ErMax |-> IF i > fl THEN ErNone ELSE @[i]]]
@@ -330,7 +344,7 @@ TExit(s) ==
   /\ sp[s] = "dexit" /\ Sub(s)
   /\ LET f == fr[s][Top(s)]
          d1 == dep[s] - 1
-         drain == IF Mutant = "drain_each_exit" THEN TRUE ELSE IF Mutant = "no_drain" THEN FALSE ELSE d1 = 0
+         drain == IF Mutant = "no_drain" THEN FALSE ELSE d1 = 0
          iso == Mutant # "no_isolation"
          e == er[s]
          l == el[s]
@@ -374,7 +388,8 @@ TResume(s) ==
   /\ sp[s] = "resume" /\ Sub(s)
   /\ hatBad' = (hatBad \/ hat[s] # "sv")
   /\ erLeak' = (erLeak \/ (cur[s] # base[s] /\ cur[s] = "cb"))
-  /\ pageUaf' = (pageUaf \/ (fix[s] = 0 /\ Mutant = "sweep" /\ commitIn))
+  \* (a query's executor lost the fix it holds)
+  /\ pageUaf' = (pageUaf \/ (fix[s] = 0 /\ okind[s] = "query"))
   /\ sp' = [sp EXCEPT ![s] = "stend"]
   /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf, wireFail, gateRefused,
                  crossH, hUaf, erBad, plUaf, xaslBad, ciBad, caught, deepSeen, drained, retired, cloneNested,
@@ -395,6 +410,8 @@ TEnd(s) ==
   /\ base' = [base EXCEPT ![s] = "none"]
   /\ xf' = [xf EXCEPT ![s] = FALSE]
   /\ sp' = [sp EXCEPT ![s] = "idle"]
+  /\ okind' = [okind EXCEPT ![s] = "none"]
+  /\ UNCHANGED victimIn
   /\ UNCHANGED <<dep, fr, hat, flr, ops, hq, hd, hl, pls, wireFail, gateRefused, crossH, hUaf, erLeak, hatBad,
                  plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver>>
 
@@ -411,9 +428,25 @@ PClone(s) ==
                  crossH, hUaf, erBad, erLeak, hatBad, plUaf, pageUaf, ciBad, caught, deepSeen, drained, retired,
                  commitIn, rightsOver>>
 
+\* the server rolls the transaction back inside a dispatch: a callback's request fails with ER_DB_NO_MODIFICATIONS
+\* (a write on a server that refuses modifications), and exit_server's abort_tran_on_error aborts at once; a deadlock
+\* victim's abort is left to the PL caller instead (tran_defer_abort_to_pl_caller). log_abort's lock_unlock_all
+\* calls pgbuf_unfix_all, which leaves the suspended outer executor's fixes alone; the callback gets the error
+TVictim(s) ==
+  /\ CanOp(s) /\ Op(s)
+  /\ cur' = [cur EXCEPT ![s] = "cb"]
+  /\ caught' = TRUE
+  /\ fix' = [fix EXCEPT ![s] = IF Mutant = "sweep" THEN 0 ELSE @]
+  /\ victimIn' = (victimIn \/ fix[s] = 1)
+  /\ UNCHANGED okind
+  /\ UNCHANGED <<sp, dep, fr, hat, er, el, flr, hq, hd, hl, pls, uxi, pw, base, xf, wireFail, gateRefused, crossH,
+                 hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, deepSeen, drained, retired,
+                 cloneNested, commitIn, rightsOver>>
+
 Work7(s) ==
-  \/ TStart(s) \/ TCall(s) \/ TQuery1(s) \/ TQuery2(s) \/ TErr(s) \/ TCommit(s) \/ TDone(s) \/ TExit(s)
-  \/ TResume(s) \/ TEnd(s) \/ TNext(s)
+  \/ TStart(s) \/ TEnd(s) \/ TVictim(s)
+  \/ (TCall(s) \/ TQuery1(s) \/ TQuery2(s) \/ TErr(s) \/ TCommit(s) \/ TDone(s) \/ TExit(s) \/ TResume(s) \/ TNext(s))
+     /\ UNCHANGED vx
 
 (* ---- the A4 lifecycle without the attacher and A4's own work steps (checked by docs/tla/CBRD-27430-A4) ---- *)
 
@@ -423,8 +456,8 @@ Life(s) ==
      \/ TEnd1(s) \/ TEnd2(s) \/ TDoneWork(s) \/ TUnreg(s) \/ TLateOp(s) \/ TDeact(s) \/ TUnlock(s) \/ TReread(s)
      \/ TDel(s) \/ TNotAdopted(s) \/ TRAct(s) \/ TRTear(s)
 
-TStep7(s) == (Life(s) /\ Hook) \/ Work7(s) \/ PClone(s)
-DStep7 == DStep /\ Hook
+TStep7(s) == (Life(s) /\ Hook /\ UNCHANGED vx) \/ Work7(s) \/ (PClone(s) /\ UNCHANGED vx)
+DStep7 == DStep /\ Hook /\ UNCHANGED vx
 
 Next7 ==
   \/ \E s \in Sess : TStep7(s)
@@ -463,8 +496,11 @@ CallInfoOwned == ~ciBad
 \* after a nested query (never a freed one)
 OuterXasl == ~xaslBad /\ \A s \in Sess : sp[s] \in {"resume", "stend", "disp"} /\ dep[s] <= 1 => uxi[s] = "outer"
 
-\* C6: a COMMIT inside a dispatch leaves the outer executor's page fixes in place
+\* C6: a rollback inside a dispatch leaves the outer executor's page fixes in place
 OuterFixes == ~pageUaf
+
+\* C6: no transaction ends by a COMMIT inside a dispatch while the outer executor holds a fix (the TCL rule)
+NoCommitIn == ~commitIn
 
 NoPlUaf == ~plUaf
 
@@ -487,7 +523,9 @@ R7 ==
   /\ wireFail = FALSE /\ gateRefused = FALSE /\ crossH = FALSE /\ hUaf = FALSE /\ erBad = FALSE
   /\ erLeak = FALSE /\ hatBad = FALSE /\ plUaf = FALSE /\ xaslBad = FALSE /\ pageUaf = FALSE /\ ciBad = FALSE
   /\ caught \in BOOLEAN /\ deepSeen \in BOOLEAN /\ drained \in BOOLEAN /\ retired \in BOOLEAN
-  /\ cloneNested \in BOOLEAN /\ commitIn \in BOOLEAN /\ rightsOver \in BOOLEAN
+  /\ cloneNested \in BOOLEAN /\ commitIn = FALSE /\ rightsOver \in BOOLEAN /\ victimIn \in BOOLEAN
+  /\ okind \in [Sess -> {"none", "query", "call"}]
+  /\ \A s \in Sess : (sp[s] = "idle") = (okind[s] = "none")
   /\ base \in [Sess -> Errs]
   /\ xf \in [Sess -> BOOLEAN]
   /\ flr \in [Sess -> 0..ErMax]
@@ -536,7 +574,9 @@ R7 ==
   /\ \A s \in Sess : \A h \in Alive(s) : h[2] <= ops[s]
   \* where each step of the statement is: the depth, the frames below the top (each inside a query that called a
   \* routine), the top frame, the thread's unpack info, and the error state the server executor sees at depth 0
-  /\ \A s \in Sess : sp[s] # "idle" => xf[s] /\ fix[s] = 1 /\ pw[s] \in {"ready", "done"} /\ base[s] = "none"
+  /\ \A s \in Sess : sp[s] # "idle" => xf[s] /\ fix[s] = (IF okind[s] = "query" THEN 1 ELSE 0)
+                                     /\ pw[s] \in {"ready", "done"} /\ base[s] = "none"
+  /\ \A s \in Sess : okind[s] = "call" => pw[s] = "done"
   /\ \A s \in Sess : sp[s] \in {"disp", "q2", "dexit"} => dep[s] >= 1
   /\ \A s \in Sess : sp[s] \in {"resume", "stend"} => dep[s] = 0 /\ uxi[s] = "outer" /\ cur[s] # "cb"
   /\ \A s \in Sess : sp[s] = "call" /\ dep[s] = 0 => uxi[s] = "outer" /\ cur[s] = "none"
@@ -578,6 +618,7 @@ NotDrained == ~drained
 NotRetired == ~retired
 NotCloneNested == ~cloneNested
 NotCommitIn == ~commitIn
+NotVictimIn == ~victimIn
 NotRightsOver == ~rightsOver
 
 =============================================================================

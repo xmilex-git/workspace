@@ -24,17 +24,20 @@ Logged ==
      \/ Ev.a = "Query2" /\ TQuery2(P)
      \/ Ev.a = "Commit" /\ TCommit(P)
      \/ Ev.a = "Exit" /\ TExit(P) /\ ((hd[Loc(P)] # {} /\ hd'[Loc(P)] = {}) <=> (Ev.drain = 1))
+  /\ UNCHANGED vx
 \* the recorded runs' dispatches returned NO_ERROR (an error status shows in the tracer output, none did but the
 \* refused depth, which is logged): the hidden end of a dispatch's work is the NO_ERROR one, and a callback error
 \* (TErr, which changes only the current error) is left out. A run this narrower spec accepts, MethodFold accepts.
 TDoneOk(s) == TDone(s) /\ fr'[s][Top(s)].st = "ok"
 \* a callback's query runs a prepared statement, whose XASL comes from the cache (a clone: NULL unpack info), so
 \* a logged Query1 is the cached case
+\* the hidden steps that change the outer statement's kind (vx) and the ones that do not
+HiddenVx(s) == TStart(s) \/ TEnd(s)
+HiddenRest(s) == (Life(s) /\ Hook) \/ TDoneOk(s) \/ TResume(s) \/ TNext(s) \/ PClone(s)
 Hidden ==
   /\ UNCHANGED i
-  /\ \/ \E s \in Sess : (Life(s) /\ Hook) \/ TStart(s) \/ TDoneOk(s) \/ TResume(s) \/ TEnd(s) \/ TNext(s)
-                         \/ PClone(s)
-     \/ DStep /\ Hook
+  /\ \/ \E s \in Sess : HiddenVx(s) \/ (HiddenRest(s) /\ UNCHANGED vx)
+     \/ DStep /\ Hook /\ UNCHANGED vx
 TSpec == TInit /\ [][Logged \/ Hidden]_TVars
 
 TraceNotDone == i < Len(TraceLog)
