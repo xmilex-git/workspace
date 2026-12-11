@@ -263,3 +263,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Case (2026-12-11, #703): the stream path driver set `credential.db_name` before `boot_resume_client ()` and aborted
   in `std::string::assign`; `bridge_ux_resume_client (client_type, db_name, db_user, program_name)` in
   `cas_execute.c` builds the credential in the library.
+
+### P32 — a unit tree configured outside the recipe runs nothing
+- Rule: A unit tree is configured again only through `just unit-build`, never by a bare `cmake <tree>`: the tla fixture items take `CUBRID` and `CUBRID_DATABASES` from the environment of the configure, so a configure from another shell points their database setup at another install; and a `tools/tla/mutant-paths` line counts only when the item ran (`NOTRUN` is a failure).
+- Applies at: SKILL.md TLA+ spec to unit test
+- Case (2026-12-11, #705): a new path file needs a configure before ctest lists its item. `cmake build_unit_optdebug`
+  from the session's shell baked `CUBRID=/home/cubrid/CUBRID` into `tla_remote_setup_db`, the setup failed, every
+  MasterAdopt item was `Not Run`, and `mutant-paths` printed `KILLED ... Failed` for all six mutants and
+  `RESULT: OK`: nothing had run. Reconfigured with `just unit-build`, the same six were killed by "the code
+  followed the mutant path to the end". `mutant-paths` now prints `NOTRUN` for a log with `No tests were found`,
+  `Not Run` or `Failed test dependencies`, and the run fails.
+

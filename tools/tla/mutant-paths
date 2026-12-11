@@ -25,6 +25,9 @@ for path in "$dir"/*.mutant-*.path; do
     echo "NOBUILD $cfg ($mutant): see $build/mutant-$mutant.build.log"; failed=1
   elif ctest --test-dir "$build" --no-tests=error -V -R "^tla_${cfg//./\\.}\$" > "$build/mutant-$cfg.ctest.log" 2>&1; then
     echo "SURVIVED $cfg ($mutant): the path test passed on the mutant build"; failed=1
+  elif grep -qE 'No tests were found|\*\*\*Not Run|Failed test dependencies' "$build/mutant-$cfg.ctest.log"; then
+    # the item never ran (a stale configure, a fixture that failed): nothing was proven
+    echo "NOTRUN $cfg ($mutant): see $build/mutant-$cfg.ctest.log"; failed=1
   else
     echo "KILLED $cfg ($mutant): $(grep -m1 -oE 'Failed|Subprocess aborted|Timeout|Exception' "$build/mutant-$cfg.ctest.log")"
   fi
