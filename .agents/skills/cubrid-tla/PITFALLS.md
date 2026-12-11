@@ -570,3 +570,9 @@ line under "Folded" at the end.
 - Apalache docs, "Running the Tool" (IndInit / IndNext / IndProp, `--cinit`), "Tuning" (`search.transitionFilter`, `search.invariantFilter`, `search.invariant.mode`, `z3.sat.threads`), "Known issues" (`a..b`, `Seq`) — P59, P63, P64.
 - Cirstea, Kuppe, Loillier, Merz, "Validating Traces of Distributed Programs Against TLA+ Specifications" (2024) and `tlaplus/Examples` `EWD998ChanTrace` — TRACE.md shape, P51, P53.
 - tlaplus Google group: CASE semantics (Merz, 2023) — P56; CTI pre-states (Konnov, Merz, 2025) — P6; reproducible TLAPS proofs (backend + timeout pinning) — PROOFS.md.
+
+### P104 — seventeen Apalache JVMs at once took the shared host's memory
+- Rule: Every TLC and Apalache JVM of `tla-check` and `apalache-split` runs through `tools/tla/jvm-slot`, which holds one of `TLA_JVM_SLOTS` (default 6) host-wide slots, so parallel cfgs, split parts and other sessions' runs queue instead of starting at once; the slot count is never raised and the slot wrapper is never bypassed to finish sooner — the host's memory is shared with every container of 6.2.
+- Applies at: Apalache inductive check
+- Case (2026-12-11, PR #8940 r8 review): the IndInv timed out, was split into 4 groups and then 12+ transition parts all launched at once (`TMO=1200`, `-Xmx6g` each, plus Z3), and the record run then started its 17 `apalache-*.cfg` in the background together (`-Xmx8g` each) beside TLC. sar on the host: kbavail 155 GB at 19:00, 65 GB at 19:30, 47 GB at 19:40 (non-cache use ~190 GB), back to 161 GB at 19:50 when the Apalache runs ended. The user: "오후 7시반경에 메모리 170기가를 썼는데 그때 뭐했는지 보고 재발안하게 처리좀".
+- Source: the user, to the orchestrator session

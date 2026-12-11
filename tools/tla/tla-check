@@ -80,7 +80,7 @@ apalache_cfg() {  # c name module log expect tmo
   for f in "$adir"/*.tla; do "$root/tools/tla/apalache-types" "$f"; done
   read -r -a aargs <<< "$(sed -n 's/^\\\* apalache: *//p' "$c" | head -1)"
   start=$(date +%s)
-  (cd "$adir" && timeout "${tmo:-1800}" "${clean_env[@]}" TMPDIR="$adir/tmp" JVM_ARGS="-Xmx$heap" \
+  (cd "$adir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${clean_env[@]}" TMPDIR="$adir/tmp" JVM_ARGS="-Xmx$heap" \
     "$tools/bin/apalache-mc" check --out-dir="$adir/out" --config="$c" "${aargs[@]}" "$module.tla") > "$log" 2>&1
   rc=$?
   secs=$(( $(date +%s) - start ))
@@ -208,7 +208,7 @@ for arg in "${dirs[@]}"; do
       fail "$name: CHECK_DEADLOCK FALSE without a '\\* deadlock-off: <reason>' line"; continue
     fi
     start=$(date +%s)
-    (cd "$dir" && timeout "${tmo:-1800}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
+    (cd "$dir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
       -noGenerateSpecTE -coverage 60 -workers "$workers" "${topts[@]}" "$module.tla") > "$log" 2>&1
     rc=$?
     secs=$(( $(date +%s) - start ))

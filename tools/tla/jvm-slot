@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# usage: tools/tla/jvm-slot CMD [ARG...]
+# Runs CMD while holding one of TLA_JVM_SLOTS (default 6) host-wide slots, waiting for a free one.
+# Every TLC and Apalache JVM of tla-check and apalache-split goes through it, so the sessions of this
+# host together never run more than that many 8 GB-heap JVMs (plus Z3) at once: on 2026-12-11 one
+# review's 17 parallel Apalache cfgs and its split parts pushed the shared host to 190 GB (cubrid-tla P104).
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+slots="$root/.git_ignored_dir/tla/slots"
+mkdir -p "$slots"
+n="${TLA_JVM_SLOTS:-6}"
+waited=0
+while :; do
+  for ((i = 0; i < n; i++)); do
+    exec {fd}>"$slots/slot.$i"
+    if flock -n "$fd"; then
+      [ "$waited" = 0 ] || echo "[jvm-slot] got slot $i after ${waited}s" >&2
+      "$@"
+      rc=$?
+      exec {fd}>&-
+      exit "$rc"
+    fi
+    exec {fd}>&-
+  done
+  sleep 5
+  waited=$((waited + 5))
+done

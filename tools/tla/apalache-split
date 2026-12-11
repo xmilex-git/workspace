@@ -39,7 +39,7 @@ read -r -a aargs <<< "$(sed -n 's/^\\\* apalache: *//p' "$cfg" | head -1)"
 [ -z "${TF:-}" ] || aargs+=("--tuning-options=search.transitionFilter=$TF")
 tmo="${TMO:-$(sed -n 's/^\\\* timeout: *\([0-9]*\).*/\1/p' "$cfg" | head -1)}"
 start=$(date +%s)
-(cd "$run" && timeout "${tmo:-1800}" /usr/bin/env -u LD_LIBRARY_PATH -u JAVA_HOME -u CLASSPATH -u JAVA_TOOL_OPTIONS \
+(cd "$run" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" /usr/bin/env -u LD_LIBRARY_PATH -u JAVA_HOME -u CLASSPATH -u JAVA_TOOL_OPTIONS \
   TMPDIR="$run/tmp" JVM_ARGS="-Xmx${HEAP:-6g}" \
   "$tools/bin/apalache-mc" check --out-dir="$run/out" --config=split.cfg "${aargs[@]}" "$module.tla") > "$run/log" 2>&1
 rc=$?; secs=$(( $(date +%s) - start ))
