@@ -679,7 +679,9 @@ port-claim db effort:
     done
     [ -n "$port" ] || { echo "ERROR: no free port in 1700-1799." >&2; exit 1; }
     idx=$((port - 1700))
-    blo=$((36000 + idx * 100)); bhi=$((blo + 99))
+    # Below the kernel's local port range (32768-60999): a broker port there can collide with an
+    # outgoing connection's port, and the fold's unit build refuses it.
+    blo=$((20000 + idx * 100)); bhi=$((blo + 99))
     printf '| %s | %s-%s | %s | %s | %s |\n' "$port" "$blo" "$bhi" "{{db}}" "{{effort}}" "$(date +%F)" >> "$f"
     echo "claimed: cubrid_port_id=$port broker=$blo-$bhi db={{db}} effort='{{effort}}'"
     # Generate this session's conf from the campaign conf with the claimed port

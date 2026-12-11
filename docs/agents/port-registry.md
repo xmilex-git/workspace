@@ -53,7 +53,7 @@ belong to other sessions and are now reserved.
 
 ## Recommended free range for agent claims
 
-`1700-1799` for `cubrid_port_id`; `36000+` for brokers (one hundred-block per claim).
+`1700-1799` for `cubrid_port_id`; `20000-29999` for brokers (one hundred-block per claim, below the kernel's 32768-60999 local port range).
 
 ## CTP SQL kills every cub_* of the user — ports do not protect you
 
