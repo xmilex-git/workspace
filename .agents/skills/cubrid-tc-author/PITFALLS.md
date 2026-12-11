@@ -130,3 +130,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 6 — reviewer
 - Case (2026-12-09): the user, to the orchestrator session: "그 pr을 draft->open으로 바꿀때, 앞으로 반드시 shparkcubrid 를 리뷰어로 지정하게끔 바꿔줘. 그럼 그 사람이 리뷰어를 지정하고 본인은 빠질거야. 아님 본인이 리뷰할수도있고. 이건 tc pr 전부 포함이야." Until then a green engine PR was made ready with no reviewer request (PR 9053 had only the author's pick beyondykk9), TC PRs were made ready at merge with none, and a merged-mode TC PR got one team member picked by participation and load.
 - Source: the user, to the orchestrator session
+
+### P18 — sql_by_cci cored ccqt on every local build
+- Rule: `sql_by_cci` on a locally built install cores CTP's CCI client `ccqt` before its first case (`core.ccqt.1601`, `success=0 fail=0 total=0`), whatever the code, while the gha-ci archive build of develop passes the same case; so the CCI run of verify.md §4 uses an archive install (`builds/develop/<sha>/debug`) when one exists, and for a fix that exists only as a local build the CCI row of the results table is the engine PR's CI `sql_by_cci` run, named as such.
+- Applies at: Step 4 — verify (verify.md §4, the CCI run)
+- Case (2026-12-11, CBRD-27838, PR #9177): the CCI run of the new case cored ccqt before any case ran; a three-part bisect of the file cored in every part, a develop case (cbrd_25709) cored on the fix build and on a local develop build (caee1bdbc9), and passed on the develop archive build 48c8085da8. Both libcascci builds need the same libraries; the root cause was not traced.
+- Source: CBRD-27838 work session
