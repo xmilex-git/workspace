@@ -3,7 +3,8 @@
 #
 # Proves the mutant path tests of one spec (cubrid-unit-test skill, "TLA+ spec to unit test"): for every
 # <spec dir>/*.mutant-*.path, applies <spec dir>/mutants/<Mutant>.patch (the cfg's Mutant constant, the model's
-# planted defect written into the code), rebuilds the test target, runs that path's ctest item and expects it to FAIL,
+# planted defect written into the code; for a cfg whose Mutant is "none", its name after "mutant-" with _ for -),
+# rebuilds the test target, runs that path's ctest item and expects it to FAIL,
 # then reverts the patch. The same items pass on the code without a patch (run them first). Prints one line per
 # mutant and `RESULT: OK` when every mutant item failed on its own build, else `RESULT: FAILED`.
 # The worktree must have no uncommitted change in the files the patches touch.
@@ -16,6 +17,11 @@ failed=0
 for path in "$dir"/*.mutant-*.path; do
   cfg=$(basename "$path" .path)
   mutant=$(sed -n 's/^const .*Mutant = "\([a-z_0-9-]*\)".*/\1/p' "$path")
+  if [ "$mutant" = none ]; then
+    # a mutant cfg that plants no Mutant (a rejected design option: another value of a policy constant) is named by
+    # its cfg: <Module>.mutant-policy-password -> mutants/policy_password.patch
+    mutant=$(echo "${cfg#*.mutant-}" | tr '-' '_')
+  fi
   patch="$dir/mutants/$mutant.patch"
   if [ ! -f "$patch" ]; then
     echo "MISSING $cfg: no mutants/$mutant.patch"; failed=1; continue
