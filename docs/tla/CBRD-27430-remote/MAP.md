@@ -265,7 +265,11 @@ Compared after every step: the open descriptors (`fdOpen`), which descriptor a c
 
 Items: one per witness (8), mutant (6) and trace-witness (4) cfg, each with its `_mc` twin. Not items:
 `mutant-master-keeps-copy` (the defect is cub_master's, a process the test stands for); `mutant-late-insert` (thread
-identity: the channel is entered by the thread that later stops the manager; probed on a planted build instead);
+identity: the channel is entered by the thread that later stops the manager). Its probe (2026-12-11): the driver
+with the late `RecvInsert` on a second thread while the connector's thread is parked inside the stop. On the code the
+descriptor is refused (`adopt_remote` reads `m->stopping`, `SHUTDOWN`) and the path is left at `RecvInsert` with no
+channel; with that read removed (`m == NULL` alone) the code follows the path to its end, a channel entered after
+`stop ()` shut the channels down. The second guard holds the claim where the first is a call order;
 `reject-close-before-unreg` and `reject-late-commit` (they reorder events of a run, they drop none:
 `tools/tla/tla2path --reject` writes no path for them). `MasterAdoptPaths` (2026-12-11) is `MasterAdopt` with a
 session's `Commit` only before the stop begins: the model lets it commit until `stop ()` walks the registry, the code
