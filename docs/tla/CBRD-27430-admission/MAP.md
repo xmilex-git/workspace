@@ -156,6 +156,60 @@ Not reached at runtime: a write of the replication delay flag (`css_set_ha_repl_
 to-be-standby with a client), a full wire, two servers under one broker with different verdicts. Left to the final
 gate's ha_shell with the B3 items.
 
+## Path tests
+
+`unit_tests/tla_paths/test_master_adopt_paths.cpp` of the engine fork drives the code along the paths of `AdmissionPush`
+and `AdmissionPushTrace` (cubrid-unit-test `TLA-PATHS.md`; [#705](https://github.com/xmilex-git/workspace/issues/705));
+the path files are `unit_tests/tla_paths/CBRD-27430-admission/AdmissionPush*.path`. The binary is the remote specs'
+one: the server is booted in-process on the test's database, and `broker_direct.cpp` is compiled into it. The broker
+starts (`brd_init` on a heap copy of its shared memory, a read-write broker) before the server boots: its reload of
+cubrid.conf in a server that has booted sets the session parameters through the calling thread's session.
+
+| Step | In the path test |
+|---|---|
+| `Write(s, t)` | engine call on the changer's actor: the assignment of `ha_Server_state` (`bridge_ha_server_state_set`, STANDBY for `st = TRUE`, ACTIVE for `FALSE`), without the rest of a transition |
+| `LockRead(s, t)`, `Send(s, t)` | engine: `admission_changed ()` on the changer's actor, parked at `adopt.admission.read` and `adopt.admission.sent` |
+| `Dial(s)` | engine: `channel_get_or_dial` on the dialer's actor (`bridge_brd_dial`), parked at `brd.dial.connected` |
+| `HelloAck(s)`, `HLockRead(s)`, `HSend(s)` | engine: the server's channel thread in its HELLO case, parked at `adopt.hello.acked`, `.read`, `.sent` |
+| `Publish(s)` | engine: the dialer, from its RESYNC to `brd.dial.published` |
+| `Deliver(s)` | engine: the broker's reader, parked at `brd.reader.admission` before its store |
+| `ChanDie(s)` | engine: `channel_kill` (`bridge_brd_kill`); the reader at `brd.reader.closed` and the channel thread go on to their ends |
+| `Stop(s)`, `Start(s)` | engine: `adoption::stop ()` on `k` through its sites, `adoption::start ()` |
+| `Notice(s)` | engine: the reader from `brd.reader.closed` (the channel leaves the table) |
+| `Park(c)`, `ParkNoChan(c)` | engine: `brd_park_client` on a thread the scheduler does not park (ParkNoChan dials inside it); the driver reads the ack or the refusal in its place |
+| `Admit(c)` | engine: the driver's db_info, the peek thread's job taken from the queue, `brd_dispatch_job`; the reply the driver reads: a session, the session's own refusal (`admission_check`'s reason), or the broker's (-677, cannot hand off) |
+| `Retry(c)` | mark: the driver closes its connection |
+
+Compared after every step: for each server the broker's table (`ch = pub`) and its copy of the read-write bit
+(`cache`, through `bridge_brd_channel`), and what the driver got (`cl`). Servers: the model server whose paths
+include an `Admit` or that is ever up is this process's server (`s2` in `witness-one-of-two-refuses`, where `s1` is
+never up); another that is up is a stub of the test on that database's adoption socket, which answers HELLO and RESYNC
+and sends ADMISSION as the steps say (the server's code of those steps is the one the paths of the real server
+drive); one that is never up is a database with no server.
+
+Items: 6 witnesses, `witness-finished-converges` (the liveness cfg), 3 trace witnesses, 4 reject cfgs
+(`reject-push-dropped` by `tla2path --reject`; `deliver-other-value`, `ack-on-refusing-copy`, `admitted-on-refusing`
+by `--flip cache.s1=FALSE`, `cl.c1=acked`, `cl.c1=in`), and 6 mutants, each with its `_mc` twin. Not items:
+`reject-deliver-before-send` (it reorders events of a run); `mutant-no-push` and `mutant-no-push-live` (the defect is a
+missing `admission_changed ()` after a changer's write, at one of the five sites in `server_support.c`; the path
+test's `Write` is the assignment alone, so the code follows the path whether a site calls or not: a probe on a
+planted build). `AdmissionPushPaths` is `AdmissionPush` whose `Dial` starts only when no other channel is being
+dialed: `channel_get_or_dial` holds `dial_mutex` from its lookup to the publication; `mutant-any-refuse` is generated
+from `AdmissionPushPaths.mutant-any-refuse` (its first path dialed `s2` while `s1` was being dialed).
+
+`mutant-paths` (2026-12-11, engine `wip/705-conn-tla-paths` at `7e89c371f7` on fork `5a4dcda1cf`): `RESULT: OK`, 6 of 6
+killed by "the code followed the mutant path to the end". On the build without a patch: `no-mutex` and
+`hello-no-mutex` are left at `LockRead` (the changer waits for `admission_mutex`), `no-backstop` at `Admit` (the
+session refuses), `no-dial` at `ParkNoChan` (the broker dialed: the channel is in its table), `no-hello-push` at
+`Publish` (the HELLO's ADMISSION is ahead of the RESYNC reply), `any-refuse` at `Park` (acked: `s1` takes the type).
+
+The probe of `mutant-no-push` (2026-12-11): after `witness-ack-refused` (the channel published, the server in
+STANDBY), a changer calls `css_set_ha_repl_delayed ()`, the site that writes `ha_Repl_delay_detected` and calls
+`admission_changed ()`; the broker's copy of the read-only broker type's bit is read after the delivery. On the code:
+the changer parks at `adopt.admission.read` and the bit goes from 0 to 1 (2 runs). With the call removed from that
+site: the changer's call ends with no site and the bit stays 0 (2 runs). A first run of the probe on the code, before
+it printed the flag, also saw no push; not seen again.
+
 ## Result
 
 2026-12-04, `tools/tla/tla-check docs/tla/CBRD-27430-admission`: **`RESULT: OK`**, 27 cfgs PASS, run dir
