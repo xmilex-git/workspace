@@ -36,8 +36,9 @@ A mutant that survives because the code's other path does the same work (the def
 - `unit_tests/tla_paths/CMakeLists.txt`: one binary per spec directory, `tla_path_items (<binary> <dir>)` registers
   `tla_<cfg>` and `tla_<cfg>_mc` per path file (LABELS `tla;<dir>`, TIMEOUT 30).
 - `unit_tests/tla_paths/<dir>/mutants/<Mutant>.patch`: one engine patch per value of the spec's `Mutant` constant;
-  `tools/tla/mutant-paths <worktree> <unit build> <test target> <dir>` applies each, rebuilds, runs the item and
-  expects it to fail, and ends with `RESULT: OK` only when every mutant item failed.
+  `tools/tla/mutant-paths <worktree> <unit build> <test target> <dir> [<module>]` applies each, rebuilds, runs the
+  item and expects it to fail, and ends with `RESULT: OK` only when every mutant item failed; `<module>` limits it to
+  one module's paths in a directory whose modules have test targets of their own.
 - `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
   bash reads a running script from its open file. (P14)
 
