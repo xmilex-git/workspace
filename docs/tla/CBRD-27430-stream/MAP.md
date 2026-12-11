@@ -100,20 +100,31 @@ Coordinates grounded on engine commit `11848adef9` (`cas-fold-v2`).
 | `StreamOwnership` | `mutant-no-end-client-yield` | `no_end_client_on_yield` | `session_destroy_attached_sessions (client_id)` on closing connection after dirty yield | `ResumeUsable` | C2 |
 | `StreamOwnership` | `mutant-no-end-tran-handles` | `no_end_tran_handles` | `handles->end_tran` in `session_end_tran_streams` | `HandleScoped` | C3 |
 | `StreamOwnership` | `mutant-no-teardown-free` | `no_teardown_free` | `stream_from_final ()` in `csc_teardown ()` | `NoLeak` | C3 |
-| `StreamOwnership` | `mutant-commit-in-upload` | `commit_in_upload` | `stream_from_is_open ()` refusal in `tran_commit`/`ux_end_tran` | `NoCommitInUpload` | C4 |
 | `StreamOwnership` | `mutant-restore-with-dl` | `restore_with_dl` | both `cas_execute.c:12750` (`stream_Status_before_upload = IN_TRAN` on `READ_OPEN`) and `cas_execute.c:12369` (`ux_stream_status_to_restore` download check) (P74) | `StatusRestoreSafe` | C8 |
 | `StreamOwnership` | `mutant-no-status-restore` | `no_status_restore` | `ux_stream_status_to_restore ()` restoring `OUT_TRAN` on non-UOW upload give-up | `StatusRestoreSafe` | C8 |
 | `StreamBoundary` | `mutant-reentrant-take-frees` | `reentrant_take_frees` | H1 fix (`stream_abort_pending`): pre-fix `session_take_stream_session` frees live `stream_session` under outer stack | `NoUaf` | C6 |
 | `StreamBoundary` | `mutant-wait-self` | `wait_self` | `stream_user != taker` guard in `session_take_stream_session` | `NoSelfWait` | C6 |
 | `StreamBoundary` | `mutant-unuse-after-exit` | `unuse_after_exit` | calling `session_unuse_stream_session` before `exit_server` | `NoSelfWait` | C6 |
 | `StreamBoundary` | `mutant-no-client-abort` | `no_client_abort` | `tran_abort_only_client` on `ER_LK_UNILATERALLY_ABORTED` / `ER_DB_NO_MODIFICATIONS` | `BoundaryMirror` | C5, C6 |
-| `StreamBoundary` | `mutant-drop-unilat-code` | `drop_unilat_code` | promoting `er_errid () == ER_LK_UNILATERALLY_ABORTED` after `exit_server` | `VictimErrorExact` | C6 |
 | `StreamBoundary` | `mutant-no-write-gate` | `no_write_gate` | `modification_is_refused` on upload `INIT`/`SEND_DATA`/`END` | `WriteGate` | C5 |
 | `StreamBoundary` | `mutant-gate-abort` | `gate_abort` | exempting `ABORT` from `CHECK_DB_MODIFICATION` | `AbortReadUnblocked` | C5 |
 | `StreamBoundary` | `mutant-gate-read` | `gate_read` | exempting downloads from `CHECK_DB_MODIFICATION` | `AbortReadUnblocked` | C5 |
 | `StreamBoundary` | `mutant-sigintr-gate` | `sigintr_gate` | H2 fix: pre-fix `locator_set_sig_interrupt (0)` gating on `lc_Is_siginterrupt != 0` in `SERVER_MODE` | `NoLateCancelKill` | C7 |
 | `StreamBoundary` | `mutant-clear-in-upload` | `clear_in_upload` | `!ux_stream_is_open ()` guard before `db_set_interrupt (0)` in `cas_dispatch.c:578` | `UploadSeesCancel` | C7 |
 | `StreamBoundary` | `mutant-query-commits` | `query_commits` | stripping `EXECUTE_QUERY_WITH_COMMIT` in `qmgr_execute_query` (`SERVER_MODE`) while upload is open | `NoCommitInUpload` | C4 |
+
+Removed mutants (2026-12-11, map ticket #703; the user's rule for a mutant that other code hides: it leaves the
+model, and the places that keep the claim together are named):
+
+- `commit_in_upload` (`StreamOwnership`, `NoCommitInUpload`): a commit inside an open upload is refused three times,
+  `cas_execute.c:1898` (`ux_end_tran` turns it into a rollback), `transaction_cl.c:324` (`tran_commit`) and
+  `network_interface_sr.cpp:193` (`stran_server_commit_internal`). With the first two removed the server still
+  refuses, so a build with the model's defect does not commit. `NoCommitInUpload` stays an invariant of the correct
+  model; C4 keeps the mutant `query_commits` of `StreamBoundary`.
+- `drop_unilat_code` (`StreamBoundary`, `VictimErrorExact`): with the promotion removed from `stream_fold_error`
+  the reply still names the victim's error, because the CAS builds it from the thread's error; what the promotion
+  decides is the client half's rollback, which `mutant-no-client-abort` removes and catches (`BoundaryMirror`).
+  `VictimErrorExact` stays an invariant of the correct model; C6 keeps its other mutants.
 
 ## Witnesses
 
@@ -205,7 +216,7 @@ from the connection's first request on: a new connection is marked in a transact
 |---|---|---|
 | 5 `witness-*` | `tla_StreamOwnership.witness-<name>` and `_mc` | followed to the end |
 | `mutant-no-status-restore`, `-restore-with-dl`, `-no-teardown-free`, `-shared-cl-state`, `-yield-with-upload`, `-yield-with-download`, `-yield-with-tied-res`, `-no-end-tran-handles` | `tla_StreamOwnership.mutant-<name>` and `_mc` | left by the code; on the build with their patch they follow their path to the end (`tools/tla/mutant-paths` `RESULT: OK`, 8 of 8, 2026-12-11). The yield patches drop the condition of the model's mutant and the status check from the reset check of `cas_dispatch.c`. `mutant-no-end-tran-handles` is the path of the corrected model (Findings P1) |
-| `mutant-commit-in-upload` | none (decision open) | the commit inside an upload is refused three times: `ux_end_tran`, `tran_commit`, and the server's `stran_server_commit_internal` (`network_interface_sr.cpp`), which the model's mutant does not name. With the first two removed the server still refuses |
+| `mutant-commit-in-upload` | removed from the model (2026-12-11) | see "Removed mutants" under Mutants |
 | `mutant-no-end-client-yield` | none (decision open) | the defect is the order of the retire's own calls (`session_destroy_attached_sessions` in `driver_session.cpp`), which the test makes; planted in the callee, the resume is refused with `ER_STREAM_INVALID_USE` where the model resumes |
 | `witness-trace-auto-expire`, `-concurrent-dl`, `-multi` | `tla_StreamOwnershipTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy; a read that changes nothing is of a session that holds a download |
 | `reject-commit-in-upload`, `-restore-with-dl`, `-yield-with-dl` | none | `tools/tla/tla2path --reject` finds no run that is theirs plus one event |
@@ -234,7 +245,7 @@ error the reply names (`er`). Not compared: `upObj`, `stackRef`, `abortCnt`, `vi
 | `mutant-clear-in-upload`, `-gate-abort`, `-gate-read`, `-no-client-abort`, `-no-write-gate`, `-reentrant-take-frees`, `-sigintr-gate` | `tla_StreamBoundary.mutant-<name>` and `_mc` | left by the code; on the build with their patch they follow their path to the end |
 | `mutant-wait-self`, `mutant-unuse-after-exit` | same | left by the code; on the build with their patch the thread waits for the slot it holds and the item ends in ctest's timeout |
 | all 9 | | `tools/tla/mutant-paths` over the directory: 9 of 9 failed on their own build (2026-12-11) |
-| `mutant-drop-unilat-code` | none (decision open) | with the promotion removed from `stream_fold_error` the reply still names the victim's error (the CAS builds it from the thread's error); what changes is that the client half is not rolled back, which no compared state shows |
+| `mutant-drop-unilat-code` | removed from the model (2026-12-11) | see "Removed mutants" under Mutants |
 | `mutant-query-commits` | none | a query with a commit flag inside an open upload is a direct call of the client library the request frame does not admit (`ux_stream_admits_request`): no driver step |
 | `witness-trace-cancel-h2`, `witness-trace-ro-gate` | `tla_StreamBoundaryTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy |
 | `reject-late-cancel-kills`, `reject-ro-allows-init` | none | `tools/tla/tla2path --reject` finds no run that is theirs plus one event |
@@ -299,6 +310,8 @@ d1a2577ec455134769cd282478a081850c507f93395704dd6d2c7aebd0b96103  StreamBoundary
 ```
 
 2026-12-11 (after Findings P1), `tools/tla/tla-check --workers 4 docs/tla/CBRD-27430-stream`: **`RESULT: OK`**, 49 cfgs PASS, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-stream-20261211-065555-1227808`. `StreamOwnership.tla` changed (two comment lines and the three handle lines of the release's commit branch); the dead-expression lines of the table above moved by two.
+
+2026-12-11 (after the mutants `commit_in_upload` and `drop_unilat_code` were removed, map ticket #703), `tools/tla/tla-check --workers 4 docs/tla/CBRD-27430-stream`: **`RESULT: OK`**, 47 cfgs PASS, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-stream-20261211-105925-3025294`.
 
 ## After the develop merge of map ticket #659 (`cas-fold-v2` `4df8dc8a64`)
 

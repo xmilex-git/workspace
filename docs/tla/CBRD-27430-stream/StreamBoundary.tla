@@ -12,7 +12,7 @@
    Constants:
      MaxReq   max requests executed (unbounded Nat in Apalache)
      Mutant   "none" | "reentrant_take_frees" | "wait_self" | "unuse_after_exit"
-              | "no_client_abort" | "drop_unilat_code" | "no_write_gate"
+              | "no_client_abort" | "no_write_gate"
               | "gate_abort" | "gate_read" | "sigintr_gate" | "clear_in_upload"
               | "query_commits" *)
 EXTENDS Integers
@@ -377,9 +377,9 @@ ExitSrv ==
 \* tran_abort_only_client on unilat/ro) + updates clUp/clDl mirror
 ClPost ==
   /\ pc = "cl_post"
-  /\ LET reportedErr == IF (Mutant = "drop_unilat_code" /\ er = "unilat" /\ op \in UploadOps)
-                          THEN "err"
-                          ELSE er
+  \* stream_fold_error promotes the thread's ER_LK_UNILATERALLY_ABORTED to the call's code; the reply to the
+  \* driver names the thread's error either way (the CAS builds it), so the model has no mutant of it
+  /\ LET reportedErr == er
          clAbort == (reportedErr \in {"unilat", "ro"} /\ Mutant # "no_client_abort")
      IN /\ pc' = "idle"
         /\ op' = "none"

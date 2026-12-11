@@ -21,7 +21,7 @@
      MaxTr    max transactions per session slot (unbounded Nat in Apalache)
      Mutant   "none" | "shared_cl_state" | "yield_with_upload" | "yield_with_download"
               | "yield_with_tied_res" | "no_end_client_on_yield" | "no_end_tran_handles"
-              | "no_teardown_free" | "commit_in_upload" | "restore_with_dl"
+              | "no_teardown_free" | "restore_with_dl"
               | "no_status_restore" *)
 EXTENDS Integers, FiniteSets
 
@@ -321,7 +321,7 @@ Commit(s) ==
   /\ st[s] = "run"
   /\ inTran[s]
   /\ trid[s] < MaxTr
-  /\ (~clUp[C(s)] \/ Mutant = "commit_in_upload")
+  /\ ~clUp[C(s)]
   /\ badCommit' = (badCommit \/ clUp[C(s)] \/ srvUp[s])
   /\ trid' = [trid EXCEPT ![s] = trid[s] + 1]
   /\ inTran' = [inTran EXCEPT ![s] = FALSE]
