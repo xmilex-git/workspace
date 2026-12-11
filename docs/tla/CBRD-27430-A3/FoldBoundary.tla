@@ -30,7 +30,7 @@
      Nested     a call of a statement runs one nested statement (a method or
                 stored procedure running SQL from the in-process client half)
      Mutant     "none" | "snap_every_enter" | "snap_never" | "no_abort_at_exit"
-                | "kill_refusal_cleared" | "rr_noop" | "hint_victim_locks" | "no_defer" *)
+                | "kill_refusal_cleared" | "rr_noop" | "no_defer" *)
 EXTENDS Naturals
 
 CONSTANTS Iso, MaxStmts, MaxCalls, Nested, Mutant
@@ -80,7 +80,7 @@ ASSUME Assm ==
   /\ MaxStmts \in Nat \ {0} /\ MaxCalls \in Nat \ {0}
   /\ Nested \in BOOLEAN
   /\ Mutant \in {"none", "snap_every_enter", "snap_never", "no_abort_at_exit", "kill_refusal_cleared", "rr_noop",
-                "hint_victim_locks", "no_defer"}
+                "no_defer"}
 
 \* read: any call (query execution, fetches); rr: tran_lock_rep_read; hint: locator_find_lockhint_class_oids
 \* under REPEATABLE READ (the RR lock rides it); kill: KILL; commit: tran_server_commit
@@ -268,7 +268,7 @@ RRLock ==
   /\ depth = 1 /\ kind[1] \in {"rr", "hint"} /\ ~waiting /\ ~stepDone
   /\ kind[1] = "rr" => er = "none"
   /\ LET victim == er = "unilat" \/ reason # "normal"
-         noLock == rrMirror \/ Mutant = "rr_noop" \/ (victim /\ Mutant # "hint_victim_locks")
+         noLock == rrMirror \/ Mutant = "rr_noop" \/ victim
      IN IF noLock
         THEN /\ stepDone' = TRUE
              /\ UNCHANGED <<waiting, rrHeld, rrWait, victimWait>>

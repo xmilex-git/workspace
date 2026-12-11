@@ -92,11 +92,19 @@ same callers.
 |---|---|---|---|---|
 | `snap_every_enter` | `mutant-snap-every-enter` | the old fold `f9a2d3e67c`: invalidate the snapshot at every enter | `StableSnapshot` | C1 |
 | `snap_never` | `mutant-snap-never` | the fold before `f9a2d3e67c`: never invalidate | `FreshSnapshot` | C1 |
-| `no_abort_at_exit` | `mutant-no-abort-at-exit` (RC), `mutant-no-abort-victim-waits` (RR) | the fold before `788c32ff44`: no rollback at exit | `VictimRolledBack`, `NoVictimWait` | C2 |
-| `hint_victim_locks` | `mutant-hint-victim-locks` | the lockhint fold taking the RR lock before the rollback (the first A3 port: `xtran_lock_rep_read` inside the bracket, the victim's abort only at `exit_server`) | `NoVictimWait` | C2, C4 |
+| `no_abort_at_exit` | `mutant-no-abort-at-exit` (RC) | the fold before `788c32ff44`: no rollback at exit | `VictimRolledBack` | C2 |
 | `no_defer` | `mutant-no-defer` | the fold boundary before map ticket #653's `is_callback_thread` change: a callback's request on the call's own thread is not seen as a callback and rolls back at its own exit | `NoAbortUnderCall` | C2 |
 | `kill_refusal_cleared` | `mutant-kill-refusal-cleared` | a kill loop that clears the refusal's error as it clears the others: KILL of a refused target returns no error | `KillErrorsStay` | C3 |
 | `rr_noop` | `mutant-rr-noop` | the SA branches: `tran_lock_rep_read` returns `NO_ERROR` without the lock, the lockhint fold takes none | `RRLockHeld` | C4 |
+
+`NoVictimWait` has no mutant (user 2026-12-11): two places keep it together, and a mutant of one is hidden by the
+other. The boundary's rollback (`exit_server` → `abort_tran_on_error`; `mutant-no-abort-at-exit` proves it through
+`VictimRolledBack`) and the lock manager's refusal (`lock_manager.c:2881-2888` `lock_suspend_internal` returns
+`LOCK_RESUMED_ABORTED` for a transaction whose group has `ER_LK_UNILATERALLY_ABORTED`, CBRD-26793). The mutant
+`hint_victim_locks` and the cfg `mutant-no-abort-victim-waits` (`no_abort_at_exit` under RR) were removed: on a build
+with either defect the victim's next lock request returns `LK_NOTGRANTED_DUE_ABORTED` with no wait (measured with
+`no_abort_at_exit.patch`), so their paths cannot be followed. `NoVictimWait` stays an invariant of the correct
+model; the lockhint fold's guard (`noLock` for a victim, Findings) stays in the model without a mutant branch.
 
 ## Witnesses
 
@@ -132,9 +140,9 @@ same callers.
   bracket for a call that had made the transaction a deadlock victim; the wire path rolls the victim back
   first (`return_error_to_client` before `xtran_lock_rep_read`, `network_interface_sr.cpp:8645-8659`). With an
   X holder on `oid_Rr` (ALTER ... ADD NOT NULL under RR) the victim waits and trips `lock_manager.c:2900`.
-  `mutant-hint-victim-locks` is that code and fails `NoVictimWait`; the fix (skip the lock for a victim)
-  passes. Not reproduced at runtime (needs a deadlock inside the lockhint lookup plus a concurrent ADD
-  NOT NULL); the change is the fix, the mutant records the defect.
+  The model with that code failed `NoVictimWait` (the mutant `hint_victim_locks`, removed 2026-12-11: the lock
+  manager hides it); the fix (skip the lock for a victim) passes. Not reproduced at runtime (needs a deadlock inside the lockhint lookup plus a concurrent ADD
+  NOT NULL); the change is the fix.
 - **Q1 (develop, wire too, not A3)**: the lockhint request sets `tm_Tran_rep_read_lock` whatever the result;
   if the RR lock timed out while the lookup succeeded, the mirror says held and the next statement passes
   `NULL_LOCK`. Fault-table row "lock timeout"; not modeled, not reproduced.
@@ -212,7 +220,7 @@ What the code does differently from one model step, without changing a claim:
 |---|---|---|
 | 8 `witness-*` | `tla_FoldBoundary.witness-<name>` and `_mc` | followed to the end |
 | `mutant-snap-every-enter`, `-snap-never`, `-no-abort-at-exit`, `-rr-noop`, `-no-defer`, `-kill-refusal-cleared` | `tla_FoldBoundary.mutant-<name>` and `_mc` | left by the code; patches `mutants/{snap_every_enter,snap_never,no_abort_at_exit,rr_noop,no_defer,kill_refusal_cleared}.patch`; `tools/tla/mutant-paths` `RESULT: OK`, 6 of 6 followed to the end on their own build (2026-12-11, engine `c58aa83687`) |
-| `mutant-no-abort-victim-waits` (`no_abort_at_exit`, RR), `mutant-hint-victim-locks` | none (decision open, cubrid-unit-test P23) | the defect is hidden by the lock manager: a victim's next lock request does not wait. `lock_manager.c:2881-2888` `lock_suspend_internal` returns `LOCK_RESUMED_ABORTED` when the transaction's group has `ER_LK_UNILATERALLY_ABORTED` (CBRD-26793, develop merge #653). Measured on a build with `no_abort_at_exit.patch`: the victim's second `lock_object ()` returns 3 (`LK_NOTGRANTED_DUE_ABORTED`) with error -72 and no wait, so the code leaves both paths at the step where the model's victim waits. `NoVictimWait` is kept by the boundary's rollback and by the lock manager both |
+| `mutant-no-abort-victim-waits`, `mutant-hint-victim-locks` | removed from the model (user 2026-12-11) | see "`NoVictimWait` has no mutant" under Mutants |
 | `witness-trace-rc-kill-bind`, `-rr-select`, `-rc-deadlock` | `tla_FoldBoundaryTrace.witness-trace-<run>` and `_mc` | generated without `-difftrace` from a scratch copy |
 | `reject-inv-dropped` | none | `tools/tla/tla2path --reject` writes a path only for a run with one event dropped; this run has a value changed |
 | `FoldBoundary`, `.rr` (base), `scale-3`, `scale-3-rr`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
@@ -253,6 +261,9 @@ heap). The old implementation fixed this path in A4 (`c90ec1b5a`) and A5 (`cdea4
 
 ## Result
 
+- 2026-12-11 (map ticket #703, the mutant `hint_victim_locks` and the cfg `mutant-no-abort-victim-waits` removed:
+  `NoVictimWait` has no mutant), `tools/tla/tla-check --workers 4 docs/tla/CBRD-27430-A3`: `RESULT: OK` (23 cfgs), run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-A3-20261211-104236-2890040`.
 - 2026-12-11 (map ticket #703, Findings M1: the kill outcomes follow the code, mutant `kill_no_clear` replaced by
   `kill_refusal_cleared`), `tools/tla/tla-check --workers 8 docs/tla/CBRD-27430-A3`: `RESULT: OK` (25 cfgs), run dir
   `.git_ignored_dir/scratch/tla/CBRD-27430-A3-20261211-034722-3850790`. `FoldBoundary` 843,641 states / 422,010
