@@ -214,6 +214,63 @@ and linked the native method (-390 instead of -237).
 | `MethodFold.tla:232`, `MethodFold.tla:233` (`TCall`'s `gate_worker` branch) | mutant-only branch |
 | `MethodFold.tla:235`, `MethodFold.tla:236` (`TCall`'s `wire` branch) | mutant-only branch |
 
+## Path tests
+
+`unit_tests/tla_paths/test_method_fold_paths.cpp` of the engine fork drives the code along paths of this directory
+(cubrid-unit-test `TLA-PATHS.md`, map ticket [#704](https://github.com/xmilex-git/workspace/issues/704)); the path
+files are `unit_tests/tla_paths/CBRD-27430-A7/*.path`. The life of the sessions is driven by the A4 driver
+(`unit_tests/tla_paths/csc_sessions_driver.hpp`). There is no PL server in the test process: the session's thread
+plays the PL executor and the outer statement's executor with the calls they make. The paths of the recorded runs
+(`MethodFoldTrace`, five witnesses and the reject) are driven by the same driver. Every step runs in the server
+process.
+
+The paths of the witnesses and mutants come from `MethodFoldPaths.tla`, which extends `MethodFold` with two
+conjuncts on its next-state relation and replaces the `MethodFold.{witness,mutant}-*` cfgs as path sources
+(`MethodFoldPaths.*.cfg`, each reproduces its original violation; the `MethodFold.*` cfgs stay the model check).
+The two over-approximations of `MethodFold` it leaves out are steps the code does not take:
+- a second op in one dispatch: every callback request of a routine is a dispatch of its own (prepare, execute,
+  end-transaction, ...), so `TQuery1`, `TErr`, `TCommit`, `TVictim` happen at most once per dispatch frame (history
+  variable `did`);
+- a one-shot nested XASL (`uxi = "nested"`): a callback's query runs a prepared statement, whose XASL comes from
+  the cache (a clone, NULL unpack info); a one-shot plan needs a server without a plan cache.
+`TQuery1` is the routine's prepare and execute: the driver makes the prepare's dispatch right before the dispatch
+the model's `TCall` opens, and the model's handle appears with the execute.
+
+| Step | In the path test |
+|---|---|
+| A4 steps | as in the A4 map |
+| `TStart` | the session thread: `sp_Sa_query_request` (true for a query), `set_xasl_unpack_info_ptr` with the outer statement's unpack info (also its query entry's `xasl_buf_info`), `er_stack_push`, and for a query `pgbuf_fix` of a page |
+| `TCall` | engine: `cubpl::get_session ()` and `xs_callback_send ()` of the packed request, parked at `dispatch.in` (`query_method.cpp`), or at `dispatch.done` when refused above the depth (choice `dispatch.too_deep`: the model's `DeepAt`) or for a change-rights notification; a nested call is injected (`scheduler::inject`) where the query of the dispatch above is parked |
+| `TQuery1`, `TQuery2` | engine: the execute of a prepared SELECT, whose handle then carries the call_info a CALL's execute leaves it (choice `handler.as_call`, `method_query_handler.cpp`: the model's handle may be a CALL's, whose execute runs no `qmgr_process_query` of its own), through `qmgr_process_query`, parked at `query.in` (after `qexec_execute_query`, past its error clear, where the routine's nested calls are made) and `query.out` (after the unpack info is put back) |
+| `TErr` | engine: a prepare of a statement that fails to compile |
+| `TCommit` | engine: `METHOD_CALLBACK_END_TRANSACTION` (commit) |
+| `TVictim` | engine: a query whose request fails with `ER_DB_NO_MODIFICATIONS`, injected at `query.out`; `exit_server` rolls the transaction back inside the dispatch |
+| `TDone` | engine: the end of `method_dispatch_internal`, parked at `dispatch.done`; an error status is a change-rights request for a user that does not exist, or a response that fails to pack (choice `callback.pack_fails`, `network_callback_cl.hpp`) after a query |
+| `TExit` | engine: the return of `method_dispatch` |
+| `TNext`, `TResume` | no code of their own |
+| `TEnd` | the session thread releases what `TStart` made |
+| `PClone` | the test's thread reads `px_scan_unpack_source ()` (`px_scan_task.cpp`, the function the worker's clone takes its source from) under the main thread's `m_px_lock_mutex` |
+
+Compared after every step, besides A4's: the session's dispatch depth (`dep`, `tran_get_libcas_depth`), its hat
+(`db_on_server`), the depth of its error stack above the statement's start (`el`) and its current error (`cur`) —
+the hat and `el` not while a callback's query runs (its server half has frames of its own) —, the thread's unpack
+info (`uxi`), the outer executor's fix (`fix`, the thread's hold count), the live and deferred handles of the
+session's handler (`hq`, `hd`, `bridge_method_callback_handles`; only their total while no statement runs, since a
+session's end defers them; on a `process_handler` path the one handler the model keeps at location 0), whether the
+handler a session uses holds another session's handles (`crossH`, read from the model's `hq`/`hd` owners), and the
+worker's clone source (`xaslBad`). The ghosts `hUaf`, `ciBad`, `plUaf` and `nested` are compared as "the code did
+none" (on the mutants' builds they are a crash: glibc's abort on a freed or foreign pointer, the nested bracket's
+assert).
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 7 `MethodFoldPaths.witness-*` | `tla_MethodFoldPaths.witness-<name>` and `_mc` | followed to the end |
+| 14 `MethodFoldPaths.mutant-*` (all but the removed `drain_each_exit`) | `tla_MethodFoldPaths.mutant-<name>` and `_mc` | left by the code; on the build with `mutants/<mutant>.patch` the item fails |
+| `MethodFoldTrace.witness-trace-*` (5) | `tla_MethodFoldTrace.witness-trace-<run>` and `_mc` | followed to the end |
+| `MethodFoldTrace.reject-nested-no-query2` | `tla_MethodFoldTrace.reject-nested-no-query2` and `_mc` | `tla2path --reject`: the nested run without its `Query2`; left by the code |
+| `MethodFold.witness-*`, `MethodFold.mutant-*` | none | replaced as path sources by `MethodFoldPaths.*` |
+| `MethodFold` (base), `deep`, `scale-ops3`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
+
 ## Bounds
 
 Main: N = 2 sessions, MaxWork = 2 (a statement and an end of session from inside the bracket), MaxDepth = 2,
@@ -283,6 +340,11 @@ during a nested query (smoke case 46 runs one, not traced).
   `.git_ignored_dir/scratch/tla/CBRD-27430-A7-20261211-222357-310100`.
 - `MethodFold.cfg`: pass, 40,145,343 states / 12,552,473 distinct, depth 72; `deep`: pass, 76,134,695 / 24,440,424,
   depth 76; `scale-ops3`: pass, 406,980,927 / 117,126,863, depth 78; `apalache-indinv`: pass. Mutants 14/14 rejected,
-  witnesses 7/7 reached; trace 5 runs accepted, 1 refused.
+  witnesses 7/7 reached; `MethodFoldPaths` 21/21 (each original violation reproduced); trace 5 runs accepted, 1
+  refused.
 - Spec sha256: `MethodFold.tla` b4f41b5ff647d65e90c26ef08f61875281fd5c9ce1e81fda8cf7211beecced8b, `MethodFoldTrace.tla`
-  d1a126c08769dba6f845cf22d8b683d6498b369a3f55330ac010252af7805ef4.
+  d1a126c08769dba6f845cf22d8b683d6498b369a3f55330ac010252af7805ef4, `MethodFoldPaths.tla` 0ea012507e9bdf6c6495e2a5a894a25e1137111848c90351755a13a9d2935a23.
+- Path tests: engine fork branch `wip/704-tla-paths-a5-a6-a7` on `cas-fold-v2` `5a4dcda1cf`: 28 path items and
+  their twins pass on the optdebug unit build (56 items, three runs) and the release one (`ctest -L tla`);
+  `tools/tla/mutant-paths <worktree> <build> test_method_fold_paths CBRD-27430-A7` → `RESULT: OK`, 14 of 14 failed
+  on their own build (2026-12-11). No probe: every mutant's case is made by the patch and the path's own steps.
