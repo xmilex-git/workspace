@@ -455,11 +455,37 @@ unit-select BASE mode="optdebug":
 #   CTP_ARGS="…"  extra ctp_run.sh flags, verbatim
 # ---------------------------------------------------------------------------
 
+# Fast-forward the host CTP checkouts (`just ctp`'s default CTP_HOME and ctp_run.sh's default) to
+# origin/develop, so a local run uses the CTP the CI uses. Local conf edits survive; a checkout that is
+# off develop or cannot fast-forward is left as it is with a warning. `ctp` and `ctp-rerun` call it first;
+# CTP_SYNC=0 skips it.
+[doc("Fast-forward the host CTP checkouts to origin/develop (run before every CTP run)")]
+ctp-tools-sync:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    [ "${CTP_SYNC:-1}" = 0 ] && exit 0
+    mkdir -p "{{justfile_directory()}}/.git_ignored_dir/scratch"
+    exec 9>"{{justfile_directory()}}/.git_ignored_dir/scratch/ctp-tools-sync.lock"
+    flock 9
+    for d in "$HOME/dev/cubrid-testtools-worktree/develop" "$HOME/cubrid-testtools"; do
+        [ -d "$d/.git" ] || [ -f "$d/.git" ] || continue
+        [ "$(git -C "$d" rev-parse --abbrev-ref HEAD 2>/dev/null)" = develop ] || { echo "[ctp-tools-sync] $d is not on develop; left as it is" >&2; continue; }
+        old=$(git -C "$d" rev-parse --short HEAD)
+        if ! git -C "$d" fetch -q origin develop; then echo "[ctp-tools-sync] $d: fetch failed; left at $old" >&2; continue; fi
+        if git -C "$d" merge -q --ff-only FETCH_HEAD 2>/dev/null; then
+            new=$(git -C "$d" rev-parse --short HEAD)
+            [ "$old" = "$new" ] || echo "[ctp-tools-sync] $d: $old -> $new"
+        else
+            echo "[ctp-tools-sync] $d: cannot fast-forward to origin/develop (local edits collide or diverged); left at $old" >&2
+        fi
+    done
+
 # Run a CTP suite (whole, or just the given scenario-relative dirs) in podman.
 [doc("Run a CTP suite in isolated podman: just ctp <sql|medium|sql+medium|sql_by_cci|shell|shell_perf|ha_shell|ha_repl> [DIRS...]")]
 ctp SUITE *DIRS:
     #!/usr/bin/env bash
     set -euo pipefail
+    just --justfile "{{justfile()}}" ctp-tools-sync
     runner="{{justfile_directory()}}/.agents/skills/ctp-run/scripts/ctp_run.sh"
     [ -x "$runner" ] || { echo "ERROR: ctp-run runner missing: $runner" >&2; exit 1; }
     # A whole sql run brings the whole medium suite along (D9): medium's single
@@ -527,6 +553,7 @@ ctp SUITE *DIRS:
 ctp-rerun URL *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
+    just --justfile "{{justfile()}}" ctp-tools-sync
     rerun="{{justfile_directory()}}/.agents/skills/ctp-run/scripts/ctp_rerun.sh"
     [ -x "$rerun" ] || { echo "ERROR: ctp-rerun script missing: $rerun" >&2; exit 1; }
     out_root="$(bash "{{justfile_directory()}}/.agents/skills/ctp-run/scripts/artifact_root.sh")"

@@ -182,3 +182,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Small runs
 - Case (2026-12-08, CBRD-28680 TC parent-directory run): `SHARDS=4 just ctp sql _13_issues/_26_2h` put all 240 cases on shard 0 (240 success, 0 fail, 0 cores) and left shards 1-3 empty; each ended rc=1 with "no summary_info under /home/cubrid-testtools/CTP/sql/result; nothing was tested", the table marked them CRASHED, and the runner printed `ERROR: one or more shards crashed.` / `RESULT: FAILED`.
 - Source: work session cbrd-28680, 2026-12-08
+
+### P26 — the host CTP checkout fell behind the CI's
+- Rule: `just ctp` and `just ctp-rerun` first run `just ctp-tools-sync`, which fast-forwards both host CTP checkouts (`~/dev/cubrid-testtools-worktree/develop`, `~/cubrid-testtools`) to origin/develop so a local run prints what the CI's CTP prints; local conf edits survive, a checkout off develop or one that cannot fast-forward is left with a warning, and `CTP_SYNC=0` skips it.
+- Applies at: Small runs
+- Case (2026-12-11, cubrid-testcases#4979 review): both host checkouts sat at 8af4f3b, 14 commits behind origin/develop (before CUBRIDQA-1704's consolidated answers, #820); a local sql/medium run on a TC branch after bfe6a0dcd printed NUMERIC and FLOAT text the answers no longer hold. The daily pull timer covers only the engine and TC checkouts. The user: "ctp 테스트 전에 항상 받아오게 레시피 해둬. just로."
+- Source: the user, to the orchestrator session
