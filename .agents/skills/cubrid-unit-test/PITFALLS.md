@@ -274,3 +274,17 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   followed the mutant path to the end". `mutant-paths` now prints `NOTRUN` for a log with `No tests were found`,
   `Not Run` or `Failed test dependencies`, and the run fails.
 
+### P33 — a kill by user or by name reaches other sessions' servers
+- Rule: A process a test left behind is killed only as a descendant of the test's own pid (`ps --ppid <pid>`, the pid a `run_in_background` or `$!` gave), never by `pkill -u`, `pkill -x <name>` or a name pattern: every session of this user runs `cub_server`, `cub_pl` and `cub_master` under the same names, so a kill by user or name reaches their processes. It is the class of the CTP teardown incident (root `AGENTS.md`, CTP execution rule: `pkill cub` over `ps -u $USER`).
+- Applies at: SKILL.md Running
+- Case (2026-12-11, #705): a loop that reran one path under a time limit cleaned up after each run with
+  `pkill -KILL -u cubrid -x cub_pl`, about five times; it killed whatever `cub_pl` other sessions had at that
+  moment (ws-704, cbrd-28841 were told the time). The loop now kills `ps -o pid= --ppid <test pid>` only.
+
+### P34 — two runs on one unit tree fail each other
+- Rule: Before a unit run on a tree, no other run of the same tree or port slot is alive (`ps -u $USER -o pid,etime,args`, the tree's path): a selective run left in the background reruns on binaries rebuilt under it, and each fold binary's slot sweep kills the other's servers and namespace holders, so both report failures that are not the code's.
+- Applies at: SKILL.md Running
+- Case (2026-12-11, #705): a `just unit-select` started before a context break was still running after 54 minutes
+  on `build_unit_optdebug`, which had been rebuilt three times since. A run of the 13 `test_fold_remote_admission`
+  items failed at once (`createdb` status 137, `nsenter: cannot open /proc/<holder>/ns/net`): the other run's slot
+  sweep had killed them. Stopped, the same 13 passed.
