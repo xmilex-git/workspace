@@ -178,6 +178,12 @@ cfg files are the run's.
 spec sha256: `AdmissionPush.tla` `96be44e65032…`, `AdmissionPushTrace.tla` `a7d67ab75b1c…`,
 `AdmissionPushTraceData.tla` `c94718e7a82c…`. TLAPS: not requested.
 
+2026-12-11 ([#705](https://github.com/xmilex-git/workspace/issues/705)): `Finished` / `NotFinished` added for the path
+test of the liveness cfg, with `AdmissionPush.witness-finished-converges` (the run of `AdmissionPush.liveness` to its
+end: every write pushed and delivered, the copy equal to the state; reached, 5,278 / 1,724 states, depth 11).
+`tools/tla/tla-check docs/tla/CBRD-27430-admission`: **`RESULT: OK`**, 28 cfgs PASS, the counts of every earlier cfg as
+above, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-admission-20261211-184245-2645240`.
+
 Found while iterating: Apalache's CTI on the first model of a server stop (the generation counted twice, at the
 stop and at the broker's notice) — a model error, fixed in the spec; no hole in the code.
 

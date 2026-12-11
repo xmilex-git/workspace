@@ -343,6 +343,12 @@ NotAckedThenNoServer == \A c \in Clients : cl[c] # "nosrv"
 (* a broker with two servers acks while one of them refuses: the refusal of that database comes after the ack *)
 NotOneOfTwoRefuses == ~(\E c \in Clients : cl[c] = "postref" /\ \E s \in Live : ~cache[s] /\ Quiet(s) /\ Quiet(cd[c]))
 
+(* the run of AdmissionPush.liveness to its end: every write pushed and delivered, the copies equal to the states *)
+Finished ==
+  /\ wl = 0
+  /\ \A s \in Servers : up[s] /\ ch[s] = "pub" /\ qn[s] = 0 /\ (\A t \in Changers : pc[s][t] = "idle") /\ cache[s] = st[s]
+NotFinished == ~Finished
+
 CInit == Servers = {"s1", "s2"} /\ Changers = {"t1", "t2"} /\ Clients = {"c1"} /\ MaxW \in Nat /\ MaxGen \in Nat
          /\ Mutant = "none"
 =============================================================================
