@@ -239,6 +239,42 @@ swapped; refused at event 18), `reject-late-commit` (`lifecycle` with its last `
 `RemoteChannel` and `RemoteAdmit` are decision tables without interleavings; their runs are the OBS lines of
 `tools/fold-v2/harness/r682/probe_admission.sh` (below and in the ticket's resolution).
 
+## Path tests
+
+`unit_tests/tla_paths/test_master_adopt_paths.cpp` of the engine fork drives the code along the paths of
+`MasterAdopt` (cubrid-unit-test `TLA-PATHS.md`; [#705](https://github.com/xmilex-git/workspace/issues/705)); the path
+files are `unit_tests/tla_paths/CBRD-27430-remote/MasterAdopt*.path`. The server is booted in-process on a database of
+the test's own and the test starts the adoption manager. The channel and session threads are the adoption manager's
+own: a thread of the engine that reaches `adopt.chan.start` or `drv.sess.start` takes the name the driver has ready
+for it and parks at its sites from then on.
+
+| Step | In the path test |
+|---|---|
+| `RecvInsert`, `RecvRefuse` | engine: `css_open_new_socket_from_master ()` and `cubconn::adoption::adopt_remote ()` on the connector's actor, as `request_new_client ()` calls them (the refusal with `INACCESSIBLE_IP`, as `access_ip_control` gives it). The descriptor is moved to a number the test keeps for the model's `f`, so `fdOpen` is read off the process's table |
+| `ChanEnd`, `Prep`, `AbortPrep`, `Commit`, `ChanExit` | engine: the channel thread, parked at `adopt.chan.start`, `adopt.direct.prepped`, `adopt.direct.committed`, `adopt.chan.closed` (`adoption.cpp`) |
+| `SessUnregister`, `SessSignOff`, `SessClose` | engine: the session thread (`driver_session_run`), parked at `drv.sess.start`, `adopt.finish.erased`, `adopt.finish.done`, `drv.sess.closed`; the tool's socket is shut so its login ends |
+| `StopBegin` .. `StopJoinFree` | engine: `cubconn::adoption::stop ()` on the connector's actor, parked at `adopt.stop.begun`, `.channels_shut`, `.registry_shut`, `.drained`, `.finished` |
+| `MasterTransfer` | engine call, at the receive: the reference in flight is kept by the test and `css_transfer_fd ()` sends it into a socket pair that stands for the server's connection with cub_master when the path's `RecvInsert` or `RecvRefuse` takes it. The model receives what is in flight in any order (`qRef` is a set), the socket in the order sent |
+| `ToolConnect`, `MasterReject`, `MasterFree`, `MasterCrash`, `MasterRestart` | marks of the test, which is cub_master: a loopback connection to a port of the test, the test's descriptors closed. cub_master's own code is covered by the fold items `test_fold_thin_csql_remote`, `test_fold_remote_admission_*`, `test_fold_connect_limit_*` |
+| `LinkDown`, `LinkUp`, `ProcClose`, `LoopExit` | marks: the test closes (and makes again) its end of the socket pair and what is in flight; the connector's loop has no code here |
+
+Compared after every step: the open descriptors (`fdOpen`), which descriptor a channel and a registered session hold
+(`chFd`, `sessFd` with `inReg`, through `bridge_adoption_peek`), the registry's size, `finishers`, the seats taken
+(`css_Conn_rules`), `stopPhase` (by the site the stop is parked at), where each connection's threads are (`ss`), and
+`sessEnd` (a registered entry that is not `direct`).
+
+Items: one per witness (8), mutant (6) and trace-witness (4) cfg, each with its `_mc` twin. Not items:
+`mutant-master-keeps-copy` (the defect is cub_master's, a process the test stands for); `mutant-late-insert` (thread
+identity: the channel is entered by the thread that later stops the manager; probed on a planted build instead);
+`reject-close-before-unreg` and `reject-late-commit` (they reorder events of a run, they drop none:
+`tools/tla/tla2path --reject` writes no path for them). `MasterAdoptPaths` (2026-12-11) is `MasterAdopt` with a
+session's `Commit` only before the stop begins: the model lets it commit until `stop ()` walks the registry, the code
+refuses once `m.stopping` is set (`adoption.cpp` `handle_direct_connect`, read again under the mutexes). The checked
+model keeps the wider guard; `witness-stop-with-session` is generated from `MasterAdoptPaths.witness-stop-with-session`
+(its first path committed after `StopShutChannels`, which the code cannot). `mutant-paths` (2026-12-11, engine
+`wip/705-conn-tla-paths`): `RESULT: OK`, 6 of 6 killed by "the code followed the mutant path to the end"; on the build
+without a patch `mutant-leak-seat` leaves its path at `AbortPrep` with 0 seats held (1 in the model).
+
 ## develop run
 
 `tools/fold-v2/harness/r682/probe_admission.sh` on a copy of the develop optdebug install `7ccb5bc867`
