@@ -351,3 +351,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: SKILL.md Step 3d
 - Case (2026-12-10, #698 §6): asked whether a spec made in a PR review also gets unit tests, the user: "남의 PR에는
   하지마" — nothing is made and nothing is suggested to the author.
+
+### P55 — a mixed-version log is not a review finding
+- Rule: A log, page or file format change is judged only within one build: a develop-written log recovered by the head, a head-written log read by develop, or an older binary on a newer volume is not a finding, a TLA+ claim or a review comment, and no compatibility-level bump is proposed — CUBRID upgrades in lockstep, and an unreleased format has no reader to protect.
+- Applies at: Step 3c
+- Case (2026-12-11, PR #8940 r7, CBRD-28349): the head aa3126f3ab dropped the redo length's 0x40000000 format bit. The review reproduced develop-written logs recovered by the head (200 rows corrupted, optdebug assert at vacuum.c:3099) and the reverse, and posted REQUEST_CHANGES 6294112225 with an inline proposing `disk_compatibility_level` 11.52 before the stop arrived. The user: "야 이런 리뷰좀 올리지마 우린 lockstep 업그레이드만 할거고 심지어 아직 릴리즈 전이란말이야." The inline was deleted, the review withdrawn and an Approve re-posted on the same-build evidence.
+- Source: the user's feedback in the orchestrator session
