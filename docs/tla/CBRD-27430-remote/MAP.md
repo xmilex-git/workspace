@@ -99,7 +99,7 @@ Not in the model, by a code fact:
 | `pw`, `Decide` | `driver_session.cpp` `run`: `db_restart_ex` with the connect frame's user and password; `boot_sr.c` `boot_check_client_admission` |
 | `trust` | `driver_session.cpp` `run`: `UTIL_CONNECT_TRUST_OS_USER` in the connect header (`AU_DISABLE_PASSWORDS`), today only for `params.direct` |
 | `wos`, `dba` | `boot_check_client_admission` (`writes_on_standby`, `proven_dba_group`); the fold boundary's proof record (ADR 0062) |
-| `Request`, `reqDba` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY` -> `util_cs.c` `util_server_request`; develop's list is `network_sr.c` `CHECK_AUTHORIZATION` and `flashback_check_requester` |
+| `Request`, `reqDba` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY` -> `util_cs.c` `util_server_request`; develop's list is `network_sr.c` `CHECK_AUTHORIZATION` and `flashback_check_requester`. Since engine `5cc5a4f37a` the stub of each `CHECK_AUTHORIZATION` request asks `net_server_request_is_refused` after `enter_server` (`network_interface_cl.c` `RETURN_IF_AUTHORIZATION_REFUSED`), as `net_server_request` does; before it, `CAS_CSQL_SUB_UTILITY` refused every utility but loaddb and unloaddb outside the DBA group (found by the path `witness-tool-from-other`). `CHECK_AUTHORIZATION` takes the user DBA alone (`logtb_am_i_dba_client`), so for `Request` the path tests' `dba` is that user |
 | `reqFiles`, `opens` | `cas_csql.cpp` `CAS_CSQL_SUB_UTILITY`: `UTIL_OPTION_LOADDB`, `UTIL_OPTION_UNLOADDB`, which skip the DBA check, as develop gives them to any user. At `26f2e65d2c` they are refused when the session's conn entry has `fold_remote` (set in `driver_session.cpp` from `params.remote`) and the tool ends before the connect (`csql_wire.c` `csql_wire_connect`): that is `mutant-files-refused`. The design of #693 runs them with `util_cs.c` `util_server_open` and its siblings sending a file operation to the tool instead of opening the path (`docs/tla/CBRD-27430-files`) |
 
 ## Fault model
@@ -297,6 +297,26 @@ Compared: the free seats (`free`), whether the second connection holds one (`chS
 reads (`outcome`: `CANCEL_REPLY`, `HANDOFF_REJECT` `CLIENTS_EXCEEDED`, `DIRECT_ACCEPT`, `HELLO_ACK`, or the close).
 Items: 3 witnesses, 4 mutants, each with its `_mc` twin. `mutant-paths` over the directory (2026-12-11): `RESULT: OK`,
 10 of 10 killed by "the code followed the mutant path to the end".
+
+`RemoteAdmit` runs in the same binary (`unit_tests/tla_paths/CBRD-27430-remote/RemoteAdmit*.path`); the path's first
+state holds its inputs. The fixture makes the users: DBA with a password, a member of the DBA group without one, a user
+outside the group, and a table an unload finds.
+
+| Step | In the path test |
+|---|---|
+| `Decide` | engine: the connection's adoption (`css_transfer_fd`, `adopt_remote`), where it comes from being the answer to the choice `adopt.peer_near` (`handle_direct_connect`); the tool's `DIRECT_CONNECT` with the path's client type (csql 2, admin 7 or 17 with `wos`, log receiver 9), user, password and the mark `UTIL_CONNECT_TRUST_OS_USER`; the session's login (`driver_session_run`, `boot_check_client_admission`). `outcome` is the answer the tool reads: the session, `HANDOFF_REJECT` `INACCESSIBLE_IP`, or the login's error code (a wrong password is `ER_AU_INVALID_PASSWORD` from `boot_check_client_admission` or `ER_AU_REJECT_LOGIN` from the client half's `au_login`: both are the model's refusal) |
+| `Request` | engine: one `CAS_CSQL_SUB_UTILITY` request on that session: `checkdb` with no table (`BO_CHECK_DBCONSISTENCY`, `CHECK_AUTHORIZATION`; `statdump` reads the request workers' statistics, which a server booted without its network layer does not have) for `reqDba`, `unloaddb` of the schema into a directory of the test for `reqFiles`, else `tranlist`. The test answers the file operations the session asks its tool for (#693, `CAS_CSQL_CHUNK_FILE`) and counts them: `opens = tool`; the unload's files in the directory with no frame: `server` |
+
+Compared: `outcome`, `req` (`run`, `ER_AU_DBA_ONLY` from the reply's error record, `not_supported`) and `opens`.
+`witness-tool-from-other` (a tool from another host whose user is outside the DBA group asks for a request develop
+gives any user) did not follow on the code: every utility but loaddb and unloaddb was refused outside the DBA group.
+Probe on develop `7ccb5bc867` (a client linked to `libcubridcs`, a user outside the group): the transaction table
+and the lock dump are answered, a kill gets `-140` `Operation "" can only be performed by the DBA or a DBA group
+member.`; the fold now gives the same code, message and one error record (orchestrator 2026-12-11: B, the code
+keeps develop's rule). Fail before / pass: `witness-tool-from-other` fails on the code without `5cc5a4f37a` and passes
+with it, the model unchanged; the fold item `raw-far-util-public` reads `UTILITY ran` (lockdb), as on develop.
+Items: 5 witnesses, 8 mutants, each with its `_mc` twin. The two `mutant-policy-*` cfgs set `Policy`, not `Mutant`;
+`tools/tla/mutant-paths` names their patches by the cfg. `mutant-paths` over the directory (2026-12-11, engine `fd296cbf5b`): `RESULT: OK`, 18 of 18 killed by "the code followed the mutant path to the end" (MasterAdopt 6, RemoteChannel 4, RemoteAdmit 8).
 
 ## develop run
 
