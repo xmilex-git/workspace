@@ -197,6 +197,53 @@ The process state a session boot or a folded session's client half wrote before 
 | CscParams.tla:145 | as line 144 | as line 144 |
 | CscParams.tla:146 | as line 144 | as line 144 |
 
+## Path tests
+
+`unit_tests/tla_paths/test_csc_params_paths.cpp` of the engine fork drives the code along the paths of this directory
+(cubrid-unit-test `TLA-PATHS.md`, map ticket [#704](https://github.com/xmilex-git/workspace/issues/704)); the path
+files are `unit_tests/tla_paths/CBRD-27430-A5/*.path`. The life of the sessions is driven by the A4 driver
+(`unit_tests/tla_paths/csc_sessions_driver.hpp`, the A4 map's path-test table); the server is booted in-process on a
+database of the test's own, with a conf of the test's own (`multi_range_optimization_limit=55`, and `cost_seq_page=1.5`
+on the `no_conf_load` path only). Every step runs in the server process. Session 1 is DBA; session 2 is the user
+`a5n` only on a path where it sets the server parameter (a plan of the XASL cache is its user's).
+
+| Class of the model | Parameter in the path test |
+|---|---|
+| `ss` (session parameter) | `no_backslash_escapes` |
+| `co` (client-only) | `multi_range_optimization_limit` |
+| `cc` (client-compile) | `cost_seq_page` |
+| `cost` (the planner's cost functions) | `qo_plan_set_cost_fn ("iscan", 'i')` |
+| `sv` (server parameter) | `group_concat_max_len` (the refused SET of the server's rules: `auto_restart_server`) |
+
+| Step | In the path test |
+|---|---|
+| A4 steps | as in the A4 map; on a `lazy_init` path the boot starts at `TBootLock` and stops at `csc.area` and `csc.area2`, sites only `mutants/lazy_init.patch` has |
+| `TSet` | engine: `db_set_system_parameters ()` in the session's bracket (a refusal is any error it returns: `ER_AU_DBA_ONLY` for a server parameter set by a user who is no DBA, the server's scope rules for a client parameter that is no session parameter) |
+| `TRead` | engine: the parameter getters, `sysprm_validate_change_parameters ("require_like_escape_character=yes", …)` and the plan dump's cost-parameter check (`bridge_qo_plan_dump_cost_params`, `query_planner.c`) |
+| `TCompile` | engine: `db_compile_and_execute_local` of one SELECT; a hit is the same `XASL_ID` as the earlier compile |
+| `TShow` | engine: `SHOW CRITICAL SECTIONS` |
+| `TAlloc` | engine: `SAVEPOINT a5_left` (a client-half allocation the teardown frees) |
+
+Compared after every step, besides A4's: each live session's value of each class (`Val`: its copy, or the process
+value for `sv` and for a class a mutant keeps in the process), the process values, the refusal of a SET, the plan
+dump's reading, whether a compile hit, the shared areas' creation count (`bridge_ws_area_creations`) on a
+`lazy_init` path, and the savepoints a torn-down context still holds (`leak`). The ghosts `tearUaf`, `authBad`,
+`parityBad`, `prmBad`, `planBad`, `showUaf` are compared as "the code did none".
+
+| cfg | ctest item | Note |
+|---|---|---|
+| 4 `witness-*` | `tla_CscParams.witness-<name>` and `_mc` | followed to the end |
+| 15 `mutant-*` | `tla_CscParams.mutant-<name>` and `_mc` | left by the code; on the build with `mutants/<mutant>.patch` the item fails |
+| `witness-trace-two-end`, `-two-set` | `tla_CscParamsTrace.witness-trace-<run>` and `_mc` | followed to the end |
+| `reject-nondba-applied` | `tla_CscParamsTrace.reject-nondba-applied` and `_mc` | `tla2path --reject --flip refusedNonDba=FALSE`: the run with the refusal turned into an applied SET; left by the code |
+| `CscParams` (base), `scale-work3`, `apalache-indinv` | none | not paths: the exhaustive check and the inductive proof |
+
+Mutant proof: `tools/tla/mutant-paths` `RESULT: OK`, 15 of 15 items failed on their own build (2026-12-11, engine
+`806260e167`, optdebug unit build); patches `mutants/*.patch`. `lazy_init.patch` makes the first session's boot create the
+object list area with the sites `csc.area` (its check) and `csc.area2` (its create); `show_in_session.patch` moves
+the SHOW metadata's build into the first session's boot. No mutant needed a probe: each one's defect is made by the
+patch and driven by the path's own steps.
+
 ## Bounds
 
 Main: `N = 2` sessions (session 1 a DBA, session 2 not) + daemon, `MaxWork = 2`, `Attach = FALSE`; scale:

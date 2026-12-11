@@ -234,7 +234,7 @@ Every step of the model runs in the server process. Coordinates at engine `2d475
 |---|---|
 | `TNew` | engine: `new client_session_context ()` |
 | `TAct`, `AAct` | engine: `csc_activate ()` (a session thread also gets its connection entry with no socket: `css_make_conn`, `css_insert_into_active_conn_list`, `db_on_server = 0`) |
-| `TBootLock`, `TAreaCheck`, `TAreaMake` | marks: no code since A5 (the server's boot creates the shared areas, `boot_cl.c` `boot_initialize_client_modules`; `ws_area_init` has no guard and no session boot calls it). The areas exist from the start; `areaLive` is compared once the model has made them (orchestrator 2026-12-10) |
+| `TBootLock`, `TAreaCheck`, `TAreaMake` | marks: no code since A5 (the server's boot creates the shared areas, `boot_cl.c` `boot_initialize_client_modules`; `ws_area_init` has no guard and no session boot calls it). The areas exist from the start; `areaLive` is compared once the model has made them (orchestrator 2026-12-10). On an A5 `lazy_init` path the boot starts at `TBootLock` and stops at `csc.area` and `csc.area2`, sites only that mutant's patch has, and the sessions' area creations are compared (`bridge_ws_area_creations`) |
 | `TReg` | engine: `db_restart_ex ()`, the in-process client's boot, which registers the client and creates its session with the connection's reference |
 | `TBootFail` | engine: `db_restart_ex ()` with `ws_init`'s table allocation refused by the test (`UNIT_TEST_CHOICE ("ws.init.no_memory")`, `work_space.c`): the boot leaves through `ws_init`'s error path after the shared areas are there |
 | `TAdopt` | engine: `session_adopt_client_context ()` |
