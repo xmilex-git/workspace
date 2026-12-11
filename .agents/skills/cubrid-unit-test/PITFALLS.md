@@ -234,3 +234,32 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   output) and were never committed; 58 commits of the branch passed in the author's worktree, and the work
   sessions that had branched from it would have failed every comparison of those files. Found only when
   `rg` did not list a golden file that was on disk. `golden/.gitignore` with `!*.out` keeps them.
+
+### P28 — a mutant build that aborts leaves a core
+- Rule: A path-test session checks `/data/core` after every `tools/tla/mutant-paths` run and deletes the cores whose executable (`file <core>`, `execfn`) is a test binary of its own unit build: a mutant item that ends in an abort or a segmentation fault leaves one of about 3 GB per run.
+- Applies at: SKILL.md TLA+ spec to unit test
+- Case (2026-12-11, #703): the mutant runs of five specs left 100 cores of `test_fold_boundary_paths`, `test_csc_sessions_paths`,
+  `test_fold_oom_paths` and the stream drivers in `/data/core` (195 GB apparent in the first 68), found by an `ls` hours
+  later. Each was matched to `build_unit_optdebug/bin/` of the session's worktree before it was deleted with a
+  script of literal `rm` lines.
+
+### P29 — release makes a warning an error
+- Rule: A test file is built on the release unit build before its ticket's gate: release compiles with `-Werror`, so a file that builds on optdebug can fail there; the CAS headers go last in a test that includes them, after `#undef FREE` and inside `#pragma GCC diagnostic ignored "-Wredundant-decls"`.
+- Applies at: SKILL.md Build and run
+- Case (2026-12-11, #703): `test_stream_ownership_paths.cpp` and `test_stream_boundary_paths.cpp` built and passed on
+  optdebug and failed the first release unit build: `cas.h` and `page_buffer.h` both define `FREE`, a CAS header
+  and `db.h` both declare `db_get_connect_status`, and the test repeated a declaration `session.h` has.
+
+### P30 — a `|` in a ctest argument breaks the recipe
+- Rule: Arguments of `just unit-test` carry no `|` and no parentheses: both labels of a whole run are `-L '^[ft][ol][la]d?$'` (fold and tla), and a run whose log has no `tests passed` line ran nothing.
+- Applies at: SKILL.md Build and run
+- Case (2026-12-11, #703): `just unit-test optdebug -L 'fold|tla'` ended in `tla: command not found` (exit 127) after
+  a build of several minutes; the script around it went on, restored its probe patch and reported no failed item.
+  The log's missing `tests passed` line showed that ctest had not run.
+
+### P31 — a library's std::string is not assigned in the test binary
+- Rule: A struct of libcubrid with `std::string` members (`BOOT_CLIENT_CREDENTIAL`) is filled inside the library, through a bridge that takes `const char *`: assigned in the test binary, the member is freed with the binary's own empty-string storage and glibc aborts with `free(): invalid pointer`.
+- Applies at: SKILL.md Write a case
+- Case (2026-12-11, #703): the stream path driver set `credential.db_name` before `boot_resume_client ()` and aborted
+  in `std::string::assign`; `bridge_ux_resume_client (client_type, db_name, db_user, program_name)` in
+  `cas_execute.c` builds the credential in the library.
