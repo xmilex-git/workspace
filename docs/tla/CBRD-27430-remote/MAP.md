@@ -279,6 +279,25 @@ model keeps the wider guard; `witness-stop-with-session` is generated from `Mast
 `wip/705-conn-tla-paths`): `RESULT: OK`, 6 of 6 killed by "the code followed the mutant path to the end"; on the build
 without a patch `mutant-leak-seat` leaves its path at `AbortPrep` with 0 seats held (1 in the model).
 
+`RemoteChannel` runs in the same binary (`unit_tests/tla_paths/CBRD-27430-remote/RemoteChannel*.path`). Before the
+path the test takes every seat of a csql but `Seats` (`css_increment_num_conn`), makes the tool's session on one of
+them (a `DIRECT_CONNECT` that commits; its thread parks at `drv.sess.start`), gives it a transaction
+(`registry_set_tran_index`) and has it begin a request in its own thread (`registry_session_begin`,
+`registry_request_begin`).
+
+| Step | In the path test |
+|---|---|
+| `EarlySeat` | engine: the second connection's adoption (`css_transfer_fd`, `adopt_remote`); only the mutant takes a seat there |
+| `Frame(k)` | the same adoption, then the tool's frame: `DIRECT_CONNECT`, `CANCEL` with or without the session id, a broker's `HELLO`, or nothing (`tcp_connection_timeout` set to one second) |
+| `Connect`, `Cancel`, `TokenCancel`, `Broker`, `Timeout` | engine: the channel thread from `adopt.chan.start` to `adopt.direct.committed` or `adopt.chan.closed` |
+| `RequestEnd` | engine: `registry_request_end` in the session's thread |
+
+Compared: the free seats (`free`), whether the second connection holds one (`chSeat`), the session's running request
+(`exec`, through `bridge_adoption_session`), its transaction's interrupt (`interrupted`), and the answer the tool
+reads (`outcome`: `CANCEL_REPLY`, `HANDOFF_REJECT` `CLIENTS_EXCEEDED`, `DIRECT_ACCEPT`, `HELLO_ACK`, or the close).
+Items: 3 witnesses, 4 mutants, each with its `_mc` twin. `mutant-paths` over the directory (2026-12-11): `RESULT: OK`,
+10 of 10 killed by "the code followed the mutant path to the end".
+
 ## develop run
 
 `tools/fold-v2/harness/r682/probe_admission.sh` on a copy of the develop optdebug install `7ccb5bc867`
