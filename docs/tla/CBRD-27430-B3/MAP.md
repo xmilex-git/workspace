@@ -132,16 +132,16 @@ set: the inherited window of a transaction that began before).
 
 | Expression | Why |
 |---|---|
-| `HaGate.tla:259` (`THEN /\ gG' = (IF gG + Raise(ty[s]) > 2 * NS + 1 THEN gG ELSE gG + Rai`) | mutant-only branch (`shared_global`): the session writes the server's gate |
-| `HaGate.tla:260` (`/\ sessG' = (sessG \/ Raise(ty[s]) > 0)`) | mutant-only branch (`shared_global`): the session writes the server's gate |
-| `HaGate.tla:261` (`/\ UNCHANGED cnt`) | mutant-only branch (`shared_global`): the session writes the server's gate |
-| `HaGate.tla:279` (`THEN gG' = (IF gG > 2 * NS THEN gG ELSE gG + 1) /\ sessG' = TRUE /\ UN`) | mutant-only branch (`shared_global`): the session writes the server's gate |
-| `HaGate.tla:288` (`THEN gG' = (IF gG > 0 THEN gG - 1 ELSE 0) /\ sessG' = TRUE /\ UNCHANGE`) | mutant-only branch (`shared_global`): the session writes the server's gate |
-| `HaGate.tla:364` (`THEN UNCHANGED cnt             \* nothing lowers what the boot raised:`) | mutant-only branch (`shared_global`): the session writes the server's gate |
+| `HaGate.tla:260` (`THEN /\ gG' = (IF gG + Raise(ty[s]) > 2 * NS + 1 THEN gG ELSE gG + Raise`) | mutant-only branch (`shared_global`): the session writes the server's gate |
+| `HaGate.tla:261` (`/\ sessG' = (sessG \/ Raise(ty[s]) > 0)`) | mutant-only branch (`shared_global`): the session writes the server's gate |
+| `HaGate.tla:262` (`/\ UNCHANGED cnt`) | mutant-only branch (`shared_global`): the session writes the server's gate |
+| `HaGate.tla:280` (`THEN gG' = (IF gG > 2 * NS THEN gG ELSE gG + 1) /\ sessG' = TRUE /\ UNCH`) | mutant-only branch (`shared_global`): the session writes the server's gate |
+| `HaGate.tla:289` (`THEN gG' = (IF gG > 0 THEN gG - 1 ELSE 0) /\ sessG' = TRUE /\ UNCHANGED `) | mutant-only branch (`shared_global`): the session writes the server's gate |
+| `HaGate.tla:365` (`THEN UNCHANGED cnt             \* nothing lowers what the boot raised: t`) | mutant-only branch (`shared_global`): the session writes the server's gate |
 | `HaGate.tla:179` (`/\ ha' = "tbs" /\ hbMid' = TRUE`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:180` (`/\ UNCHANGED <<gG, pendDis, pendEn>> /\ UNCHANGED HaVars`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:185` (`/\ hbMid' = FALSE`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
-| `HaGate.tla:186` (`/\ IF Clients = {} THEN ha' = "standby" /\ pendDis' = TRUE ELSE UNCHAN`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
+| `HaGate.tla:186` (`/\ IF Clients = {} THEN ha' = "standby" /\ pendDis' = TRUE ELSE UNCHANGE`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:187` (`/\ UNCHANGED <<gG, pendEn>> /\ UNCHANGED HaVars`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:192` (`/\ ha' = "tba"`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:193` (`/\ UNCHANGED <<gG, pendDis, pendEn, hbMid>> /\ UNCHANGED HaVars`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
@@ -151,12 +151,12 @@ set: the inherited window of a transaction that began before).
 | `HaGate.tla:204` (`/\ UNCHANGED <<gG, pendDis, hbMid>> /\ UNCHANGED HaVars`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:206` (`GateDis == /\ pendDis /\ gG' = 1 /\ pendDis' = FALSE`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:207` (`/\ UNCHANGED <<ha, pendEn, hbMid>> /\ UNCHANGED HaVars`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
-| `HaGate.tla:209` (`GateEn == /\ pendEn /\ gG' = (IF ROMode /\ Mutant # "enable_ignores_ro`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
+| `HaGate.tla:209` (`GateEn == /\ pendEn /\ gG' = (IF ROMode /\ Mutant # "enable_ignores_ro" `) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:210` (`/\ UNCHANGED <<ha, pendDis, hbMid>> /\ UNCHANGED HaVars`) | the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok` in the cfg) and, for 192-198 (`Promote1`, `Promote2`), in `replica` (a replica is never promoted) |
 | `HaGate.tla:247` (`THEN /\ ph' = [ph EXCEPT ![s] = "off"]`) | the registration refused on to-be-standby, dead only in `nonha-readonly` (the state stays active) |
-| `HaGate.tla:248` (`/\ ref' = [ref EXCEPT ![s] = IF Mutant = "reg_dbms" THEN "dbms" ELSE "`) | the registration refused on to-be-standby, dead only in `nonha-readonly` (the state stays active) |
-| `HaGate.tla:249` (`/\ UNCHANGED <<cnt, base, bref, kept, gG, sessG, wResumed, roc, rocRef`) | the registration refused on to-be-standby, dead only in `nonha-readonly` (the state stays active) |
-| `HaGate.tla:361` (`THEN ha' = "standby" /\ pendDis' = TRUE`) | the unregistering session's transit to standby, dead only in `nonha-readonly` |
+| `HaGate.tla:248` (`/\ ref' = [ref EXCEPT ![s] = IF Mutant = "reg_dbms" THEN "dbms" ELSE "re`) | the registration refused on to-be-standby, dead only in `nonha-readonly` (the state stays active) |
+| `HaGate.tla:249` (`/\ UNCHANGED <<cnt, base, bref, kept, gG, sessG, wResumed, roc, rocRef, `) | the registration refused on to-be-standby, dead only in `nonha-readonly` (the state stays active) |
+| `HaGate.tla:362` (`THEN ha' = "standby" /\ pendDis' = TRUE`) | the unregistering session's transit to standby, dead only in `nonha-readonly` |
 
 ## Bounds
 
@@ -205,7 +205,75 @@ replica server and the promotion completed by `css_notify_ha_log_applier_state` 
 a write refused inside a method call (the builtin methods call no entry point that checks). They are left to
 the final gate's `ha_shell` and `ha_repl` suites (map Notes).
 
+## Path tests
+
+`unit_tests/tla_paths/test_master_adopt_paths.cpp` of the engine fork drives the code along the paths of `HaGate`,
+`HaGatePaths` and `HaGateTrace` (cubrid-unit-test `TLA-PATHS.md`; [#705](https://github.com/xmilex-git/workspace/issues/705));
+the path files are `unit_tests/tla_paths/CBRD-27430-B3/HaGate*.path`. The binary is the remote specs' one: the server
+is booted in-process on the test's database (the users fixture adds `b3t` and the serial `b3s`). The test is the
+broker of B3: it dials the server's adoption socket (HELLO, RESYNC) and hands each driver connection over with a
+HANDOFF carrying the descriptor, its broker type's ACCESS_MODE and REPLICA_ONLY and a broker conf's defaults; a
+path whose session yields and is taken up again runs with KEEP_CONNECTION=AUTO. A replica server and a read_only one
+are their parameters (`ha_mode=replica`, `read_only`), set after the boot.
+
+| Step | In the path test |
+|---|---|
+| `Demote1`, `Demote2`, `Promote1`, `Promote2`, `Maint` | engine: `css_change_ha_server_state` on the changer's actor as the heartbeat calls it, parked at `ha.change.transited` (its first transit) and `ha.change.gating` (before its `logtb_disable_update` / `logtb_enable_update`) |
+| `GateDis`, `GateEn` | engine: the changer from `ha.change.gating` to its end, or the unregistering session from `ha.unreg.transited` to its `logtb_disable_update` |
+| `Connect(s, t)` | engine: the driver connects, the test sends the HANDOFF with type `t`; the replication delay is set when the model's next `Admit` refuses for it alone |
+| `Admit(s, d)` | engine: the session thread runs to `drv.sess.admitted` (admitted) or ends refused; the driver reads `CAS_ER_FREE_SERVER` |
+| `Register(s)` | engine: the session from `drv.sess.admitted` to its first request wait; the driver reads the connect reply (a session, a retry or a DBMS error) |
+| `Begin(s)`, `MBegin(s)`, `MEnd(s)`, `End1(s)` | mark: the session's next request does it (Begin checks that the connection is still open) |
+| `Write(s, k)` | engine: one `EXECUTE_BATCH` request, a statement of kind `k` (`INSERT`, `CREATE TABLE`, a savepoint, `b3s.NEXT_VALUE`), the kind chosen by the model's outcome (`WOut`), a trace's by the class it recorded |
+| `End2(s, d)` | engine: an `END_TRAN` request (commit); with the reset the session's loop ends at `drv.sess.loop_done`, without it the loop goes on |
+| `Leave(s, y)` | engine: `y = FALSE` the driver closes its connection, the session ends (through `ha.unreg.transited` when it is the last client of a to-be-standby server); `y = TRUE` the test's YIELD_TRY yields the idle session, and the next `Connect` presents the session the connect reply gave |
+
+Compared after every step: the server's HA state and gate (`ha`, `gG`), and for each session its transaction's
+gate, `logtb_has_updated` and its connection's `reset_on_commit` (`base`, `upd`, `roc`; `bridge_adoption_session_tran`
+finds the transaction by the driver's port, the connection entry is the session thread's own), and what the driver
+got (`ref`). `ph = c2` is not compared: the model ends the transaction at `End1`, the code at the `END_TRAN` of `End2`.
+
+`HaGatePaths` is `HaGate` narrowed to what the code can follow. A `Leave(s, TRUE)` comes only after a boundary of
+the connection (`End2`): a connection starts in a transaction (`con_status = CON_STATUS_IN_TRAN`, as a CAS's did),
+and the session marks itself yieldable (`registry_auto_ready`) only out of one. A heartbeat change (`Demote1`,
+`Promote1`, `Maint`) starts only when no gate store is pending: `css_change_ha_server_state` holds
+`CSECT_HA_SERVER_STATE` from its first transit to after its own `logtb_disable_update` / `logtb_enable_update`
+(`server_support.c`, `csect_exit` at the function's end), and the heartbeat's next change is its next call.
+`witness-resumed` and the mutants `resume-keeps`, `resume-keeps-foreign`, `no-maint-row`, `shared-global` and
+`shared-global-foreign` are generated from it; their HaGate paths yielded right after the registration or changed
+the HA state again before the changer's gate store.
+
+`shared_global`'s `Register` now seeds the transaction's gate from the raised server gate (`HaGate.tla:254`): the
+planted code raises `db_Disable_modifications` in `boot_restart_client` and the boot's own commit seeds the
+transaction from it again (`logtb_clear_tdes`), so the code had the gate set at the end of the registration where the
+model had it clear. The mutant's violation (`ServerGateOwned` at the same `Register`) is unchanged.
+
+Items: 8 witnesses (`witness-resumed` from `HaGatePaths`), 6 trace witnesses, 5 reject cfgs (`reject-gate-not-set` by
+`tla2path --reject` dropping an event, the other four by a changed field: `out=ok`, `r=0`, `rej=0`), and 14 mutants (6 from
+`HaGatePaths`), each with its `_mc` twin. The trace paths read the class of each recorded write from `HaGateTraceData.tla`, copied
+beside the path files. Not items: the cfgs without a path (`HaGate`, `scale-3`, `replica`, `nonha-readonly`,
+`apalache-indinv`).
+
+`mutant-paths` (2026-12-12, engine `wip/705-conn-tla-paths` at `0c98f3fe33` on fork `5a4dcda1cf`): `RESULT: OK`, 14 of
+14 killed by "the code followed the mutant path to the end" (patches in `CBRD-27430-B3/mutants/`, one per `Mutant`
+value; `resume_keeps` and `shared_global` serve two cfgs each). On the code without a patch each leaves at its own
+step: `d8-tdes` and `shared-global` at `Register` (the transaction's gate), `enable-ignores-ro` at `GateEn`,
+`lenient-admit`, `no-tbs-row` and `no-maint-row` at `Admit`, `reg-dbms` at `Register` (a retry, not a DBMS error),
+`no-boundary-gate`, `no-roc`, `shared-global-foreign` and both `resume-keeps` at `Write`, `no-reset` and
+`reset-no-close` at `End2`. `reset_no_close` plants three sites: `fn_end_tran`'s and `cas_process_request`'s
+`FN_KEEP_SESS` on `reset_flag`, and the idle read (`net_read_header_keep_con_on`), which leaves on `reset_flag` at the
+next check interval as a CAS's did.
+
+
 ## Result
+
+2026-12-12 (#705), after the path tests' changes (`shared_global`'s seed at `Register`, `HaGatePaths` with 6 cfgs):
+`tools/tla/tla-check docs/tla/CBRD-27430-B3`, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B3-20261211-231305-711800`:
+44 cfgs, 40 PASS; `HaGate`, `replica`, `nonha-readonly` and `scale-3` reached pass with dead-expression lines this
+file still named one line up (the added line moved the `shared_global` branches to 260-262, 280, 289, 365). With the
+coordinates moved, `--only` runs of `HaGate`, `HaGate.replica`, `HaGate.nonha-readonly` PASS; `scale-3` (5,483 s) is
+not run again: its log's dead lines are the same six, each now in the table. `HaGatePaths.*` after its HA actions got
+their names: 6 PASS (run dir `CBRD-27430-B3-20261212-005715-1187512`).
 
 2026-11-18, `tools/tla/tla-check docs/tla/CBRD-27430-B3`: **`RESULT: OK`**, 38 cfgs PASS, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-B3-20261118-102846-266408` (copy of the verdicts: tooling scratch

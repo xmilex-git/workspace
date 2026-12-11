@@ -251,7 +251,8 @@ Register(s) ==
             /\ UNCHANGED ref
             /\ kept' = [kept EXCEPT ![s] = FALSE]
             /\ wResumed' = (Wit /\ (wResumed \/ kept[s]))
-            /\ base' = [base EXCEPT ![s] = Seed(ty[s])]
+            /\ base' = [base EXCEPT ![s] = IF Mutant = "shared_global" /\ ~Wos(ty[s]) /\ Raise(ty[s]) > 0 THEN 1
+                                         ELSE Seed(ty[s])]   \* shared_global: the boot's commit seeds the raised gate
             /\ bref' = [bref EXCEPT ![s] = SeedRef(ty[s])]
             /\ roc' = [roc EXCEPT ![s] = FALSE] /\ rocRef' = [rocRef EXCEPT ![s] = FALSE]
             /\ rst' = [rst EXCEPT ![s] = FALSE] /\ upd' = [upd EXCEPT ![s] = FALSE]
