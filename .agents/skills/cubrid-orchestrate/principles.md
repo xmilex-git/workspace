@@ -351,3 +351,20 @@ its provisional status is carried into what it decides.
   The orchestrator had allowed "a planted build once" if the victim could not be made deterministic; the user:
   "fault-injection 방식이나 unit test 로 그 상황 구현할수있지않아?". ws-704 already drives it by injecting
   `ER_DB_NO_MODIFICATIONS` at the callback query's `query.out` site.
+
+## My issue with a fix PR its reporter already opened: review it and hand the issue over
+
+- **Rule:** when a new assignment of mine already has a fix PR by another author (the reporter), no second PR is
+  written and the PR is not taken over: a session reviews it with `cubrid-pr-review` (the grilling stops; its
+  open questions become review criteria, spec questions go to that author), and the JIRA assignee moves to the
+  PR's author, status and body untouched.
+- **Case (2026-12-11):** CBRD-28837 (outer scan not parallel under a correlated hash join; cause our CBRD-28345),
+  PR #9157 by HyunukLee (draft). The user: "리뷰 하면서 jira assignee를 hu lee 에게 넘겨."
+
+## A same-line develop defect whose fix only changes a failing statement's error joins the ticket
+
+- **Rule:** a pre-existing develop defect on the very line the fix changes, whose fix only turns a System error
+  into the proper error of statements that never succeeded, joins the ticket through one line in the JIRA body;
+  recommend including it.
+- **Case (2026-12-11):** CBRD-27838 Q3, `set @v = 2; select id from t where id in @v` (index column: System error;
+  no index: "Invalid data type referenced"). The user: "포함".
