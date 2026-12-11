@@ -328,3 +328,15 @@ its provisional status is carried into what it decides.
   executor owns and deletes every child executor and clears the pointers) or B (also delete in the CTE_PROC clear
   branch); #8556 had blocked one path and missed this one. The user: A, "이거로 가".
 
+## A mutant masked by other code leaves the model
+
+- **Rule:** a path-test mutant that survives because other code already does the same work (a second guard, a
+  layer that rebuilds the same result) is removed from the TLA+ model; the claim stays as an invariant of the
+  head model, and MAP.md names every guard that keeps it (file:line). A mutant that survives because the model
+  allows a step the code cannot take is a model fix instead (cubrid-unit-test P12), and a mutant of a call order
+  that the test itself produces is recorded with the guarding code and probed once by a planted build (Q5).
+- **Case (2026-12-11):** #703 A3: `no_abort_victim_waits` / `hint_victim_locks` survived because the develop lock
+  manager refuses a wait of an aborted group (lock_manager.c:2881, CBRD-26793) besides the fold boundary's
+  rollback. The user: "모델에서 뺀다". Applied by the same rule to stream `commit_in_upload` (three refusal
+  layers) and `drop_unilat_code` (CAS builds the reply code from the thread error).
+
