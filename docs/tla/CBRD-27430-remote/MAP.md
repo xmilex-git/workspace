@@ -62,7 +62,7 @@ functions in `1265c60c84` (`adoption.cpp` `adopt_remote`, `channel_start`, `chan
 | `InsertOn` (the guard of both) | the call is made from the thread that runs `connector.execute ()` and later `adoption::stop ()` (`server_support.c` `css_init`) | thread identity: `mutant-late-insert` moves it to another thread |
 | `ChanEnd` | `adoption.cpp` `channel_thread_run`: the read of the first frame fails or times out, an op the channel does not take, `handle_direct_connect` returning false, `handle_cancel` done; `channel_done:` closes `ch->fd` under `ch->send_mutex` | `ch->send_mutex` |
 | `Prep`, `seat` | `adoption.cpp` `handle_direct_connect`: the checks, `css_increment_num_conn`, `std::thread (session_thread_run, start)` and the wait for its `tid` | the channel thread alone; the seat is an atomic counter of `css_Conn_rules` |
-| `AbortPrep` | `handle_direct_connect`: `refused` under the mutexes -> `session_start_release (start, NULL)`, `css_decrement_num_conn`, `HANDOFF_REJECT`, return false | as B5 `DirectAbortPrep` |
+| `AbortPrep` | `handle_direct_connect`: `refused` under the mutexes -> `session_start_release (start, NULL)`, `css_decrement_num_conn`, `HANDOFF_REJECT`, return false. Only a stop undoes the start (the model's guard `Stopping`, 2026-12-11): the code's condition is `m.stopping.load () || ch.fd < 0` (`adoption.cpp:1575` at fork `7818d41443`), and `ch.fd < 0` cannot hold there. Every writer of a channel's `fd` in `adoption.cpp` (grep of `ch.fd`, `ch->fd`, `second->fd` at that commit; `channel` is a struct of this file alone): `handle_direct_connect` itself after this test (`:1583`), `channel_thread_run`'s `channel_done:` (`:2107`), both on the channel's own thread, and `accept_thread_run` (`:2193`, `:2198`) and `adopt_remote` (`:2234`) before the channel's thread exists or when it was never started. `stop ()` only calls `shutdown ()` on it (`:2365`-`:2367`); no error path of another thread closes it | as B5 `DirectAbortPrep` |
 | `Commit`, `inReg`, `sessFd` | `handle_direct_connect`: under `ch.send_mutex` -> `m.registry_mutex`, `m.stopping` read again (so the entry is made before `stop()`'s walk of the registry or not at all: the model's guard is that phase, not the flag), `ch.fd = -1`, `m.registry.emplace` (`entry.direct = true`), then `session_start_release` | both mutexes; `stop()` walks the channels under `send_mutex` and the registry under `registry_mutex` |
 | `ChanExit` | `channel_thread_run` `channel_done:` with `ch->fd == -1` | as B5 `ChannelExitAfterTransfer` |
 | `SessUnregister` | `driver_session.cpp` `run` teardown: `css_free_conn` (seat), `adoption.cpp` `registry_session_finished` up to the erase (`active_finishers` goes up, the entry leaves the registry under `registry_mutex`) | `registry_mutex` for the erase |
@@ -128,7 +128,6 @@ No liveness claim, so no fairness assumption.
 | `MasterAdopt.mutant-no-stop-recheck` | `m.stopping` read again under the mutexes at the handover | C4 `NoLateArrival` |
 | `MasterAdopt.mutant-no-join` | the join of the channel threads before `delete m` | C4 `NoManagerUaf` |
 | `MasterAdopt.mutant-double-close` | the channel forgetting the descriptor at `Commit` | C1 `SingleFdOwner` |
-| `MasterAdopt.mutant-close-before-unreg` | the order "leave the registry, then close" | C1 `NoBadFdOp` |
 | `MasterAdopt.mutant-no-close-on-refuse` | the close on the refusal path | C2 `NoUnownedFd` |
 | `MasterAdopt.mutant-master-keeps-copy` | cub_master's `css_free_conn` after the transfer | C2 `MasterNoCopy` |
 | `MasterAdopt.mutant-leak-seat` | the seat's return when the session start is undone | C3 `NoSeatLeak` |
@@ -145,6 +144,16 @@ No liveness claim, so no fairness assumption.
 | `RemoteAdmit.mutant-no-request-auth` | the DBA check of a utility request | A5 `DbaOnlyRequest` |
 | `RemoteAdmit.mutant-files-remote` | the tool's opening of the files of a loaddb or unloaddb request: the server opens them by the tool's paths | A7 `NoToolFilesRemote` |
 | `RemoteAdmit.mutant-files-refused` | (the boundary of #682, the code at `26f2e65d2c`) the run of such a request: it ends as not supported | A8 `FilesRunRemote` |
+
+Removed 2026-12-11 ([#705](https://github.com/xmilex-git/workspace/issues/705)): `MasterAdopt.mutant-close-before-unreg`
+(the session closing its descriptor before it leaves the registry, against C1 `NoBadFdOp`). Written into the code
+(`close (params.client_fd)` moved in front of `registry_session_finished` in `driver_session.cpp`), its path test
+passed: the defect is masked. `registry_begin_session_cleanup` (`adoption.cpp:516`, called at
+`driver_session.cpp:582` and `:1008`, before either order of the two calls) sets `binding->client_fd = -1` under the
+binding's mutex after the pins have drained (`:539`), so `stop ()`'s walk of the registry finds no descriptor to shut
+down in an entry whose session is ending, whatever the order of the erase and the close. `NoBadFdOp` stays an
+invariant of the main and scale cfgs; the recorded run with the two events swapped is still refused
+(`MasterAdoptTrace.reject-close-before-unreg`).
 
 ## Witnesses
 
@@ -164,9 +173,8 @@ the tool opening its files).
 
 | Lines | Why |
 |---|---|
-| MasterAdopt.tla:282 | the branch of `MasterAdopt.mutant-no-close-on-refuse` only |
-| MasterAdopt.tla:342, MasterAdopt.tla:343 | `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only |
-| MasterAdopt.tla:391, MasterAdopt.tla:392, MasterAdopt.tla:393, MasterAdopt.tla:394, MasterAdopt.tla:400, MasterAdopt.tla:401, MasterAdopt.tla:402, MasterAdopt.tla:403, MasterAdopt.tla:404, MasterAdopt.tla:405, MasterAdopt.tla:406 | `SessCloseEarly`, `SessUnregLate`: `MasterAdopt.mutant-close-before-unreg` only |
+| MasterAdopt.tla:281 | the branch of `MasterAdopt.mutant-no-close-on-refuse` only |
+| MasterAdopt.tla:343, MasterAdopt.tla:344 | `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only |
 | RemoteChannel.tla:62, RemoteChannel.tla:63 | `EarlySeat`: `RemoteChannel.mutant-seat-before-frame` only |
 | RemoteChannel.tla:74 | `Connect` with the seat already held: `RemoteChannel.mutant-seat-before-frame` only |
 | RemoteChannel.tla:75 | a free seat for the second session: none at `Seats = 1`; `RemoteChannel.scale-2` fires it |
@@ -281,4 +289,11 @@ the implementation refines it (refinement map, trace validation).
   0 failed, run dir 
   `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261208-160608-1308920`; `MasterAdopt` and `RemoteChannel` are not edited and
   keep the whole-directory run above.
+- 2026-12-11, path tests ([#705](https://github.com/xmilex-git/workspace/issues/705)): `AbortPrep` takes only a stop
+  (`/\ Stopping`, the refinement map's row has the code's evidence) and `mutant-close-before-unreg` is removed (masked,
+  `## Mutants`). `tools/tla/tla-check docs/tla/CBRD-27430-remote` prints `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-remote-20261211-133038-135889`, 50 cfgs, 0 failed: 20 mutants rejected,
+  20 witnesses reached (16 model, 4 recorded runs accepted), `IndInv` inductive by Apalache for the three modules,
+  4 tampered runs refused, the main and scale cfgs pass with the dead expressions `## Dead expressions` names.
+  `MasterAdopt.tla` sha256 `b4025f00d8b1…`. No witness became unreachable.
 - TLAPS 요청 없음.

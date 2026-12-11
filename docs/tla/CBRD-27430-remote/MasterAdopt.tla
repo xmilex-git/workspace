@@ -25,7 +25,6 @@
              | "no_stop_recheck"    the registry entry is made without reading stopping again
              | "no_join"            stop() frees the manager without joining the channel threads
              | "double_close"       the channel closes the descriptor it handed to the session
-             | "close_before_unreg" the session closes its descriptor before it leaves the registry
              | "no_close_on_refuse" a channel that refuses its connection forgets the descriptor
              | "master_keeps_copy"  cub_master does not close its own descriptor after passing it
              | "leak_seat"          a session start that is undone keeps the connection seat
@@ -68,7 +67,7 @@ VARIABLES fdOpen,   \* [1..NF -> BOOLEAN]: the server process's descriptor table
   ms,           \* [1..NC -> "idle"|"held"|"sent"|"freed"|"rejected"]: cub_master's view of the connection
   mRef,         \* [1..NC -> BOOLEAN]: cub_master holds its descriptor
   qRef,         \* [1..NC -> BOOLEAN]: the descriptor is in flight to the server
-  ss,           \* [1..NC -> "none"|"chan"|"pre_reg"|"running"|"unreg"|"off"|"closed"|"done"]: the server's view
+  ss,           \* [1..NC -> "none"|"chan"|"pre_reg"|"running"|"unreg"|"off"|"done"]: the server's view
   chSt,         \* [1..NC -> "none"|"live"|"xfer"|"exited"|"joined"]: the channel's thread
   chFd,         \* [1..NC -> 0..NF]: the channel's descriptor (0 = -1)
   chGen,        \* [1..NC -> 0..NC]
@@ -106,7 +105,7 @@ TypeOK ==
   /\ ms \in [Conns -> {"idle", "held", "sent", "freed", "rejected"}]
   /\ mRef \in [Conns -> BOOLEAN]
   /\ qRef \in [Conns -> BOOLEAN]
-  /\ ss \in [Conns -> {"none", "chan", "pre_reg", "running", "unreg", "off", "closed", "done"}]
+  /\ ss \in [Conns -> {"none", "chan", "pre_reg", "running", "unreg", "off", "done"}]
   /\ chSt \in [Conns -> {"none", "live", "xfer", "exited", "joined"}]
   /\ chFd \in [Conns -> 0..NF]
   /\ chGen \in [Conns -> 0..NC]
@@ -297,10 +296,12 @@ Prep(c) ==
   /\ UNCHANGED <<fdOpen, fdGen, ms, mRef, qRef, chSt, chFd, chGen, sessFd, sessGen, inReg, masterUp, link, loop,
                  stopPhase, finishers, badClose, badShutdown, sessEnd, late, reusedFd, dropped>>
 
-\* the start is undone (stopping read again under the mutexes, or the descriptor is gone): the waiting thread
-\* leaves, the seat goes back, a refusal frame, and the channel closes as it ends
+\* the start is undone (stopping read again under the mutexes): the waiting thread leaves, the seat goes back, a
+\* refusal frame, and the channel closes as it ends. Only a stop undoes it: the code's other condition, ch.fd < 0,
+\* cannot hold there, since the channel's own thread is the only writer of ch.fd once the channel is in the table
 AbortPrep(c) ==
   /\ ss[c] = "pre_reg"
+  /\ Stopping
   /\ ss' = [ss EXCEPT ![c] = "done"]
   /\ chSt' = [chSt EXCEPT ![c] = "exited"]
   /\ seat' = IF Mutant = "leak_seat" THEN seat ELSE [seat EXCEPT ![c] = FALSE]
@@ -352,7 +353,6 @@ ChanExit(c) ==
 \* registry_session_finished erases it, css_free_conn gives the seat back
 SessUnregister(c) ==
   /\ ss[c] = "running"
-  /\ Mutant # "close_before_unreg"
   /\ managerUaf' = Touch
   /\ ss' = [ss EXCEPT ![c] = "unreg"]
   /\ inReg' = [inReg EXCEPT ![c] = FALSE]
@@ -382,29 +382,6 @@ SessClose(c) ==
   /\ sessGen' = [sessGen EXCEPT ![c] = 0]
   /\ UNCHANGED <<fdGen, ms, mRef, qRef, chSt, chFd, chGen, inReg, seat, masterUp, link, loop,
                  stopPhase, finishers, badShutdown, managerUaf, sessEnd, late, reusedFd, dropped>>
-
-\* mutant only: close first, leave the registry later
-SessCloseEarly(c) ==
-  /\ Mutant = "close_before_unreg"
-  /\ ss[c] = "running"
-  /\ LET f == sessFd[c] g == sessGen[c] IN
-     /\ badClose' = (badClose \/ ~fdOpen[f] \/ fdGen[f] # g)
-     /\ fdOpen' = IF fdOpen[f] /\ fdGen[f] = g THEN [fdOpen EXCEPT ![f] = FALSE] ELSE fdOpen
-  /\ ss' = [ss EXCEPT ![c] = "closed"]
-  /\ UNCHANGED <<fdGen, ms, mRef, qRef, chSt, chFd, chGen, sessFd, sessGen, inReg, seat, masterUp, link, loop,
-                 stopPhase, finishers, badShutdown, managerUaf, sessEnd, late, reusedFd, dropped>>
-
-SessUnregLate(c) ==
-  /\ Mutant = "close_before_unreg"
-  /\ ss[c] = "closed"
-  /\ managerUaf' = Touch
-  /\ ss' = [ss EXCEPT ![c] = "done"]
-  /\ inReg' = [inReg EXCEPT ![c] = FALSE]
-  /\ seat' = [seat EXCEPT ![c] = FALSE]
-  /\ sessFd' = [sessFd EXCEPT ![c] = 0]
-  /\ sessGen' = [sessGen EXCEPT ![c] = 0]
-  /\ UNCHANGED <<fdOpen, fdGen, ms, mRef, qRef, chSt, chFd, chGen, masterUp, link, loop,
-                 stopPhase, finishers, badClose, badShutdown, sessEnd, late, reusedFd, dropped>>
 
 (* ---- the connector's loop ends and the same thread stops the adoption manager ---- *)
 
@@ -489,9 +466,7 @@ Next ==
         \/ ChanExit(c)
         \/ SessUnregister(c)
         \/ SessSignOff(c)
-        \/ SessClose(c)
-        \/ SessCloseEarly(c)
-        \/ SessUnregLate(c))
+        \/ SessClose(c))
   \/ (\E c \in Conns, f \in Fds : RecvInsert(c, f) \/ RecvRefuse(c, f))
   \/ MasterCrash
   \/ MasterRestart
@@ -527,7 +502,7 @@ MasterNoCopy == \A c \in Conns : ms[c] \in {"freed", "rejected"} => ~mRef[c]
 \* C2: nothing in flight outlives the server's end of the connection
 NoStrandedInFlight == link = "down" => \A c \in Conns : ~qRef[c]
 \* C3: a seat belongs to a connection on its way to a session, or to its session
-NoSeatLeak == \A c \in Conns : seat[c] => ss[c] \in {"pre_reg", "running", "closed"}
+NoSeatLeak == \A c \in Conns : seat[c] => ss[c] \in {"pre_reg", "running"}
 \* C4: stop() never frees the manager under a channel, an adoption or a session's end
 NoManagerUaf == ~managerUaf
 \* C4: no channel and no session appears behind stop()'s walk of its table (it would never be shut down)
@@ -561,7 +536,6 @@ ShapeConn ==
     /\ (ss[c] \in {"unreg", "off"} => chFd[c] = 0 /\ sessFd[c] # 0 /\ ~inReg[c] /\ ~seat[c])
     /\ (ss[c] \in {"running", "unreg", "off"} => chSt[c] \in {"xfer", "exited", "joined"})
     /\ (chSt[c] = "live" => ss[c] \in {"chan", "pre_reg"})
-    /\ ss[c] # "closed"
     /\ (chFd[c] = 0 => chGen[c] = 0)
     /\ (sessFd[c] = 0 => sessGen[c] = 0)
     /\ (chFd[c] # 0 => fdOpen[chFd[c]] /\ fdGen[chFd[c]] = chGen[c])
