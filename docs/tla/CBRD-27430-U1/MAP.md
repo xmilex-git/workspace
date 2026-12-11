@@ -115,6 +115,40 @@ file mounted).
 | FoldOwner.tla:123 | the branch of `mutant-no-closed-check-at-claim` only |
 | TdeKeys.tla:53 | `no_mutex` branch of `TryLock`: `mutant-no-mutex` only |
 
+## Path tests
+
+`unit_tests/tla_paths/test_u1_paths.cpp` of the engine fork drives the code along the paths of this directory
+(cubrid-unit-test `TLA-PATHS.md`); the path files are `unit_tests/tla_paths/CBRD-27430-U1/*.path`, the mutant patches
+`mutants/<Mutant>.patch`. The server is booted in-process on a database of the test's own (`u1pathsdb`); every
+connection, tde session and the backup is an actor thread with a thread entry of the server.
+
+| Step | In the path test |
+|---|---|
+| `SumClaim`, `SumClaimLate`, `SumClaimClosed` | engine: `flashback_initialize ()`, parked at `flashback.claimed` (`flashback.c`, between the claim and the clear); a refused claim returns `ER_FLASHBACK_DUPLICATED_REQUEST` |
+| `SumClear` | engine: the rest of `flashback_initialize ()` |
+| `SumRange` | engine: `flashback_set_session_range ()`, `flashback_set_min_log_pageid_to_keep ()` (the range's page names the connection) |
+| `SumEnd`, `LogMore` | engine: `flashback_end_request ()` (`LogMore` after `flashback_set_issued_lsa ()`) |
+| `SumFail`, `LogFinish` | engine: `flashback_reset_if_owner ()` |
+| `LogBegin` | engine: `flashback_begin_request ()` |
+| `SessOpen` | engine: `css_make_conn (INVALID_SOCKET)`, and what a summary request keeps (`bridge_util_sv_flashback_keep`) |
+| `SessEndReset` | engine: `util_server_session_end ()` |
+| `SessEndFree` | engine: `css_prepare_shutdown_conn ()`, `css_free_conn ()` |
+| `SockOpen`, `SockClose` | engine: `css_make_conn ()` of a socket put on the set's fd number; `css_shutdown_conn ()` by the test's own thread |
+| `SumReceive` | mark of the test: the request read off the socket |
+| `TryLock`, `Open`, `Pick`, `Write`, `Close` | engine: `util_server_request ("tde", generate)` on the session's actor, parked at `tde.locked`, `tde.opened` (`util_sv_tde`), `tde.picked` (`tde_add_mk`), `tde.written` |
+| `BackupMount`, `BackupRead`, `BackupDismount` | engine: `fileio_mount ()` of the key file as `logpb_backup` mounts it, a read through its descriptor, `fileio_dismount ()` |
+
+Compared after every step: the owner's fd, client id and busy flag and whose range the session state holds
+(`bridge_flashback_owner_state`), each entry's status; the key file's slots that hold a key (slot = item index, plus
+one when the path starts with slot 1 taken by the database's own key), who holds the tde mutex
+(`bridge_util_sv_tde_held`), the backup's descriptor and whether a read through it failed. `pc`, `holds`, `done`,
+`pick`, `shared`, `lost` and the trace's `i` are not compared.
+
+Items: one per witness cfg (6), mutant cfg (6) and recorded-run witness (6), each with its memory-check twin. The two
+reject cfgs flip an outcome of a recorded run (`reject-second-claim-granted`, `reject-second-lock-granted`);
+`tools/tla/tla2path --reject` writes a path only for a run with one event dropped, so they have no item (the outcome
+they flip is what `witness-refused` of each module follows). `tools/tla/mutant-paths` RESULT: OK, 6 of 6.
+
 ## Bounds
 
 FoldOwner: `SockA = {a1, a2}` (one socket number, reused), `SockB = {b1}`, `Sess = {s1, s2}`; scale: `Sess`

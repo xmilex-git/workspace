@@ -13,6 +13,8 @@
 EXTENDS ToolFiles, ToolFilesTraceData, Sequences
 
 CONSTANT TraceLog
+\* @type: Bool;
+CONSTANT Interrupted	\* the run was interrupted (a stop, killtran): a hidden Interrupt is one of its steps
 VARIABLE i
 TVars == <<vars, i>>
 
@@ -36,11 +38,11 @@ EndFrame == kind["S"] = "end" /\ (Begin("S") \/ Head("S") \/ Body("S"))
 
 Hidden ==
   /\ UNCHANGED i
-  /\ \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SRunEnq \/ SEnq \/ SRunOut
+  /\ \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SStartIntr \/ SRunEnq \/ SEnq \/ SRunOut
      \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm \/ SJoin \/ SClose \/ SCloseR \/ SEnd
      \/ WProg
      \/ EndFrame
-     \/ ToolDo \/ ToolDie \/ Hangup \/ Interrupt
+     \/ ToolDo \/ ToolDie \/ Hangup \/ (Interrupted /\ Interrupt)
 
 TSpec == TInit /\ [][Logged \/ Hidden]_TVars
 

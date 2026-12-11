@@ -109,7 +109,6 @@ and each thread sends a bounded number of frames, so no fair mutex is needed.
 |---|---|---|
 | `ToolFiles.mutant-no-mutex` | the wire mutex | C1 `FrameWhole` |
 | `ToolFiles.mutant-end-after-torn` | "no final frame after a frame that was given up half sent" | C1 `FrameWhole` |
-| `ToolFiles.mutant-ack-outside-mutex` | the mutex held from the frame to its answer | C2 `AnswerToAsker` |
 | `ToolFiles.mutant-no-poison` | "after a wait was given up the connection carries no further operation" | C2 `AnswerToAsker` |
 | `ToolFiles.mutant-keep-conn` | the session's close after a request that gave up | C3 `NoStaleParse` |
 | `ToolFiles.mutant-ignore-wr-err` | the writer's stop at a failed write | C4 `StopsAtFailedWrite` |
@@ -123,13 +122,22 @@ and each thread sends a bounded number of frames, so no fair mutex is needed.
 | `ToolPaths.mutant-hash-on-tool` | "the hash file is the server's": its pages are read back from the tool's host | C12 `HashNotOnTool` |
 | `ToolPaths.mutant-refuse-listed` | the files the list of schema files names being the tool's own | C11 `OwnFilesServed` |
 
+Removed, a mutant other code masks (path tests, 2026-12-12; the rule of #707: a mutant other code masks leaves the
+model and the code that guards its claim is written here): `ack_outside_mutex`, the mutex released between a frame
+and its answer. C2 `AnswerToAsker` stays guarded by `csql_tool_file_op`, which holds `csql_tool_wire::mutex` from
+the frame's send to its answer's read (one `std::lock_guard` over `csql_wire_send` and `csql_wire_recv`). The
+mutant is masked because no other thread waits for an answer while the writer runs: the session's thread does no
+file operation between the writer's start and its join (`SRunLog` is outside `Followable`), and its output frames
+are not answered. With `Followable` the mutant reached no violation (TLC, `NB` = 2, `QMax` = 1).
+
 ## Witnesses
 
 `ToolFiles.witness-done-clean` (every block in the tool's file), `-write-failed` (a write fails and the request
 ends with the connection in order), `-given-up` (a wait is given up, the final frame is sent and the session
 closes), `-late-answer` (an answer arrives after its wait was given up and the session is closed),
 `-tool-died`, `-torn-send` (a frame is given up half sent), `-contended` (the session's thread wants the mutex
-while the writer waits for an answer).
+while the writer waits for an answer), `-log-failed` (the log's open fails on the tool's host and the unload
+goes on to its end without it).
 `ToolPaths.witness-refused` (a path of no class is refused), `-output-written`, `-listed-read`,
 `-hash-checked` (the tool creates the name `--hash-file` gives).
 
@@ -140,9 +148,10 @@ while the writer waits for an answer).
 | ToolFiles.tla:191, ToolFiles.tla:192, ToolFiles.tla:193 | `Issue` as `SPump` calls it: the option `Carrier = "session_only"` only (the other callers fire) |
 | ToolFiles.tla:197, ToolFiles.tla:198, ToolFiles.tla:199, ToolFiles.tla:244, ToolFiles.tla:245, ToolFiles.tla:246, ToolFiles.tla:247 | `Body`'s branch of a write nobody answers, and `Fin` as it calls it: the option `Ack = "close"` only (`mutant-option-ack-at-close`) |
 | ToolFiles.tla:203 | `Begin` without the mutex: `mutant-no-mutex` only |
-| ToolFiles.tla:236, ToolFiles.tla:296 | a second operation and a second answer on the connection: `mutant-ack-outside-mutex` only (`IndInv` `OneOut`: one operation is out at a time) |
-| ToolFiles.tla:422, ToolFiles.tla:423, ToolFiles.tla:427, ToolFiles.tla:428, ToolFiles.tla:429, ToolFiles.tla:483, ToolFiles.tla:494, ToolFiles.tla:495, ToolFiles.tla:496, ToolFiles.tla:497 | `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-option-session-only`) |
-| ToolFiles.tla:464, ToolFiles.tla:465 | `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session) |
+| ToolFiles.tla:236, ToolFiles.tla:296 | a second operation and a second answer on the connection: one operation is out at a time (`IndInv` `OneOut`); the removed mutant `ack_outside_mutex` reached them (Mutants) |
+| ToolFiles.tla:432, ToolFiles.tla:433, ToolFiles.tla:437, ToolFiles.tla:438, ToolFiles.tla:439, ToolFiles.tla:492, ToolFiles.tla:503, ToolFiles.tla:504, ToolFiles.tla:505, ToolFiles.tla:506 | `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-option-session-only`) |
+| ToolFiles.tla:393 | `SEnq`'s give-up at a full queue after an error: the error comes from the writer's end after its failed write, and the session's thread waits at a full queue only with a block more than the queue holds and the one the writer failed (`NB` > `QMax` + 1; the bounds have `NB` = `QMax` + 1) |
+| ToolFiles.tla:474, ToolFiles.tla:475 | `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session) |
 
 ## Bounds
 
@@ -183,7 +192,78 @@ The frontier is empty after these answers; the orchestrator confirmed the shared
 
 ## Implementation (2026-12-08)
 
-The implementation (fork `cas-fold-v2`, the commit of `## Result`) is this model's code. What it changed in the
+The implementation (fork `cas-fold-v2`, the commit of `## Path tests (2026-12-12, #707)
+
+`unit_tests/tla_paths/test_tool_files_paths.cpp` of the engine fork drives the code along the paths of `ToolFiles`
+and `ToolFilesTrace` (cubrid-unit-test `TLA-PATHS.md`; `test_tool_paths_paths.cpp` has `ToolPaths`). The server is
+booted in-process on a database of the test's own (`tfpathsdb`). The session thread boots the in-process client of a
+thin command tool on a connection marked as one cub_master handed over (`fold_remote`), and serves the tool's
+unloaddb request (`cas_process_request`, `CAS_CSQL_SUB_UTILITY`) on one end of a socket pair; the recorded loads
+(`witness-trace-load`, `-loaderr`) serve a loaddb request. The test is the tool on the other end: it reads the
+frames, does the file operations on a directory of its own and answers them. The writer thread `process_class ()`
+starts and the hang-up watch's thread are actors from their first site.
+
+| Step | In the path test |
+|---|---|
+| `Begin` | `toolwire.want` (a file operation) or `toolwire.out` (an output frame) to `toolwire.locked`: the wire mutex taken |
+| `Head` | `toolwire.locked` to `toolwire.head`; a refusal (`gave_up`) leaves the frame; with the tool gone and the wire not given up, the code starts the frame and its send fails on the closed socket |
+| `Body` | `toolwire.head` to `toolwire.sent`; an output frame then leaves the wire; a send that fails (the tool gone) leaves it |
+| `AbandonSend` | choices `toolwire.no_room` (the socket takes no more) and `toolwire.not_ready` (the poll's second passes), the interrupt set: the frame is given up half sent |
+| `Wait`, `Eof` | `toolwire.sent` to the thread's next site: the answer the tool wrote, or the end of the socket |
+| `Abandon` | choice `toolwire.not_ready`: the answer comes just after the poll's second, the interrupt is read |
+| `ToolDo` | the test reads the oldest frame that asks for a file operation and does it (the model's error answers `-ENOSPC` for a write, `-EIO` else) |
+| `ToolDie` | the test closes its end of the socket |
+| `Interrupt` | `logtb_set_tran_index_interrupt ()` of the request's transaction, by the test's thread |
+| `Hangup` | the watch's thread from `toolwire.hangup` (`csql_hangup_watch`) |
+| `SOpen`, `SPreOp`, `SClose`, `SPostOp` and their `R` steps | the session thread at `toolwire.want` of the object file's open, the log's open, the object file's close, the log's last write (in a recorded run, every operation of the session thread in its order) |
+| `SStart`, `SStartIntr` | `unload.s.create` .. `unload.s.fetch` with the writer at `unload.w.loop`; the object file's close |
+| `SRunEnq`, `SEnq` | `unload.s.fetch` .. `unload.p.flush_last`; choices `unload.flush` and `unload.q_room` (the model's queue) |
+| `SRunOut` | choice `unload.gauge` after an area the session thread printed (the gauge's interval), then `toolwire.out` |
+| `SRunIntr`, `SRunTerm`, `SJoin` | the fetch that reads the interrupt; `unload.s.term` .. `unload.s.wjoin`; the writer's join to the object file's close |
+| `SEnd`, `SEndR` and the final frame | the request's end and the dispatcher's reply, read by the test; `closed` is `FN_CLOSE_CONN` or a wire that may have sent a frame in part (shut down with no reply) |
+| `WDeq`, `WWrR`, `WExit` | `unload.w.loop` / `unload.w.flush` to `toolwire.want`; back at `unload.w.flush`, or at `unload.w.exit` after a failed write; to `unload.t.end` |
+
+Compared after every step while the request is in the utility: the wire mutex held or free (`mtx`, the test's
+`try_lock` from its own thread, `bridge_csql_wire_state`), `poisoned` (`gave_up`), `downTorn` (`torn`, while the tool
+is up: a send to a closed socket also sets it); `q` (`bridge_unload_queued`) while the session thread is in
+`process_class`; at the end `closed` and whether the final frame was written. The tool's queues (`o1`, `u1`, ...), the
+ghosts and `fileBlocks` are the test's own, not compared.
+
+The test's settings, which the model's steps do not change:
+- `unload.list_full` is answered true: the session thread prints every area itself and queues its block
+  (`text_print_request_flush` -> `write_block_queue::enqueue`, U2's `SSelfEnq`), so the extractor, which gets no
+  area, is no actor. `SRunEnq` and `SEnq` map that enqueue as before: the refinement map's `SEnq` is the session
+  thread's own enqueue, tried again at a full queue until `error_occurred`, and an extractor's enqueue was never one
+  of this model's steps (the writer sees only the queue). One row is one heap page, so each area is one block.
+- The session thread's file operations the path does not model are done by the test as the tool, answered as they
+  ask: the class list's open, reads and close (before `SOpen`), the object file's header writes (between `SPreOp`
+  and `SStart`), and the log's operations beyond the path's `SPreOp` / `SPostOp` steps. This over-approximates
+  nothing in the model: they are file operations of the session thread before the writer starts or after it was
+  joined, on a connection no other thread uses then. A recorded run models every operation and has none of them.
+
+Over-approximation (`Followable`, the `ACTION_CONSTRAINT` of every witness, mutant and recorded-run cfg): the model
+lets the session thread do what the code does not: a file operation while the writer runs (`SRunLog`), an unload's
+output frame anywhere but after a block it printed and queued, a further area after the interrupt, a log
+operation after the object file's open failed, the tool's death before the object file's open or the threads'
+start after its death (the class list and the object file's header go through it first). Every path was regenerated under it.
+
+The model follows the code where the path tests found it did not (P12; whole directory `RESULT: OK` after each
+change): the writer writes every block it takes whatever `error_occurred` says and ends at its own failed write,
+leaving the rest of the queue (`WDeq`, `WWrR`, `WExit` from `exit`); the session thread's enqueue puts its block in a
+queue with room even after an error (`SEnq`); the utility reads the interrupt as it looks the classes up, before the
+object file's open, and then starts no thread (`SOpen`, `SStartIntr`); `ToolFilesTrace` has the constant
+`Interrupted` (a hidden `Interrupt` only in the runs that were interrupted: `sendstop`, `waitstop`, `killtran`).
+A witness was added, `witness-log-failed` (the log's open fails on the tool's host and the unload goes on): it found
+a crash, `process_class` writing its class line to a NULL log, fixed in the engine (fork commit `60cfaa5873`;
+develop `6ec6ac955c` `unload_object.c:2802` has the same write, a crash of the client there).
+
+The mutants of the options are patches that write the option's design only as far as its path goes:
+`option_ack_at_close` returns from a write without its answer; `option_session_only` hands the writer's block to the
+session thread (site `unload.w.hand`), which sends it where it looks for one (the fetch loop's test).
+
+Items: 12 witnesses, 10 mutants, 10 recorded runs, each with its memory-check twin.
+
+## Result`) is this model's code. What it changed in the
 model, each found by measuring develop or by a recorded run the earlier model refused:
 
 - **The final frame after a give-up tells the tool that it lost its server.** As in the design, a connection

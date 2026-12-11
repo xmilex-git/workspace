@@ -7,7 +7,63 @@ class and lends its run to N extractor threads and one writer thread, which it s
 (`unload_server_thread`), reads records as the server does, and borrows the session thread's three run structures
 (`unld_Main`, `unld_File`, `unld_Obj`), the frame of `process_class` (`UNLD_CLASS_PARAM`, the copy area list, the
 `unld_server_thread` array) and the class structure of the session's workspace. Engine: fork `cas-fold-v2`, the U2
-commit (sha in `## Result`).
+commit (sha in `## Path tests
+
+`unit_tests/tla_paths/test_unload_lend_paths.cpp` of the engine fork drives the code along the paths of this
+directory (cubrid-unit-test `TLA-PATHS.md`); the path files are `unit_tests/tla_paths/CBRD-27430-U2/*.path`, the
+mutant patches `mutants/<Mutant>.patch`. The server is booted in-process on a database of the test's own
+(`u2pathsdb`). The session thread is an actor that boots the in-process client as a driver session does, makes a
+class of one area per heap page (random rows, which do not compress, two or more a page), and runs the unloaddb
+request of a thin tool of this host (`util_server_request`); the extractor and writer threads are the server threads
+`process_class ()` creates, each an actor from its first site (the extractors in the order the model creates them).
+A path names the process of each step (`SNext`, `ENext`, `WNext`, or a recorded run's action); which action it is
+follows from how the step changes the process's pc, and the step lets the thread go on to the site of its next pc.
+
+| Step | Site, or the choice the test answers |
+|---|---|
+| `SCreate`, `SCreated`, `SCreateFail`, `SCreateWriter` | `unload.s.create`, `unload.s.created`, `unload.s.wcreate`; choices `unload.create`, `unload.wcreate` (a thread that cannot be created) |
+| `SFetchTest`, `SFetch` | `unload.s.fetch` (in the loop test), `unload.s.fetching`; choice `unload.fetch_error`; a fetch error passes `unload.s.sfail` |
+| `SAdd`, `SSelf`, `SSignal` | `unload.s.add`; choice `unload.list_full` (the list's `Max`); `unload.s.signal` |
+| `SSelfPrint`, `SSelfFlushMid`, `SSelfEnq`, `SSelfFail`, `EPrint`, `EFlushMid`, `EEnq` | `unload.p.row`, `unload.p.flush_mid`, `unload.p.flush_last` (`unload_printer`); choices `unload.print_error` (a row that fails: at its first row when the model loses the area, at a later row when its rows stay in the text), `unload.flush` (a block queued after a row, `Keep` and `MidMax`), `unload.q_room` (`QMax`); a full queue retries at `unload.q.full`; `unload.s.sfail` |
+| `STerm`, `SBroadcast`, `SJoin`, `SRest`, `SSelfRest`, `SWriterTerm`, `SJoinWriter`, `SLeave` | `unload.s.term`, `unload.s.bcast`, `unload.s.join`, `unload.s.rest`, `unload.s.rested`, `unload.s.srest`, `unload.s.wterm`, `unload.s.wjoin`, `unload.s.leave`, then the request's return |
+| `ELoop`, `EGet`, `ERecheck`, `EWake`, `EExit` | `unload.e.loop` (in the loop test), `unload.e.get`, `unload.e.recheck`, `unload.e.wait`, `unload.e.drain`, `unload.e.exit`; a thread that ended parks at `unload.t.end` until the session joins it |
+| `WLoop`, `WFlush`, `WExit` | `unload.w.loop`, `unload.w.flush` (before each dequeue), `unload.w.exit`; choice `unload.write_error` |
+
+Compared after every step while the session thread is in `process_class`: `extTerm`, `wrTerm`, `err`, `signaled`,
+`broadcasted` and the areas on the list (`bridge_unload_state`), the blocks in the write queue (`qb`,
+`bridge_unload_queued`); in `mutant-thread-prints`, `capBad` (below). Where each area's rows are (`loc` beyond the
+list), the threads' pcs, `joined`, `cur`, `eerr`, `werr`, `hold`, `mid`, `shold`, `smid`, `frame`, `faulted`, `uaf`
+are not compared.
+
+Over-approximation (`Followable`): the model joins the created extractors in any order; `process_class` joins them by
+index, in the order it created them. The four cfgs whose paths joined in another order (`witness-extractor-error`,
+`witness-self-mid`, `witness-self-rest`, `mutant-no-session-rest`) carry `ACTION_CONSTRAINT Followable` (created and
+joined in name order); their regenerated paths no longer join out of creation order, and every path was checked for it.
+
+Rows for a fetch after the last area: a recorded run whose second fetch fails (`witness-trace-fetch`) fetched again
+after its only area because its class had more rows; the test's class gets one more area of rows when a path's fetch
+fails with no area left.
+
+`mutant-thread-prints` runs in binary format (data format 1): a thread prints only one row failure, a binary row too
+large (`process_object`'s `binary_fill_row_size`), whose message goes into the thread's console
+(`util_server_thread_console`); the choice `unload.row_too_large` takes that branch with its real `fprintf` and error
+handling. `capBad` is TRUE in the code when a thread whose row failed has nothing in its console
+(`bridge_util_server_thread_console_size`, which only reads its size); the mutant patch removes the console, so the
+message goes to the server's stderr and the item follows the path to the end (orchestrator 2026-12-12, A).
+
+Liveness mutants (`self-waits`, `enq-no-err-check`, `no-broadcast`): after the lasso a process the model never moves
+again is let go with the last state's answers; the code leaves the lasso when it reaches another site (a retry at a
+full queue is not a move). Liveness pass cfgs: `witness-finished-ends` (`liveness`), `witness-finished-one`
+(`liveness-one`), `Finished == spc = "done"`.
+
+Items: 12 witnesses, 8 mutants, 10 recorded runs, 2 finished runs, each with its memory-check twin. Engine fork
+commits `a8b26511ed`, `9b0a0b9533`: release unit build 66 of 66 items; `tools/tla/mutant-paths` `RESULT: OK`, 8 of 8
+(2026-12-12). With `Finished`, `NotFinished` and `Followable` added, `tools/tla/tla-check docs/tla/CBRD-27430-U2`
+prints `RESULT: OK`, 38 cfgs (run dir `…/CBRD-27430-U2-20261212-033123-2260665`). The reject cfg
+(`reject-writer-not-created`) flips an outcome of a recorded run; `tools/tla/tla2path --reject` writes a path only for
+a run with one event dropped, so it has no item (`witness-trace-wcreate` follows a writer that is not created).
+
+## Result`).
 
 When the list of fetched areas is full the session's thread does not wait for an extractor: it prints the area it
 just fetched itself, into a text output of its own, and queues its blocks as an extractor does (ADR 0083 decision

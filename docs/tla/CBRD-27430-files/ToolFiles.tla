@@ -21,7 +21,7 @@
                  "close"  writes are not answered; a failed write is told by the close
      Mutant      "none"
                  | "no_mutex"           frames are sent without the wire mutex
-                 | "ack_outside_mutex"  the mutex is released between a frame and its answer
+                   (no "ack_outside_mutex": no other thread waits for an answer meanwhile, MAP.md Mutants)
                  | "no_poison"          a wait given up leaves the connection usable for the next operation
                  | "no_abandon"         a send or a wait does not look at the interrupt
                  | "keep_conn"          the session reads its next request after a wait was given up
@@ -151,7 +151,7 @@ TypeOK ==
     /\ pcS \in {"open", "open_r", "start", "pre_r", "run", "enq", "log_r", "pump_r", "join", "close", "close_r",
                 "end", "post_r", "end_r", "done"}
     /\ retS \in {"run", "join"}
-    /\ pcW \in {"off", "loop", "wr_r", "hand_w", "done"}
+    /\ pcW \in {"off", "loop", "wr_r", "hand_w", "exit", "done"}
     /\ w \in [Thr -> WSt]
     /\ kind \in [Thr -> {"op", "wr", "out", "end"}]
     /\ res \in [Thr -> {"none", "ok", "err", "fail"}]
@@ -235,7 +235,7 @@ Body(t) ==
                THEN o1' = t /\ ow1' = (kind[t] = "wr") /\ UNCHANGED <<o2, ow2>>
                ELSE o2' = t /\ ow2' = (kind[t] = "wr") /\ UNCHANGED <<o1, ow1>>
             /\ w' = [w EXCEPT ![t] = "wait"]
-            /\ mtx' = IF Mutant = "ack_outside_mutex" /\ mtx = t THEN "free" ELSE mtx
+            /\ mtx' = mtx
             /\ UNCHANGED <<res, poisoned, vD, ended, wasted>>
        ELSE IF kind[t] = "wr"
        THEN \* a write nobody answers: the tool writes it, or fails, or has failed before
@@ -324,11 +324,14 @@ Interrupt ==
 
 Si == w["S"] = "idle"
 
+\* the utility reads the interrupt as it looks the classes up, before the object file's open: it goes on with
+\* the open and the log's, and starts no thread (SStartIntr)
 SOpen ==
     /\ pcS = "open" /\ Si
     /\ Issue("S", "op")
     /\ pcS' = "open_r"
-    /\ UNCHANGED <<retS, pcW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
+    /\ err' = (err \/ intr)
+    /\ UNCHANGED <<retS, pcW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
 
 SOpenR ==
     /\ pcS = "open_r" /\ Si
@@ -348,7 +351,7 @@ SPreOpR ==
     /\ pcS = "pre_r" /\ Si
     /\ \E e \in BOOLEAN :
          /\ err' = (err \/ (e /\ res["S"] # "ok"))
-         /\ pcS' = IF err' THEN "end" ELSE "start"
+         /\ pcS' = IF e /\ res["S"] # "ok" THEN "end" ELSE "start"
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
 
 \* a file operation after the object file was closed (the log's last write and its close)
@@ -366,21 +369,28 @@ SPostOpR ==
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
 
 SStart ==
-    /\ pcS = "start" /\ Si
+    /\ pcS = "start" /\ Si /\ ~err
     /\ pcS' = "run" /\ pcW' = "loop"
     /\ UNCHANGED <<retS, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
+
+\* after the interrupt it read before the open the utility unloads nothing: it closes the object file
+SStartIntr ==
+    /\ pcS = "start" /\ Si /\ err
+    /\ pcS' = "close"
+    /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
 
 SRunEnq ==
     /\ pcS = "run" /\ Si /\ ~err /\ produced < NB
     /\ pcS' = "enq"
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
 
-\* text_print_request_flush: a full queue is tried again until error_occurred
+\* text_print_request_flush: a queue with room takes the block, error or not; a full one is tried again until
+\* error_occurred
 SEnq ==
     /\ pcS = "enq"
-    /\ IF err
-       THEN pcS' = "run" /\ UNCHANGED <<q, produced>>
-       ELSE q < QMax /\ q' = q + 1 /\ produced' = produced + 1 /\ pcS' = "run"
+    /\ IF q < QMax
+       THEN q' = q + 1 /\ produced' = produced + 1 /\ pcS' = "run"
+       ELSE err /\ pcS' = "run" /\ UNCHANGED <<q, produced>>
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, vF, outs, logs, hand, vD, vZ, vG>>
 
 \* what the utility prints goes to the tool in a frame nobody answers, wherever it prints
@@ -465,7 +475,7 @@ NextRead ==
     /\ UNCHANGED <<vP, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, torn, stolen, wasted, late>>
 
 SProg ==
-    \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SRunEnq \/ SEnq \/ SRunOut \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm
+    \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SStartIntr \/ SRunEnq \/ SEnq \/ SRunOut \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm
     \/ SPump \/ SPumpR \/ SJoin \/ SClose \/ SCloseR \/ SEnd \/ SEndR
 
 -----------------------------------------------------------------------------
@@ -473,21 +483,20 @@ SProg ==
 
 Wi == w["W"] = "idle"
 
+\* the writer writes every block it takes, whatever error_occurred says
 WDeq ==
     /\ pcW = "loop" /\ Wi /\ q > 0
     /\ q' = q - 1
-    /\ IF err
-       THEN UNCHANGED <<pcW, vW, hand>>
-       ELSE IF Carrier = "mutex"
+    /\ IF Carrier = "mutex"
        THEN Issue("W", "wr") /\ pcW' = "wr_r" /\ hand' = hand
        ELSE hand' = "full" /\ pcW' = "hand_w" /\ UNCHANGED vW
     /\ UNCHANGED <<pcS, retS, vL, vO, vU, vE, vF, produced, outs, logs, vD, vZ, vG>>
 
+\* a failed write ends the writer's loop: it leaves the rest of the queue and sets error_occurred as it ends
 WWrR ==
     /\ pcW = "wr_r" /\ Wi
-    /\ err' = (err \/ (res["W"] # "ok" /\ Mutant # "ignore_wr_err"))
-    /\ pcW' = "loop"
-    /\ UNCHANGED <<pcS, retS, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
+    /\ pcW' = IF res["W"] = "ok" \/ Mutant = "ignore_wr_err" THEN "loop" ELSE "exit"
+    /\ UNCHANGED <<pcS, retS, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
 
 WHandR ==
     /\ pcW = "hand_w" /\ hand \in {"ok", "err"}
@@ -497,9 +506,11 @@ WHandR ==
     /\ UNCHANGED <<pcS, retS, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, vD, vZ, vG>>
 
 WExit ==
-    /\ pcW = "loop" /\ Wi /\ wterm /\ (q = 0 \/ Mutant = "exit_undrained")
+    /\ Wi
+    /\ \/ pcW = "loop" /\ wterm /\ (q = 0 \/ Mutant = "exit_undrained") /\ err' = err
+       \/ pcW = "exit" /\ err' = TRUE
     /\ pcW' = "done"
-    /\ UNCHANGED <<pcS, retS, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
+    /\ UNCHANGED <<pcS, retS, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
 
 WProg == WDeq \/ WWrR \/ WHandR \/ WExit
 
@@ -534,6 +545,30 @@ AllDelivered == (Done /\ ~err /\ ~poisoned /\ ~fbad) => fileBlocks = NB
 Ends == <>Done
 \* F8 (FairSpec): an interrupted request ends whatever the tool does
 InterruptEnds == intr ~> Done
+\* the runs of the liveness cfgs to their end, the paths their unit tests follow (cubrid-unit-test, TLA+ spec to
+\* unit test): the request ends; an interrupted request ends
+\* a witness: the log's open failed on the tool's host and the unload went on to its end without it
+NotUnloadedWithoutLog == ~(pcS = "close" /\ pcW = "done" /\ res["S"] = "err" /\ logs = 1 /\ fileBlocks = NB)
+NotFinished == ~Done
+NotFinishedInterrupted == ~(intr /\ Done)
+
+(* The steps the code can follow (the path tests' ACTION_CONSTRAINT, MAP.md "Path tests"): the model lets the
+   session's thread do these where the code does not.
+   - no file operation of the session's thread while the writer runs (SRunLog): the code has none there;
+   - an unload's output frame only after a block the session's thread printed and queued: the gauge (gauge_show)
+     is shown after an area the session's thread printed (a load, NB = 0, sends its log lines wherever it prints);
+   - no further area after the interrupt: the utility reads it at every fetch (SRunIntr);
+   - no log operation after the object file's open failed: the log is opened after it;
+   - the tool does not die before the object file's open, nor the threads start after it died: the session thread
+     reads the list of classes and writes the object file's header first (operations the path does not model,
+     which the test answers). *)
+Followable ==
+    /\ ~(pcS = "run" /\ pcS' = "log_r")
+    /\ outs' > outs => (NB = 0 \/ (pcS = "run" /\ produced > 0))
+    /\ (pcS = "run" /\ pcS' = "enq") => ~intr
+    /\ (pcS = "end" /\ pcS' = "post_r") => (pcW # "off" \/ res["S"] = "ok" \/ logs > 0)
+    /\ (tool = "up" /\ tool' = "dead") => pcS # "open"
+    /\ (pcS = "start" /\ pcS' = "run") => tool = "up"
 
 \* witnesses
 NotDoneClean == ~(Done /\ ~err /\ ~poisoned /\ fileBlocks = NB)
@@ -576,11 +611,12 @@ PcKind ==
 \* the writer exists from the start of the class to the join
 PcOrder ==
     /\ pcS \in {"open", "open_r", "start", "pre_r"} => (pcW = "off" /\ produced = 0 /\ q = 0 /\ ~wterm)
-    /\ pcW = "off" => (pcS \in {"open", "open_r", "start", "pre_r"} \/ (pcS \in {"end", "post_r", "end_r", "done"} /\ err))
+    /\ pcW = "off" => (pcS \in {"open", "open_r", "start", "pre_r"}
+                       \/ (pcS \in {"close", "close_r", "end", "post_r", "end_r", "done"} /\ err))
     /\ pcS \in {"close", "close_r", "end", "post_r", "end_r", "done"} => pcW \in {"off", "done"}
     /\ wterm => pcS \in {"join", "close", "close_r", "end", "post_r", "end_r", "done"}
     /\ pcS \in {"join", "close", "close_r", "end", "post_r", "end_r", "done"} => (err \/ produced = NB)
-    /\ pcW = "done" => (wterm /\ q = 0)
+    /\ pcW = "done" => ((wterm /\ q = 0) \/ err)
     /\ pcS = "enq" => produced < NB
 \* the final frame is the last thing on the connection
 EndIsLast ==
@@ -589,14 +625,14 @@ EndIsLast ==
     /\ IF pcS = "done" THEN closed = poisoned ELSE ~closed
 \* a failed write is known to the writer before it sends anything else
 FbadKnown ==
-    /\ fbad => \/ err
+    /\ fbad => \/ pcW \in {"exit", "done"}
                \/ pcW = "wr_r" /\ \/ w["W"] = "wait" /\ u1 = "W" /\ ue1
                                   \/ w["W"] = "idle" /\ res["W"] # "ok"
     /\ fbad => (o1 # "W" /\ w["W"] \in {"idle", "wait"})
 \* a write whose wait was given up is an error of the writer
 StaleKnown ==
     ((o1 = "W" \/ u1 = "W") /\ w["W"] # "wait") =>
-        (w["W"] = "idle" /\ (err \/ (pcW = "wr_r" /\ res["W"] = "fail")))
+        (w["W"] = "idle" /\ (pcW \in {"exit", "done"} \/ (pcW = "wr_r" /\ res["W"] = "fail")))
 \* where the queued blocks are
 AtWriter == IF pcW = "wr_r" /\ w["W"] \in {"want", "locked", "mid"} THEN 1 ELSE 0
 AtTool == IF o1 = "W" THEN 1 ELSE 0

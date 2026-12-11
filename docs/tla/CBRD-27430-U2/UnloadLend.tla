@@ -393,6 +393,16 @@ AllWritten == (spc = "done" /\ ~faulted) => \A a \in Areas : loc[a] = "file"
 CaptureBySession == ~capBad
 \* C5: the class ends on every path
 Ends == <>(spc = "done")
+\* the run of a liveness cfg to its end, the path its unit test follows (cubrid-unit-test, TLA+ spec to unit test)
+Finished == spc = "done"
+NotFinished == ~Finished
+\* Path generation only (cubrid-unit-test): the model joins the created extractors in any order; process_class joins
+\* them in the order it created them (by index). A cfg whose path the code must follow adds ACTION_CONSTRAINT
+\* Followable: the extractors are created and joined in the order of their names.
+Followable ==
+    \/ Ext # {"e1", "e2"}
+    \/ /\ (epc["e2"] = "none" /\ epc'["e2"] # "none") => epc["e1"] # "none"
+       /\ (cur' = "e2" /\ cur # "e2") => ("e1" \in joined \/ epc["e1"] = "none")
 
 \* well-formedness the inductive check needs
 SPast(S) == spc \in S
