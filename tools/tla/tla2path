@@ -97,6 +97,44 @@ def flip_main(reject_cfg, witness_path, out_path, run, runs):
 FLIP = []
 
 
+def reorder_main(reject_cfg, witness_path, out_path, run, runs):
+    """a reject cfg that feeds a recorded run with its events in another order (one moved, two swapped): its path is
+    the witness path of the original run with the steps in the reject run's order, each with its own state; the code
+    must fail to take the first step out of place"""
+    bad = runs[run]
+    orig = next(n for n, r in runs.items() if n != run and sorted(map(repr, r)) == sorted(map(repr, bad)))
+    first = next(k for k in range(len(bad)) if runs[orig][k] != bad[k])
+    lines = open(witness_path).read().splitlines()
+    head, blocks, cur = [], {}, None
+    for n, line in enumerate(lines):
+        if line.startswith("step "):
+            action = line.split()[2]
+            if action == "Init":
+                cur = head
+            elif action != "Hidden":
+                i_val = next((l.split("=", 1)[1] for l in lines[n + 1:n + 400] if l.startswith("  i=")), None)
+                cur = blocks.setdefault(int(i_val), [])
+            # a Hidden step stays with the event step before it
+        elif cur is None:
+            if line.startswith("cfg "):
+                line = "cfg " + os.path.basename(reject_cfg)[:-4]
+            elif line.startswith("expect "):
+                line = f"expect reject {orig} event {first + 1} ({bad[first]['a']}) out of place"
+            head.append(line)
+            continue
+        cur.append(line)
+    # each recorded event's step, by its position in the original run, taken in the reject run's order
+    used, order = set(), []
+    for e in bad:
+        k = next(k for k in range(len(runs[orig])) if k not in used and runs[orig][k] == e)
+        used.add(k)
+        order.append(k + 1)
+    out = list(head)
+    for i in order:
+        out += blocks.get(i, [])
+    open(out_path, "w").write("\n".join(out) + "\n")
+
+
 def reject_main(reject_cfg, witness_path, out_path):
     """a reject cfg feeds a recorded run with one event dropped: its path is the witness path of the original run
     without the step of that event, which the code must fail to follow"""
@@ -107,6 +145,9 @@ def reject_main(reject_cfg, witness_path, out_path):
     bad = runs[run]
     orig = next((n for n, r in runs.items() if n != run and len(r) == len(bad) + 1
                  and any(r[:k] + r[k + 1:] == bad for k in range(len(r)))), None)
+    if orig is None and any(n != run and sorted(map(repr, r)) == sorted(map(repr, bad)) for n, r in runs.items()):
+        reorder_main(reject_cfg, witness_path, out_path, run, runs)
+        return
     if orig is None:
         sys.exit(f"{reject_cfg}: no run of the data module is {run} plus one event")
     k = next(k for k in range(len(runs[orig])) if runs[orig][:k] + runs[orig][k + 1:] == bad)

@@ -14,7 +14,7 @@ model's state? The pilot is `docs/tla/CBRD-27430-slot` (#685) with its tests in 
 | `*.mutant-*` liveness (expect liveness) | the lasso: the stem, then the cycle twice | as a safety mutant; a lasso that ends in stuttering is left when the fair actions the test drives move the code |
 | liveness pass cfg (`*.liveness-*`, the main cfg's PROPERTY) | `*.witness-finished-<name>.cfg`: the same CONSTANTS, `INVARIANT NotFinished` (`NotFinished == ~Finished` in the spec) | as a witness |
 | `*.witness-trace-*` | the counterexample of `TraceNotDone`: the recorded run as model steps | as a witness |
-| `*.reject-*` | `tools/tla/tla2path --reject`: the original run's witness path without the dropped event | the code cannot take a later step |
+| `*.reject-*` | `tools/tla/tla2path --reject`: the original run's witness path without the dropped event; for a run with its events in another order (one moved, two swapped), the original's steps in the reject run's order, each with its own state; for a run with one event's outcome or argument changed, `--flip name=value` sets the fields that event's step shows | the code cannot take a later step |
 
 Every mutant item is proven by `tools/tla/mutant-paths`: it fails on a build with `mutants/<Mutant>.patch` (the
 model's defect written into the code) and passes without it.
