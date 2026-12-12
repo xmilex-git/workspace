@@ -401,6 +401,8 @@ unit-select BASE mode="optdebug":
     echo "$out"
     echo "selection_s=$(echo "$(date +%s.%N) - $t0" | bc)"
     regex=$(echo "$out" | tail -1)
+    # $(...) drops the tool's empty last line when nothing is selected: the "selected 0/N" line is not a regex
+    case "$regex" in '^('*) ;; *) regex="" ;; esac
     case $rc in
       0) [ -z "$regex" ] && { echo "nothing to run"; exit 0; }
          just workspace="$ws" unit-test "{{mode}}" -R "'$regex'" ;;
