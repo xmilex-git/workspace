@@ -7,7 +7,8 @@
 # planted defect written into the code; for a cfg whose Mutant is "none", its name after "mutant-" with _ for -),
 # rebuilds the test target, runs that path's ctest item and expects it to FAIL,
 # then reverts the patch. The same items pass on the code without a patch (run them first). Prints one line per
-# mutant and `RESULT: OK` when every mutant item failed on its own build, else `RESULT: FAILED`.
+# mutant and `RESULT: OK` when every mutant item failed on its own build and every other spec's mutants/*.patch
+# still applies at this head (a `STALE` line each), else `RESULT: FAILED`.
 # The worktree must have no uncommitted change in the files the patches touch.
 # <module>: only that spec module's paths (<module>.mutant-*.path), for a directory whose modules have test targets of
 # their own (tla_path_items' third argument).
@@ -27,6 +28,12 @@ fresh () {
   git -C "$ws" apply --numstat "$1" | cut -f3 | while read -r f; do touch "$ws/$f"; done
 }
 failed=0
+# a landing that changes a file another spec's patch touches leaves that patch unappliable, and nobody runs that spec
+# again: every other spec's patch must still apply at this head (this spec's own are checked one by one below) (P38)
+for p in "$ws"/unit_tests/tla_paths/*/mutants/*.patch; do
+  case "$p" in "$dir"/mutants/*) continue;; esac
+  git -C "$ws" apply --check "$p" 2>/dev/null || { echo "STALE ${p#"$ws"/unit_tests/tla_paths/}: does not apply at this head"; failed=1; }
+done
 prefix="${MUTANT_PATHS_PREFIX:-tla_}"
 for path in "$dir"/${module:+$module.}*mutant-*.path; do
   cfg=$(basename "$path" .path)

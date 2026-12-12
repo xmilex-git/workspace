@@ -322,3 +322,15 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   hand and built, quit_as_ended followed its path to the end (KILLED). Fixed in the tool (`fresh`: `sleep 1` and
   `touch` of the patch's files); the earlier `RESULT: OK` runs of U3 were run again.
 
+### P38 — another spec's landing broke an earlier spec's mutant patch
+- Rule: Every `tools/tla/mutant-paths` run also checks that every other spec directory's `mutants/*.patch` still applies at the head (a `STALE` line each, `RESULT: FAILED`): a landing that changes a file an earlier spec's patch touches leaves that patch unappliable, and nobody runs that spec again; the landing that broke a patch regenerates it at its head (apply the patch without the conflicting hunk, `git diff`) before it lands. (P38)
+- Applies at: TLA-PATHS.md Files
+- Case (2026-12-12, #711): ReqEnd's `no_boundary.patch` and `no_end_wake.patch` (fork `81cd088a9f`) added
+  `#include "fault_injection.h"` to `network_interface_cl.c`; FoldBoundary's path tests (`35c632bb63`, the next commit
+  of #703) put the same include into the source, so from then on both patches failed `git apply` and three ReqEnd
+  mutant items (`no-boundary`, `no-boundary-clear`, `no-end-wake`) proved nothing. The reqend `RESULT: OK` in its
+  MAP.md was true when written (2026-12-11, at `81cd088a9f`): `mutant-paths` already counted `NOAPPLY` as a failure,
+  but it ran only the landing spec's own patches. The #711 re-run found it (`RESULT: FAILED`, 3 `NOAPPLY`); the include
+  hunk was dropped and the patches regenerated (fork `003921baf2`), after which all 136 `tla_paths` patches applied
+  and reqend gave 9 of 9 KILLED. The tool now checks every other spec's patches first (`STALE`).
+- Source: the orchestrator session, on the #711 report

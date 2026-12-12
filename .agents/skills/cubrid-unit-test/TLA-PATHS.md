@@ -42,6 +42,7 @@ A mutant that survives because the code's other path does the same work (the def
 - `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
   bash reads a running script from its open file. (P14)
 - A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert. (P37)
+- Every `tools/tla/mutant-paths` run also checks that every other spec directory's `mutants/*.patch` still applies at the head (a `STALE` line each, `RESULT: FAILED`): a landing that changes a file an earlier spec's patch touches leaves that patch unappliable, and nobody runs that spec again; the landing that broke a patch regenerates it at its head (apply the patch without the conflicting hunk, `git diff`) before it lands. (P38)
 
 ## The engine side
 
