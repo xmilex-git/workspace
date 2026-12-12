@@ -267,6 +267,10 @@ next check interval as a CAS's did.
 
 ## Result
 
+2026-12-13 (#705), the whole directory with every coordinate as it is now: `tools/tla/tla-check
+docs/tla/CBRD-27430-B3`: **`RESULT: OK`**, 44 cfgs PASS, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-B3-20261213-023612-623091` (`scale-3` included).
+
 2026-12-12 (#705), after the path tests' changes (`shared_global`'s seed at `Register`, `HaGatePaths` with 6 cfgs):
 `tools/tla/tla-check docs/tla/CBRD-27430-B3`, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B3-20261211-231305-711800`:
 44 cfgs, 40 PASS; `HaGate`, `replica`, `nonha-readonly` and `scale-3` reached pass with dead-expression lines this
