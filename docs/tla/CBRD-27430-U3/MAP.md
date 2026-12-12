@@ -293,6 +293,67 @@ the flag in a later one, parked between the two with the group table's mutex rel
 (`UNIT_TEST_STEP_UNLOCKED`: `css_ha_group_stop` holds it, and the driver's bridge needs it). The result is in
 `## Result`.
 
+## Path tests — HaGroupImpl, ApplyOwner, ApplySlots, CopyLogFd
+
+Fork `unit_tests/tla_paths/` ([#708](https://github.com/xmilex-git/workspace/issues/708)), path files in
+`unit_tests/tla_paths/CBRD-27430-U3/`. Two binaries drive the paths, one per process of the code:
+
+- `test_ha_group_paths` (SERVER_MODE, items `tla_<cfg>`): the server booted in-process on a database of the test's
+  own (`hapathsdb`). CopyLogFd: a receiver's copy log is formatted or mounted and dismounted on an actor thread that
+  keeps its own volumes (`fileio_set_thread_keeps_own_volumes`), and the server's lookup is
+  `fileio_get_volume_descriptor` and the walk of the system volume list (`bridge_fileio_system_volume_descriptors`).
+  ApplyOwner: each peer's applier is an actor calling `fileio_lock_la_dbname` / `fileio_unlock_la_dbname`, parked at
+  `laowner.lock.entered`, `.checked`, `laowner.unlock.entered`, `.cleared`; the record is read from the file. ApplySlots:
+  a peer's applier is an HA thread group (applylogdb args whose copy log is not there, so its work ends at once); the
+  test plays the session on the group's thread at `hagroup.run` / `hagroup.ended` (its connection's client id, the
+  notices of `la_change_state` and of `xboot_unregister_client`), and cub_master's change-mode request is
+  `css_change_ha_server_state`. HaGroupImpl, the server's side: a request reaches the server as the connector's call
+  (`css_ha_group_start`, `css_ha_group_stop`), a queued notice leaves as the connector's thread takes it
+  (`bridge_take_ha_group_notice`); a group runs a log receiver whose peer is not there and waits in its retry loop;
+  `GroupFails` is the answer no to the choice `hagroup.retry`, `GroupQuits` the same with `css_ha_group_no_restart`
+  called there (what a receiver does on a page its peer cannot give); the server's stop is `css_ha_group_stop_all`
+  parked at `hagroup.stopall.requested`; the end of a server process is emulated (its groups end silently, its queue
+  is gone: `bridge_css_ha_groups_new_process`, `bridge_clear_ha_group_notices`).
+- `test_ha_master_paths` (CS_MODE, items `tla_master_<cfg>`): cub_master's own code (master.c with `main` renamed by
+  a compile definition of the test's directory, master_request.c, master_util.c, master_heartbeat.c,
+  master_server_monitor.cpp) with the test as the server on a socketpair and a child process of the test as the
+  server's pid. `hb_start_util_process`, `hb_deregister_by_args`, `hb_resource_receive_group_notice`,
+  `hb_cleanup_conn_and_start_process` and the resource jobs (`bridge_hb_run_resource_job`: the restart, the
+  deregistration, its confirm) run as cub_master runs them; the choices `hbgroup.restart_delayed` and
+  `hbgroup.dereg_given_up` decide the two times the model leaves open (`HB_PROC_RECOVERY_DELAY_TIME`, the confirm
+  retries). A lasso that ends in stuttering is left when cub_master's fair jobs (a queued restart, the last step of a
+  deregistration) move the code.
+
+Each HaGroupImpl path runs in both binaries; each binary marks the other process's steps. Compared: server
+`alive` (a group in `css_Ha_groups`), `stopReq` (its stop flag), `stopping`, `q` (the queue, by group and kind);
+cub_master `ent` (`HB_PROC_ENTRY.state`), `toSrv` (the requests read off the connection). The mutants of each side are
+that binary's items (`tla_path_items`' fifth argument), and so is the reject whose `QSend` was dropped (cub_master's).
+
+What the model has that the code cannot take, and what was done:
+- `UserStart`, `Restart` and `MasterEscalate` with `link = "srvGone"` (the server's process is gone, cub_master has not
+  seen it): the start's send fails and the start is refused with no entry (`master_heartbeat.c:7280`,
+  `hb_start_util_process`), the restart job's send fails and the job is queued again with the entry dead (`:3207`),
+  and the confirm job's `kill (proc->pid, 0)` says ESRCH, so it only removes the entry (`:3845`). The three guards
+  are `mUp /\ link = "up"` (they were `MasterSeesServer`), workspace `4322358a`; found by
+  `HaGroupImpl.mutant-no-restart`, whose paths left the code first at a SIGKILL of a server that had not registered
+  with this cub_master, then at a start the model made on a dead connection.
+- `GroupStopped` with `link = "none"` and no stop request: the code tells a group to stop only by a request or by
+  `css_ha_group_stop_all`, which sets `stopping` first. No path takes it.
+
+Driver choices that keep a path followable: ApplySlots' notice of "unregistered" a session sends when it registers
+(and that notice told again, `NotifySame`) is a mark, as `ApplySlotsTrace` takes it as no step (the code would
+take a table entry for it); a group's end site `hagroup.ended` is right after the group's work returned, before its
+thread entry is retired, so a session's last notice can be told there; RecvStop's receiver parks only at its own
+sites (`recvstop.*`), its group's thread passing `hagroup.*`.
+
+Items without a test: the three reorder rejects (`HaGroupImplTrace.reject-end-before-start`, `-stop-before-dereg`,
+`ApplyOwnerTrace.reject-write-before-check`): `tools/tla/tla2path` makes paths of dropped and flipped events only,
+as for #705's reorder rejects. `ApplySlots.mutant-old-loop`, `-old-loop-lost`: the code's loop is the old one (H1,
+CBRD-28704, develop's behavior): items come with that fix (orchestrator 12-12, Q2 A).
+`HaGroup`'s cfgs (the design): no items; the code's model is `HaGroupImpl`, whose refinement of `HaGroup` TLC checks
+(`Refines`), and its witnesses and mutants include HaGroup's outcomes and cub_master's mutants (orchestrator 12-12,
+Q1 A).
+
 ## Fault table
 
 CopyLogFd: a receiver that ends in any way closes its own descriptors (`ReceiverClose`); a server crash closes
@@ -480,6 +541,14 @@ implementation spec that refines it, and recorded runs of the instrumented build
   diffs); the chain's one run had two failures in its optdebug lane (b2 case 2, b5 case 7: broker session checks
   of servers without HA), and the same installs passed `r702/rerun-b2b4.sh` (b2, b4, b5 in 3 lanes). Spec sha256: `RecvStop.tla` f1a70d79f5ce9448be1fa7cf01ef79f18d3cc78f8baee0eaf4798cf9ed9ace28,
   `RecvStopTrace.tla` 12c0dd3dc64e4f4df2556c67c883e072443c643f50f4df3fd6926123a2aa8c70.
+- Path tests ([#708](https://github.com/xmilex-git/workspace/issues/708), 2026-12-12, `## Path tests — HaGroupImpl,
+  ApplyOwner, ApplySlots, CopyLogFd`): `tools/tla/tla-check docs/tla/CBRD-27430-U3` `RESULT: OK`, 138 cfgs, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261212-200211-3526152`, after HaGroupImpl gained HaGroup's outcomes,
+  liveness and cub_master's mutants (workspace `d72aa10b`) and its UserStart, Restart and MasterEscalate were fitted
+  to the code (`4322358a`). TLC, distinct states and depth: `HaGroupImpl.cfg` 74299 / 37, `HaGroupImpl.scale-1`
+  421017 / 42, `HaGroupImpl.liveness` 7136 / 33. `tools/tla/mutant-paths` with the fixed tool (workspace `b4c94eb1`):
+  every mutant item fails on its own build and passes without it — CopyLogFd 1, ApplyOwner 2, ApplySlots 1,
+  HaGroupImpl's server side 2, its cub_master side 5, RecvStop 3. `HaGroupImpl.tla` sha256 7b42b9dd52aa8c66c19e892ec26229fd4fbb1acaa7fc79b89b6d04db09f416a7. TLAPS 요청 없음.
 - Not covered: what a receiver and an applier do with the log itself (`logwr_*`, `la_*` are moved as they are);
   the peer server's side of the receiver's session (`xlogwr_get_log_pages` and the log flush thread, unchanged;
   its session form belongs to [the remote adoption ticket](https://github.com/xmilex-git/workspace/issues/682));
