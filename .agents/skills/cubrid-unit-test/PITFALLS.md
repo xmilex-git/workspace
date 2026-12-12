@@ -310,3 +310,15 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Applies at: Build and run
 - Case (2026-12-12, #705): ws-705 ran its optdebug unit suite as `ctest -j 1` for 1 h 44 min, and lanes built with the default `FOLD_PORT_SLOTS=1`, so every fold item queued on one port-slot `RESOURCE_LOCK`; the tla items that failed under `-j` (shared `databases.txt`, the `model_path` uninstall race) were the reason, and #710 fixes them. The user: "근데 유닛테스트는 병렬 안됨?", then "응 병렬로 빠르게 진행되게해줘".
 - Source: the user, to the orchestrator session
+
+### P37 — a mutant build that was not built
+- Rule: A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert. (P37)
+- Applies at: TLA-PATHS.md Files
+- Case (2026-12-12, #708): ninja 1.8.2 on this host. In two `mutant-paths` runs over the five cub_master mutants of
+  HaGroupImpl, a different mutant each time "SURVIVED" (no_restart and quit_as_ended, then no_restart and
+  stop_from_job); `mutant-stop_from_job.build.log` had no line compiling `master_heartbeat.c`, and the item's log
+  showed the stop request at UserStop, which that patch removes: the binary was the one before. A cached compile
+  takes under a second, so apply, build, run and revert of one mutant fit in the second of the next. Applied by
+  hand and built, quit_as_ended followed its path to the end (KILLED). Fixed in the tool (`fresh`: `sleep 1` and
+  `touch` of the patch's files); the earlier `RESULT: OK` runs of U3 were run again.
+

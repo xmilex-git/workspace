@@ -20,6 +20,12 @@ module="${5:-}"
 dir="$ws/unit_tests/tla_paths/$spec"
 tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$tool/tools/ci-gcc/env.sh" >/dev/null
+# ninja before 1.9 compares mtimes in whole seconds: a file patched in the second its object was built looks up to date,
+# and the item runs the previous binary. Every patched file gets an mtime a second later than its object can have.
+fresh () {
+  sleep 1
+  git -C "$ws" apply --numstat "$1" | cut -f3 | while read -r f; do touch "$ws/$f"; done
+}
 failed=0
 prefix="${MUTANT_PATHS_PREFIX:-tla_}"
 for path in "$dir"/${module:+$module.}*mutant-*.path; do
@@ -38,6 +44,7 @@ for path in "$dir"/${module:+$module.}*mutant-*.path; do
     echo "MISSING $cfg: no mutants/$mutant.patch"; failed=1; continue
   fi
   git -C "$ws" apply "$patch" || { echo "NOAPPLY $cfg: $mutant.patch"; failed=1; continue; }
+  fresh "$patch"
   if ! cmake --build "$build" -j "${JOBS:-8}" --target "$target" > "$build/mutant-$mutant.build.log" 2>&1; then
     echo "NOBUILD $cfg ($mutant): see $build/mutant-$mutant.build.log"; failed=1
   elif ctest --test-dir "$build" --no-tests=error -V -R "^${prefix}${cfg//./\\.}\$" > "$build/mutant-$cfg.ctest.log" 2>&1; then
@@ -49,6 +56,7 @@ for path in "$dir"/${module:+$module.}*mutant-*.path; do
     echo "KILLED $cfg ($mutant): $(grep -m1 -oE 'Failed|Subprocess aborted|Timeout|Exception' "$build/mutant-$cfg.ctest.log")"
   fi
   git -C "$ws" apply -R "$patch"
+  fresh "$patch"
 done
 cmake --build "$build" -j "${JOBS:-8}" --target "$target" > /dev/null 2>&1
 [ "$failed" = 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"

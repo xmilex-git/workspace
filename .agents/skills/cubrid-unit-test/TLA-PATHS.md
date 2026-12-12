@@ -41,6 +41,7 @@ A mutant that survives because the code's other path does the same work (the def
   one module's paths in a directory whose modules have test targets of their own.
 - `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
   bash reads a running script from its open file. (P14)
+- A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert. (P37)
 
 ## The engine side
 
