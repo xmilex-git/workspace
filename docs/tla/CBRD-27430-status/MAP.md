@@ -161,6 +161,53 @@ run has 126 `SPub` for 18 first rows and 108 request ends, so no `SPub` was take
 ending between two pages is reached by the model's witness only: the two requests of a listing are microseconds
 apart.
 
+## Path tests
+
+`unit_tests/tla_paths/test_status_rows_paths.cpp` of the engine fork drives the code along the paths of `StatusRows`
+and `StatusRowsTrace` (cubrid-unit-test `TLA-PATHS.md`; [#706](https://github.com/xmilex-git/workspace/issues/706)); the
+path files are `unit_tests/tla_paths/CBRD-27430-status/*.path`. The server is booted in-process on the test's database
+`stpdb` and the adoption manager started; `broker_direct.cpp` is compiled into the binary, and its broker starts (a
+heap copy of its shared memory) before the server boots. The adoption sockets go to a directory of the test's own
+(`CUBRID_TMP`): `control_status` dials every server whose socket it finds.
+
+| Step | In the path test |
+|---|---|
+| `SNew (s)` | engine: the test's driver connects, its job is queued as the peek thread leaves it (`bridge_brd_queue_job`), `brd_dispatch_job` on the dispatch's actor up to `brd.req.sent`; the server's channel thread parked at `adopt.handoff.registered`, then let go; the session thread runs its login to `drv.sess.login` |
+| `SFirst (s)` | engine: the session thread from `drv.sess.login` to `status.pub` (`registry_publish_stats`), then to the top of its request loop (`drv.sess.top`) |
+| `SBegin (s)` | engine: the driver sends a `GET_DB_VERSION`, or a `PREPARE` when the path's next step of `s` is `SSql`; the session to `status.req` (`registry_publish_request`) |
+| `SSql (s)` | engine: the session to `status.sql` (`registry_publish_sql` in `fn_prepare_internal`) |
+| `SEnd (s)` | engine: the session to `status.pub`, the driver reads the reply, the session to `drv.sess.top` |
+| `SGone (s)` | engine: the driver closes its connection; the session's read fails, it publishes again (`SAgain`) and signs off to `adopt.finish.erased` |
+| `RBegin` | engine: the channel thread from `status.scan.asked` (the frame read, `handle_session_status`) to `status.scan.begun` (`registry_mutex` taken) |
+| `RRow (s)` | engine: the channel thread to `status.scan.row`; the scan's order is the path's (`bridge_adoption_status_scan`, the order the model leaves open), and the copy it made is read (`bridge_adoption_status_copied`) |
+| `RUnlock`, `RReply` | engine: to `status.scan.done`, to `status.reply.sent` (a page of the path's `Page` rows) |
+| `LBegin` | engine: `control_status` (`bridge_brd_status`) on the control thread's actor to `brd.req.sent` |
+| `LTake` | engine: the control thread to `status.list.took`, then to its next request (`brd.req.sent`) or its end |
+| `LTimeout` | engine: the choice `chan.reply.expired` in `channel_request` answered true: the channel is killed and the listing ends incomplete |
+
+Compared after every step: each session's place and row (`ph`, `rst`, `rtext`, read in the session's own thread by
+`bridge_adoption_current_row`), the reader's place (`rpc`, `req`) and copies (`cst`, `ctext`), and the listing
+(`lpc`, `listed`, `after`, `pg` after a page was taken, `dup`, `incomplete`). A row's text names its request: the SQL
+of a `PREPARE` carries the session and request numbers; the function name alone is the request that runs. Not compared:
+`q` and `rstart` (the code keeps the start as seconds; `rstart = q` in every reachable state), `since`, `bad`, `missed`.
+
+`StatusRowsPaths` generates the paths of `witness-two-pages`, `witness-ended-between-pages`, `mutant-page-ge` and
+`mutant-no-sort`: StatusRows lets a session of a larger token register first and a HANDOFF register a session while the
+listing waits for its reply. The code is narrower: a session's token is the kernel id of the thread `handle_handoff`
+makes, larger for a thread made later, and the HANDOFF waits for the broker's channel, which carries one request and
+its reply at a time (`channel_request`'s `request_mutex`). `mutant-no-sort`'s scan goes from the largest token down, so
+the page the mutant's `RReply` may take is the one the planted code (the first rows of the scan) takes. The first
+generated paths had `SNew (2)` before `SNew (1)` (3 paths) and `SNew` after `LBegin` (`witness-two-pages`); the
+regenerated ones have neither.
+
+Items: 5 witnesses (3 of `StatusRowsPaths`), 2 trace witnesses (`list`, `timeout`), `reject-torn-row` (`tla2path
+--reject --flip ctext=...`: the copy of session 11 at event 191 with the next request's text; the item leaves at that
+`RRow`), 3 mutants, each with its `_mc` twin.
+
+`mutant-paths` (2026-12-13, engine `wip/706`): `RESULT: OK`, 3 of 3 killed. On the build without a patch: `keep-text`
+is left at `SBegin` (the row has the request's name), `no-sort` at the first `LTake` (the page is the smallest token),
+`page-ge` at the last `LTake` (no session is listed twice).
+
 ## Result
 
 2026-12-10, `tools/tla/tla-check docs/tla/CBRD-27430-status`: **`RESULT: OK`**, 15 cfgs PASS, run dir
