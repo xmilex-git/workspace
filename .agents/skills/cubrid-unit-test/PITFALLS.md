@@ -353,3 +353,12 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `test_fold_thin_csql_interrupt`). The pool takes the `fork` context: Python 3.15's default forkserver imports the
   tool's script again and ran `main ()` a second time.
 - Source: the orchestrator session, on the #711 report
+
+### P40 — a bare cmake rewrote the items' install
+- Rule: A unit tree is configured only through `just unit-build` (and `just unit-select` / `unit-map`, which call it): never a bare `cmake .` or `cmake -S/-B` in `build_unit_<mode>`. The recipe's environment (`CUBRID` = the unit install, the fold ports) is written into every ctest item when cmake runs; a bare cmake writes the shell's `CUBRID` instead, and the items' fixtures run another install's `cubrid` or none. After a CMakeLists change, rerun `just unit-build` (it reconfigures), or build one target with `ninja <target>` when the CMakeLists did not change. (P40)
+- Applies at: SKILL.md Build and run
+- Case (2026-12-13, #706): after adding a test target to `unit_tests/tla_paths/CMakeLists.txt`, `cmake .` in
+  `build_unit_optdebug` (to register its items) rewrote every item's `CUBRID` to `/home/cubrid/CUBRID`. The next run's
+  `tla_logunit_setup_db` failed in 0.02 s (`setup_isolated_db.sh: cubrid: command not found`), its 37 items did not
+  run, and the fixture had made `/home/cubrid/databases/tla/lupdb` under the default install. `just unit-build`
+  restored the items.
