@@ -267,6 +267,52 @@ went idle after the scan and sent the hint itself, `Wx`), `BTimeout` (a 60-secon
 B1a's), `Request` losing to a yield (a request in flight at the yield; `witness-lost-request` reaches it in the
 model). Two databases are not recorded (one server in the runs).
 
+## Path tests
+
+`unit_tests/tla_paths/test_master_adopt_paths.cpp` of the engine fork drives the code along the paths of
+`AutoSessionPaths` and the recorded runs (cubrid-unit-test `TLA-PATHS.md`; [#705](https://github.com/xmilex-git/workspace/issues/705));
+the path files are `unit_tests/tla_paths/CBRD-27430-B1b/*.path`, the driver `auto_session_driver`. The binary is the
+remote specs' one: the server is booted in-process on the test's database and `broker_direct.cpp` is compiled into it,
+an AUTO broker with the path's `MaxSlots`. A thread of the model is a driver's loopback connection whose db_info the test
+queues for the dispatch (`bridge_brd_queue_job`; a resume presents the session id and secret its connect reply gave,
+`badsecret` a changed secret, `badauth` a wrong password). Actors: the dispatch, each session thread (named at
+`drv.sess.start`), the server's channel thread (it parks at each control message and at the steps of one, and runs free
+between them, where it serves the dispatch's HANDOFFs), and the session control daemon (its rounds through
+`bridge_session_remove_expired_sessions`, `session_state_timeout` one second).
+
+| Step | In the path test |
+|---|---|
+| `BStart`, `BTop`, `BTry`, `BTryRep`, `BWatch`, `BSlot`, `BHint`, `BTimeout` | `brd_dispatch_job` to `brd.disp.start`; `brd_wait_for_slot` at `brd.slot.full`, `brd.req.try_sent`, `brd.slot.tried`, `brd.slot.watching`, `brd.slot.woke` (the deadline by `UNIT_TEST_CHOICE ("brd.slot.deadline")`); an admission runs to the end of the dispatch and the session thread starts |
+| `EReset` | `bridge_brd_reset_broker`: a RESET on the channel, as `cubrid broker reset` gives it |
+| `CStart`, `CTCas`, `CTWake`, `CW1`, `CWScan`, `CWX`, `CRMark`, `CRCas` | the channel thread at `adopt.ctl.recv`; `handle_yield_try` to `adopt.yield.cas` (its pass in one hold of `registry_mutex`); `handle_idle_watch` to `adopt.watch.stored`, `.scanned`; `handle_reset` (its pass in one hold) |
+| `Create`, `Claim`, `Swap`, `Auth` | the session to `drv.sess.login` and on to `drv.sess.top` (the connect reply read there); `drv.sess.claimed`, `.claim_refused`, `.claim_gone`; `drv.sess.swapped`; `drv.sess.authed` |
+| `Top`, `Rst`, `Wch`, `Wx` | `registry_auto_ready`: `adopt.auto.idle`, `.reset_yielded` / `.no_reset`, `.watched` / `.unwatched`, `.watch_done`; a dirty boundary publishes nothing |
+| `Request`, `Exec`, `WakeSeen`, `ClientClose` | a request whose end is the next `Top`'s boundary (END_TRAN commit, or an INSERT in a transaction) to `adopt.auto.begin`, run to `drv.sess.top`; a wake or the end of the stream to `adopt.auto.exit` |
+| `Finish`, `EndSession`, `FreeConn`, `Deact`, `Send` | `adopt.auto.finished` / `.yield_ended`; `drv.sess.kept` / `.ended`; `drv.sess.conn_freed`; `drv.sess.deact`; `adopt.finish.done` (the broker's slot freed when SESSION_END is read) |
+| `Timeout`, `XScan`, `XRecheck`, `XTear`, `XEndPass` | a second passes; the round to `expiry.scanned` (between the iteration and the check under each candidate's mutex), `session.expire.locked`, `.erased` |
+
+Compared after every step: the broker's slots, each attached session's AUTO state by its driver's port
+(`bridge_adoption_auto_state`, not while the channel thread is inside a pass the code does in one hold), the context a
+resumed thread enters (the session's first context exactly when the model's `obs` equals `ver`), and that every session
+thread is a kernel thread of its own (the model's `dirtyStart`). The sites tell what the model branches on: the claim's
+result, whether the session was kept, whether a watch was read, whether the connection ended by a yield.
+
+`AutoSessionPaths` is `AutoSession` with `ACTION_CONSTRAINT Followable`: `YieldTryAtomic`, `ResetAtomic` (each pass in
+one hold of `registry_mutex`), `FirstTopDirty` (a connection starts in a transaction), `AdmitAfterQueue` (the channel
+thread serves a HANDOFF after the control messages queued before it), `ExitNotYielded` (the end of the stream is read as
+a request header, and `registry_auto_begin_request` takes the session from idle). `mutant-no-begin` was removed (see
+Mutants); `reuse` has no path: the code starts a thread per connection, and the kernel-thread compare checks that on
+every path. With two databases (`witness-cross-yield`) the second is a stub server of the test: it answers the broker's
+HELLO, RESYNC, HANDOFF and YIELD_TRY, and the broker's YIELD_TRY to a channel without sessions is stepped over.
+
+Items (`ctest -L CBRD-27430-B1b`): the 24 `AutoSessionPaths` cfgs (9 witnesses, 14 mutants, `witness-finished-live`), the
+4 recorded runs and 3 rejects (`wake-without-cas` an event dropped, `auth-flipped` and `yield-flipped` an outcome
+changed, `--flip`), each with its `_mc` twin: 65 with the fixtures, all passing (2026-12-13, engine `8ba92ce5cc`).
+`tools/tla/mutant-paths`: `RESULT: OK`, 14 of 14, each build compiling its patched file and following its mutant path to
+the end; `no_recheck` and `no_renew` drop optdebug's `assert (state->ref_count == 0)` (`session.c`) with the defect, the
+same claim; a mutant path that ends with the daemon tearing a session a thread holds ends the run after its verdict
+(the two threads wait on each other).
+
 ## Result
 
 2026-11-17, `tools/tla/tla-check docs/tla/CBRD-27430-B1b`: **`RESULT: OK`**, 38 cfgs PASS, run dir
