@@ -338,3 +338,18 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   hunk was dropped and the patches regenerated (fork `003921baf2`), after which all 136 `tla_paths` patches applied
   and reqend gave 9 of 9 KILLED. The tool now checks every other spec's patches first (`STALE`).
 - Source: the orchestrator session, on the #711 report
+
+### P39 — the coverage map ran one item at a time
+- Rule: `WORKSPACE=<wt> just unit-map` runs `UNIT_JOBS` (8) items at a time as `ctest -j` keeps them apart (resource locks, `RUN_SERIAL`), each in a ctest of its own (`-FA .*`) whose processes write their counters under a `GCOV_PREFIX` of the item's own, a fixture's setup once before the items and its cleanup once after them (what they executed counts for every item that requires the fixture), and `gcov -i` over each item's counters in a pool of `UNIT_JOBS` processes; the map file is `.git_ignored_dir/unit-map/<worktree>/<commit>.json` (lines executed per item and file, the item's seconds, the items that failed). Run item by item with gcov in the loop, gcov alone took about 32 s per item. (P39)
+- Applies at: SELECT.md The map
+- Case (2026-12-13, #711): `just unit-map` on fork `003921baf2` (1230 items) reached item 504 after 4 h 13 min. It ran
+  every item alone (`ctest -R ^item$` with its fixtures, counters of the whole build tree cleared before it) and then
+  `gcov -i` over every counter file in its main loop: on 22 items, the items ran 158 s in all and the map took 855 s,
+  about 32 s of gcov per item. Counters per item are kept apart by `GCOV_PREFIX` (libgcov writes an object's `.gcda`
+  under that prefix plus the object's absolute path; gcov reads it with the build's `.gcno` linked in beside it), so
+  items run side by side as `ctest -j 8` runs them, with fixtures set up once as `ctest` does, and gcov runs in a pool.
+  The same 22 items: 185 s; the lines per item differ from the serial map as much as two parallel maps differ from
+  each other (median 7–12 lines of about 52 000, at most 45 and once 238, a cub_pl start in one run of
+  `test_fold_thin_csql_interrupt`). The pool takes the `fork` context: Python 3.15's default forkserver imports the
+  tool's script again and ran `main ()` a second time.
+- Source: the orchestrator session, on the #711 report

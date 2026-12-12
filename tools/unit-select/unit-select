@@ -5,11 +5,12 @@
 # Selective unit-test run (cubrid-unit-test skill, SELECT.md): "this change touched these functions, so these ctest
 # items are the ones to run".
 #
-# map:    runs every ctest item of a coverage build (`just unit-build coverage`: optdebug + --coverage) one at a
-#         time with the counters cleared before each, and records the source lines it executed (gcov -i, lcount > 0).
-#         Fixture items run with the items that require them, so `cubrid createdb` counts for every item that needs
-#         a database. The map belongs to the workspace commit of the build (HEAD when it ran). With -R it measures
-#         only the matching items: a partial map, which `select` lays over the full map for those items (the test a
+# map:    runs every ctest item of a coverage build (`just unit-build coverage`: optdebug + --coverage), UNIT_JOBS (8)
+#         at a time as ctest -j keeps them apart (resource locks, RUN_SERIAL), each with GCOV_PREFIX of its own, and
+#         records the source lines it executed (gcov -i, lcount > 0). A fixture's setup runs once before the items and
+#         its cleanup once after them, and what they executed counts for every item that requires the fixture, so
+#         `cubrid createdb` counts for every item that needs a database. The map belongs to the workspace commit of
+#         the build (HEAD when it ran). With -R it measures only the matching items: a partial map, which `select` lays over the full map for those items (the test a
 #         change adds, measured at the change's commit, resolves the change's uncovered functions).
 # select: compares <base> with the working tree of <workspace> (its HEAD plus uncommitted edits). Per changed file:
 #           - full run (exit 3): CMakeLists.txt, *.cmake, CMakePresets.json, unit_tests/**/scripts/*, a shared test
@@ -24,9 +25,12 @@
 #         the working tree through git diffs, so the map of an ancestor commit still applies.
 #         The last line printed is the ctest -R regex of the selected items (empty when none).
 # exit: 0 selected (possibly none), 2 uncovered functions, 3 full run required, 1 error.
+import concurrent.futures
 import json
+import multiprocessing
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -45,37 +49,44 @@ def sh(cmd, cwd=None, check=True):
 
 # ---------------------------------------------------------------- map
 def ctest_items(build, regex):
+    """the items, [(name, resource locks, fixtures required, RUN_SERIAL)], fixture items left out; and the fixture
+    items, {fixture: ([setup items], [cleanup items])}"""
     data = json.loads(sh(["ctest", "--test-dir", build, "-N", "--show-only=json-v1"]).stdout)
-    out = []
+    out, fixtures = [], {}
     for t in data.get("tests", []):
         props = {p["name"]: p["value"] for p in t.get("properties", [])}
+        for f in props.get("FIXTURES_SETUP", []):
+            fixtures.setdefault(f, ([], []))[0].append(t["name"])
+        for f in props.get("FIXTURES_CLEANUP", []):
+            fixtures.setdefault(f, ([], []))[1].append(t["name"])
         if props.get("FIXTURES_SETUP") or props.get("FIXTURES_CLEANUP"):
             continue
         if regex and not re.search(regex, t["name"]):
             continue
-        out.append(t["name"])
-    return out
+        out.append((t["name"], set(props.get("RESOURCE_LOCK", [])), props.get("FIXTURES_REQUIRED", []),
+                    bool(props.get("RUN_SERIAL"))))
+    return out, fixtures
 
 
-def gcda_dirs(build):
+def gcda_dirs(root):
     dirs = {}
-    for root, _, files in os.walk(build):
+    for d, _, files in os.walk(root):
         for f in files:
             if f.endswith(".gcda"):
-                dirs.setdefault(root, []).append(f)
+                dirs.setdefault(d, []).append(f)
     return dirs
 
 
-def clear_counters(build):
-    for d, files in gcda_dirs(build).items():
-        for f in files:
-            os.unlink(os.path.join(d, f))
-
-
-def executed_lines(build, src_root):
-    """{source file relative to src_root: sorted executed lines} from every .gcda of the build"""
+def executed_lines(prefix, src_root):
+    """{source file relative to src_root: sorted executed lines} from the .gcda files an item wrote under its
+    GCOV_PREFIX (the object's absolute path below <prefix>; its .gcno is linked in from the build tree)"""
     lines = {}
-    for d, files in gcda_dirs(build).items():
+    for d, files in gcda_dirs(prefix).items():
+        obj = d[len(prefix):]
+        for f in files:
+            gcno = os.path.join(obj, f[:-5] + ".gcno")
+            if os.path.exists(gcno) and not os.path.exists(os.path.join(d, f[:-5] + ".gcno")):
+                os.symlink(gcno, os.path.join(d, f[:-5] + ".gcno"))
         for i in range(0, len(files), 200):
             sh([GCOV, "-i", "-o", d] + [os.path.join(d, f) for f in files[i:i + 200]], cwd=d, check=False)
         for f in os.listdir(d):
@@ -93,8 +104,22 @@ def executed_lines(build, src_root):
                         n, c = line[7:].split(",")[:2]
                         if c != "0":
                             lines.setdefault(cur, set()).add(int(n))
-            os.unlink(os.path.join(d, f))
+    shutil.rmtree(prefix, ignore_errors=True)
     return {k: sorted(v) for k, v in lines.items()}
+
+
+def run_alone(build, name, prefix):
+    """one ctest item with no fixture added, its processes' counters under <prefix>"""
+    env = dict(os.environ, GCOV_PREFIX=prefix, GCOV_PREFIX_STRIP="0")
+    return subprocess.Popen(["ctest", "--test-dir", build, "--no-tests=error", "-FA", ".*", "-R", f"^{re.escape(name)}$"],
+                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def merge(a, b):
+    out = {k: set(v) for k, v in a.items()}
+    for k, v in b.items():
+        out.setdefault(k, set()).update(v)
+    return {k: sorted(v) for k, v in out.items()}
 
 
 def cmd_map(build, out, regex):
@@ -102,18 +127,76 @@ def cmd_map(build, out, regex):
     cache = open(os.path.join(build, "CMakeCache.txt")).read()
     src_root = re.search(r"^CMAKE_HOME_DIRECTORY:INTERNAL=(.*)$", cache, re.M).group(1)
     commit = sh(["git", "-C", src_root, "rev-parse", "HEAD"]).stdout.strip()
-    items = ctest_items(build, regex)
+    items, fixtures = ctest_items(build, regex)
     res = {"commit": commit, "workspace": src_root, "build": build, "items": {}, "seconds": {}, "failed": []}
-    for n, name in enumerate(items, 1):
-        clear_counters(build)
-        t0 = time.time()
-        r = sh(["ctest", "--test-dir", build, "--no-tests=error", "-R", f"^{re.escape(name)}$"], check=False)
-        res["seconds"][name] = round(time.time() - t0, 2)
-        if r.returncode != 0:
-            res["failed"].append(name)
-        res["items"][name] = executed_lines(build, src_root)
-        print(f"[{n}/{len(items)}] {name} rc={r.returncode} {res['seconds'][name]}s files={len(res['items'][name])}",
-              flush=True)
+    # counters a run without GCOV_PREFIX left in the build tree belong to no item
+    for d, files in gcda_dirs(build).items():
+        for f in files:
+            os.unlink(os.path.join(d, f))
+    root = os.path.join(build, "unit-map-gcda")
+    shutil.rmtree(root, ignore_errors=True)
+    # as ctest -j runs them: each fixture's setup once before its items and its cleanup once after all of them;
+    # what a fixture item executed counts for every item that requires the fixture (createdb for every item that
+    # needs a database)
+    used = sorted({f for _, _, fx, _ in items for f in fx})
+    fixture_lines = {}
+
+    def fixture_items(which):
+        for f in used:
+            for name in fixtures.get(f, ([], []))[which]:
+                proc = run_alone(build, name, os.path.join(root, "fixture"))
+                proc.wait()
+                if proc.returncode != 0:
+                    res["failed"].append(name)
+                fixture_lines[f] = merge(fixture_lines.get(f, {}), executed_lines(os.path.join(root, "fixture"), src_root))
+                print(f"fixture {name} rc={proc.returncode}", flush=True)
+
+    fixture_items(0)
+    # items side by side, UNIT_JOBS at a time, no two holding one resource lock, a RUN_SERIAL item alone; each in a
+    # ctest of its own whose processes write their counters under a GCOV_PREFIX of the item's own
+    jobs = int(os.environ.get("UNIT_JOBS", "8"))
+    pending, running, busy = list(items), {}, set()
+    # gcov over an item's counters takes longer than most items run: it is done by a pool, item by item
+    pool = concurrent.futures.ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("fork"))
+    reading = {}
+
+    def collect(block):
+        for fut in [f for f in reading if block or f.done()]:
+            name = reading.pop(fut)
+            res["items"][name] = fut.result()
+            print(f"[{len(res['items'])}/{len(items)}] {name} {res['seconds'][name]}s "
+                  f"files={len(res['items'][name])}", flush=True)
+
+    while pending or running:
+        for item in list(pending):
+            name, locks, _, serial = item
+            if len(running) >= jobs or any(r[2] for r in running.values()):
+                break
+            if serial and running:
+                break  # a RUN_SERIAL item waits for the others to end, and nothing starts before it
+            if locks & busy:
+                continue
+            prefix = os.path.join(root, str(items.index(item)))
+            running[run_alone(build, name, prefix)] = (name, locks, serial, prefix, time.time())
+            busy |= locks
+            pending.remove(item)
+        time.sleep(0.2)
+        for proc in [p for p in running if p.poll() is not None]:
+            name, locks, _, prefix, t0 = running.pop(proc)
+            busy -= locks
+            res["seconds"][name] = round(time.time() - t0, 2)
+            if proc.returncode != 0:
+                res["failed"].append(name)
+                print(f"FAILED {name} rc={proc.returncode}", flush=True)
+            reading[pool.submit(executed_lines, prefix, src_root)] = name
+        collect(False)
+    collect(True)
+    pool.shutdown()
+    fixture_items(1)
+    for name, _, fx, _ in items:
+        for f in fx:
+            res["items"][name] = merge(res["items"][name], fixture_lines.get(f, {}))
+    shutil.rmtree(root, ignore_errors=True)
     res["partial"] = bool(regex)
     json.dump(res, open(out, "w"))
     print(f"map {out}: {len(items)} items at {commit}, failed {len(res['failed'])}")
