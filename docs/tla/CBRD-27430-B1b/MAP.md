@@ -149,10 +149,17 @@ session, in and out of a transaction); `registry_auto_is_yielded` — `read_buff
 | `mutant-reuse` | `reuse` | a fresh thread per connection | `StartClean` | C4 |
 | `mutant-leak-on-yield` | `leak_on_yield` | SESSION_END of a yielded session | `SlotExact` | C5 |
 | `mutant-idle-dirty` | `idle_dirty` | the boundary condition before `registry_auto_ready` | `CleanDetach` | C6 |
-| `mutant-no-begin` | `no_begin` | `registry_auto_begin_request` | `NoExecAfterYield` | C6 |
 | `mutant-fresh-ctx` | `fresh_ctx` | the swap to the kept context | `Retained` | C7 |
 | `mutant-no-reset-check` | `no_reset_check` | the session reading `reset_requested` when it goes idle | `NoParkedReset` | C8 |
 | `mutant-reset-no-cas` | `reset_no_cas` | the reset yielding a session that is idle now | `NoParkedReset` | C8 |
+
+`NoExecAfterYield` (C6) has no mutant: a request that comes after the session yielded is stopped twice, and the
+model keeps the claim as an invariant only. `registry_auto_begin_request` (`src/connection/adoption.cpp:1110`, the
+compare-and-swap idle -> busy that a yield wins) refuses it, and `read_buffer` reading the request's body
+(`src/broker/cas_network.c:652`, the wake descriptor's `registry_auto_is_yielded ()`) ends the connection as CHANGE
+CLIENT. The mutant `no_begin` (the first check gone) was removed on 2026-12-12 as masked by the second (user rule of
+2026-12-11, "a mutant masked by other code leaves the model"): its planted build leaves the path at the request's
+`Exec` for `adopt.auto.exit`, and a probe build without both checks follows the path to the end (#705).
 
 ## Witnesses
 

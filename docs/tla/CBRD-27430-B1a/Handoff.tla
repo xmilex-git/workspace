@@ -41,8 +41,7 @@ CONSTANTS J, MaxSlots, NT, MaxConn, MaxCrash, MaxRestart, MaxTimeout, MaxCancel,
 \* apalache-type: Mutant Str
 
 Mutants == {"none", "end_by_entry", "end_any_gen", "cancel_by_db", "no_pin", "hello_fail_shutdown",
-            "no_stop_recheck", "stop_goes_on", "ack_ignored", "admit_before_dial", "close_before_erase", "resync_unlocked",
-            "ack_after_spawn", "no_finisher_wait"}
+            "stop_goes_on", "ack_ignored", "admit_before_dial", "resync_unlocked", "ack_after_spawn", "no_finisher_wait"}
 
 ASSUME Assm ==
   /\ J \in Nat \ {0} /\ MaxSlots \in Nat \ {0} /\ NT \in Nat \ {0} /\ MaxConn \in Nat \ {0}
@@ -430,11 +429,11 @@ SHCheck(c) ==
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, sess, brkVars, b2s, budgets,
                  ghosts>>
 
-\* register under registry_mutex, re-reading stopping there (old: no re-check)
+\* register under registry_mutex, re-reading stopping there
 SHReg(c) ==
   /\ sCh[c].st = "open" /\ sCh[c].hpc = "h_reg"
   /\ LET s == sCh[c].hs IN
-       IF stopping /\ Mutant # "no_stop_recheck"
+       IF stopping
        THEN /\ Reject(c)
             /\ sCh' = [sCh EXCEPT ![c].hpc = "idle", ![c].hs = 0]
             /\ UNCHANGED <<sess, nextTok>>
@@ -515,15 +514,13 @@ SLogin(s) ==
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, latest, sCh, brkVars, wire, budgets, ghosts>>
 
 \* the driver closes, or stop() shut its fd down: registry_begin_session_cleanup closes the binding (no_pin: the old
-\* code had no cleanup step and released the transaction at once, the registry keeping its stale tran index);
-\* close_before_erase: the old code closed the driver fd here, before the registry erase
+\* code had no cleanup step and released the transaction at once, the registry keeping its stale tran index)
 SEnd(s) ==
   /\ sess[s].st = "run"
   /\ IF Mutant = "no_pin"
      THEN /\ sess' = [sess EXCEPT ![s].st = "torn"]
           /\ tranOwner' = IF sess[s].tran # 0 THEN [tranOwner EXCEPT ![sess[s].tran] = 0] ELSE tranOwner
-     ELSE /\ sess' = [sess EXCEPT ![s].st = "clean", ![s].closing = TRUE,
-                                  ![s].fdClosed = (Mutant = "close_before_erase")]
+     ELSE /\ sess' = [sess EXCEPT ![s].st = "clean", ![s].closing = TRUE]
           /\ UNCHANGED tranOwner
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, latest, sCh, brkVars, wire, budgets, ghosts>>
 
@@ -592,10 +589,12 @@ StopShutCh ==
   /\ stopPc' = "shut_sess"
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, mFreed, finishers, tranOwner, latest, sess, brkVars, wire, budgets, ghosts>>
 
-\* under registry_mutex: shut every registered session's driver fd down (and interrupt it)
+\* under registry_mutex: shut every registered session's driver fd down (and interrupt it); the fd is taken through
+\* binding_pin, which pins no closing binding
 StopShutSess ==
   /\ stopPc = "shut_sess"
-  /\ badFd' = (badFd \/ \E s \in Jobs : sess[s].st \in InReg /\ sess[s].inc = sInc /\ sess[s].fdClosed)
+  /\ badFd' = (badFd \/ \E s \in Jobs : sess[s].st \in InReg /\ sess[s].inc = sInc /\ ~sess[s].closing
+                                       /\ sess[s].fdClosed)
   /\ stopPc' = "drain"
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, mFreed, finishers, tranOwner, latest, sess, sCh, brkVars, wire, budgets,
                  uaf, wrongCancel, overCap, hit>>
@@ -698,6 +697,46 @@ Next ==
   \/ StopBegin \/ StopShutCh \/ StopShutSess \/ StopDrain \/ StopExit \/ StopFinWait \/ StopJoin \/ StopFree
   \/ SCrash \/ SRestart \/ BRestart
   \/ Terminating
+
+(* The code's threads do some of the steps above in one go: the interleavings that would split them are no runs of the
+   code. Every cfg of Handoff and HandoffPaths runs Spec under ACTION_CONSTRAINT CodeOrder (a constraint keeps TLC's
+   action names in its counterexamples, which the path tests are made from). *)
+
+\* handle_cancel checks the binding and interrupts under the binding mutex (binding_pin): no step comes between its
+\* lookup and its interrupt; without the pin (no_pin) they are apart
+CancelAtomic ==
+  \/ Mutant = "no_pin"
+  \/ ((\E c \in Conns : sCh[c].hpc = "c_int" /\ sCh[c].cs # 0)
+        => \E c \in Conns : sCh[c].hpc = "c_int" /\ sCh[c].cs # 0 /\ sCh'[c].cs = 0)
+
+\* a handoff whose ACK did not go out is undone by the channel thread itself (handle_handoff): its channel reads
+\* nothing more until the session's sign-off and close are done
+Undone(c) == {s \in Jobs : ~sess[s].acked /\ sess[s].conn = c /\ sess[s].inc = sInc
+                           /\ sess[s].st \in {"clean", "torn", "fin1", "fin2", "fin3"}}
+UndoInChannel ==
+  \A c \in Conns : Undone(c) # {} =>
+    /\ sCh'[c].hpc = sCh[c].hpc
+    /\ (sCh'[c].st = sCh[c].st \/ (sCh'[c].st = "dead" /\ ~sUp'))
+    /\ Len(b2s'[c]) >= Len(b2s[c])
+
+\* channel_get_or_dial takes the table's channel only while it is not dead (a killed channel is dialed anew)
+LiveChannel == ~(dpc = "getch" /\ published # 0 /\ bCh[published].shut /\ dch' = published /\ dpc' # "getch")
+
+\* channel_request holds the channel's request_mutex from its send to its reply: a CANCEL and the dispatch's HELLO,
+\* RESYNC or HANDOFF on one channel do not overlap; the old cancel_by_db code sent its CANCEL with channel_send, no
+\* request_mutex and no reply
+CancelPending(c) == (\E i \in DOMAIN b2s[c] : b2s[c][i].op = "CANCEL") \/ sCh[c].hpc = "c_int"
+DispatchPending(c) == dpc \in {"hello", "resync", "wait"} /\ dch = c
+RequestSerialized ==
+  /\ ~(cpc = "send" /\ CancelCh # 0 /\ DispatchPending(CancelCh) /\ b2s'[CancelCh] # b2s[CancelCh])
+  /\ ~(dpc = "send" /\ dpc' = "wait" /\ CancelPending(dch))
+  /\ ~(dpc = "hello" /\ dpc' = "resync" /\ CancelPending(dch))
+RequestSerial == Mutant = "cancel_by_db" \/ RequestSerialized
+
+\* a session logs in (registry_set_tran_index) before it reads its driver: it ends after its login
+LoginFirst == \A s \in Jobs : (sess[s].st = "run" /\ ~sess[s].logged) => sess'[s].st \in {"run", "dead"}
+
+CodeOrder == CancelAtomic /\ UndoInChannel /\ LiveChannel /\ RequestSerial /\ LoginFirst
 
 Spec == Init /\ [][Next]_vars
 

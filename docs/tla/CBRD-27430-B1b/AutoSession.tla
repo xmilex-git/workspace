@@ -22,7 +22,7 @@
      QMax        control messages queued per channel
      Mutant      "none" | "no_excl" | "no_secret" | "no_auth" | "fail_destroys" | "no_renew" | "no_recheck"
                  | "retry_after_claim" | "no_watch_scan" | "no_idle_hint" | "reuse" | "leak_on_yield"
-                 | "idle_dirty" | "no_begin" | "fresh_ctx" | "no_reset_check" | "reset_no_cas" *)
+                 | "idle_dirty" | "fresh_ctx" | "no_reset_check" | "reset_no_cas" *)
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS NT, NS, ND, MaxSlots, MaxReq, MaxPass, MaxResets, QMax, Mutant
@@ -96,7 +96,7 @@ CONSTANTS NT, NS, ND, MaxSlots, MaxReq, MaxPass, MaxResets, QMax, Mutant
 
 Mutants == {"none", "no_excl", "no_secret", "no_auth", "fail_destroys", "no_renew", "no_recheck",
             "retry_after_claim", "no_watch_scan", "no_idle_hint", "reuse", "leak_on_yield", "idle_dirty",
-            "no_begin", "fresh_ctx", "no_reset_check", "reset_no_cas"}
+            "fresh_ctx", "no_reset_check", "reset_no_cas"}
 
 ASSUME Assm ==
   /\ NT \in Nat \ {0} /\ NS \in Nat \ {0} /\ ND \in Nat \ {0} /\ MaxSlots \in Nat \ {0}
@@ -517,7 +517,7 @@ WakeSeen(t) ==
 \* poll: a request header; registry_auto_begin_request takes the binding back from idle, or loses to a yield
 Request(t) ==
   /\ pc[t] = "wait" /\ reqs[t] < MaxReq
-  /\ IF st[t] = "yielded" /\ Mutant # "no_begin"
+  /\ IF st[t] = "yielded"
        THEN pc' = [pc EXCEPT ![t] = "exit"] /\ UNCHANGED <<st, reqs>>
        ELSE /\ st' = [st EXCEPT ![t] = IF st[t] = "idle" THEN "busy" ELSE st[t]]
             /\ reqs' = [reqs EXCEPT ![t] = reqs[t] + 1]

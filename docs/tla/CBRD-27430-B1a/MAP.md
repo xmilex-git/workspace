@@ -124,13 +124,47 @@ full" likewise (`DAdmit`, witness `full`).
 | `ack_after_spawn` | `mutant-ack-after-spawn` | the session started before its ACK (before codex F1) | `NoLeak` | C1 |
 | `ack_ignored` | `mutant-ack-ignored` | the ACK's send result ignored (`(void) send_message`, every old version) | `NoUndercount` | C1 |
 | `hello_fail_shutdown` | `mutant-hello-fail-shutdown` | `shutdown (fd)` on the dialed number after a failed HELLO/RESYNC (`cdb9da11e`) | `NoBadFd` | C2 |
-| `close_before_erase` | `mutant-close-before-erase` | the driver fd closed before the registry erase (before `5aeb5c377c`) | `NoBadFd` | C2 |
 | `cancel_by_db` | `mutant-cancel-by-db` | CANCEL on the database's current channel (`cdb9da11e` `brd_cancel` → `channel_get_or_dial`) | `CancelIsolation` | C3 |
 | `no_pin` | `mutant-no-pin` | the registry's tran index copied without a pin, cleared never (`2184adc76a`) | `CancelIsolation` | C3 |
 | `admit_before_dial` | `mutant-admit-before-dial` | the slot wait before the dial and its RESYNC (every old version) | `NoOverCap` | C4 |
-| `no_stop_recheck` | `mutant-no-stop-recheck` | registration without re-reading `stopping` under `registry_mutex` (every old version) | `NoUseAfterFree` | C5 |
 | `no_finisher_wait` | `mutant-no-finisher-wait` | `stop` not waiting for `active_finishers` (before codex F2) | `NoUseAfterFree` | C5 |
 | `stop_goes_on` | `mutant-stop-goes-on` | `stop` returning with a session still registered after the drain wait, the server shutting down under it (every version before [#687](https://github.com/xmilex-git/workspace/issues/687)) | `NoUseAfterFree` | C5 |
+
+Two mutants left the model on 2026-12-12 (#705; the user's rule of 2026-12-11, "a mutant masked by other code leaves
+the model"); their claims stay invariants:
+- `close_before_erase` (`NoBadFd`, C2): the driver fd closed before the registry erase. `stop ()` shuts the
+  registered sessions' fds through `binding_pin` (`src/connection/adoption.cpp:2445`), which pins no closing binding
+  (`adoption.cpp:185`), and a session closes its binding before it closes its fd. With `StopShutSess` reading `closing`
+  as the code does, TLC finds no violation; a probe build with the early close shut no fd down on either build.
+- `no_stop_recheck` (`NoUseAfterFree`, C5): registration without re-reading `stopping`. A handoff registered after the
+  stop began is undone by its channel thread inside `handle_handoff` (`adoption.cpp:1433`-`1442`, the cleanup and
+  sign-off when the ACK cannot go out), and `stop ()` joins the channel threads before it frees the manager
+  (`adoption.cpp:2483`). With that in the model (`UndoInChannel`), TLC finds no violation (about 1.4e8 states).
+
+## Code order
+
+The model's steps are finer than some of the code's: a thread does them in one hold of a mutex, or in a fixed order.
+`CodeOrder` (`Handoff.tla`) excludes the interleavings that would split them, and every cfg of `Handoff` and
+`HandoffPaths` runs `Spec` under `ACTION_CONSTRAINT CodeOrder` (as a constraint TLC keeps its action names in a
+counterexample, which the path tests are made from; inside `Next` it named every step `Next`). The trace spec builds its
+own next-state relation from the actions and the Apalache cfg checks the wider `Next`.
+
+| Clause | Code | Off under |
+|---|---|---|
+| `CancelAtomic` | `handle_cancel` checks the binding and interrupts under the binding mutex (`binding_pin`) | `no_pin` (no pin: the old code copied the tran index and interrupted after unlocking) |
+| `UndoInChannel` | a handoff whose ACK did not go out is undone by its channel thread inside `handle_handoff`; the channel reads nothing more until the sign-off and close are done | |
+| `LiveChannel` | `channel_get_or_dial` takes the table's channel only while it is not dead | |
+| `RequestSerial` | `channel_request` holds the channel's `request_mutex` from its send to its reply (`src/broker/broker_direct.cpp:659`; CANCEL at `:1892`) | `cancel_by_db` (`cdb9da11e`'s `brd_cancel` sent the CANCEL with `channel_send`: no `request_mutex`, no reply) |
+| `LoginFirst` | a session logs in (`registry_set_tran_index`) before it reads its driver | |
+
+Without the two exceptions `no_pin` and `cancel_by_db` reported no violation (2026-12-12): each clause was a property of
+the fixed code only, applied to the old code the mutant describes.
+
+A constraint does not keep TLC from checking an invariant on a successor it then drops, so a counterexample could end in
+a step `CodeOrder` refuses. It does not: the 36 cfgs that expect a violation (`Handoff` and `HandoffPaths` witnesses and
+mutants) reach the same violations with `CodeOrder` inside the next-state relation (`Spec == Init /\ [][Next /\
+CodeOrder]_vars`, a scratch copy, 2026-12-13), where TLC cannot take such a step; the cfgs that expect a pass would
+report one.
 
 ## Witnesses
 
@@ -170,7 +204,7 @@ Old-implementation holes, each a mutant that the properties reject; the B1a port
 | H3 | `brd_cancel` sends on the database's current channel (dialing if needed): a stale token of a crashed server interrupts the restarted server's session with the same value | `mutant-cancel-by-db` | the admitting generation's live channel, no dial | not reproduced |
 | H4 | the cancel copies the registry's tran index and interrupts after unlocking (B1 PR state): the index may belong to another session by then | `mutant-no-pin` | binding pin/drain (from the old AUTO commit `8eff88291c`) | not reproduced |
 | H5 | failed HELLO/RESYNC: `shutdown (fd)` on the dialed number after the reader may have closed it | `mutant-hello-fail-shutdown` | `channel_kill` (under `send_mutex`, `fd >= 0`) | not reproduced |
-| H6 | a HANDOFF whose `stopping` check passed before `stop` registers after the drain: its session runs on a freed manager | `mutant-no-stop-recheck` | re-read `stopping` under `registry_mutex` | not reproduced |
+| H6 | a HANDOFF whose `stopping` check passed before `stop` registers after the drain: its session runs on a freed manager | `mutant-no-stop-recheck` (removed 2026-12-12: masked by the undo in the channel thread, see Mutants) | re-read `stopping` under `registry_mutex` | not reproduced |
 | H7 | the ACK's failure is ignored: a session the broker gave up (reply timeout) runs unaccounted until the next re-sync | `mutant-ack-ignored` | undo the adoption through the sign-off path | not reproduced |
 | H8 | admission before the dial: after a broker restart the first driver is admitted before the RESYNC counts the survivors — more sessions than `MAX_NUM_APPL_SERVER` | `mutant-admit-before-dial` | dial first, then wait for a slot | reproduced on the instrumented build (`CUBRID_TLA_B1A_OLD_ADMIT=1` restores the old order): MAX=1, one session survives a broker restart, the next driver was admitted after 0 s and two sessions ran; the fixed order kept it waiting 19 s until the survivor ended. The old-order run is `traces/oldadmit.log`, accepted only with `Mutant = "admit_before_dial"` (`HandoffTrace.witness-trace-oldadmit-mutant`) |
 
@@ -178,18 +212,18 @@ Old-implementation holes, each a mutant that the properties reject; the B1a port
 
 Lines of `Handoff.tla` the main and scale cfgs (`Mutant = "none"`) never evaluate:
 
-- `Handoff.tla:390` — the `OTHER` arm of `SRecv`'s CASE. A broker writes only HELLO, HANDOFF, CANCEL and RESYNC on a
+- `Handoff.tla:389` — the `OTHER` arm of `SRecv`'s CASE. A broker writes only HELLO, HANDOFF, CANCEL and RESYNC on a
   channel (`DGetCh`, `DHello`, `DSend`, `CnSend`), so no other message reaches the server's reader; the arm is the
   code's `default:` that drops an unknown message.
-- `Handoff.tla:413`, `Handoff.tla:414` — `SResync`'s snapshot-first step, taken only under `Mutant = "resync_unlocked"`
+- `Handoff.tla:412`, `Handoff.tla:413` — `SResync`'s snapshot-first step, taken only under `Mutant = "resync_unlocked"`
   (evaluated 43,860 times in `mutant-resync-unlocked`).
-- `Handoff.tla:459`, `Handoff.tla:461` — `SHAck`'s "send failed, carry on" branch, taken only under
+- `Handoff.tla:458`, `Handoff.tla:460` — `SHAck`'s "send failed, carry on" branch, taken only under
   `Mutant \in {"ack_ignored", "ack_after_spawn"}` (23,938 and 5,837 times in those cfgs).
-- `Handoff.tla:523`, `Handoff.tla:524` — `SEnd` without the cleanup step, taken only under `Mutant = "no_pin"`
+- `Handoff.tla:521`, `Handoff.tla:522` — `SEnd` without the cleanup step, taken only under `Mutant = "no_pin"`
   (1,044,298 times in `mutant-no-pin`).
-- `Handoff.tla:554`, `Handoff.tla:556`, `Handoff.tla:557` — `SPick` choosing the entry's own channel or any live one,
+- `Handoff.tla:551`, `Handoff.tla:553`, `Handoff.tla:554` — `SPick` choosing the entry's own channel or any live one,
   taken only under `Mutant = "end_by_entry"` (142,246 / 7,803 / 3,443 times in `mutant-end-by-entry`).
-- `Handoff.tla:616`, `Handoff.tla:617` — `StopExit` going on with the shutdown under a session still registered,
+- `Handoff.tla:615`, `Handoff.tla:616` — `StopExit` going on with the shutdown under a session still registered,
   taken only under `Mutant = "stop_goes_on"` (the branch `mutant-stop-goes-on` reaches `NoUseAfterFree` through).
 
 ## Bounds
@@ -239,6 +273,73 @@ channel generations, tokens and transaction indices to the model's; `trace2tla` 
 The accepted runs log 37 of the model's actions. Not in any run: `DDialFail` (HELLO or RESYNC failure), `SCrash`,
 `SRestart` (a `kill -9` of the server and its restart) and `Terminating`; these are checked by TLC only. The second
 step of a cancel that found no transaction is hidden (`HandoffTrace!Hidden`): the code logs no interrupt there.
+
+## Path tests
+
+`unit_tests/tla_paths/test_master_adopt_paths.cpp` of the engine fork drives the code along the paths of `HandoffPaths`
+(cubrid-unit-test `TLA-PATHS.md`; [#705](https://github.com/xmilex-git/workspace/issues/705)); the path files are
+`unit_tests/tla_paths/CBRD-27430-B1a/HandoffPaths.*.path`. The binary is the remote specs' one: the server is booted
+in-process on the test's database and `broker_direct.cpp` is compiled into it; the broker starts (`brd_init`, with the
+path's `MaxSlots` slots) before the boot. A job is a driver's loopback connection whose db_info the test stores for the
+dispatch as the peek thread does (`bridge_brd_queue_job`); the park and peek are not steps of the model. The re-sync
+dial of every listening server a started broker makes at its first dispatch is not either: the test clears it
+(`bridge_brd_resync_pending`), and the model's `DGetCh` dials the job's database.
+
+| Step | In the path test |
+|---|---|
+| `DStart` | engine: `brd_dispatch_job` of the job on the dispatch actor, parked at `brd.disp.start` |
+| `DGetCh` | engine: the channel of the table (`brd.disp.channel`), or a dial whose HELLO went out (`brd.req.sent`; the reader and the server's channel thread are named for the channel), or the no-server rejection (the call ends) |
+| `DHello`, `DResync` | engine: the HELLO_ACK taken and the RESYNC sent (`brd.req.sent`); the RESYNC_REPLY taken and the channel published (`brd.dial.published`) |
+| `DDialFail`, `DWait` | engine: the request's reply, or its timeout (`tcp_connection_timeout` 1 s), to the end of the call |
+| `DAdmit` | engine: the slot wait to `brd.disp.admitted`; a full broker's wait expires (`UNIT_TEST_CHOICE ("brd.slot_wait_expired")`, the model's `full`) |
+| `DSend` | engine: the HANDOFF with the driver's descriptor sent (`brd.req.sent`) |
+| `RRecv(c)` | engine: the reader of `c`, parked at `brd.reader.recv` before it applies the message, applies it and reads on |
+| `RDie(c)`, `RDrop(c)` | engine: the reader from `brd.reader.closed` to `brd.reader.erased`, then `brd.reader.dropped` |
+| `CnLook`, `CnSend` | engine: `brd_cancel` of the session's token and driver port on the canceller actor, `brd.cancel.looked`, then the CANCEL sent (`brd.req.sent`) |
+| `SAccept(c)` | engine: the accept thread from `adopt.accept.wait` takes the connection and waits again; the channel thread at `adopt.chan.start` |
+| `SRecv(c)` | engine: the channel thread reads a message (`adopt.chan.recv`); a HELLO is answered in the same step (`adopt.chan.handled`) |
+| `SEof(c)` | engine: the channel thread's read fails (`adopt.chan.closed`) and the thread ends |
+| `SResync(c)` | engine: the snapshot and the reply under `send_mutex` (`adopt.chan.handled`) |
+| `SHCheck(c)`, `SHReg(c)`, `SHAck(c)`, `SHSpawn(c)` | engine: `handle_handoff` to `adopt.handoff.checked`, `.registered` (the session's token read from the registry), `.acked` (or the undo's `adopt.cleanup.closing` when the ACK did not go out), then the session's release (`adopt.chan.handled`; the session thread at `drv.sess.start`) |
+| `SCancel(c)` | engine: `handle_cancel` checks the binding and interrupts under the binding mutex (`adopt.chan.handled`): one step for the model's lookup and interrupt, which `HandoffPaths` keeps adjacent |
+| `SLogin(s)` | engine: the session to `drv.sess.login` (`registry_set_tran_index`) |
+| `SEnd(s)` | engine: the driver half-closes its connection; the session leaves its request loop to `adopt.cleanup.closing` |
+| `SClean(s)`, `SErase(s)`, `SPick(s)`, `SSendEnd(s)`, `SClose(s)` | engine: the session (or the channel thread that undoes a handoff) to `adopt.cleanup.cleared`, `adopt.finish.erased`, `.picked` (the channel it picked, `bridge_adoption_last_end`, compared with the model's `fch` by accept order), `.done`, `drv.sess.closed` |
+| `StopBegin` … `StopFree` | engine: `adoption::stop ()` on the stop actor through `adopt.stop.begun`, `.channels_shut`, `.registry_shut`, `.drained`, `.finished`, `.joined`, to its end; `StopExit` at `adopt.stop.exit`, after which the test ends the process |
+
+Compared after every step: the broker's slots, token table (a model token by its session's token, a channel by its
+generation) and published channel (`bridge_brd_state`); the server's registry (`bridge_adoption_registry`); the
+handoffs acked (`brd_num_handoffs`); before the stop shuts sessions down, which driver connections the server closed
+(`fdClosed`). The ghosts (`uaf`, `badFd`, `wrongCancel`, `overCap`) are not compared.
+
+`HandoffPaths` is `Handoff` with the constants the tests can drive: no server crash or restart (`MaxCrash = 0`, P24;
+one process cannot crash its server and go on); its cfgs run under `CodeOrder` as every `Handoff` cfg does (`## Code
+order`). The broker restart is driven in the test's process (`bridge_brd_restart`, `broker_direct.cpp`): the old
+manager stops as `brd_final` does, its channels are shut (each server channel reads their end), and a new manager
+starts empty and re-syncs at its first dispatch; `brd_init` keeps the test's conf there (under
+`CUBRID_UNIT_TEST_ENABLED` only). Unlike a real restart, the old manager's threads are not ended with a process: they
+finish on the old manager, which is not freed, and the readers of the shut channels run to their end in the
+`BRestart` step. The driver numbers channel generations again from the first, as a new manager does, and counts the
+handoffs acked before the restart into the compare (the shm counter starts again at 0).
+
+The model's cancel has no reply (`CnSend` ends the canceller); the code's `brd_cancel` waits for the CANCEL_REPLY in
+`channel_request` with the channel's `request_mutex`. The driver lets the canceller go on once the interrupt is done,
+when the server sends the reply.
+
+The recorded runs are items too (`HandoffTrace.witness-trace-*`): `basic` and `survivor` go through the in-process
+broker restart; the trace spec's `SCancelLook` and `SCancelInt` are the model's `SCancel`; `oldadmit-mutant`, recorded
+on the old admission order (its `Mutant` constant), is a run the code must leave. The three rejects
+(`HandoffTrace.reject-*`, `tools/tla/tla2path --reject`): `spawn-before-ack` (two events swapped) and
+`admit-before-dial` (an event moved) are the original run's steps in the reject's order; `end-old-channel` (the
+SESSION_END's channel changed) is `--flip s2b=...`, its step showing channel 1's queue changed. Each item leaves the
+path at the changed step: the channel acks before any spawn, the dispatch dials before it admits, the old channel's
+reader is gone.
+
+Items (`ctest -L CBRD-27430-B1a`): the 17 `HandoffPaths` cfgs, the 4 trace witnesses and 3 rejects, each with its
+`_mc` twin, 51 with the fixtures, all passing (2026-12-13, engine `a5b9c95723`). `tools/tla/mutant-paths` (the build
+checks of P37 and P38): `RESULT: OK`, 9 of 9 mutants killed, each build compiling its patched file and following its
+mutant path to the end; `hello_fail_shutdown` and `cancel_by_db` need a server crash (`MaxCrash = 1`) and stay
+probes on planted builds (each discriminated 2 of 2 runs).
 
 ## Result
 
