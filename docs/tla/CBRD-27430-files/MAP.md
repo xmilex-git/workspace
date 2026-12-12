@@ -31,7 +31,7 @@ the implementing commit (the last section).
 | C5 | `QuietAfterEnd` | safety | Nothing is sent on the connection after the request's final frame. | `docs/tla/CBRD-27430-U2` C1, C2 (the session's thread joins the threads it started before it leaves); `cas_csql.cpp` `csql_reply_chunks` is the request's last write |
 | C6 | `AllDelivered` | safety | Without an error every block the session's thread queued is in the tool's file when the request is over. | `docs/tla/CBRD-27430-U2` C3 `AllWritten`; #693 resolution (the files' contents equal develop's) |
 | C7 | `Ends` | liveness | The request ends, with the tool doing each operation it was sent or going away. | ADR 0083 decision 8 ("도구가 죽으면 서버는 그 작업을 중단하고 롤백한다"); `docs/tla/CBRD-27430-U2` C5 |
-| C8 | `InterruptEnds` | liveness | An interrupted request (the tool's Ctrl-C, killtran, the server's stop, the hang-up watch) ends whatever the tool does. | ADR 0083 decision 8 (Ctrl-C stops the server's work); develop: killtran ends the transaction of a client that is stopped |
+| C8 | `InterruptEnds` | liveness | An interrupt the utility has not consumed (the tool's Ctrl-C, killtran, the server's stop, the hang-up watch, after the utility's reads around the object file's open) ends the request whatever the tool does. An interrupt those reads consume ends the unload there (`SOpenIntr`, `SOpenR` -> `SStartIntr`). | ADR 0083 decision 8 (Ctrl-C stops the server's work); develop: killtran ends the transaction of a client that is stopped |
 | C9 | `OnlyOwnFiles` | safety | The tool does a file operation only on a file its own command line names: an input it named, a file its list of schema files names, `unloaddb.cfg` of its directory, a name with its output prefix in its output directory. | round 1 Q5 (orchestrator 2026-12-08, by `principles.md` "CAS fold keeps develop's behavior": security stays as develop has it); develop's client opens its files itself (`load_db.c` `loaddb_internal`, `unload_object.c` `open_object_file`) |
 | C10 | `InputsNotWritten` | safety | A file the command line names for reading is never written or removed. | the same answer; develop opens them `"r"` / `"rb"` (`load_db.c`'s `fopen` of the schema, index and trigger files, `unload_object.c` `get_requested_classes`) |
 | C11 | `OwnFilesServed` | safety | Every operation develop's utility does on those files is done: the check refuses nothing but a path of no class and a write to an input. | #693 resolution (the same files as develop) |
@@ -140,6 +140,8 @@ while the writer waits for an answer), `-log-failed` (the log's open fails on th
 goes on to its end without it).
 `ToolPaths.witness-refused` (a path of no class is refused), `-output-written`, `-listed-read`,
 `-hash-checked` (the tool creates the name `--hash-file` gives).
+`ToolFiles.witness-intr-at-classes` (the interrupt comes while the object file opens; the loop that picks the
+classes reads it and the unload ends with no log and no thread): before fork commit `0e20f3c7fb` the code lost it.
 
 ## Dead expressions
 
@@ -149,9 +151,9 @@ goes on to its end without it).
 | ToolFiles.tla:197, ToolFiles.tla:198, ToolFiles.tla:199, ToolFiles.tla:244, ToolFiles.tla:245, ToolFiles.tla:246, ToolFiles.tla:247 | `Body`'s branch of a write nobody answers, and `Fin` as it calls it: the option `Ack = "close"` only (`mutant-option-ack-at-close`) |
 | ToolFiles.tla:203 | `Begin` without the mutex: `mutant-no-mutex` only |
 | ToolFiles.tla:236, ToolFiles.tla:296 | a second operation and a second answer on the connection: one operation is out at a time (`IndInv` `OneOut`); the removed mutant `ack_outside_mutex` reached them (Mutants) |
-| ToolFiles.tla:432, ToolFiles.tla:433, ToolFiles.tla:437, ToolFiles.tla:438, ToolFiles.tla:439, ToolFiles.tla:492, ToolFiles.tla:503, ToolFiles.tla:504, ToolFiles.tla:505, ToolFiles.tla:506 | `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-option-session-only`) |
-| ToolFiles.tla:393 | `SEnq`'s give-up at a full queue after an error: the error comes from the writer's end after its failed write, and the session's thread waits at a full queue only with a block more than the queue holds and the one the writer failed (`NB` > `QMax` + 1; the bounds have `NB` = `QMax` + 1) |
-| ToolFiles.tla:474, ToolFiles.tla:475 | `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session) |
+| ToolFiles.tla:441, ToolFiles.tla:442, ToolFiles.tla:446, ToolFiles.tla:447, ToolFiles.tla:448, ToolFiles.tla:501, ToolFiles.tla:512, ToolFiles.tla:513, ToolFiles.tla:514, ToolFiles.tla:515 | `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-option-session-only`) |
+| ToolFiles.tla:402 | `SEnq`'s give-up at a full queue after an error: the error comes from the writer's end after its failed write, and the session's thread waits at a full queue only with a block more than the queue holds and the one the writer failed (`NB` > `QMax` + 1; the bounds have `NB` = `QMax` + 1) |
+| ToolFiles.tla:483, ToolFiles.tla:484 | `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session) |
 
 ## Bounds
 
@@ -250,8 +252,21 @@ start after its death (the class list and the object file's header go through it
 The model follows the code where the path tests found it did not (P12; whole directory `RESULT: OK` after each
 change): the writer writes every block it takes whatever `error_occurred` says and ends at its own failed write,
 leaving the rest of the queue (`WDeq`, `WWrR`, `WExit` from `exit`); the session thread's enqueue puts its block in a
-queue with room even after an error (`SEnq`); the utility reads the interrupt as it looks the classes up, before the
-object file's open, and then starts no thread (`SOpen`, `SStartIntr`); `ToolFilesTrace` has the constant
+queue with room even after an error (`SEnq`); the utility reads the interrupt where the code reads it, and the
+read consumes it (orchestrator 2026-12-12, C8 answer A: a database operation clears the interrupt it reports, as on
+develop's server): the class list's lookups before the object file's open (`SOpenIntr`, the request ends with no file
+open) and the loop that picks the classes after it (`SOpenR`, then no log and no thread, `SStartIntr`). C8 holds of
+an interrupt that comes after those reads. A consumed interrupt that is followed by a wait on a tool that is alive
+and does not answer (a stopped tool, a connection lost without a reset) leaves the session thread waiting until
+something else ends it: a second Ctrl-C, killtran, the server's stop or the hang-up watch (the model's
+`no_abandon` path is drawn with an interrupt that is not consumed). It is a candidate spec change of #662. Two
+reads dropped the interrupt they consumed, so that the unload went on and succeeded where develop's client ends at
+its signal handler with exit status 1: `get_requested_classes`'s `locator_find_class` (the class taken as not found)
+and the class loop's `db_is_vclass` / `au_fetch_class` (the class skipped); both end the unload since fork commit
+`0e20f3c7fb` (orchestrator 2026-12-12: fold keeps develop's behavior). loaddb has no such read: before its schema
+file it only checks its files (wire operations, which give up at the interrupt), its statements and its load
+batches report `ER_INTERRUPTED` (`load_tool_interrupted`), and the statistics update after the index file drops
+the error as develop's does (develop's handler is armed there and the load goes on to its commit). `ToolFilesTrace` has the constant
 `Interrupted` (a hidden `Interrupt` only in the runs that were interrupted: `sendstop`, `waitstop`, `killtran`).
 A witness was added, `witness-log-failed` (the log's open fails on the tool's host and the unload goes on): it found
 a crash, `process_class` writing its class line to a NULL log, fixed in the engine (fork commit `60cfaa5873`;
@@ -260,6 +275,10 @@ develop `6ec6ac955c` `unload_object.c:2802` has the same write, a crash of the c
 The mutants of the options are patches that write the option's design only as far as its path goes:
 `option_ack_at_close` returns from a write without its answer; `option_session_only` hands the writer's block to the
 session thread (site `unload.w.hand`), which sends it where it looks for one (the fetch loop's test).
+Sites added for the consumed interrupt: `unload.s.classes` before the class loop (the step after the open's
+answer runs it) and `toolwire.reply` where `csql_reply_chunks` builds the request's last reply (the final frame's
+steps write it; a tool that is gone by then closes the session). The final frame is not given up at an interrupt:
+the dispatcher's write of the reply does not look at it (`Followable`).
 
 Items: 12 witnesses, 10 mutants, 10 recorded runs, each with its memory-check twin.
 
@@ -330,6 +349,9 @@ for writing, and the hash file's name is created and removed (0).
   (C7, `FairToolSpec`) and `liveness-interrupt` (C8, `FairSpec`) pass at the main bounds; `ToolPaths.cfg` 48
   states. 15 mutants rejected by the property their row names, 11 witnesses reached; `IndInv` inductive by
   Apalache for both modules (`ToolFiles` over the constant ranges of `CInit`, `NB` from 0).
+- 2026-12-12, C8 answer A (the utility's reads consume the interrupt, `SOpenIntr`, witness `intr-at-classes`):
+  `RESULT: OK`, 48 cfgs, 0 failed; `mutant-paths ... test_tool_files_paths CBRD-27430-files ToolFiles` 10/10
+  KILLED, `RESULT: OK` (release unit build at fork `ebb5cf3c7b`).
 - Trace validation: 10 recorded runs accepted (`witness-trace-*`: `ok` 61 events, `verbose` 61, `full` 41,
   `wfull` 53, `sendstop` 42, `waitstop` 43, `killed` 42, `killtran` 43, `load` 35, `loaderr` 8), 2 corrupted
   runs refused (`reject-ok-answer-dropped`, `reject-ok-begin-inside`). Engine: fork `cas-fold-v2` commit

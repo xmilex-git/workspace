@@ -38,7 +38,7 @@ EndFrame == kind["S"] = "end" /\ (Begin("S") \/ Head("S") \/ Body("S"))
 
 Hidden ==
   /\ UNCHANGED i
-  /\ \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SStartIntr \/ SRunEnq \/ SEnq \/ SRunOut
+  /\ \/ SOpen \/ SOpenIntr \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SStartIntr \/ SRunEnq \/ SEnq \/ SRunOut
      \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm \/ SJoin \/ SClose \/ SCloseR \/ SEnd
      \/ WProg
      \/ EndFrame

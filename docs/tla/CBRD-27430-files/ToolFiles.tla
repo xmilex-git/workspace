@@ -324,19 +324,28 @@ Interrupt ==
 
 Si == w["S"] = "idle"
 
-\* the utility reads the interrupt as it looks the classes up, before the object file's open: it goes on with
-\* the open and the log's, and starts no thread (SStartIntr)
 SOpen ==
-    /\ pcS = "open" /\ Si
+    /\ pcS = "open" /\ Si /\ ~intr
     /\ Issue("S", "op")
     /\ pcS' = "open_r"
-    /\ err' = (err \/ intr)
-    /\ UNCHANGED <<retS, pcW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
+    /\ UNCHANGED <<retS, pcW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
 
+\* the utility reads the interrupt as it looks the classes of its list up, before the object file's open, and that
+\* read clears it (a database operation consumes the interrupt it reports): it ends with no file open
+SOpenIntr ==
+    /\ pcS = "open" /\ Si /\ intr
+    /\ err' = TRUE /\ intr' = FALSE
+    /\ pcS' = "end"
+    /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, tool, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
+
+\* after the open the utility picks the classes: it reads the interrupt there too, and that read clears it; it
+\* then opens no log and starts no thread (SStartIntr)
 SOpenR ==
     /\ pcS = "open_r" /\ Si
-    /\ IF res["S"] = "ok" THEN pcS' = "start" /\ err' = err ELSE pcS' = "end" /\ err' = TRUE
-    /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
+    /\ IF res["S"] = "ok"
+       THEN pcS' = "start" /\ err' = (err \/ intr) /\ intr' = FALSE
+       ELSE pcS' = "end" /\ err' = TRUE /\ intr' = intr
+    /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, tool, poisoned, downTorn, wterm, vK, hand, vD, vZ, vG>>
 
 \* a file operation before the writer starts (the unload log's open, a file a load reads). The utility goes on
 \* after some failures (a log file it cannot open) and gives up after others
@@ -475,7 +484,7 @@ NextRead ==
     /\ UNCHANGED <<vP, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, torn, stolen, wasted, late>>
 
 SProg ==
-    \/ SOpen \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SStartIntr \/ SRunEnq \/ SEnq \/ SRunOut \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm
+    \/ SOpen \/ SOpenIntr \/ SOpenR \/ SPreOp \/ SPreOpR \/ SPostOp \/ SPostOpR \/ SStart \/ SStartIntr \/ SRunEnq \/ SEnq \/ SRunOut \/ SRunLog \/ SLogR \/ SRunIntr \/ SRunTerm
     \/ SPump \/ SPumpR \/ SJoin \/ SClose \/ SCloseR \/ SEnd \/ SEndR
 
 -----------------------------------------------------------------------------
@@ -544,9 +553,13 @@ AllDelivered == (Done /\ ~err /\ ~poisoned /\ ~fbad) => fileBlocks = NB
 \* F7 (FairToolSpec): the request ends
 Ends == <>Done
 \* F8 (FairSpec): an interrupted request ends whatever the tool does
-InterruptEnds == intr ~> Done
+\* an interrupt the utility has not consumed: one that came after its reads around the object file's open
+InterruptEnds == (intr /\ pcS \notin {"open", "open_r"}) ~> Done
 \* the runs of the liveness cfgs to their end, the paths their unit tests follow (cubrid-unit-test, TLA+ spec to
 \* unit test): the request ends; an interrupted request ends
+\* a witness: an interrupt that comes while the object file opens ends the unload before its threads
+NotStoppedAtClasses == ~(pcS = "close" /\ pcW = "off" /\ err /\ res["S"] = "ok")
+IntrAfterOpen == (~intr /\ intr') => pcS # "open"
 \* a witness: the log's open failed on the tool's host and the unload went on to its end without it
 NotUnloadedWithoutLog == ~(pcS = "close" /\ pcW = "done" /\ res["S"] = "err" /\ logs = 1 /\ fileBlocks = NB)
 NotFinished == ~Done
@@ -558,15 +571,19 @@ NotFinishedInterrupted == ~(intr /\ Done)
    - an unload's output frame only after a block the session's thread printed and queued: the gauge (gauge_show)
      is shown after an area the session's thread printed (a load, NB = 0, sends its log lines wherever it prints);
    - no further area after the interrupt: the utility reads it at every fetch (SRunIntr);
-   - no log operation after the object file's open failed: the log is opened after it;
+   - no log operation when no log was opened (the object file's open failed, the interrupt ended the unload
+     before the log's open), and no log open after the interrupt was read;
    - the tool does not die before the object file's open, nor the threads start after it died: the session thread
      reads the list of classes and writes the object file's header first (operations the path does not model,
-     which the test answers). *)
+     which the test answers);
+   - the final frame is not given up at the interrupt: the dispatcher's write of the reply does not look at it. *)
 Followable ==
     /\ ~(pcS = "run" /\ pcS' = "log_r")
     /\ outs' > outs => (NB = 0 \/ (pcS = "run" /\ produced > 0))
     /\ (pcS = "run" /\ pcS' = "enq") => ~intr
-    /\ (pcS = "end" /\ pcS' = "post_r") => (pcW # "off" \/ res["S"] = "ok" \/ logs > 0)
+    /\ (pcS = "end" /\ pcS' = "post_r") => (pcW # "off" \/ logs > 0)
+    /\ (pcS = "start" /\ pcS' = "pre_r") => ~err
+    /\ kind["S"] = "end" => downTorn' = downTorn
     /\ (tool = "up" /\ tool' = "dead") => pcS # "open"
     /\ (pcS = "start" /\ pcS' = "run") => tool = "up"
 
