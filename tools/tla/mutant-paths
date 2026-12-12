@@ -52,8 +52,8 @@ for path in "$dir"/${module:+$module.}*mutant-*.path; do
   fi
   git -C "$ws" apply "$patch" || { echo "NOAPPLY $cfg: $mutant.patch"; failed=1; continue; }
   fresh "$patch"
-  if ! cmake --build "$build" -j "${JOBS:-8}" --target "$target" > "$build/mutant-$mutant.build.log" 2>&1; then
-    echo "NOBUILD $cfg ($mutant): see $build/mutant-$mutant.build.log"; failed=1
+  if ! cmake --build "$build" -j "${JOBS:-8}" --target "$target" > "$build/mutant-$spec.$mutant.build.log" 2>&1; then
+    echo "NOBUILD $cfg ($mutant): see $build/mutant-$spec.$mutant.build.log"; failed=1
   elif ctest --test-dir "$build" --no-tests=error -V -R "^${prefix}${cfg//./\\.}\$" > "$build/mutant-$cfg.ctest.log" 2>&1; then
     echo "SURVIVED $cfg ($mutant): the path test passed on the mutant build"; failed=1
   elif grep -qE 'No tests were found|\*\*\*Not Run|Failed test dependencies' "$build/mutant-$cfg.ctest.log"; then

@@ -312,7 +312,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: the user, to the orchestrator session
 
 ### P37 — a mutant build that was not built
-- Rule: A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert. (P37)
+- Rule: A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert, and names the build log by spec directory and mutant (`mutant-<spec dir>.<Mutant>.build.log`), since mutants of one name live in several directories. (P37)
 - Applies at: TLA-PATHS.md Files
 - Case (2026-12-12, #708): ninja 1.8.2 on this host. In two `mutant-paths` runs over the five cub_master mutants of
   HaGroupImpl, a different mutant each time "SURVIVED" (no_restart and quit_as_ended, then no_restart and
@@ -321,6 +321,10 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   takes under a second, so apply, build, run and revert of one mutant fit in the second of the next. Applied by
   hand and built, quit_as_ended followed its path to the end (KILLED). Fixed in the tool (`fresh`: `sleep 1` and
   `touch` of the patch's files); the earlier `RESULT: OK` runs of U3 were run again.
+- Case (2026-12-13, #711): the build log was `mutant-<Mutant>.build.log`, and `no_mutex`, `no_route`, `no_restore`
+  and `volume_cache` are mutants of two or three spec directories each. In one sequential run of A7, U1, U2 and files,
+  files' `no_mutex` overwrote U1's log, so U1 TdeKeys' `no_mutex` KILLED had no log left that showed `util_cs.c`
+  compiled; the log now carries the spec directory, and U1 was run again.
 
 ### P38 — another spec's landing broke an earlier spec's mutant patch
 - Rule: Every `tools/tla/mutant-paths` run also checks that every other spec directory's `mutants/*.patch` still applies at the head (a `STALE` line each, `RESULT: FAILED`): a landing that changes a file an earlier spec's patch touches leaves that patch unappliable, and nobody runs that spec again; the landing that broke a patch regenerates it at its head (apply the patch without the conflicting hunk, `git diff`) before it lands. (P38)
