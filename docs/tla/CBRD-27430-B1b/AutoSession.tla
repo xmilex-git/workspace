@@ -665,6 +665,9 @@ XEndPass ==
 \* every connection is over: the run ends here
 Finished == (\A t \in T : pc[t] = "done") /\ UNCHANGED vars
 
+\* a state where every connection is over (the end of a run of AutoSession.live): the witness of its path test
+NotFinished == ~(\A t \in T : pc[t] = "done")
+
 TStep(t) ==
   \/ Create(t) \/ Claim(t) \/ Swap(t) \/ Auth(t) \/ Rst(t) \/ Wch(t) \/ Wx(t) \/ WakeSeen(t) \/ Exec(t)
   \/ Finish(t) \/ EndSession(t) \/ FreeConn(t) \/ Deact(t) \/ Send(t) \/ \E c \in BOOLEAN : Top(t, c)
