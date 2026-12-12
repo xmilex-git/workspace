@@ -11,6 +11,9 @@
 # The worktree must have no uncommitted change in the files the patches touch.
 # <module>: only that spec module's paths (<module>.mutant-*.path), for a directory whose modules have test targets of
 # their own (tla_path_items' third argument).
+# MUTANT_PATHS_PREFIX: the items' prefix (default tla_; tla_master_ for a second binary of the same paths). A mutant
+# cfg the build has no item of that prefix for (tla_path_items' fifth argument gave it to the other binary) prints
+# NOITEM and is proven by the other binary's run.
 set -u
 ws="${1:?engine worktree}"; build="${2:?unit build dir}"; target="${3:?test target}"; spec="${4:?spec dir}"
 module="${5:-}"
@@ -18,6 +21,7 @@ dir="$ws/unit_tests/tla_paths/$spec"
 tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$tool/tools/ci-gcc/env.sh" >/dev/null
 failed=0
+prefix="${MUTANT_PATHS_PREFIX:-tla_}"
 for path in "$dir"/${module:+$module.}*mutant-*.path; do
   cfg=$(basename "$path" .path)
   mutant=$(sed -n 's/^const .*Mutant = "\([a-z_0-9-]*\)".*/\1/p' "$path")
@@ -27,13 +31,16 @@ for path in "$dir"/${module:+$module.}*mutant-*.path; do
     mutant=$(echo "${cfg#*.mutant-}" | tr '-' '_')
   fi
   patch="$dir/mutants/$mutant.patch"
+  if ! ctest --test-dir "$build" -N -R "^${prefix}${cfg//./\\.}\$" | grep -q "Total Tests: 1"; then
+    echo "NOITEM $cfg: no ${prefix} item in this build (the other binary's)"; continue
+  fi
   if [ ! -f "$patch" ]; then
     echo "MISSING $cfg: no mutants/$mutant.patch"; failed=1; continue
   fi
   git -C "$ws" apply "$patch" || { echo "NOAPPLY $cfg: $mutant.patch"; failed=1; continue; }
   if ! cmake --build "$build" -j "${JOBS:-8}" --target "$target" > "$build/mutant-$mutant.build.log" 2>&1; then
     echo "NOBUILD $cfg ($mutant): see $build/mutant-$mutant.build.log"; failed=1
-  elif ctest --test-dir "$build" --no-tests=error -V -R "^tla_${cfg//./\\.}\$" > "$build/mutant-$cfg.ctest.log" 2>&1; then
+  elif ctest --test-dir "$build" --no-tests=error -V -R "^${prefix}${cfg//./\\.}\$" > "$build/mutant-$cfg.ctest.log" 2>&1; then
     echo "SURVIVED $cfg ($mutant): the path test passed on the mutant build"; failed=1
   elif grep -qE 'No tests were found|\*\*\*Not Run|Failed test dependencies' "$build/mutant-$cfg.ctest.log"; then
     # the item never ran (a stale configure, a fixture that failed): nothing was proven
