@@ -76,7 +76,7 @@ such a session.
 | `HWrite(s)` | the same: `binding.config` or `binding.log_own` replaced by a larger seq | under the binding's `control_mutex`, which also covers the comparison of the row's log number (the model splits the two: finer than the code) |
 | `HFlag(s)` | `binding.config_changed.store (true)` | an atomic store after the mutex is released |
 | `HEnd(d)` | `send_message (SESSION_CONFIG_REPLY)`, `registry_mutex` released | the reply carries `affected` |
-| `TClear(s)` | `adoption.cpp` `registry_take_config`: `config_changed.exchange (false)` | one atomic exchange |
+| `TClear(s)` | `adoption.cpp` `registry_take_config`: `config_changed.exchange (false)` | one atomic exchange; only once the session is `logged`: `driver_session.cpp` publishes the login's row before its request loop, whose `cas_dispatch.c` `cas_process_request` takes the change |
 | `TRead(s)` | `registry_take_config`: `config` and `log_own` copied; `cas_server_support.cpp` `cas_server_session_config_take` → `cas_server_session_config_apply` → `cas_server_sql_log_mode` | the copy is under `control_mutex`; the decision reads thread-local state only |
 | `Decide` | `cas_server_support.cpp` `cas_server_sql_log_mode`: `cas_Log_own.seq > config->sql_log_seq`, then `cas_server_sql_log_list_has` for the user and the address | thread-local |
 | `Match(c, s)` | `cas_server_sql_log_list_has (config->sql_log_user, cas_Log_user)` and `(config->sql_log_client_ip, cas_Log_client_ip)` | the user is the one the session's db_info names (`cas_server_session_user`), the address the handoff's |
@@ -140,8 +140,10 @@ The bind values are published and read like the statement (`bind`, `bind_size` b
 | vacuum, checkpoint, HA apply, nested statement | not applicable: no page, no snapshot | not applicable |
 | session yields and resumes | the resumed connection is a new session of the model (`SStart`): its own mode starts at none (decision of this stage) | the resumed thread takes a slot again |
 
-Fairness: `LiveSpec` gives weak fairness to `TClear`, `TRead`, `HWrite`, `HFlag`; a session that never sends a
-request never takes a change (as ConfigPush's C6 says: "at its next request boundary").
+Fairness: `LiveSpec` gives weak fairness to `SLogin`, `TClear`, `TRead`, `HWrite`, `HFlag` and `HEnd`; a session that
+never sends a request never takes a change (as ConfigPush's C6 says: "at its next request boundary"). `SLogin` and
+`HEnd` are fair since 2026-12-13: a session takes a change only once it is `logged` (its request loop starts after the
+login's row), and the login's row waits for a handler of its server to end its message (#706).
 
 ## Mutants
 
@@ -187,15 +189,15 @@ that cfg cannot fire, each named by the cfg's `uncovered-ok` line:
 
 | Lines | Inside | Why it does not fire |
 |---|---|---|
-| LogUnit.tla:128 LogUnit.tla:129 LogUnit.tla:130 LogUnit.tla:131 LogUnit.tla:132 LogUnit.tla:133 LogUnit.tla:134 LogUnit.tla:135 LogUnit.tla:136 LogUnit.tla:137 | the frame operators (`KeepAdmin` … `KeepGhost`), as expanded in `HFlagFirst`, and in `BRestart` or `AChangeOther` where those do not fire | see the rows below; the same operators are evaluated in every action that fires |
-| LogUnit.tla:177 LogUnit.tla:178 LogUnit.tla:179 | `AChangeOther` | `MaxOther = 0` in `LogUnit.cfg`, `LogUnit.restart.cfg`, `LogUnit.live.cfg`; it fires in `LogUnit.other.cfg`, `LogUnit.scale-other.cfg` and `LogUnit.scale-other-servers.cfg` |
-| LogUnit.tla:194 LogUnit.tla:195 LogUnit.tla:196 LogUnit.tla:197 LogUnit.tla:198 LogUnit.tla:199 | `BRestart` | `MaxRestart = 0` in every pass cfg but `LogUnit.restart.cfg`, where it fires |
-| LogUnit.tla:363 LogUnit.tla:364 LogUnit.tla:365 | `HFlagFirst` | the step of the mutant `flag_before_write` (`LogUnit.mutant-flag-before-write.cfg` fires it) |
-| LogUnit.tla:403 | `TRead`, the branch of the mutant `read_then_clear` | `LogUnit.mutant-read-then-clear.cfg` fires it |
+| LogUnit.tla:129 LogUnit.tla:130 LogUnit.tla:131 LogUnit.tla:132 LogUnit.tla:133 LogUnit.tla:134 LogUnit.tla:135 LogUnit.tla:136 LogUnit.tla:137 LogUnit.tla:138 | the frame operators (`KeepAdmin` … `KeepGhost`), as expanded in `HFlagFirst`, and in `BRestart` or `AChangeOther` where those do not fire | see the rows below; the same operators are evaluated in every action that fires |
+| LogUnit.tla:178 LogUnit.tla:179 LogUnit.tla:180 | `AChangeOther` | `MaxOther = 0` in `LogUnit.cfg`, `LogUnit.restart.cfg`, `LogUnit.live.cfg`; it fires in `LogUnit.other.cfg`, `LogUnit.scale-other.cfg` and `LogUnit.scale-other-servers.cfg` |
+| LogUnit.tla:195 LogUnit.tla:196 LogUnit.tla:197 LogUnit.tla:198 LogUnit.tla:199 LogUnit.tla:200 | `BRestart` | `MaxRestart = 0` in every pass cfg but `LogUnit.restart.cfg`, where it fires |
+| LogUnit.tla:370 LogUnit.tla:371 LogUnit.tla:372 LogUnit.tla:373 LogUnit.tla:374 | `HFlagFirst` | the step of the mutant `flag_before_write` (`LogUnit.mutant-flag-before-write.cfg` fires it) |
+| LogUnit.tla:412 | `TRead`, the branch of the mutant `read_then_clear` | `LogUnit.mutant-read-then-clear.cfg` fires it |
 | CrashSql.tla:85 CrashSql.tla:86 CrashSql.tla:87 CrashSql.tla:88 | the frame operators (`KeepNode`, `KeepHand`), as expanded in `AcquireLoad`, `AcquireStore` and `Forget` | see the rows below |
 | CrashSql.tla:115 CrashSql.tla:116 CrashSql.tla:119 CrashSql.tla:120 CrashSql.tla:121 CrashSql.tla:122 | `AcquireLoad`, `AcquireStore` | the two steps of the mutant `acquire_no_cas` (`CrashSql.mutant-acquire-no-cas.cfg` fires them) |
-| CrashSql.tla:208 CrashSql.tla:209 | `Forget` | the step after the mutant `free_before_clear`'s `Clear` |
-| CrashSql.tla:245 | `HInUse`, the branch of a freed node | `nfree` is empty but under the mutant `free_nodes` (`CrashSql.mutant-free-nodes.cfg` reaches it) |
+| CrashSql.tla:210 CrashSql.tla:211 | `Forget` | the step after the mutant `free_before_clear`'s `Clear` |
+| CrashSql.tla:247 | `HInUse`, the branch of a freed node | `nfree` is empty but under the mutant `free_nodes` (`CrashSql.mutant-free-nodes.cfg` reaches it) |
 
 ## Trace validation
 
@@ -238,7 +240,111 @@ nodes. The inductive invariants are checked by Apalache with the constants of `C
 databases, 1 SQL_LOG change, 1 change for one session, 1 restart; as four transition parts,
 `LogUnit.apalache-part0..3.cfg`, which together name every one of Next's 28 transitions).
 
+## Path tests
+
+Engine fork, `unit_tests/tla_paths/` (cubrid-unit-test `TLA-PATHS.md`; [#706](https://github.com/xmilex-git/workspace/issues/706)).
+
+### CrashSql
+
+`test_crash_sql_paths.cpp` drives the slot list of `cas_server_support.cpp` in the test process, with no server (the list
+is a global of libcubrid); the path files are `CBRD-27430-I9/CrashSql*.path`.
+
+| Step | In the path test |
+|---|---|
+| `AcquireCas (s, n)` | engine: `cas_server_crash_slot_begin` (`bridge_crash_slot_begin`) on `s<k>`, parked at `crash.acquired` |
+| `AllocNew (s, n)`, `Push (s)` | engine: the same call, parked at `crash.alloc` (the node is read by `bridge_crash_slot_new`) and `crash.pushed` |
+| `Identify (s)` | engine: the rest of `cas_server_crash_slot_begin` (the node's fields reset, the node made the thread's), then `cas_server_crash_slot_session` to `crash.ident` |
+| `Begin (s)` | engine: `crash_sql_may_hold_password` (`bridge_crash_sql_may_hold_password`) on the statement; a statement that may give a password is not shown, any other goes to `cas_server_crash_sql_begin`, parked at `crash.begin` |
+| `PubPtr (s)`, `PubLen (s)` | engine: to `crash.ptr`, to `crash.len` |
+| `Clear (s)` | engine: `cas_server_crash_sql_end` to `crash.clear` |
+| `Free (s)` (the trace's `Hidden`) | the test: the statement's page is made inaccessible (`mprotect PROT_NONE`, the address stays reserved), or given other bytes when the path's next copy of it reads other bytes without a fault (a freed block used again) |
+| `Release (s)` | engine: `cas_server_crash_slot_end` (`bridge_crash_slot_end`) through `crash.clear` to `crash.release` |
+| `Crash (c)` | engine: `cas_server_crash_sql_dump` (`bridge_crash_sql_dump`) into a pipe of the test, in `h` (c = 0) or in the thread of session c, where it stopped (`scheduler::inject`, as a signal handler runs), to `crash.dump.head` |
+| `HPick`, `HInUse`, `HLen`, `HPtr`, `HCopy` | engine: the handler to `crash.dump.pick` (or `.done`), `.inuse` / `.unused`, `.len` / `.nolen`, `.ptr`, `.copied`; the record it wrote is read from the pipe |
+
+Compared after every step: `listed`, `taken`, `nfree`, and per node `inuse`, `ident` (the session id the test gives
+session k is k), `nlen` and `nptr` (a statement's length tells its buffer; a pointer is the buffer's page), `valid`, the
+handler's place (`hpc`, `hcur`) and what it wrote (`otext`: a buffer's text, other bytes, or "could not be read";
+`owho`: the session id in the record), `fault`. A node the code freed (`nfree`, the planted `free_nodes`) is one whose
+memory a new allocation of a node's size gets back; `fault` is the handler past the first site of a freed node.
+
+Model fixes (principle "a model wider than the code is fixed"): `Identify` takes the length away
+(`cas_server_crash_slot_begin` stores `sql_size` 0 on the node it took; after a correct acquire it is 0 already):
+the planted `acquire_no_cas` follows its path only with it. `CrashSqlPaths` generates `mutant-len-before-ptr`: CrashSql
+lets the copy of a node with no pointer read other bytes; the system call fails on a null pointer.
+
+Items: 6 witnesses, the `abort` run, `reject-copy-failed` (`tla2path --reject --flip otext=10:0`, left at its `HCopy`),
+5 mutants (`acquire-no-cas`, `direct-read`, `free-nodes`, `publish-pwd`, `CrashSqlPaths.mutant-len-before-ptr`), each
+with its `_mc` twin. No item: `mutant-free-before-clear`. The order of `Free` and `Clear` is the test's, so the code
+follows that path whatever it does; the order the code keeps is the callers': `cas_function.c` ends the publication
+(`CRASH_SQL_END`) right after `ux_prepare`, the execute functions, `ux_execute_array` and `ux_execute_batch` return,
+before the statement's text is freed or the request buffer is read again.
+
+`mutant-paths` (2026-12-13, engine `wip/706`): `RESULT: OK`, 5 of 5 killed (`direct-read` and `free-nodes` by the
+fault of the planted build). On the build without a patch: `acquire-no-cas` is left at `AcquireLoad` (the compare and
+swap takes the node in one step), `direct-read` at `HCopy` (no fault), `free-nodes` at `Release` (no node is freed),
+`publish-pwd` at `PubPtr` (the password statement is not shown), `len-before-ptr` at `Begin` (no length before the
+pointer).
+
+### LogUnit
+
+`test_log_unit_paths.cpp` boots the server in its process on a database of its own (`lupdb`) and compiles the
+broker's code in (`broker_direct.cpp`): the session threads `s<k>` start by a real handoff of the broker's dispatcher
+(`dp`), each with a loopback connection of the test as its driver; `r<g>` are the server's channel threads in the order
+the broker dialed them; `c` is the broker's control thread (`control_broadcast`, through `bridge_brd_control`). The
+path files are `CBRD-27430-I9/LogUnitPaths.*.path` and `LogUnitTrace.*.path`.
+
+| Step | In the path test |
+|---|---|
+| `AChangeSql`, `AChangeOther`, `ATarget` | the test: broker_changer's write of the broker's shared memory (the SQL_LOG conf c is ERROR or NOTICE with `SQL_LOG_CLIENT_IP` leaving out the last session or `SQL_LOG_USER` the first; a change for session k is TIMEOUT or ALL) |
+| `BRestart` | engine: `brd_init` again (the broker's seq and `sql_log_seq` from its start) |
+| `CStartPush`, `CStartTarget`, `CSnap`, `CSend` | engine: `control_broadcast` on `c` (`BRD_CONTROL_CONFIG` or `BRD_CONTROL_SESSION_LOG`), to `conf.ctl.start`, `conf.ctl.snap`, the request sent (`brd.req.sent`) |
+| `CReply`, `CTimeout` | engine: to `conf.ctl.replied`; `CTimeout` by the choice `chan.reply.expired` of `channel_request` (the wait timed out) |
+| `CDone` | engine: `control_broadcast` returns; its answer is `caff` for a change for one session |
+| `HBegin` (the paths' `NextP`), `HWrite`, `HFlag`, `HEnd` | engine: the channel thread holding the message in `handle_session_config` / `handle_session_log`, to `conf.handle.begun`, `conf.write` (the binding it came to: `bridge_adoption_conf_session`), `conf.flag`, `conf.handle.end` (the reply's count: `bridge_adoption_conf_affected` against `rn`) |
+| `HFlagFirst` | engine (the planted `flag_before_write` only): to `conf.flag` before `conf.write` |
+| `SStartP`, `SLogin`, `SFinish` | engine: a handoff to `drv.sess.login` (the test holds the lease files of the lower numbers, so session k gets log number k = `SidOf(k)`), the login's row (`status.pub`) to `drv.sess.top`, the client's end to `adopt.finish.erased` |
+| `TClear`, `TRead` | engine: the driver's request; `cas_process_request` takes the change at its boundary, to `conf.take.cleared` and `conf.take.applied` (the planted `read_then_clear` in the other order), then the reply |
+
+Compared after every step: the broker's seq, `sqlq` and `seen` (a seq of the code is the model's by the order the broker
+took them), and per session `st`, the binding (`bq`, `bsq`, `bv`, `boq`, `bok`, `changed`), the thread's copies (`hq`,
+`hsq`, `hv`, `hoq`, `hok`), what it writes (`eff`, from `cas_server_session_config_take`'s result), the handler (`rl`,
+`wph`) and `caff` for a change for one session. The registry's walk order, which the model leaves open, is the path's
+(`bridge_registry_walk`). A session the handler has not come to has the model's `wph`: the code decides whether the
+message names it when it comes to it, which the next `HWrite` (at `conf.write` for that session) or `HEnd` shows.
+
+Model fixes (principle "a model wider than the code is fixed"):
+- `TClear` and `TRead` need `st = "logged"`: `driver_session.cpp` publishes the login's row before its request loop,
+  whose `cas_process_request` (`cas_dispatch.c`) takes a change. `LiveSpec` then needs `SLogin` and `HEnd` fair.
+- The mutant `flag_before_write` flags only a message newer than the session's and writes it after the flag (the place
+  `pre`), as the planted code does; LogUnit let it flag and never write.
+
+`LogUnitPaths` generates the paths: one server (`ND = 1`; the adoption manager is one per process) and no session
+start while the control thread waits for its server's reply (`SStartP`). Each LogUnit witness and mutant has a
+`LogUnitPaths` copy with `ND = 1`; TLC finds the same violation in each mutant copy.
+
+Items: the 6 witness copies, `witness-finished-live` (LogUnit.live's run to its end: a late-handled change for a
+session taken at its request before it ends), `LogUnitTrace.witness-trace-units`, `LogUnitTrace.reject-write-skipped`
+(`tla2path --reject --flip wph=none:none`: the code is left at its `HWrite`), and the 9 mutant copies, each with its
+`_mc` twin. No item: the `LogUnit.*` cfgs with `ND = 2` (each has its `LogUnitPaths` copy), `LogUnit.cfg`,
+`LogUnit.other`, `LogUnit.restart`, the `scale-*` and Apalache cfgs (no path: they pass).
+
+`mutant-paths` (2026-12-13, engine `wip/706`, module `LogUnitPaths`): `RESULT: OK`, 9 of 9 killed, each by its path
+followed to the end on the planted build. On the build without a patch: `count-before-match` is left at `HEnd` (the
+reply counts no session), `flag-before-write` at `HFlagFirst` (the write comes first), `no-filter` at `SStartP` (the
+filtered session writes nothing), `no-number-check` at `HWrite` (the handler skips the session of another number),
+`no-seq-order` at `HWrite` (an older own mode is not written), `other-clears` and `restart-no-bump` at the broker's
+`sql_log_seq`, `override-always` at `TRead` (the conf stays above the older own mode), `read-then-clear` at `TRead`
+(the flag is cleared first).
+
 ## Result
+
+2026-12-13 (#706, after the model fixes of "Path tests": `CrashSql`'s `Identify`, `LogUnit`'s logged take and its
+`flag_before_write`, and the `CrashSqlPaths` / `LogUnitPaths` cfgs): `tools/tla/tla-check docs/tla/CBRD-27430-I9` →
+`RESULT: OK`, 61 cfgs passed, 0 failed. Run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I9-20261213-072647-1790083`.
+`LogUnit` 10,551,724 / 2,963,738 states (depth 41), `LogUnit.live` 8,023 / 3,643, `LogUnit.scale-other`
+10,845,521 / 3,737,327, `LogUnit.scale-other-servers` 6,240,801 / 1,760,877; `CrashSql` and `CrashSql.scale-3` as
+below.
 
 2026-12-10: `tools/tla/tla-check docs/tla/CBRD-27430-I9` → `RESULT: OK`, 44 cfgs passed, 0 failed.
 Run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I9-20261210-192115-2779620`.

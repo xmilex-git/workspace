@@ -142,13 +142,15 @@ Push(s) ==
   /\ taken' = taken /\ nfree' = nfree /\ inuse' = inuse /\ ident' = ident /\ nlen' = nlen /\ nptr' = nptr
   /\ KeepHand
 
-\* the session's identity goes into its node
+\* the session's identity goes into its node, after the length is taken away (cas_server_crash_slot_begin stores
+\* sql_size 0 on the node it took: a node a correct acquire takes shows none anyway)
 Identify(s) ==
   /\ Runs(s) /\ spc[s] = "have"
   /\ ident' = [ident EXCEPT ![snode[s]] = s]
+  /\ nlen' = [nlen EXCEPT ![snode[s]] = 0]
   /\ spc' = [spc EXCEPT ![s] = "ready"]
   /\ snode' = snode /\ sreq' = sreq /\ sbuf' = sbuf /\ valid' = valid
-  /\ listed' = listed /\ taken' = taken /\ nfree' = nfree /\ inuse' = inuse /\ nlen' = nlen /\ nptr' = nptr
+  /\ listed' = listed /\ taken' = taken /\ nfree' = nfree /\ inuse' = inuse /\ nptr' = nptr
   /\ KeepHand
 
 \* a request brings a statement; the length is taken away first.  A statement with a password is executed

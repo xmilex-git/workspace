@@ -92,7 +92,8 @@ CONSTANTS NS, ND, MaxSql, MaxOther, MaxT, MaxRestart, Mutant
 \* gsq: ghost: per seq of a snapshot, what its sql_log_seq must be
 \* net: messages sent and not handled
 \* rl, rm, rn: per server: a message is being handled, the message, the sessions it named
-\* wph: per session: its place in the message being handled: "none" | "todo" | "flag"
+\* wph: per session: its place in the message being handled: "none" | "todo" | "flag" | "pre" (mutant: flagged, not
+\*      written)
 \* st: per session: "none" | "live" (registered, its row with the log number not published yet) | "logged" | "done"
 \* bq, bsq, bv: per session: the conf in its binding: seq, sql_log_seq, SQL_LOG conf
 \* boq, bok: per session: its own mode in its binding: seq (0: none) and which change
@@ -223,7 +224,8 @@ SStart(s) ==
   /\ goq' = goq /\ gok' = gok
   /\ KeepAdmin /\ KeepRest /\ KeepCtl /\ net' = net /\ KeepHand
 
-\* registry_publish_stats after the login: the binding has the session's row with its log number
+\* registry_publish_stats after the login: the binding has the session's row with its log number.  The request
+\* loop starts after it, so a session takes what changed (TClear, TRead) only once it is "logged".
 SLogin(s) ==
   /\ st[s] = "live" /\ ~rl[DbOf(s)]
   /\ st' = [st EXCEPT ![s] = "logged"]
@@ -341,33 +343,40 @@ HBegin(m) ==
             /\ gq' = gq /\ gts' = gts /\ gv' = gv
   /\ KeepAdmin /\ KeepSnap /\ KeepRest /\ KeepCtl /\ net' = net /\ st' = st /\ KeepBind /\ KeepThread
 
-\* under the binding's control_mutex: the copy is replaced by a newer one only
+\* the message being handled is newer than what session s has of its kind
+Newer(s) == LET m == rm[DbOf(s)] IN IF m.t = "C" THEN m.q > bq[s] ELSE m.q > boq[s] \/ Mutant = "no_seq_order"
+
+\* under the binding's control_mutex: the copy is replaced by a newer one only (the mutant flag_before_write writes a
+\* newer one after its flag)
 HWrite(s) ==
-  /\ wph[s] = "todo"
+  /\ \/ wph[s] = "todo" /\ (Mutant = "flag_before_write" => ~Newer(s))
+     \/ wph[s] = "pre"
   /\ LET m == rm[DbOf(s)]
-         newer == IF m.t = "C" THEN m.q > bq[s] ELSE m.q > boq[s] \/ Mutant = "no_seq_order" IN
+         newer == Newer(s) IN
        /\ IF newer /\ m.t = "C"
             THEN bq' = [bq EXCEPT ![s] = m.q] /\ bsq' = [bsq EXCEPT ![s] = m.sq] /\ bv' = [bv EXCEPT ![s] = m.v]
             ELSE bq' = bq /\ bsq' = bsq /\ bv' = bv
        /\ IF newer /\ m.t = "T"
             THEN boq' = [boq EXCEPT ![s] = m.q] /\ bok' = [bok EXCEPT ![s] = m.k]
             ELSE boq' = boq /\ bok' = bok
-       /\ wph' = [wph EXCEPT ![s] = IF newer THEN "flag" ELSE "none"]
+       /\ wph' = [wph EXCEPT ![s] = IF newer /\ Mutant # "flag_before_write" THEN "flag" ELSE "none"]
   /\ changed' = changed
   /\ rl' = rl /\ rm' = rm /\ rn' = rn
   /\ KeepAdmin /\ KeepSnap /\ KeepRest /\ KeepCtl /\ net' = net /\ st' = st /\ KeepThread /\ KeepGhost
 
-\* mutant: the flag before the write
+\* mutant: the flag before the write, for a message newer than the session's
 HFlagFirst(s) ==
-  /\ Mutant = "flag_before_write" /\ wph[s] = "todo" /\ ~changed[s]
+  /\ Mutant = "flag_before_write" /\ wph[s] = "todo" /\ Newer(s)
   /\ changed' = [changed EXCEPT ![s] = TRUE]
+  /\ wph' = [wph EXCEPT ![s] = "pre"]
   /\ bq' = bq /\ bsq' = bsq /\ bv' = bv /\ boq' = boq /\ bok' = bok
-  /\ KeepAdmin /\ KeepSnap /\ KeepRest /\ KeepCtl /\ net' = net /\ KeepHand /\ st' = st /\ KeepThread /\ KeepGhost
+  /\ rl' = rl /\ rm' = rm /\ rn' = rn
+  /\ KeepAdmin /\ KeepSnap /\ KeepRest /\ KeepCtl /\ net' = net /\ st' = st /\ KeepThread /\ KeepGhost
 
 \* config_changed.store (true), after the write
 HFlag(s) ==
   /\ wph[s] = "flag"
-  /\ changed' = [changed EXCEPT ![s] = Mutant # "flag_before_write" \/ changed[s]]
+  /\ changed' = [changed EXCEPT ![s] = TRUE]
   /\ wph' = [wph EXCEPT ![s] = "none"]
   /\ bq' = bq /\ bsq' = bsq /\ bv' = bv /\ boq' = boq /\ bok' = bok
   /\ rl' = rl /\ rm' = rm /\ rn' = rn
@@ -387,7 +396,7 @@ HEnd(d) ==
 (* ---- a session's thread at a request boundary: registry_take_config ---- *)
 
 TClear(s) ==
-  /\ st[s] \in {"live", "logged"}
+  /\ st[s] = "logged"
   /\ IF Mutant = "read_then_clear" THEN tpc[s] = "clear" ELSE tpc[s] = "run" /\ changed[s]
   /\ changed' = [changed EXCEPT ![s] = FALSE]
   /\ tpc' = [tpc EXCEPT ![s] = IF Mutant = "read_then_clear" THEN "run" ELSE "read"]
@@ -397,7 +406,7 @@ TClear(s) ==
 
 \* the copies under control_mutex, then cas_server_session_config_apply decides
 TRead(s) ==
-  /\ st[s] \in {"live", "logged"}
+  /\ st[s] = "logged"
   /\ IF Mutant = "read_then_clear"
        THEN /\ tpc[s] = "run" /\ changed[s]
             /\ tpc' = [tpc EXCEPT ![s] = "clear"]
@@ -427,7 +436,9 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
-Fair == \A s \in S : WF_vars(TClear(s)) /\ WF_vars(TRead(s)) /\ WF_vars(HWrite(s)) /\ WF_vars(HFlag(s))
+Fair == /\ \A s \in S : WF_vars(SLogin(s)) /\ WF_vars(TClear(s)) /\ WF_vars(TRead(s)) /\ WF_vars(HWrite(s))
+                       /\ WF_vars(HFlag(s))
+        /\ \A d \in D : WF_vars(HEnd(d))
 
 LiveSpec == Spec /\ Fair
 
@@ -449,7 +460,7 @@ TypeOK ==
   /\ ct \in Target /\ ctodo \in SUBSET D /\ cw \in D /\ caff \in 0..NS
   /\ net \in SUBSET Msg
   /\ rl \in [D -> BOOLEAN] /\ rm \in [D -> Msg \union {NoMsg}] /\ rn \in [D -> 0..NS]
-  /\ wph \in [S -> {"none", "todo", "flag"}]
+  /\ wph \in [S -> {"none", "todo", "flag", "pre"}]
   /\ st \in [S -> {"none", "live", "logged", "done"}]
   /\ bq \in [S -> 0..MaxSeq] /\ bsq \in [S -> 0..MaxSeq] /\ bv \in [S -> 0..MaxSql]
   /\ boq \in [S -> 0..MaxSeq] /\ bok \in [S -> 0..MaxT] /\ changed \in [S -> BOOLEAN]
@@ -473,7 +484,7 @@ OnlyNamed == \A s \in S : boq[s] > 0 => bok[s] \in T /\ tid[bok[s]] = SidOf(s)
 \* C2, C3, C4: a session writes what the latest change for it says, or has that change waiting for its next
 \* request boundary, or the server has not come to it
 Converged ==
-  \A s \in S : Live(s) => eff[s] = Must(s) \/ Pending(s) \/ wph[s] = "todo"
+  \A s \in S : Live(s) => eff[s] = Must(s) \/ Pending(s) \/ wph[s] \in {"todo", "pre"}
 
 \* C4: the broker's SQL_LOG conf turns the log on for the sessions it names only
 FilterHolds == \A s \in S : Live(s) /\ eff[s] \in 1..99 => Match(eff[s] - 1, s)
@@ -540,7 +551,7 @@ SeqKinds ==
 
 \* the correct variant has no mutant's place
 PlaceWf ==
-  /\ \A s \in S : tpc[s] # "clear"
+  /\ \A s \in S : tpc[s] # "clear" /\ wph[s] # "pre"
   /\ breq <= shmc + shmo
   /\ cpc \in {"send", "wait"} => cq >= 1 /\ cq <= seq
   /\ cpc = "idle" => ctodo = {}
