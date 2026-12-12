@@ -304,3 +304,9 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   which copies the template back (workspace#157), so the landing gate and the sessions after it ran different
   confs on one commit. `just unit-build` now copies the worktree's `conf/cubrid.conf`; the whole `fold` + `tla`
   set on `5a4dcda1cf` passed 733/733 on it, with no value to append.
+
+### P36 — the fold suite ran on one port slot at -j 1
+- Rule: A lane runs its unit items in parallel: it claims 4 consecutive port slots (`just port-claim` four times, `cubrid_port_id` base..base+3 with broker blocks base+100 k, which `port-claim`'s 20000 + 100 × index layout gives for consecutive ports), builds with `FOLD_PORT_SLOTS=4`, and runs `just unit-test` / `unit-select` at the default `UNIT_JOBS=8`; `ctest -j 1` and a single slot are only for reproducing one item, and an item that fails only under `-j` is fixed (its fixture, its lock or its timeout, #710), never run serially to pass.
+- Applies at: Build and run
+- Case (2026-12-12, #705): ws-705 ran its optdebug unit suite as `ctest -j 1` for 1 h 44 min, and lanes built with the default `FOLD_PORT_SLOTS=1`, so every fold item queued on one port-slot `RESOURCE_LOCK`; the tla items that failed under `-j` (shared `databases.txt`, the `model_path` uninstall race) were the reason, and #710 fixes them. The user: "근데 유닛테스트는 병렬 안됨?", then "응 병렬로 빠르게 진행되게해줘".
+- Source: the user, to the orchestrator session
