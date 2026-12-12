@@ -343,6 +343,69 @@ probes on planted builds (each discriminated 2 of 2 runs).
 
 ## Result
 
+- 2026-12-12/13, after `CodeOrder` became an action constraint, `close_before_erase` and `no_stop_recheck` left the
+  model and `HandoffPaths` lost `Followable` (#705). **No directory-level `RESULT: OK`**, as before:
+  `HandoffInd.apalache-indinv` is not established (timeout after 5400 s; the decision of 2026-11-09 stands). TLC and
+  trace cfgs: 45 of 45 got the expected verdict:
+  - whole directory, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B1a-20261212-205712-3980598`:
+    `RESULT: FAILED (3)` — 43 `PASS`; the Apalache cfg; and `Handoff`, `Handoff.scale-slots2` with
+    `expect=[pass] got=[pass]` failed only by dead expressions whose lines had moved (`## Dead expressions` gave the
+    old ones).
+  - after `## Dead expressions` was re-grounded, with `Handoff.tla` unchanged: `--only Handoff`
+    (`…-20261213-011128-524173`, `RESULT: PARTIAL (… 0 failed)`, 117,663,933 / 23,671,273 states, depth 75) and
+    `--only Handoff.scale-slots2` (`…-20261213-021324-610640`, `RESULT: PARTIAL (… 0 failed)`, 228,849,301 /
+    43,209,785 states, depth 75).
+  - per cfg of the whole-directory run:
+
+```
+Handoff expect=[pass] got=[pass] states=117663933/23671273 depth=75 3825s dead-expr-lines=389,412,413,458,460,521,522,551,553,554,615,616
+Handoff.mutant-ack-after-spawn expect=[violation NoLeak] got=[violation NoLeak] states=2628125/650503 depth=28 30s
+Handoff.mutant-ack-ignored expect=[violation NoUndercount] got=[violation NoUndercount] states=10913077/2616597 depth=36 105s
+Handoff.mutant-admit-before-dial expect=[violation NoOverCap] got=[violation NoOverCap] states=2398910/605708 depth=29 27s
+Handoff.mutant-cancel-by-db expect=[violation CancelIsolation] got=[violation CancelIsolation] states=44371513/9542069 depth=46 388s
+Handoff.mutant-end-any-gen expect=[violation NoLeak] got=[violation NoLeak] states=24892493/5551943 depth=42 252s
+Handoff.mutant-end-by-entry expect=[violation NoLeak] got=[violation NoLeak] states=8323804/1998682 depth=35 83s
+Handoff.mutant-hello-fail-shutdown expect=[violation NoBadFd] got=[violation NoBadFd] states=373/234 depth=7 1s
+Handoff.mutant-no-finisher-wait expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=3546780/851692 depth=30 37s
+Handoff.mutant-no-pin expect=[violation CancelIsolation] got=[violation CancelIsolation] states=46959957/9940774 depth=47 406s
+Handoff.mutant-resync-unlocked expect=[violation NoLeak] got=[violation NoLeak] states=11512880/2717319 depth=37 125s
+Handoff.mutant-stop-goes-on expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=484046/134359 depth=20 8s
+Handoff.scale-slots2 expect=[pass] got=[pass] states=228849301/43209785 depth=75 6868s dead-expr-lines=389,412,413,458,460,521,522,551,553,554,615,616
+Handoff.witness-acked expect=[violation NotAcked] got=[violation NotAcked] states=414568/118053 depth=19 7s
+Handoff.witness-cancelled expect=[violation NotCancelled] got=[violation NotCancelled] states=1815584/448966 depth=26 23s
+Handoff.witness-full expect=[violation NotFull] got=[violation NotFull] states=929807/239616 depth=22 13s
+Handoff.witness-noserver expect=[violation NotNoServer] got=[violation NotNoServer] states=26/20 depth=4 2s
+Handoff.witness-readmitted expect=[violation NotReadmitted] got=[violation NotReadmitted] states=1911561/472146 depth=26 24s
+Handoff.witness-stoppedclean expect=[violation NotStoppedClean] got=[violation NotStoppedClean] states=3642553/904300 depth=30 47s
+Handoff.witness-timedout expect=[violation NotTimedOut] got=[violation NotTimedOut] states=55558/20490 depth=14 2s
+Handoff.witness-undone expect=[violation NotUndone] got=[violation NotUndone] states=273276/81691 depth=18 5s
+HandoffPaths.mutant-ack-after-spawn expect=[violation NoLeak] got=[violation NoLeak] states=1221191/290868 depth=28 16s
+HandoffPaths.mutant-ack-ignored expect=[violation NoUndercount] got=[violation NoUndercount] states=5143195/1157768 depth=36 51s
+HandoffPaths.mutant-admit-before-dial expect=[violation NoOverCap] got=[violation NoOverCap] states=1141411/275510 depth=29 17s
+HandoffPaths.mutant-end-any-gen expect=[violation NoLeak] got=[violation NoLeak] states=11730514/2436171 depth=42 134s
+HandoffPaths.mutant-end-by-entry expect=[violation NoLeak] got=[violation NoLeak] states=3814897/854826 depth=35 42s
+HandoffPaths.mutant-no-finisher-wait expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=1655534/379556 depth=30 22s
+HandoffPaths.mutant-no-pin expect=[violation CancelIsolation] got=[violation CancelIsolation] states=20769476/4198490 depth=47 224s
+HandoffPaths.mutant-resync-unlocked expect=[violation NoLeak] got=[violation NoLeak] states=5557468/1217585 depth=37 55s
+HandoffPaths.mutant-stop-goes-on expect=[violation NoUseAfterFree] got=[violation NoUseAfterFree] states=296540/75779 depth=20 6s
+HandoffPaths.witness-acked expect=[violation NotAcked] got=[violation NotAcked] states=205724/55141 depth=19 4s
+HandoffPaths.witness-cancelled expect=[violation NotCancelled] got=[violation NotCancelled] states=896080/211858 depth=27 14s
+HandoffPaths.witness-full expect=[violation NotFull] got=[violation NotFull] states=463057/112601 depth=22 7s
+HandoffPaths.witness-noserver expect=[violation NotNoServer] got=[violation NotNoServer] states=17/15 depth=4 1s
+HandoffPaths.witness-readmitted expect=[violation NotReadmitted] got=[violation NotReadmitted] states=886075/209497 depth=26 13s
+HandoffPaths.witness-stoppedclean expect=[violation NotStoppedClean] got=[violation NotStoppedClean] states=1666405/394693 depth=30 24s
+HandoffPaths.witness-timedout expect=[violation NotTimedOut] got=[violation NotTimedOut] states=30657/10941 depth=14 2s
+HandoffPaths.witness-undone expect=[violation NotUndone] got=[violation NotUndone] states=159188/44368 depth=18 3s
+HandoffTrace.reject-admit-before-dial expect=[pass] got=[pass] states=4/2 depth=2 1s
+HandoffTrace.reject-end-old-channel expect=[pass] got=[pass] states=57/56 depth=56 2s
+HandoffTrace.reject-spawn-before-ack expect=[pass] got=[pass] states=18/16 depth=16 1s
+HandoffTrace.witness-trace-basic expect=[violation TraceNotDone] got=[violation TraceNotDone] states=91/87 depth=87 2s
+HandoffTrace.witness-trace-oldadmit-mutant expect=[violation TraceNotDone] got=[violation TraceNotDone] states=70/68 depth=68 2s
+HandoffTrace.witness-trace-stopopen expect=[violation TraceNotDone] got=[violation TraceNotDone] states=46/42 depth=42 1s
+HandoffTrace.witness-trace-survivor expect=[violation TraceNotDone] got=[violation TraceNotDone] states=70/68 depth=68 1s
+HandoffInd.apalache-indinv expect=[pass] got=[timeout after 5400s] apalache 5400s
+```
+
 - 2026-12-10/11, after `StopExit` and `mutant-stop-goes-on` were added (workspace issue 687, ADR 0090). **No
   directory-level `RESULT: OK`**, as before: `HandoffInd.apalache-indinv` is not established (timeout after 5400 s
   in this run; the user's decision of 2026-11-09 below stands). TLC and trace cfgs: 30 of 30 got the expected verdict
