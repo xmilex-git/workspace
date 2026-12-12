@@ -187,10 +187,11 @@ never up); another that is up is a stub of the test on that database's adoption 
 and sends ADMISSION as the steps say (the server's code of those steps is the one the paths of the real server
 drive); one that is never up is a database with no server.
 
-Items: 6 witnesses, `witness-finished-converges` (the liveness cfg), 3 trace witnesses, 4 reject cfgs
+Items: 6 witnesses, `witness-finished-converges` (the liveness cfg), 3 trace witnesses, 5 reject cfgs
 (`reject-push-dropped` by `tla2path --reject`; `deliver-other-value`, `ack-on-refusing-copy`, `admitted-on-refusing`
-by `--flip cache.s1=FALSE`, `cl.c1=acked`, `cl.c1=in`), and 6 mutants, each with its `_mc` twin. Not items:
-`reject-deliver-before-send` (it reorders events of a run); `mutant-no-push` and `mutant-no-push-live` (the defect is a
+by `--flip cache.s1=FALSE`, `cl.c1=acked`, `cl.c1=in`), `reject-deliver-before-send` (2026-12-13: the `rw` run's steps with its `Send` and `Deliver` swapped, by
+`tla2path --reject`; the item leaves the path at the `Deliver`), and 6 mutants, each with its `_mc` twin. Not items:
+`mutant-no-push` and `mutant-no-push-live` (the defect is a
 missing `admission_changed ()` after a changer's write, at one of the five sites in `server_support.c`; the path
 test's `Write` is the assignment alone, so the code follows the path whether a site calls or not: a probe on a
 planted build). `AdmissionPushPaths` is `AdmissionPush` whose `Dial` starts only when no other channel is being
