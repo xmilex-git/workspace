@@ -133,7 +133,7 @@ UserStart(g) ==
 
 \* hb_resource_job_proc_start for a dead group's entry
 Restart(g) ==
-    /\ MasterSeesServer /\ ent[g] = "dead"
+    /\ MasterSeesServer /\ ent[g] = "dead" /\ Mutant # "no_restart"
     /\ AskStart(g)
     /\ UNCHANGED <<mUp, mEp, link, srvUp, stopping, registered, sConn, alive, stopReq, wire, q, lost, nFail, nSCrash, nShut,
                    nUser, ev, quitRead>>
@@ -167,7 +167,7 @@ MasterRecv(g) ==
        /\ wire' = [wire EXCEPT ![g] = Tail(@)]
        /\ ent' = IF m.t = "started"
                  THEN IF ent[g] = "started" THEN [ent EXCEPT ![g] = "registered"] ELSE ent
-                 ELSE IF ent[g] = "dereg" \/ (m.t = "quit" /\ ent[g] \in {"started", "registered"})
+                 ELSE IF ent[g] = "dereg" \/ (m.t = "quit" /\ Mutant # "quit_as_ended" /\ ent[g] \in {"started", "registered"})
                  THEN [ent EXCEPT ![g] = "none"]
                  ELSE IF ent[g] \in {"started", "registered"} THEN [ent EXCEPT ![g] = "dead"]
                  ELSE ent
@@ -183,7 +183,7 @@ MasterSeesServerGone ==
     /\ wire' = NoMsgs /\ lost' = NoMsgs /\ toSrv' = NoMsgs
     /\ ent' = [g \in Groups |->
                  IF ent[g] = "dereg" THEN "none"
-                 ELSE IF ent[g] \in {"started", "registered"} THEN "dead"
+                 ELSE IF ent[g] \in {"started", "registered"} /\ Mutant # "no_dead_on_close" THEN "dead"
                  ELSE ent[g]]
     /\ UNCHANGED <<entGen, mUp, mEp, srvUp, stopping, registered, sConn, alive, stopReq, q, nFail, nSCrash, nShut, nUser, ev,
                    quitRead>>
@@ -201,7 +201,7 @@ ProcessEnds ==
 
 \* hb_resource_job_confirm_dereg after the confirm retries: SIGKILL to the pid of the entry, the server's
 MasterEscalate(g) ==
-    /\ MasterSeesServer /\ ent[g] = "dereg" /\ srvUp
+    /\ MasterSeesServer /\ ent[g] = "dereg" /\ srvUp /\ Mutant # "no_escalation"
     /\ ProcessEnds
     /\ ev' = IF stopping THEN ev ELSE ev \cup {"escalated"}
     /\ UNCHANGED <<ent, entGen, mUp, mEp, sConn, wire, nFail, nSCrash, nShut, nUser, quitRead>>
@@ -350,6 +350,16 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
+\* the fairness of HaGroup (C4-C6) on the implementation's steps, with cub_master's confirm job (Escalate = kill_server):
+\* cub_master's resource jobs run, the server reads its requests, sends its queued notices, registers, and a server
+\* that stops its groups exits
+Fairness ==
+    /\ \A g \in Groups : WF_vars(Restart(g)) /\ WF_vars(MasterRecv(g)) /\ WF_vars(ServerRecv(g))
+    /\ \A g \in Groups : WF_vars(MasterEscalate(g))
+    /\ WF_vars(QSend) /\ WF_vars(MasterSeesServerGone) /\ WF_vars(MasterStart)
+    /\ WF_vars(ServerRegister) /\ WF_vars(ServerSeesMasterGone) /\ WF_vars(ServerExit) /\ WF_vars(ServerStart)
+LiveSpec == Spec /\ Fairness
+
 ----------------------------------------------------------------------------
 \* @type: ({t: Str, n: Int}, Set(Str)) => Bool;
 MsgOK(m, types) == m.t \in types /\ m.n \in 1..MaxGen
@@ -395,6 +405,22 @@ NotRestartedAfterLoss == ~(nSCrash >= 1 /\ "failed" \in ev /\ \E g \in Groups : 
 \* a server that stopped by itself: its groups ended silently and were started again in the next server
 NotRestartedAfterShutdown == ~(nShut >= 1 /\ nSCrash = 0 /\ nFail = 0 /\ ev = {}
                                /\ \E g \in Groups : ent[g] = "registered" /\ entGen[g] >= 2)
+
+\* the witnesses of HaGroup's outcomes, on the implementation (path tests of the code, MAP.md "Path tests")
+NotRestartedAfterFail == ~(\E g \in Groups : ent[g] = "registered" /\ entGen[g] >= 2 /\ "failed" \in ev)
+NotRestartedAfterCrash == ~(nSCrash >= 1 /\ \E g \in Groups : ent[g] = "registered" /\ entGen[g] >= 2 /\ ev = {})
+NotStopped == ~("stopped" \in ev /\ \E g \in Groups : entGen[g] >= 1 /\ ent[g] = "none" /\ mEp = 0)
+NotCollateral == ~("escalated" \in ev /\ nFail = 0 /\ nSCrash = 0 /\ mEp = 0
+                   /\ \E g \in Groups : ent[g] = "registered" /\ entGen[g] >= 2)
+
+\* C4-C6 on the implementation's entries
+Restarted == \A g \in Groups : (ent[g] = "dead") ~> (ent[g] # "dead")
+StopDone == \A g \in Groups : (ent[g] = "dereg") ~> (ent[g] # "dereg")
+Settles == <>[](\A g \in Groups : ent[g] \in {"none", "registered"})
+\* the end of a run of the liveness cfg: an entry started again is registered and nothing is in flight
+Finished == /\ link = "up" /\ q = <<>> /\ toSrv = NoMsgs /\ wire = NoMsgs /\ ~stopping
+            /\ \A g \in Groups : ent[g] = "registered" /\ entGen[g] >= 2
+NotFinished == ~Finished
 
 ----------------------------------------------------------------------------
 \* The refinement mapping. A server that stops its groups is, for the design's model, a server that is gone:

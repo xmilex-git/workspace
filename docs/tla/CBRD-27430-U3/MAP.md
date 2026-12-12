@@ -39,6 +39,9 @@ The design was read at fork `cas-fold-v2` worktree head `f40f72bd8e`; the implem
 | D1 | `DeadOnlyWhenPeerDied` | safety | The header of a copy log says its source is dead only after an exchange the peer's server broke; a receiver that is told to stop writes no such header. | develop's copylogdb: SIGTERM sets `logwr_need_shutdown` (`log_writer.c` `logwr_shutdown_by_signal`) and the process leaves its loop at the peer's next answer, with `ER_HA_LW_STOPPED_BY_SIGNAL` and no header write; `HA_SERVER_STATE_DEAD` is written only on `ER_NET_SERVER_CRASHED` ("Write the server is dead at the log header"); [#702](https://github.com/xmilex-git/workspace/issues/702) (develop passes `FoldHa.ReceiverStopsAndStarts`) |
 | D2 | `ApplierSleepsOnlyOnDeath` | safety | The applier reports done and sleeps the 60 seconds of a dead source only on a header written after the peer's server died: a stop and start of the receiver alone leaves the applier applying. | `log_applier.c` `la_change_state` (done on a dead source at the end of the log), `la_apply_log_file` and `la_unlock_dbname` (`clear_owner`: `LA_SLEEP (60, 0)`); #702's acceptance (`test_fold_ha_receiver*` pass, the row arrives within 40 seconds) |
 
+`HaGroupImpl.liveness` checks C4–C6 on the implementation (`LiveSpec`: the same fairness on its steps, with the
+connector's `QSend` and a stopping server's `ServerExit`), so that cub_master's own steps have mutants there.
+
 Fairness C4–C6 need (`Fairness`): cub_master's resource jobs run (`Restart`, `MasterRecv`,
 `MasterSeesServerGone`, `MasterStart`), the server reads its requests and registers (`ServerRecv`,
 `ServerRegister`, `ServerSeesMasterGone`, `ServerStart`). No fairness on a group's own end: the two liveness cfgs are the two answers that were on the table (`FairEscalate`: cub_master's confirm job runs and kills
@@ -333,6 +336,10 @@ Environment: user commands, failures and crashes are bounded counters with no fa
 | `HaGroupImpl.mutant-no-busy` | the server's refusal of a start while a group of that kind and peer exists, with two entries naming one kind and peer (`Key <- KeyTwin`) | C1 `OneGroup` |
 | `HaGroupImpl.mutant-stop-from-job` | sending the stop request in the section that deregisters the entry (the job sends it later) | R1 `Refines` |
 | `HaGroupImpl.mutant-notice-while-stopping` | the silence of a server that stops its groups | R1 `Refines` |
+| `HaGroupImpl.mutant-no-dead-on-close` | `hb_group_server_gone` turning the server's group entries dead (HaGroup's mutant on the implementation) | C2 through the mapping (`AbsTruthfulEntry`) |
+| `HaGroupImpl.mutant-no-restart` | `hb_resource_job_proc_start` for a dead group's entry | C4 `Restarted`, C6 `Settles` (`LiveSpec`) |
+| `HaGroupImpl.mutant-no-escalation` | the SIGKILL of `hb_resource_job_confirm_dereg` | C5 `StopDone` (`LiveSpec`) |
+| `HaGroupImpl.mutant-quit-as-ended` | `hb_resource_receive_group_notice` removing the entry of a group that ended for good | C7 through the mapping (`AbsQuitRemoves`) |
 | `ApplyOwner.mutant-no-mutex` | the server mutex around the record (what is left is the fcntl lock, which two threads of one process both get) | A1 `OneHolder` |
 | `ApplyOwner.mutant-no-owner-check` | the refusal when the record names another peer | A2 `NoSteal` |
 | `CopyLogFd.mutant-volume-cache` | the receiver's own descriptors (it mounts its copy log into the volume cache as today) | F1 `OwnLogOnly` |
@@ -353,7 +360,9 @@ another group of that server, which was started again: the price of `kill_server
 `HaGroup.witness-quit` (cub_master read that a group ended for good). `HaGroupImpl.witness-quit`, `-refused`
 (two entries of one kind and peer), `-escalated`, `-lost-notice` (a notice was queued when the server died),
 `-restarted-after-loss` (the entry was started again all the same), `-restarted-after-shutdown` (the groups of a
-server that stopped by itself ended silently and were started again in the next server).
+server that stopped by itself ended silently and were started again in the next server), and HaGroup's outcomes on
+the implementation for its path tests: `-restarted-after-fail`, `-restarted-after-crash`, `-stopped`, `-collateral`,
+`-finished-settles` (the run of `HaGroupImpl.liveness` to an entry started again and registered).
 
 `ApplyOwner.witness-handover` (the other peer's applier holds after the owner cleared its record), `-retaken`
 (an applier holds again after its group ended with the record left), `-refused`. `ApplySlots.witness-waited` (the
@@ -404,6 +413,7 @@ Intermittent: when the new receiver's first write comes before the applier reads
 | HaGroup.tla:246, HaGroup.tla:247, HaGroup.tla:248, HaGroup.tla:249 | `ServerSeesMasterGone`: same |
 | HaGroupImpl.tla:159, HaGroupImpl.tla:160 | `StopJob`: the deregistration job of `HaGroupImpl.mutant-stop-from-job` only |
 | HaGroupImpl.tla:244, HaGroupImpl.tla:245, HaGroupImpl.tla:246 | the refusal of a start: reached only when two entries name one kind and peer (`Key <- KeyTwin`, `HaGroupImpl.witness-refused`: a hand-run tool beside cub_master's own, with other args). With one entry per kind and peer the server has no group left when a start arrives, because it does not outlive its cub_master (`master_connector.cpp` `connector::disconnect`: `m_stop = true` when HA is on) |
+| HaGroupImpl.tla:211, HaGroupImpl.tla:212, HaGroupImpl.tla:213, HaGroupImpl.tla:214, HaGroupImpl.tla:215, HaGroupImpl.tla:216, HaGroupImpl.tla:217, HaGroupImpl.tla:221, HaGroupImpl.tla:222, HaGroupImpl.tla:304, HaGroupImpl.tla:305, HaGroupImpl.tla:306 | `MasterCrash`, `MasterStart`, `ServerSeesMasterGone` in `HaGroupImpl.liveness`: no cub_master crash there, as in `HaGroup.liveness` (a lost cub_master leaves no bound on the restarts) |
 | RecvStop.tla:64, RecvStop.tla:65, RecvStop.tla:66, RecvStop.tla:75, RecvStop.tla:76 | the two sections of `RecvStop.mutant-shutdown-first` only (`StopRequest`'s first branch, `StopFlagLate`) |
 | ApplyOwner.tla:46, ApplyOwner.tla:73 | the branch of `ApplyOwner.mutant-no-mutex` only |
 | ApplySlots.tla:61, ApplySlots.tla:62, ApplySlots.tla:64, ApplySlots.tla:65, ApplySlots.tla:66, ApplySlots.tla:76, ApplySlots.tla:77, ApplySlots.tla:99, ApplySlots.tla:113, ApplySlots.tla:115 | `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unreg` only |
