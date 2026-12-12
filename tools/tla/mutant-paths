@@ -31,7 +31,7 @@ for path in "$dir"/${module:+$module.}*mutant-*.path; do
     mutant=$(echo "${cfg#*.mutant-}" | tr '-' '_')
   fi
   patch="$dir/mutants/$mutant.patch"
-  if ! ctest --test-dir "$build" -N -R "^${prefix}${cfg//./\\.}\$" | grep -q "Total Tests: 1"; then
+  if ! ctest --test-dir "$build" -N -R "^${prefix}${cfg//./\\.}\$" | grep -qE "Test +#[0-9]+: ${prefix}${cfg//./\\.}\$"; then
     echo "NOITEM $cfg: no ${prefix} item in this build (the other binary's)"; continue
   fi
   if [ ! -f "$patch" ]; then
