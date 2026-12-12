@@ -49,8 +49,11 @@ def trace_runs(cfg):
         return None, {}
     d = os.path.dirname(os.path.abspath(cfg))
     runs = {}
+    # the data module the cfg's trace spec extends: modules of one directory name their runs alike (BasicN1)
+    spec = os.path.join(d, os.path.basename(cfg).split(".")[0] + ".tla")
+    ext = re.search(r"^EXTENDS\b.*?\b(\w+TraceData)\b", open(spec).read(), re.M) if os.path.exists(spec) else None
     for f in os.listdir(d):
-        if f.endswith("TraceData.tla"):
+        if (f == ext.group(1) + ".tla") if ext else f.endswith("TraceData.tla"):
             text = open(os.path.join(d, f)).read()
             for r in re.finditer(r"^(\w+) == <<(.*?)^>>", text, re.M | re.S):
                 runs[r.group(1)] = ts.Parser("<<" + r.group(2) + ">>").value()["<<>>"]
