@@ -123,17 +123,20 @@ AskStart(g) ==
     /\ ent' = [ent EXCEPT ![g] = "started"]
     /\ toSrv' = SrvQ(g, Msg("start", entGen[g] + 1))
 
-\* hb_start_util_process: the entry and the request in one section of hb_Resource->lock
+\* hb_start_util_process: the entry and the request in one section of hb_Resource->lock. Only on a connection that is
+\* up: once the server's process is gone (link = "srvGone") the request's send fails and the start is refused with
+\* no entry (hb_group_send, then hb_remove_proc)
 UserStart(g) ==
-    /\ MasterSeesServer /\ ent[g] = "none" /\ nUser < MaxUser
+    /\ mUp /\ link = "up" /\ ent[g] = "none" /\ nUser < MaxUser
     /\ AskStart(g)
     /\ nUser' = nUser + 1
     /\ quitRead' = [quitRead EXCEPT ![g] = FALSE]
     /\ UNCHANGED <<mUp, mEp, link, srvUp, stopping, registered, sConn, alive, stopReq, wire, q, lost, nFail, nSCrash, nShut, ev>>
 
-\* hb_resource_job_proc_start for a dead group's entry
+\* hb_resource_job_proc_start for a dead group's entry; a send that fails (the server's process is gone) puts the job
+\* back with the entry dead
 Restart(g) ==
-    /\ MasterSeesServer /\ ent[g] = "dead" /\ Mutant # "no_restart"
+    /\ mUp /\ link = "up" /\ ent[g] = "dead" /\ Mutant # "no_restart"
     /\ AskStart(g)
     /\ UNCHANGED <<mUp, mEp, link, srvUp, stopping, registered, sConn, alive, stopReq, wire, q, lost, nFail, nSCrash, nShut,
                    nUser, ev, quitRead>>
@@ -199,9 +202,11 @@ ProcessEnds ==
     /\ q' = <<>>
     /\ link' = LinkWithoutServer
 
-\* hb_resource_job_confirm_dereg after the confirm retries: SIGKILL to the pid of the entry, the server's
+\* hb_resource_job_confirm_dereg after the confirm retries: SIGKILL to the pid of the entry, the server's. Only while
+\* the connection is up: the entry's pid is the server the stop went to, and once that process is gone
+\* (link = "srvGone") kill (pid, 0) says ESRCH and the job only removes the entry, which MasterSeesServerGone does
 MasterEscalate(g) ==
-    /\ MasterSeesServer /\ ent[g] = "dereg" /\ srvUp /\ Mutant # "no_escalation"
+    /\ mUp /\ link = "up" /\ ent[g] = "dereg" /\ srvUp /\ Mutant # "no_escalation"
     /\ ProcessEnds
     /\ ev' = IF stopping THEN ev ELSE ev \cup {"escalated"}
     /\ UNCHANGED <<ent, entGen, mUp, mEp, sConn, wire, nFail, nSCrash, nShut, nUser, quitRead>>
