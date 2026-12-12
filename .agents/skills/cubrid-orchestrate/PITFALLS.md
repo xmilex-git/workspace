@@ -178,3 +178,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Case (same day): `/model opus` opened a "Switch model?" confirmation in ws-677, ws-687, ws-704 and ws-705; the sessions sat blocked and ws-703's `herdr agent prompt ws-704` was refused ("agent ws-704 is blocked and requires interactive input") until the orchestrator pressed Enter in each pane.
 - Case (same day): the user, on the model switch: "아니 opus로 대체하지말고, 그냥 병렬 진행을 막고 너가 cas-fold 쪽 2개씩 돌게 스케줄링해". The switches were stopped, ws-703/704/705/707/677/687 paused, ws-697 and ws-702 kept running.
 - Source: the user's feedback in the orchestrator session
+
+### P29 — staged deletions of one session rode into another session's commit
+- Rule: A work session commits to this workspace repo with the paths named in the commit itself (`git commit -m <msg> -- <path>...`, a deletion staged and committed in that same command) and never leaves anything staged between commands: the index is shared by every session of this checkout, so a `git rm` or `git add` left staged rides into the next session's commit.
+- Applies at: work-session.md
+- Case (2026-12-12): ws-704's staged rename/deletion of two A7 cfgs went into 08666a3a (cubrid-tc-author P18, another session); ws-705's `git rm` of four cfgs went into its own 304d7121 and ws-708's 614e09d8. The contents were as intended, but each commit carried another lane's files.
+- Source: the orchestrator, from the work sessions' reports
