@@ -315,6 +315,14 @@ same claim; a mutant path that ends with the daemon tearing a session a thread h
 
 ## Result
 
+2026-12-13, after `no_begin` left the model and `NotFinished`, `AutoSessionPaths` and its cfgs were added (#705),
+`tools/tla/tla-check docs/tla/CBRD-27430-B1b`: **`RESULT: OK`**, 61 cfgs PASS, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-B1b-20261213-015929-603084`: `AutoSession`, `AutoSession.live` and the two
+scale cfgs as before (706,024 / 288,207 states, depth 61; `scale-nt3` 68,219,331 / 23,409,425, depth 84); 15 mutant
+and 9 witness cfgs of `AutoSession` (`mutant-reuse` among them: no path, see Path tests), the 2 Apalache cfgs, 14
+mutant and 10 witness cfgs of `AutoSessionPaths` (`witness-finished-live` among them), 4 trace witnesses and 3
+rejects.
+
 2026-11-17, `tools/tla/tla-check docs/tla/CBRD-27430-B1b`: **`RESULT: OK`**, 38 cfgs PASS, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-B1b-20261117-141118-3374099` (copy of the verdicts: tooling scratch
 `fold-v2/b1b/tla-check-record.out`). The Result section was written after the run; the spec and cfg files are the
