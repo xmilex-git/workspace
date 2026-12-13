@@ -126,6 +126,15 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 
 테스트에 미치는 것: HA 셸 TC 27개가 `ps`·`kill`로 `copylogdb`·`applylogdb` 프로세스를 직접 찾거나 죽인다. 프로세스가 없어지므로(결정 12) TC PR에서 바꾼다.
 
+## conf 다시 읽기에서 정한 것 (2026-12-13, [#713](https://github.com/xmilex-git/workspace/issues/713))
+
+develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작할 때마다 `cubrid.conf`, `cubrid_ha.conf`, 환경을 다시 읽었다(`sysprm_load_and_init`, `db_restart` 뒤 한 번 더). 서버 스레드가 된 뒤에는 서버가 boot 때 읽은 값을 보아, "conf를 고치고 applylogdb를 재시작하면 재개"가 서버 재시작을 요구했다. 사용자(오케스트레이터 경유 2026-12-13, 원칙 "fold는 develop 동작 그대로"): develop과 맞춘다.
+
+67. **HA 스레드 묶음과 `applyinfo`의 서버 쪽 출력은 develop 프로세스가 읽던 파라미터를 시작할 때마다 파일과 환경에서 다시 읽는다.** 순서와 구역은 CS 프로세스의 로드와 같다: 기본값, `cubrid.conf`의 `[common]`과 `[@db]`, HA 설정 파일의 `[common]`·`[%host|*]`·`[%host|user]`(HA 파라미터만), `CUBRID_<이름>` 환경 변수. 서버 전용 파라미터(`remove_log_archive_interval_in_secs`, `log_sweep_clean`)는 CS 프로세스처럼 파일 값을 무시하고 기본값과 환경만 본다. 파라미터 표는 #713 본문에 있다. 묶음 시작과 묶음 안의 재접속 재시도마다 읽는다(develop은 재시도의 `db_restart` 뒤에 다시 읽었다).
+68. **읽은 값은 그 스레드에만 걸린다.** 스레드별 값 묶음(thread_local, initial-exec)을 두고 `prm_get_value`가 그 스레드의 그 파라미터에만 묶음 값을 돌려준다. 서버 전역 값과 다른 세션은 그대로다. 호출부(적용기, SQL 로그, 에러 목록)를 하나씩 바꾸는 안은 기각: 바꾸지 못한 호출부가 서버 값을 조용히 읽는다. 대가: 서버의 모든 `prm_get_value`에 TLS 로드와 (거의 늘 거짓인) 분기 하나. 실측은 [최종 게이트](https://github.com/xmilex-git/workspace/issues/662)의 성능 단계.
+69. **`ha_mode`는 적용기 자신의 판단에만 conf 값을 쓴다.** develop 적용기는 두 번째 로드로 conf의 `ha_mode`를 썼다(서버와 다르면 conf). 적용기 코드의 replica 판단(`la_check_time_commit`, `la_delay_replica`, 묶음 시작 검사)은 conf 값을 보고, 그 스레드가 in-process로 부르는 서버 코드(commit 경로의 HA 검사 등)는 서버 값을 본다. 그래서 `ha_mode`는 결정 68의 묶음에 넣지 않고 적용기 run의 사본으로 둔다. 스펙 변화 목록에 넣지 않는다.
+70. **conf에 값이 아닌 값이 있으면 묶음은 실패로 끝나고 `cub_master`가 다시 시작한다.** develop 프로세스는 `cub_master`에 등록하기 전 로드에서 실패해 죽었고 `cub_master`가 같은 항목을 다시 띄웠다(conf를 고치면 다음 시작에 붙는다). 결정 51의 "영영 끝남"이 아니다: 그것은 develop 프로세스가 스스로 deregister하던 세 경우뿐이다.
+
 ## 고려한 선택지
 
 - **PR 7837 머지 뒤 새 지도에서 정리** — 기각(사용자). 이 작업이 머지의 전제다.
