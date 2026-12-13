@@ -456,6 +456,14 @@ _Avoid_: 로그 복사기, copylogdb 스레드
 사본 로그를 읽어 이 서버의 DB에 반영하는 HA 스레드 묶음이다. `applylogdb`가 하던 일이며, 소켓이 없는 폴드 세션 하나로 돈다. 한 DB에 로그를 반영하는 적용기는 한 번에 하나다.
 _Avoid_: applylogdb 스레드, 복제 스레드
 
+**로그 전송 세션 (log shipping session)**:
+peer 노드의 로그 수신기가 붙어 이 서버의 로그 페이지를 받아 가는 폴드 세션이다. develop에서 `copylogdb`에 로그를 보내던 log writer 요청이 하던 일이다. 서버가 멈출 때 다른 세션보다 늦게, 꼬리 로그를 보낸 뒤에 끝난다.
+_Avoid_: 로그 기록자, LOGWR 세션
+
+**꼬리 로그 (shutdown tail log)**:
+서버가 멈출 때, 로그 전송 세션이 아닌 세션이 모두 끝난 뒤 마지막으로 flush하는 로그다. 로그 전송 세션은 이 로그까지 peer에 보내고 끝나므로, 그때 연결돼 있던 peer는 이 로그까지 갖는다. 그 뒤 서버가 내려가며 쓰는 로그는 peer에 가지 않는다(develop과 같다).
+_Avoid_: 마지막 로그(flush 시점을 말하지 않음)
+
 **thin csql (서버-렌더 텍스트 모델)**:
 CAS 통합 후 csql CS 모드의 형태(#126 D1/D2) — CCI 전송으로 CAS V12를 말하는 '또 하나의 드라이버 클라이언트'이며, 값 렌더링은 psql처럼 서버가 한다: additive function code로 서버가 편입된 기존 포매터(csql_result_format)를 세션 워크스페이스 위에서 실행해 완성 텍스트를 반환하고, csql은 정렬·페이징·터미널만 담당한다. 세션 커맨드(;schema 류)도 같은 방식. 로컬 접속은 서버 입양 UNIX 소켓 직결(브로커 무의존), csql -S는 libcubridsa dlopen 그대로 존치.
 _Avoid_: CCI 타입 위 포매터 재작성(기각 — ~1000줄+MONETARY 심볼 등 바이트 호환 불가 4점), csql 전용 경량 프로토콜(기각), 클라이언트측 DB_VALUE 재구성
