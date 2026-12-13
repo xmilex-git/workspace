@@ -444,3 +444,21 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   was in `cubconn::adoption::stop`, and a session thread was parked in `xlogwr_get_log_pages` (INF_WAIT,
   THREAD_LOGWR_SUSPENDED), which nothing wakes there (#716).
 - Source: ws-710
+
+### P46 — a new worktree has no map
+- Rule: A lane's first `just unit-select` finds a map only under `.git_ignored_dir/unit-map/<its own worktree>/`: a new worktree copies the newest map of an ancestor commit from another worktree's directory (`git merge-base --is-ancestor <map commit> <base>`) into its own before it selects; without one the recipe stops ("no unit map of an ancestor") and runs nothing. (P46)
+- Applies at: Selective run
+- Case (2026-12-13, #715): ws-715's `just unit-select 72b3a7f856 optdebug` on the new worktree `cas-fold-v2-715`
+  ended at once with "no unit map of an ancestor of 72b3a7f856 in .git_ignored_dir/unit-map/cas-fold-v2-715". The map
+  of `cas-fold-v2-706` at d40e9f6915, an ancestor, copied into the lane's directory made it select (1766 of 1864
+  items, then a full run of 1948 for the CMakeLists change).
+- Source: ws-715
+
+### P47 — a unit tree with no modules
+- Rule: A fold lane builds its unit tree with the modules it runs (`just unit-build <mode> "FOLD TLA_PATHS"`): no modules means `-DUNIT_TESTS=ON`, which also builds develop's own unit tests, and on 2026-12-13 `unit_tests/string_buffer/src/test_string_buffer.cpp:127` stopped it under `-Werror=format-security`; the cache keeps `UNIT_TESTS=ON`, so a tree configured that way is removed by its literal path before the modules' build. (P47)
+- Applies at: Build and run
+- Case (2026-12-13, #715): ws-715's first `just unit-build optdebug` with no modules failed at
+  `test_string_buffer.cpp:127:26: error: format not a string literal and no format arguments
+  [-Werror=format-security]`, a develop unit test the fold lanes never build; the lanes' trees have only
+  `UNIT_TEST_FOLD` and `UNIT_TEST_TLA_PATHS` on. The tree was removed and `"FOLD TLA_PATHS"` built it.
+- Source: ws-715
