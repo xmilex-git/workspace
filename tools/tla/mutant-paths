@@ -60,7 +60,8 @@ for path in "$dir"/${module:+$module.}*mutant-*.path; do
     # the item never ran (a stale configure, a fixture that failed): nothing was proven
     echo "NOTRUN $cfg ($mutant): see $build/mutant-$cfg.ctest.log"; failed=1
   else
-    echo "KILLED $cfg ($mutant): $(grep -m1 -oE 'Failed|Subprocess aborted|Timeout|Exception' "$build/mutant-$cfg.ctest.log")"
+    # the reason from ctest's summary line: the item's own output (a gdb backtrace of a hung path test) holds such words too
+    echo "KILLED $cfg ($mutant): $(sed -n 's/^[[:space:]]*[0-9]* - [^ ]* (\(.*\))$/\1/p' "$build/mutant-$cfg.ctest.log" | head -1)"
   fi
   git -C "$ws" apply -R "$patch"
   fresh "$patch"
