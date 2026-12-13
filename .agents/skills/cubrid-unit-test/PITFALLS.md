@@ -401,3 +401,15 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   no other lane never failed. `tla_path_items` now gives each item `CUBRID_TMP=$CUBRID/tmp` and
   `CUBRID_STORED_PROCEDURE=no` (no path drives the PL server; each boot 0.7-1 s shorter), fork `692eda49b6`.
 - Source: ws-711, #710 reopened
+
+### P43 — a rebased head gated on the previous binaries
+- Rule: A rebase onto another lane's landing is proven only by a `just unit-build` whose exit code is 0 at the rebased head, checked before any item or `tools/tla/mutant-paths` line is read: a failed configure or link leaves the previous binaries and the previous item list, so ctest passes the old count and every mutant of a module the old tree has no item for prints `NOITEM` while the run still ends `RESULT: OK`. Two causes break that build without a textual conflict: a conflict at the end of a CMakeLists both sides appended to, where git keeps the shared closing line (`endforeach()`) once (diff the resolved file against the landed side: only your own lines may differ), and a signature your series changes that the landed tests declare with an `extern` of their own (a link error only; `rg -n '<function> \('` over `unit_tests` before the build). (P43)
+- Applies at: Build and run; TLA+ spec to unit test
+- Case (2026-12-13, #712): ws712 (5 commits) rebased onto #706's landing (22 commits, `d40e9f6915`). Both had
+  appended a block at the end of `unit_tests/tla_paths/CMakeLists.txt`; the conflict resolution kept both blocks
+  but the DomainCache loop's `endforeach()` had been the shared last line, so configure failed ("Flow control
+  statements are not properly nested"). The gate script went on: mutant-paths printed `NOITEM` for every CrashSql,
+  LogUnit, LogLease and ConfigPush mutant and `RESULT: OK` (0 killed), and the fold+tla run passed 1585 of 1585 —
+  the pre-rebase count. With the CMake fixed, the link of `test_crash_sql_paths` failed: #706's test declares
+  `cas_server_crash_sql_begin` with an `extern` of four arguments, and #712 had added a fifth (`framed`).
+- Source: ws-712
