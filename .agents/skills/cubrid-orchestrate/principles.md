@@ -378,3 +378,11 @@ its provisional status is carried into what it decides.
   recommend including it.
 - **Case (2026-12-11):** CBRD-27838 Q3, `set @v = 2; select id from t where id in @v` (index column: System error;
   no index: "Invalid data type referenced"). The user: "포함".
+
+## A develop defect the fold work finds and fixes gets no CBRD
+
+- **Rule:** a defect that develop also has, found and fixed inside CAS fold work, is not filed as a CBRD issue: it
+  is recorded in #662 (and the ticket's MAP or comment with develop's file:line), and develop receives the fix when
+  the fold merges. Recommend not filing.
+- **Cases:** 2026-12-12 #707, unloaddb log NULL fprintf (develop unload_object.c:2802): "내지 않음". 2026-12-13
+  #716, LOGWR wake without flush_start_mutex (develop server_support.c:2991, net_server_wakeup_workers): "내지 않음".
