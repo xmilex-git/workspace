@@ -278,7 +278,14 @@ Items: 6 witnesses, the `abort` run, `reject-copy-failed` (`tla2path --reject --
 with its `_mc` twin. No item: `mutant-free-before-clear`. The order of `Free` and `Clear` is the test's, so the code
 follows that path whatever it does; the order the code keeps is the callers': `cas_function.c` ends the publication
 (`CRASH_SQL_END`) right after `ux_prepare`, the execute functions, `ux_execute_array` and `ux_execute_batch` return,
-before the statement's text is freed or the request buffer is read again.
+before the statement's text is freed or the request buffer is read again. Probed once on a planted build (2026-12-13,
+optdebug unit build at engine `8ddd8114b7`): the plant drops the `CRASH_SQL_END` after `ux_prepare`
+(`cas_function.c:449`; tooling scratch `ws-706/probe-free-before-clear.patch`), and a real direct session of
+`test_domain_cache_paths` (probe edit `ws-706/probe-driver.patch`) prepares `select 1 /*probe-i9-statement*/`, then
+reads its crash slot on its own thread during its next request: the slot still publishes 31 bytes at the statement's
+old place, which the next request already wrote (`.elect 1 /*probe-i9-statement*/`, with and without
+`MALLOC_PERTURB_=165`): a crash in that request would write bytes that are not the statement. On the same build
+without the plant the slot publishes nothing (`sql_size=0`; `ws-706/probe-i9-planted.out`, `probe-i9-fixed.out`).
 
 `mutant-paths` (2026-12-13, engine `wip/706`): `RESULT: OK`, 5 of 5 killed (`direct-read` and `free-nodes` by the
 fault of the planted build). On the build without a patch: `acquire-no-cas` is left at `AcquireLoad` (the compare and

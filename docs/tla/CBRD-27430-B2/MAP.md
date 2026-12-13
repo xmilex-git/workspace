@@ -385,7 +385,14 @@ code keeps the taken indexes in a table of its process: two children both take i
 No item: `mutant-release-before-close` and `mutant-release-shares-file`. The test produces the order of `SClose` and
 `SRelease` itself, so the code follows those paths whatever it does; the order the code keeps is the session's end
 in `driver_session.cpp`: `logddl_destroy`, `cas_log_close`, `cas_slow_log_close` (`:1033`–`:1035`) before
-`cas_server_session_slot_end` (`:1037`).
+`cas_server_session_slot_end` (`:1037`). Probed once on a planted build (2026-12-13, optdebug unit build at engine
+`8ddd8114b7`): the plant closes the session's lease file before the logs and parks at a site `probe.released`
+(tooling scratch `ws-706/probe-release-before-close.patch`); two sessions of one broker, handed over by
+`test_domain_cache_paths` with SQL_LOG ALL (probe edit `ws-706/probe-driver.patch`): the first ends to
+`probe.released` with its SQL log open, the second takes the same index 0, and both write `dcb1_1.sql.log` (the
+second's connect lines, stamped 11:57:50.194, stand before the first's `disconnect`, stamped .193;
+`ws-706/probe-lease-planted.sql.log`). Without the plant the first session's log is closed when it gives the index
+back (`ws-706/probe-lease-fixed.out`). The same probe stands for `release-shares-file`, whose claim reads that file.
 
 ### StatsKill
 

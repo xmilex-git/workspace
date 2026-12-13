@@ -140,7 +140,6 @@ has, at once.
 | `no_sid_check` | `TokenTable.mutant-no-sid-check` | the server interrupts by the token alone (the code before this change) | `CancelIsolation` | C1 |
 | `no_port_check` | `TokenTable.mutant-no-port-check` | the port compared by the broker's lookup only (`c0c4d9214`) | `CancelIsolation` | C1 |
 | `process_list` | `DomainCache.mutant-process-list`, `-uaf`, `-foreign`, `-wrong` | a MOP domain in `tp_Domains` (the code before this change) | `NoMopInProcess`, `NoUaf`, `NoForeign`, `OwnDomain` | C4 |
-| `oom_fallback` | `DomainCache.mutant-oom-fallback` | the process lists when the session's cannot be allocated (old `bb690ac042` before F1) | `NoMopInProcess` | C4 |
 | `shared_lists` | `DomainCache.mutant-shared-lists` | develop's sub-client lists as they compile under SERVER_MODE (`CUB_THREAD_LOCAL` is empty there: one set of lists) | `OwnDomain` | C4 |
 | `no_match` | `DomainCache.mutant-no-match` | the server's "no match for an object domain" in the session's lists | `Interned` | C4 |
 | `free_before_ws` | `DomainCache.mutant-free-before-ws` | the lists freed before `ws_final` | `NoUaf` | C4 |
@@ -149,6 +148,12 @@ has, at once.
 `cancel_first` alone leaves `CancelIsolation` standing: the server's session id check (`ad:binding_is_named_by`)
 restores it for a session whose driver sends its id, so the refusal of an ambiguous lookup has its own property
 (`NoAmbiguousPick`); for a driver below PROTOCOL_V13 the refusal is the only protection.
+
+Removed (2026-12-13, #706, the principle "a mutant other code masks leaves the model"): `oom_fallback`, the process
+lists taken when the session's lists cannot be allocated. The session's lists are arrays of its context, with no
+allocation of their own (`src/object/object_domain.c:1920-1921`: `tp_Sub_client_domains` is
+`csc_current ()->tp_domains`), so the fallback has no failure to follow; `ResolveOom` (a failed statement caches
+nothing) stays.
 
 ## Witnesses
 
@@ -173,17 +178,17 @@ The lines TLC never evaluated in the pass cfgs (`DomainCache`, `DomainCache.scal
 
 | Expression | Why |
 |---|---|
-| `DomainCache.tla:121` (`THEN /\ wrongDom' = (wrongDom \/ \E n \in pm : n.a = maddr[s][c] /\ n `) | mutant-only step (`ResolveProc`: `process_list`, `oom_fallback`): a MOP domain goes into the process lists |
-| `DomainCache.tla:122` (`/\ UNCHANGED pm`) | mutant-only step (`ResolveProc`: `process_list`, `oom_fallback`): a MOP domain goes into the process lists |
-| `DomainCache.tla:123` (`ELSE pm' = pm \cup {PNode(s, c)} /\ UNCHANGED wrongDom`) | mutant-only step (`ResolveProc`: `process_list`, `oom_fallback`): a MOP domain goes into the process lists |
-| `DomainCache.tla:124` (`/\ UNCHANGED <<st, ws, inc, tran, maddr, sl, srefs, sfreed, po, uaf, f`) | mutant-only step (`ResolveProc`: `process_list`, `oom_fallback`): a MOP domain goes into the process lists |
-| `DomainCache.tla:186` (`/\ sl' = [sl EXCEPT ![s] = ZeroC] /\ sfreed' = [sfreed EXCEPT ![s] = T`) | mutant-only step (`FreeListsEarly`: `free_before_ws`) |
-| `DomainCache.tla:187` (`/\ UNCHANGED <<st, ws, inc, tran, maddr, srefs, pm, po, uaf, foreign, `) | mutant-only step (`FreeListsEarly`: `free_before_ws`) |
-| `DomainCache.tla:192` (`/\ st' = [st EXCEPT ![s] = "free"]`) | mutant-only step (`EndLeave`: `gc_teardown`) |
-| `DomainCache.tla:193` (`/\ UNCHANGED <<ws, inc, tran, maddr, sl, srefs, sfreed, pm, po, uaf, f`) | mutant-only step (`EndLeave`: `gc_teardown`) |
-| `DomainCache.tla:197` (`/\ ws' = [ws EXCEPT ![s] = "none"] /\ maddr' = [maddr EXCEPT ![s] = Ze`) | mutant-only step (`Gc`: `gc_teardown`) |
-| `DomainCache.tla:198` (`/\ srefs' = [srefs EXCEPT ![s] = {}] /\ tran' = [tran EXCEPT ![s] = "n`) | mutant-only step (`Gc`: `gc_teardown`) |
-| `DomainCache.tla:199` (`/\ UNCHANGED <<st, inc, sfreed, pm, po, uaf, foreign, wrongDom, reused`) | mutant-only step (`Gc`: `gc_teardown`) |
+| `DomainCache.tla:120` (`THEN /\ wrongDom' = (wrongDom \/ \E n \in pm : n.a = maddr[s][c] /\ n `) | mutant-only step (`ResolveProc`: `process_list`): a MOP domain goes into the process lists |
+| `DomainCache.tla:121` (`/\ UNCHANGED pm`) | mutant-only step (`ResolveProc`: `process_list`): a MOP domain goes into the process lists |
+| `DomainCache.tla:122` (`ELSE pm' = pm \cup {PNode(s, c)} /\ UNCHANGED wrongDom`) | mutant-only step (`ResolveProc`: `process_list`): a MOP domain goes into the process lists |
+| `DomainCache.tla:123` (`/\ UNCHANGED <<st, ws, inc, tran, maddr, sl, srefs, sfreed, po, uaf, f`) | mutant-only step (`ResolveProc`: `process_list`): a MOP domain goes into the process lists |
+| `DomainCache.tla:185` (`/\ sl' = [sl EXCEPT ![s] = ZeroC] /\ sfreed' = [sfreed EXCEPT ![s] = T`) | mutant-only step (`FreeListsEarly`: `free_before_ws`) |
+| `DomainCache.tla:186` (`/\ UNCHANGED <<st, ws, inc, tran, maddr, srefs, pm, po, uaf, foreign, `) | mutant-only step (`FreeListsEarly`: `free_before_ws`) |
+| `DomainCache.tla:191` (`/\ st' = [st EXCEPT ![s] = "free"]`) | mutant-only step (`EndLeave`: `gc_teardown`) |
+| `DomainCache.tla:192` (`/\ UNCHANGED <<ws, inc, tran, maddr, sl, srefs, sfreed, pm, po, uaf, f`) | mutant-only step (`EndLeave`: `gc_teardown`) |
+| `DomainCache.tla:196` (`/\ ws' = [ws EXCEPT ![s] = "none"] /\ maddr' = [maddr EXCEPT ![s] = Ze`) | mutant-only step (`Gc`: `gc_teardown`) |
+| `DomainCache.tla:197` (`/\ srefs' = [srefs EXCEPT ![s] = {}] /\ tran' = [tran EXCEPT ![s] = "n`) | mutant-only step (`Gc`: `gc_teardown`) |
+| `DomainCache.tla:198` (`/\ UNCHANGED <<st, inc, sfreed, pm, po, uaf, foreign, wrongDom, reused`) | mutant-only step (`Gc`: `gc_teardown`) |
 | `TokenTable.tla:235` (`THEN \/ \E f \in D : tb[f][t] # 0 /\ tb' = [tb EXCEPT ![f][t] = 0] /\ `) | mutant-only branch of `SEnd` (`end_any_db`) |
 | `TokenTable.tla:236` (`\/ (\A f \in D : tb[f][t] = 0) /\ UNCHANGED tb /\ UNCHANGED slots`) | mutant-only branch of `SEnd` (`end_any_db`) |
 | `TokenTable.tla:238` (`ELSE UNCHANGED tb /\ UNCHANGED slots`) | unreachable by `TableExact`: `SEnd` needs a live session (`sport[e][t] # 0`) and an in-sync channel's table is its server's sessions (`tb[e] = sport[e]`), so the entry is there. The code keeps the branch as `bd:tokens_end`'s fall-through (`broker_direct.cpp:449`, the "token unknown" debug line); dead at `scale-sid2` too |
@@ -278,6 +283,88 @@ shows it is the tooling scratch `fold-v2/b4/smoke/repro_entry.sh` (40 CS clients
 stops, 8 fold sessions end, a CS client connects): the assert in round 2 before, 3 rounds on both builds and
 under the memory check after.
 
+## Path tests
+
+Engine fork, `unit_tests/tla_paths/` (cubrid-unit-test `TLA-PATHS.md`; [#706](https://github.com/xmilex-git/workspace/issues/706)).
+The path files are `CBRD-27430-B4/<cfg>.path`, the planted defects `CBRD-27430-B4/mutants/<Mutant>.patch`.
+
+### TokenTable
+
+`test_token_table_paths.cpp` runs the broker's code (`broker_direct.cpp`, compiled into the test) in the test's
+process, in front of two databases whose servers are stubs of the test on each database's adoption socket (`tt<d>`):
+a stub answers HELLO, RESYNC (its live sessions), HANDOFF (the token and session id the path gives) and CANCEL (with
+the server's own check, `bridge_adoption_names`), and sends SESSION_END when the path ends a session. `dp`, the
+dispatch thread, runs `brd_dispatch_job` of a job the test queued: `brd.disp.start`, `tok.disp.flagged` (`DStart`,
+after the re-sync flag is read and cleared), `tok.scan.done` (the last `DScan`: the scan of every adoption socket),
+`brd.disp.channel` (`DDial`), `brd.disp.admitted` (`DWait`) and its return (`DSendOk`, `DSendNo`, `DSendDead`,
+`DGiveUp`). `cx`, the cancel helper, runs `brd_cancel`: `brd.cancel.looked`, `tok.cancel.found` (`CnLook`) and its
+return (`CnSend`). The environment: `SEnd`, `SCrash` (the stub stops listening), `SRestart`, `Hang` (a new
+connection's HELLO gets no answer, `chan.reply.expired`), `RDie`, `Kill` (`bridge_brd_kill`), `BRestart`
+(`bridge_brd_restart`). Database d is the stub `tt<d>`, port p the client port 41000 + p. Compared after every step,
+once the broker's readers applied what the step sent: the token table (`tb`, `bridge_brd_table`, database-major),
+`slots_used`, the re-sync flag, the live channels (`bridge_brd_live`), the cancels the servers got and whether one
+interrupted a session (`hit`).
+
+Items: the 6 witnesses, `TokenTableTrace.witness-trace-multi`, `-faults`, `-restart`, the 7 mutant paths (each left on
+the build without a patch: `cancel-first` at its `CnLook`, the lookup finds no single entry; `drop-all` at its
+`Kill`, `end-any-db` at its `SEnd` and `map-overwrite` at its `DSendOk`, by the table; `no-port-check` and
+`no-sid-check` at their `CnSend`, no interrupt; `no-scan` at its `DStart`, the re-sync flag), the rejects
+`reject-end-other-db` (`--flip e=2` of event 16: left at its step 17 `SEnd`, the entry of database 1 stays),
+`reject-survivor-uncounted` (event 2 `DScan` dropped: left at its `DScanEnd`, the code's scan asked 2 servers),
+`reject-wrong-sid-hit` (`--flip hit=1` of event 26: left at its `CnSend`, no interrupt), `reject-noscan-as-correct`
+(left at step 2 `DStart`) and `reject-nosid-as-correct` (left at its `CnSend`), each with its `_mc` twin. No item:
+`TokenTableTrace.witness-trace-noscan-mutant` and `-nosid-mutant`, recorded runs of planted builds, which check the
+mutants' model.
+
+`mutant-paths` (2026-12-13, engine `wip/706` at `f69d38cf79`): `RESULT: OK`, 7 of 7 killed, each by following its
+mutant path to the end.
+
+### DomainCache
+
+`test_domain_cache_paths.cpp` boots the server in the test's process on a database of its own (`dcpdb`) and makes
+each session of the model a real session of that server, `s<slot>_<n>` (the n-th session of a slot): a thin csql's
+direct session (DIRECT_CONNECT on the adoption socket), or, for a session that yields later in the path, a session
+the test hands over as the slot's broker (`dcb<slot>`, a channel of its own, so a YIELD_TRY takes only that slot's
+session) with KEEP_CONNECTION=AUTO. Class c is the table `dc<c>`, made before the path by a session that ends. The
+session's thread runs `driver_session_run`; `Mop` (`db_find_class`), `ResolveSess` (`tp_domain_cache` of an object
+domain of the MOP) and the reads of its context and transaction run on that thread while it is parked at
+`cancel.req.begun` in a request of the test. `Tran`: a csql insert (active), a csql rollback (none), an insert and
+the XA prepare request (xa; the test ends the prepared transaction after the path). `EndRollback`: the tool leaves,
+the thread goes to `drv.sess.conn_freed`; `WsFinal` and `FreeLists`: `csc_teardown`'s `dc.ws.final` and
+`dc.lists.freed`. `Yield`: YIELD_TRY on the slot's channel, the thread to `drv.sess.conn_freed` and its end, the
+context kept; `Resume`: a HANDOFF that presents the driver session the connect reply gave, checked to run in the
+context it kept; `Expire`: after `session_state_timeout` (1 s in the test) the thread `x` runs
+`bridge_session_remove_expired_sessions` and parks at the teardown's sites. `FindOid`: thread `w`, with no session,
+`tp_domain_find_object` by the class OID (and the OID-only domain cached when there is none). Compared after every
+step: each session's nodes of each class (`sl`, `bridge_tp_session_nodes`), the process lists' nodes that hold a MOP of a test class
+(`pm`, `bridge_tp_process_mop_nodes`, matched by the class OID the domain copied, never through the MOP, which may be
+freed; a login's system-class domains are not the model's) and the OID-only nodes (`po`, `bridge_tp_process_oid_node`), the slot's state
+(`st`) and transaction (`tran`, from its TDES). Lists that no session owns (`bridge_tp_unowned_nodes`, none in the
+server) are compared as slot 1's when it has no live session.
+
+Items: the 5 witnesses, `DomainCacheTrace.witness-trace-sessions`, `DomainCacheTrace.witness-trace-kept-expire`, 7
+mutant paths (on their planted builds `free-before-ws` aborts in `area_free` when `ws_final` frees a class's domain
+the early free already freed, `process-list-foreign` and `-uaf` assert in `tp_domain_find_object` when a thread with
+no session reads a MOP node: each the mutant's own violation, at its step), `DomainCacheTrace.reject-lists-before-ws` (event 66 `FreeLists` moved: left at its step 68, the
+thread goes to `dc.ws.final` first), `DomainCacheTrace.reject-second-node` (`--flip ins=1` of event 8: left at its
+step 9, the code finds its node), `DomainCacheTrace.reject-olddomain-as-correct` (the planted run as the correct
+code's: left at step 4 `ResolveProc`, no MOP node in the process lists), each with its `_mc` twin. No item:
+`DomainCacheTrace.witness-trace-olddomain-mutant`, a recorded run of the planted build, which checks the mutant's
+model; `DomainCache.mutant-process-list-wrong`, whose step 8 gives a live session's MOP the address of a MOP another
+session's `ws_final` freed. A MOP is a `malloc` block (`work_space.c:343`, freed at `:435`) and the two sessions run
+on different threads: the address is the allocator's choice, which the test could only force by writing freed
+memory (in `witness-trace-sessions` 32 MOPs, no address twice). Probed once on a planted build instead (2026-12-13,
+optdebug unit build of the tree committed as `8ddd8114b7`): a probe plant in `ws_free_mop`/`ws_make_mop` keeps a freed MOP's
+memory and gives it to the next MOP of its OID, as an allocator may (tooling scratch
+`ws-706/probe-process-list-wrong-reuse.patch`). With `process_list` and the probe plant the code follows the path to
+the end (the session is handed the dead session's node; log `ws-706/probe-wrong.log`, 13 reuses); with the probe
+plant alone it leaves the path at step 5 `ResolveProc`, no MOP node in the process lists (`ws-706/probe-wrong-fixed.log`,
+12 reuses). `process_list` itself is killed by `mutant-process-list`, `-foreign` and `-uaf`.
+
+`mutant-paths` (2026-12-13, engine `wip/706` at `8ddd8114b7`): `RESULT: OK`, 7 of 7 killed: `process-list`,
+`no-match`, `shared-lists` and `gc-teardown` by following their paths to the end, `free-before-ws`,
+`process-list-foreign` and `process-list-uaf` by the fault of the planted build at the mutant's step.
+
 ## Result
 
 2026-11-26, `tools/tla/tla-check --workers 8 docs/tla/CBRD-27430-B4`: **`RESULT: OK`**, 49 cfgs PASS, run dir
@@ -306,3 +393,14 @@ TLAPS: not requested. Engine: `cas-fold-v2` `16916de659` (optdebug libcubrid `bc
 `16916de659` fix (libcubrid `0ee03e97ceaf…`). Not reached at runtime: `DGiveUp`, `DSendDead`, a prepared (XA)
 transaction left by a session's end, the HANDOFF rejection by `max_clients`, the SSL client path. H4 (a thread id
 reused within a cancel's round trip) has a model counterexample and no runtime reproduction.
+
+2026-12-13 (#706, after `oom_fallback` left the model and the dead-expression lines were re-grounded):
+`tools/tla/tla-check docs/tla/CBRD-27430-B4`, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B4-20261213-104527-3261448`:
+48 cfgs, every TokenTable cfg (26) PASS, the DomainCache cfgs PASS except `DomainCache` and `DomainCache.scale-3`,
+which failed only on MAP.md's dead-expression lines (one line off after the removed comment); with the lines
+re-grounded, `tools/tla/tla-check --only 'DomainCache*' docs/tla/CBRD-27430-B4`: **0 failed**, 22 cfgs PASS, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-B4-20261213-113830-3620338` (`DomainCache` 686,113 / 73,476 states, depth
+27; `DomainCache.scale-3` 331,355,773 / 24,866,244, depth 39). Together: **`RESULT: OK`**, 48 cfgs.
+Of the steps not reached at runtime above, the path tests (`## Path tests`) now reach a prepared (XA) transaction
+left by a session's end (`DomainCache.witness-xa-left`, through the XA prepare request of a real session); no path
+has `DGiveUp` or `DSendDead`.

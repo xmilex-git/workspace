@@ -14,7 +14,7 @@
    Constants:
      NS, NC, NA   session slots, classes, addresses a workspace gives its MOPs
      MaxInc       sessions one slot runs
-     Mutant       "none" | "process_list" | "oom_fallback" | "shared_lists" | "no_match"
+     Mutant       "none" | "process_list" | "shared_lists" | "no_match"
                   | "free_before_ws" | "gc_teardown" *)
 EXTENDS Integers, FiniteSets
 
@@ -111,12 +111,11 @@ ResolveSess(s, c) ==
   /\ srefs' = [srefs EXCEPT ![s] = srefs[s] \cup {c}]
   /\ UNCHANGED <<st, ws, inc, tran, maddr, sfreed, pm, po, uaf, foreign, reused>>
 
-\* the same into the process lists (mutant process_list: the code before this change; mutant oom_fallback: taken
-\* when the session's lists cannot be allocated).  The search compares MOP pointers: a node whose MOP has this
+\* the same into the process lists (mutant process_list: the code before this change).  The search compares MOP pointers: a node whose MOP has this
 \* address is the answer, whoever made it
 ResolveProc(s, c) ==
   /\ st[s] = "run" /\ ws[s] = "live" /\ maddr[s][c] # 0
-  /\ Mutant \in {"process_list", "oom_fallback"}
+  /\ Mutant = "process_list"
   /\ IF \E n \in pm : n.a = maddr[s][c]
        THEN /\ wrongDom' = (wrongDom \/ \E n \in pm : n.a = maddr[s][c] /\ n # PNode(s, c))
             /\ UNCHANGED pm
