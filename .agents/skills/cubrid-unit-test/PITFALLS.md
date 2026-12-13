@@ -428,3 +428,19 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `u2pathsdb` had only an empty `u2pathsdb_lgat` (its `createdb` was cut). After `cubrid deletedb` of the six and the
   removal of the seventh's data directory, the tla label ran 1537 of 1537.
 - Source: ws-713
+
+### P45 — a fold timeout with no trace
+- Rule: A fold item that times out only under `-j` is diagnosed from the dump every fold binary prints when it still runs after `FOLD_TEST_STACKS_AFTER` seconds (50; `stacks_on_hang` in `fold_test_env.hpp`): the binary's children and every program of its slot's roots with their wchan, the stacks of the binary and its children, and 4 s later those of the roots' daemons, cub_server first, read with `set sysroot /` because an HA node runs in a namespace of its own; the daemons come last because gdb stops a process while it reads it, and a dump of every program at 50 s pushed loaded HA items, which pass in 48 s, to 53-59 s. A loop that hunts such a stall runs the binary itself on every slot with `FOLD_TEST_STACKS_AFTER` below the item's normal time plus a margin and a kill later than 60 s, and keeps the output of every slow run, not only of the failed ones. (P45)
+- Applies at: Build and run
+- Case (2026-12-13, #710): `test_fold_thin_csql_hangup_mc` and
+  `test_fold_util_load_unloaddbextractorthreadscompressedandprocesses` each hit Timeout 60 once in a loaded run and
+  left no trace. Alone they pass in 13.0-13.2 s and 10.2-13.3 s. Neither came back in 8 full `-j 8` runs, 320 runs
+  on 4 slots at once, 48 under a CPU quota or 32 stops timed 0-1000 ms after the csql start. The fold binaries got
+  the dump. Its first form read every program at 50 s and pushed the HA items, which pass in 48 s alone, to 53-59 s.
+  gdb printed no symbols for the HA nodes ("could not open as an executable file: Operation not permitted",
+  `unshare -r -m`) until `set sysroot /`. Its server pass came after ctest's kill until it was anchored at +4 s.
+  With all three fixed, an 8-slot loop of `FoldHa.NodeAddressIsTrustedLikeOwnHost` (dump at 40 s, kill at 150 s,
+  every slow run's output kept) caught the stall a parallel heartbeat stop had exposed. The server's main thread
+  was in `cubconn::adoption::stop`, and a session thread was parked in `xlogwr_get_log_pages` (INF_WAIT,
+  THREAD_LOGWR_SUSPENDED), which nothing wakes there (#716).
+- Source: ws-710
