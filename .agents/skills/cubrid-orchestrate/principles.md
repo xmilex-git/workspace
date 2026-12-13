@@ -221,6 +221,16 @@ its provisional status is carried into what it decides.
   CBRD-28459 for shpark ("아니 이슈에 댓글 ㄱ"). The "read-ahead has no effect" split issue → not filed after the
   on/off measurement showed hints halve the cold time.
 
+- **How "develop's behavior" is measured for a permission:** the whole develop path a request took counts: the
+  tool's own login (`util_restart_as_dba` and the user `db_restart_ex` gets), the client-side checks, and the server's
+  request table. The fold moved the tool into the server, so a check develop made on the client side has to be made
+  in the fold as well. Matching the server-side table alone is not matching develop.
+- **Case (2026-12-13):** #705 RemoteAdmit. The orchestrator answered "match develop's CHECK_AUTHORIZATION table" and
+  the blanket DBA check of `cas_csql.cpp` was removed (adfa6bdae9). The independent review (fold-review, #712, B-1)
+  then showed that develop's tools log in as DBA (`util_restart_as_dba`; loaddb and unloaddb are the exceptions).
+  ws-712 reproduced it: a remote `public` raw client got the TDE master keys in plain text and changed the key file
+  through `util:tde`, and also ran cleanfiledb, plandump, acldb, tranlist and flashback. The user: "저거 다 고쳐".
+
 ## A spec question in another author's PR goes to that author
 
 - **Rule:** when another author's PR changes a behavior and whether the new behavior is the right spec is
