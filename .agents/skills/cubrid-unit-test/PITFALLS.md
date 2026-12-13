@@ -418,3 +418,13 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   the pre-rebase count. With the CMake fixed, the link of `test_crash_sql_paths` failed: #706's test declares
   `cas_server_crash_sql_begin` with an `extern` of four arguments, and #712 had added a fifth (`framed`).
 - Source: ws-712
+
+### P44 — a stopped run left the path databases behind
+- Rule: A unit run stopped before its end (`TaskStop`, Ctrl-C) leaves the `tla_paths` databases whose cleanup items never ran, some without the receipt their setup writes after `createdb`: the next run's `*_setup_db` items refuse them ("this fixture did not create it") and every item of those modules is `Not Run`. Before the next run, `cubrid deletedb <db>` each leftover with `CUBRID_DATABASES=<unit install>/databases/tla/<db>` and remove a half-made data directory by its literal path; a run whose `*_setup_db` items failed is never read as the change's result. (P44)
+- Applies at: Build and run
+- Case (2026-12-13, #713): ws-713 stopped its first fold+tla run (it had started on binaries older than the commit)
+  with `TaskStop`. The next full run on the committed head failed `tla_so/sb/a5/a6/a7/u1/u2_setup_db` in 0.02 s
+  each and left 295 items `Not Run`: `sopathsdb` and the others were still registered without a receipt, and
+  `u2pathsdb` had only an empty `u2pathsdb_lgat` (its `createdb` was cut). After `cubrid deletedb` of the six and the
+  removal of the seventh's data directory, the tla label ran 1537 of 1537.
+- Source: ws-713
