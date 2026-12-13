@@ -14,7 +14,7 @@ model's state? The pilot is `docs/tla/CBRD-27430-slot` (#685) with its tests in 
 | `*.mutant-*` liveness (expect liveness) | the lasso: the stem, then the cycle twice | as a safety mutant; a lasso that ends in stuttering is left when the fair actions the test drives move the code |
 | liveness pass cfg (`*.liveness-*`, the main cfg's PROPERTY) | `*.witness-finished-<name>.cfg`: the same CONSTANTS, `INVARIANT NotFinished` (`NotFinished == ~Finished` in the spec) | as a witness |
 | `*.witness-trace-*` | the counterexample of `TraceNotDone`: the recorded run as model steps | as a witness |
-| `*.reject-*` | `tools/tla/tla2path --reject`: the original run's witness path without the dropped event; for a run with its events in another order (one moved, two swapped), the original's steps in the reject run's order, each with its own state; for a run with one event's outcome or argument changed, `--flip name=value` sets the fields that event's step shows | the code cannot take a later step |
+| `*.reject-*` | `tools/tla/tla2path --reject`: the original run's witness path without the dropped event; for a run with its events in another order (one moved, two swapped), the original's steps in the reject run's order, each with its own state; for a run with one event's outcome or argument changed, `--flip name=value` sets the fields that event's step shows; with or without fields, `--flip` also renames the step when the event's action changed and writes every other changed field of the event as `ev_<field>=<value>` into its state, for an outcome the model's state does not show (a reply's flag), which the driver compares when the step has it | the code cannot take a later step |
 
 Every mutant item is proven by `tools/tla/mutant-paths`: it fails on a build with `mutants/<Mutant>.patch` (the
 model's defect written into the code) and passes without it.
@@ -32,6 +32,7 @@ A mutant that survives because the code's other path does the same work (the def
 - `tools/tla/tla2path` reads full-state TLC logs only: a cfg that runs with `\* tlc: -difftrace` (every trace-validation witness) is run again without that line from a copy of the spec directory under `.git_ignored_dir/scratch/`, since `-difftrace` leaves changed variables out of some states. (P16)
 - `unit_tests/common/model_path.hpp`: the loader, the scheduler that installs the step and choice hooks and parks
   actors, and the actor thread with its command queue.
+- A path test that hangs only now and then (an `_mc` item at its 60 s TIMEOUT in a loaded `-j 8` run, never alone) is diagnosed from the stacks every path test prints when it still runs after `MODEL_PATH_STACKS_AFTER` seconds (45; `unit_tests/common/model_path.hpp` has gdb print all its threads' backtraces into the item's output, which `just unit-test` shows on failure), not by rerunning it until it hangs again; `MODEL_PATH_STACKS_AFTER=1` shows the dump on any item. (P41)
 - `unit_tests/tla_paths/test_<module>_paths.cpp`: the spec's driver, the executable refinement map.
 - `unit_tests/tla_paths/CMakeLists.txt`: one binary per spec directory, `tla_path_items (<binary> <dir>)` registers
   `tla_<cfg>` and `tla_<cfg>_mc` per path file (LABELS `tla;<dir>`, TIMEOUT 30).

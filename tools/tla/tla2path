@@ -63,7 +63,9 @@ def trace_runs(cfg):
 def flip_main(reject_cfg, witness_path, out_path, run, runs):
     """a reject cfg that feeds a recorded run with one event's outcome changed: its path is the witness path of the
     original run up to that event's step, whose state is the one the changed outcome demands (the fields the trace
-    spec ties to the outcome are given by `--flip name=value ...`); the code must fail to take that step"""
+    spec ties to the outcome are given by `--flip name=value ...`); the code must fail to take that step. When the
+    event's action changed, the step takes the new action's name; every other changed field of the event is written
+    into the step's state as ev_<field>=<value>, for an outcome the model's state does not show (a reply's flag)"""
     bad = runs[run]
     orig = next((n for n, r in runs.items() if n != run and len(r) == len(bad)
                  and sum(a != b for a, b in zip(r, bad)) == 1), None)
@@ -87,6 +89,14 @@ def flip_main(reject_cfg, witness_path, out_path, run, runs):
                 break
             i_val = next((l.split("=", 1)[1] for l in lines[n + 1:n + 400] if l.startswith("  i=")), None)
             in_k = line.split()[2] not in ("Hidden", "Init") and i_val == str(k + 1)
+            if in_k:
+                words = line.split(" ")
+                if bad[k]["a"] != runs[orig][k].get("a"):
+                    words[2] = str(bad[k]["a"])
+                line = " ".join(words)
+                out.append(line)
+                out += [f"  ev_{f}={bad[k][f]}" for f in bad[k] if f != "a" and bad[k][f] != runs[orig][k].get(f)]
+                continue
         elif in_k and line.startswith("  ") and line[2:].split("=", 1)[0] in sets:
             name = line[2:].split("=", 1)[0]
             line = f"  {name}={sets[name]}"
@@ -95,6 +105,7 @@ def flip_main(reject_cfg, witness_path, out_path, run, runs):
 
 
 FLIP = []
+FLIPPED = []	# --flip given, with or without fields
 
 
 def reorder_main(reject_cfg, witness_path, out_path, run, runs):
@@ -139,7 +150,7 @@ def reject_main(reject_cfg, witness_path, out_path):
     """a reject cfg feeds a recorded run with one event dropped: its path is the witness path of the original run
     without the step of that event, which the code must fail to follow"""
     run, runs = trace_runs(reject_cfg)
-    if FLIP:
+    if FLIPPED:
         flip_main(reject_cfg, witness_path, out_path, run, runs)
         return
     bad = runs[run]
@@ -177,6 +188,7 @@ def main():
         # tools/tla/tla2path --reject <reject cfg> <witness path of the original run> -o <out.path>
         #   [--flip name=value ...]  (a run with one event's outcome changed instead of dropped)
         if "--flip" in args:
+            FLIPPED.append(True)
             FLIP.extend(args[args.index("--flip") + 1:])
             del args[args.index("--flip"):]
         reject_main(args[1], args[2], args[args.index("-o") + 1])
