@@ -386,3 +386,9 @@ its provisional status is carried into what it decides.
   the fold merges. Recommend not filing.
 - **Cases:** 2026-12-12 #707, unloaddb log NULL fprintf (develop unload_object.c:2802): "내지 않음". 2026-12-13
   #716, LOGWR wake without flush_start_mutex (develop server_support.c:2991, net_server_wakeup_workers): "내지 않음".
+- **A develop feature that never worked is revived, not matched:** when develop's feature is broken outright
+  (it never produces its output), the fold fixes it and implements it the intended way; the golden is written by
+  develop plus the one-line fix, and the defect goes to #662 without a CBRD. Recommend reviving.
+- **Case (2026-12-14):** #717, broker SQL_LOG2: develop's cas_sql_log2.c:58-64 prefixes the SQL log directory to an
+  absolute path since 2009 (f14525914c), so no plan log file was ever created. The orchestrator recommended
+  matching develop (no file); the user chose "경로를 고쳐 살림".
