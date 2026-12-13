@@ -12,10 +12,11 @@
      trust  the connect header says "DBA without a password, on the word of my OS user" (decision 16)
      dba    the declared user is DBA or in the DBA group
      wos    the client type writes on a standby (BOOT_WRITE_ON_STANDY_CLIENT_TYPE)
-     reqDba the utility request the session then sends is DBA-only on develop (CHECK_AUTHORIZATION)
+     reqDba the utility request the session then sends is DBA-only on develop: its tool logs in as DBA
+            (util_restart_as_dba), and CHECK_AUTHORIZATION of the request table comes on top (#712)
      reqFiles the utility request works on files its tool names by path (loaddb, unloaddb); such a request is
-            for any user, so reqFiles excludes reqDba. Since #693 it runs, and the tool opens the files on its
-            own host (docs/tla/CBRD-27430-files)
+            for any user, and every other one is DBA-only, so reqDba is ~reqFiles. Since #693 it runs, and the
+            tool opens the files on its own host (docs/tla/CBRD-27430-files)
 
    Policy (round 1 Q1, user 2026-12-08: develop's rule as it is):
      "develop"      with the password from anywhere; without it an admin tool that asks for DBA on the word of
@@ -70,7 +71,7 @@ TypeOK ==
     /\ req \in {"none", "run", "ER_AU_DBA_ONLY", "not_supported"}
     /\ reqFiles \in BOOLEAN
     /\ opens \in {"none", "tool", "server"}
-    /\ (reqFiles => ~reqDba)
+    /\ reqDba = ~reqFiles
     /\ (wos => ctype = "admin")
     /\ (trust => ctype = "admin" /\ dba)
 
@@ -81,7 +82,7 @@ Init ==
     /\ (wos => ctype = "admin")
     /\ (trust => ctype = "admin" /\ dba)
     /\ reqFiles \in BOOLEAN
-    /\ (reqFiles => ~reqDba)
+    /\ reqDba = ~reqFiles
     /\ outcome = "pending"
     /\ req = "none"
     /\ opens = "none"
@@ -153,7 +154,8 @@ CopierByAddress ==
 ProvenGoesIn == outcome # "pending" /\ ctype # "copier" /\ pw /\ (wos => dba) => outcome = "session"
 \* A4 (develop: from elsewhere, lifting the standby's read-only state is for the DBA group)
 StandbyWriteDbaOnly == outcome = "session" /\ wos /\ ~Near => dba
-\* A5 (develop CHECK_AUTHORIZATION): a DBA-only utility request runs for the DBA group alone
+\* A5 (develop's tools log in as DBA, all but loaddb and unloaddb; CHECK_AUTHORIZATION on top): a DBA-only utility
+\* request runs for the DBA group alone
 DbaOnlyRequest == req = "run" /\ reqDba => dba
 \* A7: every session here came by cub_master, whatever its address: the server opens no file a tool names for
 \* it (the local socket alone vouches for the OS user who names the path)
