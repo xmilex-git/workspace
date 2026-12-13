@@ -11,6 +11,10 @@ this directory exists so a cleanup of the scratch disk cannot lose them again (2
 - `recover/` — the tools that rebuilt the scratch tree from old session transcripts: `extract.py` (tool calls in
   time order), `replay.py` (each Bash call in a bwrap sandbox: read-only /, no network, own pid namespace, runtime
   binaries stubbed), `diverge.py` and `audit.py` (replay failures against the original runs' output).
+- `stdio-census.sh <build tree> [<path regex>]` — every write of the server library to its own stdout or stderr
+  (relocations to stdout, stderr, printf, vprintf, puts, putchar, perror) with file:line and function, to read
+  against the code a thin tool's request runs on a server thread (#714 for the utilities, #715 for the client half
+  under the thin csql); `unit_tests/fold/test_fold_statics.cpp` `FoldToolConsole` keeps the utilities' files at zero.
 
 ## Restore
 
