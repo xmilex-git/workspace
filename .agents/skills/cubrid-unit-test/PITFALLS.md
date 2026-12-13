@@ -366,3 +366,37 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `tools/tla/mutant-paths` ran: the `ninja` of its next mutant re-ran cmake from the mutant-paths shell
   (`CUBRID=/home/cubrid/CUBRID`), and two mutant items came back NOTRUN (`tla_configpush_setup_db`: `cubrid: command
   not found`).
+
+### P41 — a hang that would not come back
+- Rule: A path test that hangs only now and then (an `_mc` item at its 60 s TIMEOUT in a loaded `-j 8` run, never alone) is diagnosed from the stacks every path test prints when it still runs after `MODEL_PATH_STACKS_AFTER` seconds (45; `unit_tests/common/model_path.hpp` has gdb print all its threads' backtraces into the item's output, which `just unit-test` shows on failure), not by rerunning it until it hangs again; `MODEL_PATH_STACKS_AFTER=1` shows the dump on any item. (P41)
+- Applies at: TLA-PATHS.md Files
+- Case (2026-12-13, #711/#710): `_mc` items of `test_ha_group_paths` (ApplyOwnerTrace failover-n2 in ws-705's release
+  run, two CopyLogFdTrace items in ws-706's, ApplySlots witness-waited and HaGroupImpl witness-escalated once in
+  ws-711's) ended at the 60 s TIMEOUT under loaded `-j 8` runs and passed alone in 1.5-6.6 s. ws-711 tried to catch
+  one: 150 runs alone under a watchdog, 19 runs of the U3 label at `-j 8` (about 4800 items, 8 of them with six other
+  tla labels running beside), one item pinned to one CPU: no hang. The items had run with no output kept. The path
+  tests now dump their stacks at 45 s; on `FoldOom.mutant-cb-under-mutex`, whose planted defect hangs by design, the
+  dump shows the thread waiting in `area_alloc:439` for the mutex it took in `area_alloc:454`. The next loaded release
+  run caught one (`AutoSessionPaths.mutant-retry-after-claim_mc`): its main thread was in `boot_restart_server` ->
+  `pl_server_wait_for_ready` -> `server_monitor_task::wait_for_ready`, a wait with no bound, after "PL server can not
+  be started: Error occured while starting Java SP Server by CallStaticIntMethod()", the pl-monitor daemon retrying
+  its connection. The PL server's socket is `$CUBRID_TMP/sp_<db>.sock`, and the items had the user's `CUBRID_TMP`:
+  the cause was another lane's run of the same items (P42).
+  Found on the way: a driver's destructor that posts to an actor after `uninstall ()` waited the post's whole 5 s
+  timeout (the actor's park returned at once and counted nothing) while the actor spun on two mutexes; an actor now
+  counts its finished commands and post () waits for its own (6.34 s -> 1.28 s for ApplyOwnerTrace failover-n2, 12.3 s
+  -> 2.3 s for the StreamBoundary witnesses).
+- Source: the orchestrator session, #710 reopened
+
+### P42 — every lane's path items shared one socket directory
+- Rule: An item that makes a socket named by its database (the PL server's `sp_<db>.sock`, the adoption socket `CUBRID_adopt_<db>` of the broker's dial and of csql's wire, cub_master's `CUBRID<port>`) gets a `CUBRID_TMP` of its own lane: `$CUBRID/tmp` of the unit install for the path items (`tla_path_items`), the fold root's `tmp` for the fold items (`fold_test_env.hpp`); the user's `CUBRID_TMP` is one directory for every lane, whose items use the same database names. (P42)
+- Applies at: Build and run
+- Case (2026-12-13, #711/#710): the tla path items inherited `CUBRID_TMP=/home/cubrid/CUBRID/var/CUBRID_SOCK` from the
+  user's profile, so ws-705's, ws-706's and ws-711's suites made `sp_hapathsdb.sock`, `CUBRID_adopt_remotepathsdb`
+  and `CUBRID_adopt_tfpathsdb` in one directory. When two lanes ran their `-j 8` suites at once: an `_mc` item hung in
+  `pl_server_wait_for_ready` after "PL server can not be started" (P41's dump), HandoffPaths/HandoffTrace/
+  AdmissionPushTrace witnesses left their paths at a dial that never came (6 items in one run), ToolFiles witnesses
+  saw csql's wire held (6 items in the next, while ws-706 ran its path tests); alone every item passed, and runs with
+  no other lane never failed. `tla_path_items` now gives each item `CUBRID_TMP=$CUBRID/tmp` and
+  `CUBRID_STORED_PROCEDURE=no` (no path drives the PL server; each boot 0.7-1 s shorter), fork `692eda49b6`.
+- Source: ws-711, #710 reopened

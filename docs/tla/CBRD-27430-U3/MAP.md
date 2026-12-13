@@ -346,9 +346,14 @@ take a table entry for it); a group's end site `hagroup.ended` is right after th
 thread entry is retired, so a session's last notice can be told there; RecvStop's receiver parks only at its own
 sites (`recvstop.*`), its group's thread passing `hagroup.*`.
 
-Items without a test: the three reorder rejects (`HaGroupImplTrace.reject-end-before-start`, `-stop-before-dereg`,
-`ApplyOwnerTrace.reject-write-before-check`): `tools/tla/tla2path` makes paths of dropped and flipped events only,
-as for #705's reorder rejects. `ApplySlots.mutant-old-loop`, `-old-loop-lost`: the code's loop is the old one (H1,
+The three reorder rejects are items (2026-12-13, #711: `tools/tla/tla2path --reject` writes `BasicN2`'s steps in the
+reject's order): `HaGroupImplTrace.reject-end-before-start` and `-stop-before-dereg` in both binaries,
+`ApplyOwnerTrace.reject-write-before-check` in the server's. The code leaves each path at the step out of place:
+`LockWrite` while the applier is still at `laowner.lock.entered`; the server's side of end-before-start at the early
+`GroupEnd` (no group ends there), cub_master's side at the `ServerRecv` that follows it (the request on the connection
+is not the model's); stop-before-dereg on both sides at the `ServerRecv` of the stop.
+
+Items without a test: `ApplySlots.mutant-old-loop`, `-old-loop-lost`: the code's loop is the old one (H1,
 CBRD-28704, develop's behavior): items come with that fix (orchestrator 12-12, Q2 A).
 `HaGroup`'s cfgs (the design): no items; the code's model is `HaGroupImpl`, whose refinement of `HaGroup` TLC checks
 (`Refines`), and its witnesses and mutants include HaGroup's outcomes and cub_master's mutants (orchestrator 12-12,
