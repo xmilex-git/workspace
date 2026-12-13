@@ -1,0 +1,21 @@
+TLATRACE seq=0 a=FFlush p=f fetchL=0
+TLATRACE seq=1 a=FFlush p=f fetchL=0
+TLATRACE seq=2 a=FFlush p=f fetchL=0
+TLATRACE seq=3 a=MStop p=m
+TLATRACE seq=4 a=LEnter p=l
+TLATRACE seq=5 a=StopRound1 p=m shutL=0
+TLATRACE seq=6 a=StopDrained1 p=m
+TLATRACE seq=7 a=StopTail p=m fetchL=0
+TLATRACE seq=8 a=StopTailDone p=m
+TLATRACE seq=9 a=LReg p=l out=send
+TLATRACE seq=10 a=LSend p=l out=await
+TLATRACE seq=11 a=LAwait p=l out=reg
+TLATRACE seq=12 a=LReg p=l out=pre
+TLATRACE seq=13 a=LSet p=l
+TLATRACE seq=14 a=LWait p=l
+TLATRACE seq=15 a=StopRound2 p=m
+TLATRACE seq=16 a=LWoken p=l
+TLATRACE seq=17 a=LCheck p=l out=end
+TLATRACE seq=18 a=LEnd p=l
+TLATRACE seq=19 a=LSignOff p=l
+TLATRACE seq=20 a=StopFree p=m

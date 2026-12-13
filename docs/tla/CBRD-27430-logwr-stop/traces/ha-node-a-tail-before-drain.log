@@ -1,0 +1,205 @@
+TLATRACE seq=0 a=FFlush p=f fetchL=0
+TLATRACE seq=1 a=LEnter p=l
+TLATRACE seq=2 a=LReg p=l out=send
+TLATRACE seq=3 a=LSend p=l out=await
+TLATRACE seq=4 a=LAwait p=l out=reg
+TLATRACE seq=5 a=LReg p=l out=send
+TLATRACE seq=6 a=LSend p=l out=await
+TLATRACE seq=7 a=FFlush p=f fetchL=0
+TLATRACE seq=8 a=LAwait p=l out=reg
+TLATRACE seq=9 a=LReg p=l out=pre
+TLATRACE seq=10 a=LSet p=l
+TLATRACE seq=11 a=LWait p=l
+TLATRACE seq=12 a=FFlush p=f fetchL=1
+TLATRACE seq=13 a=LWoken p=l
+TLATRACE seq=14 a=LCheck p=l out=send
+TLATRACE seq=15 a=LSend p=l out=await
+TLATRACE seq=16 a=LAwait p=l out=reg
+TLATRACE seq=17 a=FEnd p=f
+TLATRACE seq=18 a=LReg p=l out=pre
+TLATRACE seq=19 a=LSet p=l
+TLATRACE seq=20 a=LWait p=l
+TLATRACE seq=21 a=FFlush p=f fetchL=1
+TLATRACE seq=22 a=LWoken p=l
+TLATRACE seq=23 a=LCheck p=l out=send
+TLATRACE seq=24 a=LSend p=l out=await
+TLATRACE seq=25 a=LAwait p=l out=reg
+TLATRACE seq=26 a=LReg p=l out=pre
+TLATRACE seq=27 a=LSet p=l
+TLATRACE seq=28 a=LWait p=l
+TLATRACE seq=29 a=FEnd p=f
+TLATRACE seq=30 a=FFlush p=f fetchL=1
+TLATRACE seq=31 a=LWoken p=l
+TLATRACE seq=32 a=LCheck p=l out=send
+TLATRACE seq=33 a=LSend p=l out=await
+TLATRACE seq=34 a=LAwait p=l out=reg
+TLATRACE seq=35 a=LReg p=l out=pre
+TLATRACE seq=36 a=FEnd p=f
+TLATRACE seq=37 a=LSet p=l
+TLATRACE seq=38 a=LWait p=l
+TLATRACE seq=39 a=FFlush p=f fetchL=1
+TLATRACE seq=40 a=LWoken p=l
+TLATRACE seq=41 a=LCheck p=l out=send
+TLATRACE seq=42 a=LSend p=l out=await
+TLATRACE seq=43 a=LAwait p=l out=reg
+TLATRACE seq=44 a=LReg p=l out=pre
+TLATRACE seq=45 a=FEnd p=f
+TLATRACE seq=46 a=LSet p=l
+TLATRACE seq=47 a=LWait p=l
+TLATRACE seq=48 a=FFlush p=f fetchL=1
+TLATRACE seq=49 a=LWoken p=l
+TLATRACE seq=50 a=LCheck p=l out=send
+TLATRACE seq=51 a=LSend p=l out=await
+TLATRACE seq=52 a=LAwait p=l out=reg
+TLATRACE seq=53 a=FEnd p=f
+TLATRACE seq=54 a=LReg p=l out=pre
+TLATRACE seq=55 a=LSet p=l
+TLATRACE seq=56 a=LWait p=l
+TLATRACE seq=57 a=FFlush p=f fetchL=1
+TLATRACE seq=58 a=LWoken p=l
+TLATRACE seq=59 a=LCheck p=l out=send
+TLATRACE seq=60 a=LSend p=l out=await
+TLATRACE seq=61 a=LAwait p=l out=reg
+TLATRACE seq=62 a=LReg p=l out=pre
+TLATRACE seq=63 a=LSet p=l
+TLATRACE seq=64 a=LWait p=l
+TLATRACE seq=65 a=FEnd p=f
+TLATRACE seq=66 a=FFlush p=f fetchL=1
+TLATRACE seq=67 a=LWoken p=l
+TLATRACE seq=68 a=LCheck p=l out=send
+TLATRACE seq=69 a=LSend p=l out=await
+TLATRACE seq=70 a=LAwait p=l out=reg
+TLATRACE seq=71 a=LReg p=l out=pre
+TLATRACE seq=72 a=FEnd p=f
+TLATRACE seq=73 a=LSet p=l
+TLATRACE seq=74 a=LWait p=l
+TLATRACE seq=75 a=FFlush p=f fetchL=1
+TLATRACE seq=76 a=LWoken p=l
+TLATRACE seq=77 a=LCheck p=l out=send
+TLATRACE seq=78 a=LSend p=l out=await
+TLATRACE seq=79 a=LAwait p=l out=reg
+TLATRACE seq=80 a=FEnd p=f
+TLATRACE seq=81 a=LReg p=l out=pre
+TLATRACE seq=82 a=LSet p=l
+TLATRACE seq=83 a=LWait p=l
+TLATRACE seq=84 a=FFlush p=f fetchL=1
+TLATRACE seq=85 a=LWoken p=l
+TLATRACE seq=86 a=LCheck p=l out=send
+TLATRACE seq=87 a=LSend p=l out=await
+TLATRACE seq=88 a=LAwait p=l out=reg
+TLATRACE seq=89 a=LReg p=l out=pre
+TLATRACE seq=90 a=LSet p=l
+TLATRACE seq=91 a=LWait p=l
+TLATRACE seq=92 a=FEnd p=f
+TLATRACE seq=93 a=FFlush p=f fetchL=1
+TLATRACE seq=94 a=LWoken p=l
+TLATRACE seq=95 a=LCheck p=l out=send
+TLATRACE seq=96 a=LSend p=l out=await
+TLATRACE seq=97 a=LAwait p=l out=reg
+TLATRACE seq=98 a=LReg p=l out=pre
+TLATRACE seq=99 a=LSet p=l
+TLATRACE seq=100 a=LWait p=l
+TLATRACE seq=101 a=FEnd p=f
+TLATRACE seq=102 a=FFlush p=f fetchL=1
+TLATRACE seq=103 a=LWoken p=l
+TLATRACE seq=104 a=LCheck p=l out=send
+TLATRACE seq=105 a=LSend p=l out=await
+TLATRACE seq=106 a=LAwait p=l out=reg
+TLATRACE seq=107 a=LReg p=l out=pre
+TLATRACE seq=108 a=FEnd p=f
+TLATRACE seq=109 a=LSet p=l
+TLATRACE seq=110 a=LWait p=l
+TLATRACE seq=111 a=FFlush p=f fetchL=1
+TLATRACE seq=112 a=LWoken p=l
+TLATRACE seq=113 a=LCheck p=l out=send
+TLATRACE seq=114 a=LSend p=l out=await
+TLATRACE seq=115 a=LAwait p=l out=reg
+TLATRACE seq=116 a=LReg p=l out=pre
+TLATRACE seq=117 a=LSet p=l
+TLATRACE seq=118 a=LWait p=l
+TLATRACE seq=119 a=FEnd p=f
+TLATRACE seq=120 a=FFlush p=f fetchL=1
+TLATRACE seq=121 a=LWoken p=l
+TLATRACE seq=122 a=LCheck p=l out=send
+TLATRACE seq=123 a=LSend p=l out=await
+TLATRACE seq=124 a=LAwait p=l out=reg
+TLATRACE seq=125 a=FEnd p=f
+TLATRACE seq=126 a=LReg p=l out=pre
+TLATRACE seq=127 a=LSet p=l
+TLATRACE seq=128 a=LWait p=l
+TLATRACE seq=129 a=FFlush p=f fetchL=1
+TLATRACE seq=130 a=LWoken p=l
+TLATRACE seq=131 a=LCheck p=l out=send
+TLATRACE seq=132 a=LSend p=l out=await
+TLATRACE seq=133 a=LAwait p=l out=reg
+TLATRACE seq=134 a=FEnd p=f
+TLATRACE seq=135 a=LReg p=l out=pre
+TLATRACE seq=136 a=LSet p=l
+TLATRACE seq=137 a=LWait p=l
+TLATRACE seq=138 a=FFlush p=f fetchL=1
+TLATRACE seq=139 a=LWoken p=l
+TLATRACE seq=140 a=LCheck p=l out=send
+TLATRACE seq=141 a=LSend p=l out=await
+TLATRACE seq=142 a=LAwait p=l out=reg
+TLATRACE seq=143 a=FEnd p=f
+TLATRACE seq=144 a=LReg p=l out=pre
+TLATRACE seq=145 a=LSet p=l
+TLATRACE seq=146 a=LWait p=l
+TLATRACE seq=147 a=FFlush p=f fetchL=1
+TLATRACE seq=148 a=LWoken p=l
+TLATRACE seq=149 a=LCheck p=l out=send
+TLATRACE seq=150 a=LSend p=l out=await
+TLATRACE seq=151 a=LAwait p=l out=reg
+TLATRACE seq=152 a=LReg p=l out=pre
+TLATRACE seq=153 a=LSet p=l
+TLATRACE seq=154 a=LWait p=l
+TLATRACE seq=155 a=FEnd p=f
+TLATRACE seq=156 a=FFlush p=f fetchL=1
+TLATRACE seq=157 a=LWoken p=l
+TLATRACE seq=158 a=LCheck p=l out=send
+TLATRACE seq=159 a=LSend p=l out=await
+TLATRACE seq=160 a=LAwait p=l out=reg
+TLATRACE seq=161 a=FEnd p=f
+TLATRACE seq=162 a=LReg p=l out=pre
+TLATRACE seq=163 a=LSet p=l
+TLATRACE seq=164 a=LWait p=l
+TLATRACE seq=165 a=FFlush p=f fetchL=1
+TLATRACE seq=166 a=LWoken p=l
+TLATRACE seq=167 a=LCheck p=l out=send
+TLATRACE seq=168 a=LSend p=l out=await
+TLATRACE seq=169 a=LAwait p=l out=reg
+TLATRACE seq=170 a=FEnd p=f
+TLATRACE seq=171 a=LReg p=l out=pre
+TLATRACE seq=172 a=LSet p=l
+TLATRACE seq=173 a=LWait p=l
+TLATRACE seq=174 a=FFlush p=f fetchL=1
+TLATRACE seq=175 a=LWoken p=l
+TLATRACE seq=176 a=LCheck p=l out=send
+TLATRACE seq=177 a=LSend p=l out=await
+TLATRACE seq=178 a=LAwait p=l out=reg
+TLATRACE seq=179 a=LReg p=l out=pre
+TLATRACE seq=180 a=FEnd p=f
+TLATRACE seq=181 a=LSet p=l
+TLATRACE seq=182 a=LWait p=l
+TLATRACE seq=183 a=FFlush p=f fetchL=1
+TLATRACE seq=184 a=LWoken p=l
+TLATRACE seq=185 a=LCheck p=l out=send
+TLATRACE seq=186 a=LSend p=l out=await
+TLATRACE seq=187 a=LAwait p=l out=reg
+TLATRACE seq=188 a=FEnd p=f
+TLATRACE seq=189 a=LReg p=l out=pre
+TLATRACE seq=190 a=LSet p=l
+TLATRACE seq=191 a=LWait p=l
+TLATRACE seq=192 a=MStop p=m
+TLATRACE seq=193 a=StopRound1 p=m shutL=0
+TLATRACE seq=194 a=StopTail p=m fetchL=0
+TLATRACE seq=195 a=StopDrained1 p=m
+TLATRACE seq=196 a=HFire p=h
+TLATRACE seq=197 a=HIntr p=h
+TLATRACE seq=198 a=HWake p=h
+TLATRACE seq=199 a=LWoken p=l
+TLATRACE seq=200 a=LCheck p=l out=end
+TLATRACE seq=201 a=LEnd p=l
+TLATRACE seq=202 a=LSignOff p=l
+TLATRACE seq=203 a=StopTailDone p=m
+TLATRACE seq=204 a=StopFree p=m

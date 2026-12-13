@@ -1,0 +1,17 @@
+TLATRACE seq=0 a=FFlush p=f fetchL=0
+TLATRACE seq=1 a=FFlush p=f fetchL=0
+TLATRACE seq=2 a=FFlush p=f fetchL=0
+TLATRACE seq=3 a=LEnter p=l
+TLATRACE seq=4 a=LReg p=l out=send
+TLATRACE seq=5 a=LSend p=l out=await
+TLATRACE seq=6 a=LAwait p=l out=reg
+TLATRACE seq=7 a=LReg p=l out=pre
+TLATRACE seq=8 a=LSet p=l
+TLATRACE seq=9 a=LWait p=l
+TLATRACE seq=10 a=HFire p=h
+TLATRACE seq=11 a=HIntr p=h
+TLATRACE seq=12 a=HWake p=h
+TLATRACE seq=13 a=LWoken p=l
+TLATRACE seq=14 a=LCheck p=l out=end
+TLATRACE seq=15 a=LEnd p=l
+TLATRACE seq=16 a=LSignOff p=l
