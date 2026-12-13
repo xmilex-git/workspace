@@ -34,7 +34,6 @@
              | "old_transfer_before_reg" (cdb9da11e: clears ch.fd before registry_mutex, no stopping recheck)
              | "no_stop_recheck"         (clears ch.fd atomically but omits stopping check under registry_mutex)
              | "double_close"            (channel closes fd even after ownership transfer)
-             | "close_before_unreg"      (session closes client_fd before registry_session_finished)
              | "direct_session_end"      (registry_session_finished sends SESSION_END for direct session)
              | "leak_num_conn"           (forgets css_decrement_num_conn on reject/spawn failure) *)
 EXTENDS Integers, FiniteSets
@@ -72,7 +71,7 @@ VARIABLES fdOpen,        \* [1..NF -> BOOLEAN]: OS kernel open state
   chGen,         \* [1..NC -> 0..NC]: incarnation of chFd (0 when chFd = 0)
   chOrigFd,      \* [1..NC -> 0..NF]: local variable client_fd saved by handle_direct_connect
   chOrigGen,     \* [1..NC -> 0..NC]: incarnation of chOrigFd
-  sessState,     \* [1..NC -> "none"|"waiting"|"running"|"unreg"|"closed"|"done"]
+  sessState,     \* [1..NC -> "none"|"waiting"|"running"|"unreg"|"done"]
   sessFd,        \* [1..NC -> 0..NF]: client_fd owned by session thread (0 = none)
   sessGen,       \* [1..NC -> 0..NC]: incarnation of sessFd
   inReg,         \* [1..NC -> BOOLEAN]: whether session c is in m.registry
@@ -106,7 +105,7 @@ TypeOK ==
   /\ chGen \in [Slots -> 0..NC]
   /\ chOrigFd \in [Slots -> 0..NF]
   /\ chOrigGen \in [Slots -> 0..NC]
-  /\ sessState \in [Slots -> {"none", "waiting", "running", "unreg", "closed", "done"}]
+  /\ sessState \in [Slots -> {"none", "waiting", "running", "unreg", "done"}]
   /\ sessFd \in [Slots -> 0..NF]
   /\ sessGen \in [Slots -> 0..NC]
   /\ inReg \in [Slots -> BOOLEAN]
@@ -246,10 +245,10 @@ ChannelExitAfterTransfer(c) ==
 (* Session thread normal retirement:
    1. registry_session_finished: active_finishers++, erase from registry, direct => no SESSION_END, active_finishers--.
    2. close(client_fd).
-   Mutant close_before_unreg reverses 1 and 2! *)
+   A close before 1 (the defect close_before_unreg) is masked in the code: registry_begin_session_cleanup has set the
+   binding's client_fd to -1 before the close, and stop() shuts down only a binding's client_fd (MAP "Mutants"). *)
 SessUnregister(c) ==
   /\ sessState[c] = "running"
-  /\ Mutant # "close_before_unreg"
   /\ managerUaf' = (managerUaf \/ stopPhase = "freed")
   /\ inReg' = [inReg EXCEPT ![c] = FALSE]
   /\ connTaken' = [connTaken EXCEPT ![c] = FALSE]
@@ -271,30 +270,6 @@ SessFinishClose(c) ==
   /\ sessGen' = [sessGen EXCEPT ![c] = 0]
   /\ UNCHANGED <<fdGen, chState, chFd, chGen, chOrigFd, chOrigGen,
                  inReg, connTaken, stopping, stopPhase, badShutdown, directSessEnd, reusedFd>>
-
-(* Mutant-only steps for close_before_unreg *)
-SessCloseEarly(c) ==
-  /\ Mutant = "close_before_unreg"
-  /\ sessState[c] = "running"
-  /\ LET f == sessFd[c] g == sessGen[c] IN
-     /\ badClose' = (badClose \/ ~fdOpen[f] \/ fdGen[f] # g)
-     /\ fdOpen' = IF fdOpen[f] /\ fdGen[f] = g THEN [fdOpen EXCEPT ![f] = FALSE] ELSE fdOpen
-  /\ sessState' = [sessState EXCEPT ![c] = "closed"]
-  /\ UNCHANGED <<fdGen, chState, chFd, chGen, chOrigFd, chOrigGen,
-                 sessFd, sessGen, inReg, connTaken, stopping, stopPhase,
-                 finishers, badShutdown, managerUaf, directSessEnd, reusedFd>>
-
-SessUnregLate(c) ==
-  /\ Mutant = "close_before_unreg"
-  /\ sessState[c] = "closed"
-  /\ managerUaf' = (managerUaf \/ stopPhase = "freed")
-  /\ inReg' = [inReg EXCEPT ![c] = FALSE]
-  /\ connTaken' = [connTaken EXCEPT ![c] = FALSE]
-  /\ sessState' = [sessState EXCEPT ![c] = "done"]
-  /\ sessFd' = [sessFd EXCEPT ![c] = 0]
-  /\ sessGen' = [sessGen EXCEPT ![c] = 0]
-  /\ UNCHANGED <<fdOpen, fdGen, chState, chFd, chGen, chOrigFd, chOrigGen,
-                 stopping, stopPhase, finishers, badClose, badShutdown, directSessEnd, reusedFd>>
 
 (* stop() sequence in adoption.cpp *)
 StopBegin ==
@@ -355,9 +330,7 @@ Next ==
         \/ DirectCommit(c)
         \/ ChannelExitAfterTransfer(c)
         \/ SessUnregister(c)
-        \/ SessFinishClose(c)
-        \/ SessCloseEarly(c)
-        \/ SessUnregLate(c))
+        \/ SessFinishClose(c))
   \/ StopBegin
   \/ StopShutChannels
   \/ StopShutRegistry
@@ -405,7 +378,6 @@ IndInv ==
         /\ (sessState[c] = "unreg" => ~inReg[c] /\ ~connTaken[c] /\ sessFd[c] # 0 /\ fdOpen[sessFd[c]] /\ fdGen[sessFd[c]] = sessGen[c])
         /\ (sessState[c] \in {"none", "waiting", "done"} => ~inReg[c] /\ sessFd[c] = 0 /\ sessGen[c] = 0)
         /\ (connTaken[c] <=> sessState[c] \in {"waiting", "running"})
-        /\ (sessState[c] # "closed")
         /\ (inReg[c] => sessState[c] = "running")
         /\ (chFd[c] # 0 => fdOpen[chFd[c]] /\ fdGen[chFd[c]] = chGen[c])
         /\ (sessFd[c] # 0 => fdOpen[sessFd[c]] /\ fdGen[sessFd[c]] = sessGen[c]))

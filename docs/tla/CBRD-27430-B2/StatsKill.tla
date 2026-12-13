@@ -51,7 +51,7 @@ CONSTANTS NS, MaxReq, NF, Mutant
 \* apalache-type: badShut Bool
 \* apalache-type: shuts Int
 
-\* pc: per session: "none" | "run" | "mid" | "bound" | "drain" | "erase" | "close" | "done"
+\* pc: per session: "none" | "run" | "mid" | "bound" | "look" | "drain" | "erase" | "close" | "done"
 \* sa, sb: per session: two counters of its CAS slot, equal at every request boundary
 \* ra, rb, pub: per session: the row in its binding, and whether one was published
 \* reg: per session: its entry is in the registry
@@ -60,7 +60,7 @@ CONSTANTS NS, MaxReq, NF, Mutant
 \* bfd, users, closing: per session binding: client_fd (0 when cleared), pins, closing
 \* rlock: registry_mutex: "free" | "reader" | "killer" | "sess"
 \* rpc, rs, ga, gb: the reader: "idle" | "scan" | "half" (mutant), the session it is at, its copy
-\* kpc, ks, kfd: the killer: "idle" | "scan" | "pinned", the session it pinned, the descriptor
+\* kpc, ks, kfd: the killer: "idle" | "scan" | "pinned" | "shut", the session it pinned, the descriptor
 \* badShut, shuts: a shutdown reached a descriptor that is not the pinned session's open one
 VARIABLES pc, sa, sb, ra, rb, pub, reg, fd, owner, bfd, users, closing, rlock, rpc, rs, ga, gb, kpc, ks,
           kfd, badShut, shuts
@@ -127,9 +127,15 @@ SReqB(s) ==
   /\ UNCHANGED <<sa, rowVars, reg, fdVars, bindVars, rlock, readerVars, killerVars>>
 
 \* the connection ends (the client left, the kill's shutdown, or a login that failed before the first row):
-\* registry_begin_session_cleanup marks closing
+\* registry_begin_session_cleanup finds the binding under registry_mutex ...
+SLook(s) ==
+  /\ pc[s] \in {"bound", "run"} /\ rlock = "free"
+  /\ pc' = [pc EXCEPT ![s] = "look"]
+  /\ UNCHANGED <<slotVars, rowVars, reg, fdVars, bindVars, rlock, readerVars, killerVars>>
+
+\* ... and marks it closing under the binding's mutex
 SCleanup(s) ==
-  /\ pc[s] \in {"bound", "run"}
+  /\ pc[s] = "look"
   /\ closing' = [closing EXCEPT ![s] = TRUE]
   /\ pc' = [pc EXCEPT ![s] = "drain"]
   /\ UNCHANGED <<slotVars, rowVars, reg, fdVars, bfd, users, rlock, readerVars, killerVars>>
@@ -196,6 +202,7 @@ KBegin ==
 \* binding_pin of the session that has the transaction: users + 1 unless closing, and the descriptor copied
 KPin(s) ==
   /\ kpc = "scan" /\ reg[s] /\ bfd[s] # 0 /\ shuts < NS
+  /\ pub[s]	\* the session has its transaction from its login, whose row is the first publication
   /\ IF Locked
        THEN ~closing[s] /\ users' = [users EXCEPT ![s] = users[s] + 1]
        ELSE UNCHANGED users
@@ -209,24 +216,25 @@ KShut ==
   /\ badShut' = (badShut \/ owner[kfd] # ks)
   /\ shuts' = shuts + 1
   /\ IF Locked THEN users' = [users EXCEPT ![ks] = users[ks] - 1] ELSE UNCHANGED users
-  /\ kpc' = "scan"
+  /\ kpc' = "shut"	\* one session's transaction: the scan ends at it
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bfd, closing, rlock, readerVars, ks, kfd>>
 
 KEnd ==
-  /\ kpc = "scan"
+  /\ kpc \in {"scan", "shut"}
   /\ IF Locked THEN rlock' = "free" ELSE UNCHANGED rlock
   /\ kpc' = "idle"
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bindVars, readerVars, ks, kfd, badShut, shuts>>
 
 Next ==
   \/ \E s \in S, f \in F : SNew(s, f)
-  \/ \E s \in S : SPublish(s) \/ SReqA(s) \/ SReqB(s) \/ SCleanup(s) \/ SDrain(s) \/ SErase(s) \/ SClose(s)
+  \/ \E s \in S : SPublish(s) \/ SReqA(s) \/ SReqB(s) \/ SLook(s) \/ SCleanup(s) \/ SDrain(s) \/ SErase(s)
+                  \/ SClose(s)
   \/ RBegin \/ RSlotB \/ REnd \/ \E s \in S : RRow(s)
   \/ KBegin \/ KShut \/ KEnd \/ \E s \in S : KPin(s)
 
 Spec == Init /\ [][Next]_vars
 
-Pcs == {"none", "run", "mid", "bound", "drain", "erase", "close", "done"}
+Pcs == {"none", "run", "mid", "bound", "look", "drain", "erase", "close", "done"}
 
 TypeOK ==
   /\ pc \in [S -> Pcs]
@@ -237,7 +245,7 @@ TypeOK ==
   /\ owner \in [F -> 0..NS]
   /\ rlock \in {"free", "reader", "killer"}
   /\ rpc \in {"idle", "scan", "half"} /\ rs \in S /\ ga \in 0..MaxReq /\ gb \in 0..MaxReq
-  /\ kpc \in {"idle", "scan", "pinned"} /\ ks \in S /\ kfd \in 0..NF
+  /\ kpc \in {"idle", "scan", "pinned", "shut"} /\ ks \in S /\ kfd \in 0..NF
   /\ badShut \in BOOLEAN /\ shuts \in 0..NS
 
 \* C4: a row SHOW SESSION STATUS reads is one publication: the counters of one request boundary
@@ -263,9 +271,9 @@ SlotWf == \A s \in S : IF pc[s] = "mid" THEN sa[s] = sb[s] + 1 ELSE sa[s] = sb[s
 \* what a session has at each place of its life
 SessionWf ==
   \A s \in S :
-    /\ reg[s] <=> pc[s] \in {"bound", "run", "mid", "drain", "erase"}
-    /\ fd[s] # 0 <=> pc[s] \in {"bound", "run", "mid", "drain", "erase", "close"}
-    /\ bfd[s] # 0 <=> pc[s] \in {"bound", "run", "mid", "drain"}
+    /\ reg[s] <=> pc[s] \in {"bound", "run", "mid", "look", "drain", "erase"}
+    /\ fd[s] # 0 <=> pc[s] \in {"bound", "run", "mid", "look", "drain", "erase", "close"}
+    /\ bfd[s] # 0 <=> pc[s] \in {"bound", "run", "mid", "look", "drain"}
     /\ closing[s] <=> pc[s] \in {"drain", "erase", "close", "done"}
 
 \* registry_mutex is the reader's or the killer's while they scan

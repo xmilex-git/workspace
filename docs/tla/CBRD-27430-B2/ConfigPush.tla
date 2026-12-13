@@ -46,6 +46,7 @@ CONSTANTS NS, ND, MaxV, MaxRestart, Mutant
 \* apalache-type: cq Int
 \* apalache-type: cok Bool
 \* apalache-type: ctodo Set(Int)
+\* apalache-type: cdead Set(Int)
 \* apalache-type: cw Int
 \* apalache-type: net Set({t: Str, s: Int, d: Int, v: Int, q: Int})
 \* apalache-type: okv Int
@@ -80,10 +81,10 @@ CONSTANTS NS, ND, MaxV, MaxRestart, Mutant
 \* changed: per session: the binding's flag
 \* tpc: per session thread: "run" | "read" (cleared the flag) | "clear" (mutant: read first)
 \* wph: per session: its place in the SESSION_CONFIG being handled: "none" | "todo" | "flag"
-VARIABLES shmv, seq, known, pushReq, restarts, dpc, ds, dd, dv, dq, cpc, cv, cq, cok, ctodo, cw, net, okv,
+VARIABLES shmv, seq, known, pushReq, restarts, dpc, ds, dd, dv, dq, cpc, cv, cq, cok, ctodo, cw, cdead, net, okv,
           okq, lv, lq, rl, rv, st, sdb, bv, bq, hv, hq, changed, tpc, wph
 
-vars == <<shmv, seq, known, pushReq, restarts, dpc, ds, dd, dv, dq, cpc, cv, cq, cok, ctodo, cw, net, okv, okq,
+vars == <<shmv, seq, known, pushReq, restarts, dpc, ds, dd, dv, dq, cpc, cv, cq, cok, ctodo, cw, cdead, net, okv, okq,
           lv, lq, rl, rv, st, sdb, bv, bq, hv, hq, changed, tpc, wph>>
 
 S == 1..NS
@@ -92,7 +93,7 @@ MaxSeq == NS + MaxV + 1
 
 brokerVars == <<shmv, seq, known, pushReq, restarts>>
 dispVars == <<dpc, ds, dd, dv, dq>>
-ctlVars == <<cpc, cv, cq, cok, ctodo, cw>>
+ctlVars == <<cpc, cv, cq, cok, ctodo, cw, cdead>>
 \* @type: <<Int, Int>>;
 okVars == <<okv, okq>>
 \* @type: <<Int -> Int, Int -> Int>>;
@@ -105,7 +106,7 @@ sessVars == <<st, sdb>>
 Init ==
   /\ shmv = 0 /\ seq = 0 /\ known = {} /\ pushReq = 0 /\ restarts = 0
   /\ dpc = "idle" /\ ds = 1 /\ dd = 1 /\ dv = 0 /\ dq = 0
-  /\ cpc = "idle" /\ cv = 0 /\ cq = 0 /\ cok = TRUE /\ ctodo = {} /\ cw = 1
+  /\ cpc = "idle" /\ cv = 0 /\ cq = 0 /\ cok = TRUE /\ ctodo = {} /\ cw = 1 /\ cdead = {}
   /\ net = {}
   /\ okv = 0 /\ okq = 0
   /\ lv = [d \in D |-> 0] /\ lq = [d \in D |-> 0]
@@ -147,14 +148,17 @@ DStart(s, d) ==
   /\ UNCHANGED <<dv, dq, brokerVars, ctlVars, net, okVars, latestVars, handleVars, sessVars, bindVars,
                  threadVars>>
 
-\* config_snapshot: the shared memory and the seq under config_mutex
+\* channel_get_or_dial (the server's channel, dialed when the broker has none), then config_snapshot: the shared
+\* memory and the seq under config_mutex
 DSnap ==
   /\ dpc = "snap" /\ seq < MaxSeq
+  /\ dd \in known \/ rl[dd] = 0	\* a dial's RESYNC waits for the server's registry_mutex
   /\ dv' = shmv
+  /\ known' = known \union {dd}
   /\ IF Mutant = "snap_unlocked"
        THEN /\ dpc' = "seqn" /\ UNCHANGED dq /\ UNCHANGED seq
        ELSE /\ dpc' = "send" /\ dq' = seq + 1 /\ seq' = seq + 1
-  /\ UNCHANGED <<ds, dd, shmv, known, pushReq, restarts, ctlVars, net, okVars, latestVars, handleVars,
+  /\ UNCHANGED <<ds, dd, shmv, pushReq, restarts, ctlVars, net, okVars, latestVars, handleVars,
                  sessVars, bindVars, threadVars>>
 
 \* mutant: the seq taken after the shared memory was read, with no mutex around the two
@@ -164,12 +168,13 @@ DSnapSeq ==
   /\ UNCHANGED <<ds, dd, dv, shmv, known, pushReq, restarts, ctlVars, net, okVars, latestVars, handleVars,
                  sessVars, bindVars, threadVars>>
 
+\* channel_request holds the channel's request_mutex for a request and its reply: the HANDOFF waits for a
+\* SESSION_CONFIG the control thread sent on the same channel, and the other way round
 DSend ==
-  /\ dpc = "send"
+  /\ dpc = "send" /\ ~(cpc = "wait" /\ cw = dd)
   /\ net' = net \union {[t |-> "H", s |-> ds, d |-> dd, v |-> dv, q |-> dq]}
-  /\ known' = known \union {dd}
   /\ dpc' = "wait"
-  /\ UNCHANGED <<ds, dd, dv, dq, shmv, seq, pushReq, restarts, ctlVars, okVars, latestVars, handleVars,
+  /\ UNCHANGED <<ds, dd, dv, dq, brokerVars, ctlVars, okVars, latestVars, handleVars,
                  sessVars, bindVars, threadVars>>
 
 \* HANDOFF_ACK or HANDOFF_REJECT came
@@ -185,8 +190,9 @@ DTimeout ==
   /\ dpc = "wait"
   /\ dpc' = "idle"
   /\ known' = known \ {dd}
-  /\ UNCHANGED <<ds, dd, dv, dq, shmv, seq, pushReq, restarts, ctlVars, net, okVars, latestVars, handleVars,
-                 sessVars, bindVars, threadVars>>
+  /\ cdead' = cdead \union {dd}	\* a target the control thread took is dead now
+  /\ UNCHANGED <<ds, dd, dv, dq, shmv, seq, pushReq, restarts, cpc, cv, cq, cok, ctodo, cw, net, okVars, latestVars,
+                 handleVars, sessVars, bindVars, threadVars>>
 
 (* ---- the control thread: control_broadcast ---- *)
 
@@ -194,14 +200,16 @@ CStart ==
   /\ cpc = "idle" /\ pushReq > 0
   /\ pushReq' = pushReq - 1
   /\ cpc' = "dial"
-  /\ UNCHANGED <<shmv, seq, known, restarts, cv, cq, cok, ctodo, cw, dispVars, net, okVars, latestVars,
+  /\ UNCHANGED <<cdead, shmv, seq, known, restarts, cv, cq, cok, ctodo, cw, dispVars, net, okVars, latestVars,
                  handleVars, sessVars, bindVars, threadVars>>
 
 \* every adoption socket is dialed: a server whose sessions outlived the broker's restart has no channel yet
 CDial ==
   /\ cpc = "dial"
+  /\ Mutant = "no_dial_all" \/ \A d \in D \ known : rl[d] = 0	\* a dial's RESYNC waits for registry_mutex
   /\ ctodo' = IF Mutant = "no_dial_all" THEN known ELSE D
   /\ known' = known \union ctodo'
+  /\ cdead' = {}
   /\ cok' = TRUE
   /\ cpc' = "snap"
   /\ UNCHANGED <<shmv, seq, pushReq, restarts, cv, cq, cw, dispVars, net, okVars, latestVars, handleVars,
@@ -211,14 +219,22 @@ CSnap ==
   /\ cpc = "snap" /\ seq < MaxSeq
   /\ cv' = shmv /\ cq' = seq + 1 /\ seq' = seq + 1
   /\ cpc' = "send"
-  /\ UNCHANGED <<shmv, known, pushReq, restarts, cok, ctodo, cw, dispVars, net, okVars, latestVars, handleVars,
+  /\ UNCHANGED <<cdead, shmv, known, pushReq, restarts, cok, ctodo, cw, dispVars, net, okVars, latestVars, handleVars,
                  sessVars, bindVars, threadVars>>
 
 CSend(d) ==
-  /\ cpc = "send" /\ d \in ctodo
+  /\ cpc = "send" /\ d \in ctodo /\ ~(dpc = "wait" /\ dd = d) /\ d \notin cdead
   /\ net' = net \union {[t |-> "C", s |-> 0, d |-> d, v |-> cv, q |-> cq]}
   /\ cpc' = "wait" /\ cw' = d
-  /\ UNCHANGED <<brokerVars, cv, cq, cok, ctodo, dispVars, okVars, latestVars, handleVars, sessVars,
+  /\ UNCHANGED <<cdead, brokerVars, cv, cq, cok, ctodo, dispVars, okVars, latestVars, handleVars, sessVars,
+                 bindVars, threadVars>>
+
+\* the target's channel died after the dial (the dispatcher's timeout killed it): the request fails at once
+CFail(d) ==
+  /\ cpc = "send" /\ d \in ctodo /\ d \in cdead
+  /\ ctodo' = ctodo \ {d}
+  /\ cok' = FALSE
+  /\ UNCHANGED <<brokerVars, cpc, cv, cq, cw, cdead, dispVars, net, okVars, latestVars, handleVars, sessVars,
                  bindVars, threadVars>>
 
 \* SESSION_CONFIG_REPLY of server d
@@ -227,7 +243,7 @@ CReply(d) ==
   /\ [t |-> "C", s |-> 0, d |-> d, v |-> cv, q |-> cq] \notin net
   /\ ctodo' = ctodo \ {d}
   /\ cpc' = "send"
-  /\ UNCHANGED <<brokerVars, cv, cq, cok, cw, dispVars, net, okVars, latestVars, handleVars, sessVars,
+  /\ UNCHANGED <<cdead, brokerVars, cv, cq, cok, cw, dispVars, net, okVars, latestVars, handleVars, sessVars,
                  bindVars, threadVars>>
 
 CTimeout(d) ==
@@ -237,7 +253,7 @@ CTimeout(d) ==
   /\ cok' = FALSE
   /\ known' = known \ {d}
   /\ cpc' = "send"
-  /\ UNCHANGED <<shmv, seq, pushReq, restarts, cv, cq, cw, dispVars, net, okVars, latestVars, handleVars,
+  /\ UNCHANGED <<cdead, shmv, seq, pushReq, restarts, cv, cq, cw, dispVars, net, okVars, latestVars, handleVars,
                  sessVars, bindVars, threadVars>>
 
 \* the answer to broker_changer: delivered, or "some sessions keep the previous setting"
@@ -245,16 +261,19 @@ CDone ==
   /\ cpc = "send" /\ ctodo = {}
   /\ cpc' = "idle"
   /\ IF cok /\ cq > okq THEN okv' = cv /\ okq' = cq ELSE UNCHANGED okVars
-  /\ UNCHANGED <<brokerVars, cv, cq, cok, ctodo, cw, dispVars, net, latestVars, handleVars, sessVars, bindVars,
+  /\ UNCHANGED <<cdead, brokerVars, cv, cq, cok, ctodo, cw, dispVars, net, latestVars, handleVars, sessVars, bindVars,
                  threadVars>>
 
 (* ---- a server ---- *)
 
 Newer(q, d) == Mutant = "no_latest" \/ q >= lq[d]
 
-\* handle_handoff: the session is registered with the newer of its HANDOFF's conf and the broker's latest
+\* handle_handoff: the session is registered with the newer of its HANDOFF's conf and the broker's latest.  Only
+\* while the dispatcher waits for the reply: one that gave up killed the channel (or the broker ended), so the
+\* server's HANDOFF_ACK cannot be sent and the adoption is undone (SRefuse)
 SHandoff(m) ==
   /\ m \in net /\ m.t = "H" /\ st[m.s] = "none" /\ rl[m.d] = 0
+  /\ dpc = "wait" /\ ds = m.s
   /\ net' = net \ {m}
   /\ st' = [st EXCEPT ![m.s] = "live"]
   /\ sdb' = [sdb EXCEPT ![m.s] = m.d]
@@ -358,7 +377,7 @@ Next ==
   \/ \E s \in S, d \in D : DStart(s, d)
   \/ DSnap \/ DSnapSeq \/ DSend \/ DReply \/ DTimeout
   \/ CStart \/ CDial \/ CSnap \/ CDone
-  \/ \E d \in D : CSend(d) \/ CReply(d) \/ CTimeout(d)
+  \/ \E d \in D : CSend(d) \/ CFail(d) \/ CReply(d) \/ CTimeout(d)
   \/ \E m \in net : SHandoff(m) \/ SRefuse(m) \/ SConfigBegin(m) \/ SConfigEnd(m)
   \/ \E s \in S : SWrite(s) \/ SFlag(s) \/ TClear(s) \/ TRead(s) \/ TFinish(s)
 
@@ -379,7 +398,7 @@ TypeOK ==
   /\ dpc \in {"idle", "snap", "seqn", "send", "wait"} /\ ds \in S /\ dd \in D /\ dv \in 0..MaxV
   /\ dq \in 0..MaxSeq
   /\ cpc \in {"idle", "dial", "snap", "send", "wait"} /\ cv \in 0..MaxV /\ cq \in 0..MaxSeq
-  /\ cok \in BOOLEAN /\ ctodo \in SUBSET D /\ cw \in D
+  /\ cok \in BOOLEAN /\ ctodo \in SUBSET D /\ cw \in D /\ cdead \in SUBSET D
   /\ net \in SUBSET Msg
   /\ okv \in 0..MaxV /\ okq \in 0..MaxSeq
   /\ lv \in [D -> 0..MaxV] /\ lq \in [D -> 0..MaxSeq] /\ rl \in [D -> 0..MaxSeq] /\ rv \in [D -> 0..MaxV]
@@ -482,6 +501,11 @@ NotApplied == ~(\E s \in S : Live(s) /\ hv[s] = MaxV /\ MaxV > 0 /\ okv = MaxV)
 NotLateOlder == ~(\E m \in net : m.t = "C" /\ m.q < okq)
 NotSurvivorReached == ~(restarts > 0 /\ \E s \in S : Live(s) /\ hv[s] = MaxV /\ MaxV > 0 /\ bq[s] > 1)
 NotPartial == ~(cpc = "send" /\ ctodo = {} /\ ~cok)
+\* ConfigPush.live's run to its end: every session ended, nothing left to send or handle, and every session's thread
+\* took the last conf before it ended (the path test of ConfigPush.witness-finished-live)
+NotFinished ==
+  ~(/\ \A s \in S : st[s] = "done" /\ hv[s] = MaxV
+    /\ MaxV > 0 /\ shmv = MaxV /\ dpc = "idle" /\ cpc = "idle" /\ pushReq = 0 /\ net = {})
 
 \* C6 liveness: under fair session threads, a delivered change is applied by every session that stays
 Applied == (okv = MaxV) ~> (\A s \in S : Live(s) => hv[s] >= MaxV)

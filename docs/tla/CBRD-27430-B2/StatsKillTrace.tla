@@ -1,7 +1,8 @@
 --------------------------- MODULE StatsKillTrace ---------------------------
 (* Trace validation of StatsKill. The slot's two counters are the requests a session started and finished;
    a row the reader copied is named by the publication it equals (events.py), -1 when it equals none
-   (MAP.md "Trace validation"). No hidden step. *)
+   (MAP.md "Trace validation"). One hidden step: the cleanup's lookup of its binding (SLook), which the run does
+   not log. *)
 EXTENDS StatsKill, StatsKillTraceData, Sequences
 
 CONSTANTS TraceLog
@@ -30,7 +31,9 @@ Logged ==
      \/ Ev.a = "KShut" /\ KShut
      \/ Ev.a = "KEnd" /\ KEnd
 
-TSpec == TInit /\ [][Logged]_TVars
+Hidden == \E s \in S : SLook(s) /\ UNCHANGED i
+
+TSpec == TInit /\ [][Logged \/ Hidden]_TVars
 
 TraceNotDone == i < Len(TraceLog)
 =============================================================================

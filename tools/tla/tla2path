@@ -160,6 +160,21 @@ def reject_main(reject_cfg, witness_path, out_path):
         reorder_main(reject_cfg, witness_path, out_path, run, runs)
         return
     if orig is None:
+        # the run of a planted build fed to the correct model: the witness path of that run, which the correct code
+        # must leave
+        wcfg = os.path.join(os.path.dirname(reject_cfg), next((l.split(" ", 1)[1].strip() for l in
+                            open(witness_path) if l.startswith("cfg ")), "") + ".cfg")
+        wrun = re.search(r"TraceLog\s*<-\s*(\w+)", open(wcfg).read()) if os.path.exists(wcfg) else None
+        if wrun is not None and wrun.group(1) == run:
+            out = []
+            for line in open(witness_path).read().splitlines():
+                if line.startswith("cfg "):
+                    line = "cfg " + os.path.basename(reject_cfg)[:-4]
+                elif line.startswith("expect "):
+                    line = f"expect reject {run} as a run of the correct code"
+                out.append(line)
+            open(out_path, "w").write("\n".join(out) + "\n")
+            return
         sys.exit(f"{reject_cfg}: no run of the data module is {run} plus one event")
     k = next(k for k in range(len(runs[orig])) if runs[orig][:k] + runs[orig][k + 1:] == bad)
     lines = open(witness_path).read().splitlines()

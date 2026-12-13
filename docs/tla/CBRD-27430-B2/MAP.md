@@ -73,15 +73,16 @@ need are B5's.
 |---|---|---|
 | `AChange` | `admin_conf_change` writes the shared memory, then `admin_session_control (…, BRD_CONTROL_CONFIG)` (`broker_admin_pub.c:1234`, called at `:2784`) asks on the broker's session control socket | the write is one field of the shared memory; the request is counted when it is sent (the model's `pushReq`) |
 | `BRestart` | the broker process ends and `brd_init` (`:1135`) runs in a new one: `config_seq` starts at the clock's microseconds (`:1151`), no channel | a new process; the shortcut comment at `:1147` names its limit (the clock going back) |
-| `DStart`, `DSnap` | `brd_dispatch_job` (`:1347`) → `config_snapshot (*m, body.config)` (`:1401`): the shared memory and `++config_seq` (`:964`) | under `config_mutex`; the mutant `snap_unlocked` splits the two |
-| `DSend`, `DReply`, `DTimeout` | `channel_request (HANDOFF)` (`:1420`) and its return (`:1423`) | one request and its reply on the channel (`request_mutex`); a timeout leaves the message with the server |
+| `DStart`, `DSnap` | `brd_dispatch_job` (`:1347`) → `channel_get_or_dial` (the server is dialed when the broker has no channel to it: `known`, since 2026-12-13 #706 in `DSnap`, not `DSend`) → `config_snapshot (*m, body.config)` (`:1401`): the shared memory and `++config_seq` (`:964`) | under `config_mutex`; the mutant `snap_unlocked` splits the two |
+| `DSend`, `DReply`, `DTimeout` | `channel_request (HANDOFF)` (`:1420`) and its return (`:1423`) | one request and its reply on the channel (`request_mutex`); a timeout leaves the message with the server; a channel carries one request and its reply, so `DSend` and `CSend (d)` wait for each other on one server (2026-12-13, #706) |
 | one dispatcher | dispatch jobs run on several threads | each job's snapshot is one step and its message is delivered in any order, so jobs that overlap reach the states of jobs that follow one another with `DTimeout` between them (which changes only `known`, read by the mutant `no_dial_all`) |
 | `CStart` | `control_thread_run` (`:1060`) accepts a request (peer uid checked, `:1081`) and calls `control_broadcast` (`:996`) | the control thread serves one request at a time |
-| `CDial` | every adoption socket is dialed (`:1015`), then the live channels are the targets | under `channels_mutex` for the list |
+| `CDial` | every adoption socket is dialed (`:1015`), then the live channels are the targets | under `channels_mutex` for the list; a server without a channel is dialed with HELLO and RESYNC, whose handling takes the server's `registry_mutex`: the dial waits while a SESSION_CONFIG is handled there (`rl`), in `CDial` and in `DSnap` (2026-12-13, #706) |
 | `CSnap` | `config_snapshot (m, config)` in `control_broadcast` | under `config_mutex` |
-| `CSend (d)`, `CReply (d)`, `CTimeout (d)` | `channel_request (SESSION_CONFIG)` (`:1047`) per target, one after another | one request and its reply; a failure marks the push incomplete |
+| `CSend (d)`, `CReply (d)`, `CTimeout (d)` | `channel_request (SESSION_CONFIG)` (`:1047`) per target, one after another | one request and its reply; a failure marks the push incomplete; not while the dispatcher waits for its HANDOFF's reply on the same channel |
+| `CFail (d)` | `channel_request` on a target channel that died after the dial (the dispatcher's timeout killed it, `cdead`): it fails before sending | the push is incomplete (2026-12-13, #706) |
 | `CDone` | `control_broadcast` returns the sessions reached or -1; `admin_session_control` prints the partial-delivery message | the reply on the control socket |
-| `SHandoff (m)` | `handle_handoff` (`adoption.cpp:1186`): under `registry_mutex` the session's conf is the newer of `latest_config[broker]` and the HANDOFF's (`:1300`), then the entry is registered (`:1318`) | under `registry_mutex` |
+| `SHandoff (m)` | `handle_handoff` (`adoption.cpp:1186`): under `registry_mutex` the session's conf is the newer of `latest_config[broker]` and the HANDOFF's (`:1300`), then the entry is registered (`:1318`) | under `registry_mutex`; only while the dispatcher waits for the reply: after its timeout killed the channel the HANDOFF_ACK cannot be sent and the adoption is undone, `SRefuse` (2026-12-13, #706) |
 | `SRefuse (m)` | the reject paths of `handle_handoff`, and the undo when HANDOFF_ACK cannot be sent (`:818`) | no entry is left |
 | `SConfigBegin (m)` | `handle_session_config` (`:967`, dispatched at `:1153`) takes `registry_mutex` and raises `latest_config` | under `registry_mutex` |
 | `SWrite (s)` | `if (config.seq <= binding.config.seq) continue; binding.config = config;` (`:988`, `:992`) | under the binding's `control_mutex` |
@@ -119,11 +120,12 @@ need are B5's.
 | `SNew (s, f)` | `handle_handoff` registers the binding with the descriptor it received (`:794`) | under `registry_mutex` |
 | `SPublish (s)` | `publish_stats` (`driver_session.cpp:471`) → `registry_publish_stats` (`:537`): after the login and after every return of `cas_process_request` | under the binding's `control_mutex` |
 | `SReqA (s)`, `SReqB (s)` | a request changes the thread's `as_info` counters one after another (`cas_dispatch.c`, `cas_common_execute.c`) | the slot is the thread's own; two steps so that a reader of the slot could see them apart |
-| `SCleanup (s)`, `SDrain (s)` | `registry_begin_session_cleanup` (`:371`): `closing = true` (`:390`), wait for `users == 0`, `client_fd = -1` (`:393`) | under the binding's `mutex`; the wait is its own step |
+| `SLook (s)` | `registry_begin_session_cleanup` finds the binding under `registry_mutex` | its own step (2026-12-13, #706): a reader's or a killer's scan holds the lookup back |
+| `SCleanup (s)`, `SDrain (s)` | `registry_begin_session_cleanup` (`:371`), after the lookup: `closing = true` (`:390`), wait for `users == 0`, `client_fd = -1` (`:393`) | under the binding's `mutex`; the wait is its own step |
 | `SErase (s)` | `registry_session_finished` erases the entry (`:639`) | under `registry_mutex` |
 | `SClose (s)` | `close (params.client_fd)` (`driver_session.cpp:1043`), after the erase | one system call |
 | `RBegin`, `RRow (s)`, `REnd` | `registry_stats_snapshot` (`:447`, from `server_support.c:315`): `rows[count++] = binding.stats` (`:470`) | `registry_mutex` for the scan, `control_mutex` per row |
-| `KBegin`, `KPin (s)`, `KShut`, `KEnd` | `registry_shutdown_session` (`:474`, from `connection_sr.c:1368`): `binding_pin` (`:489`), `shutdown (pin.client_fd, SHUT_RD)` (`:493`) | `registry_mutex` for the scan; the pin holds `SDrain` back |
+| `KBegin`, `KPin (s)`, `KShut`, `KEnd` | `registry_shutdown_session` (`:474`, from `connection_sr.c:1368`): `binding_pin` (`:489`), `shutdown (pin.client_fd, SHUT_RD)` (`:493`) | `registry_mutex` for the scan; the pin holds `SDrain` back; the scan pins only a session that has its transaction (from its login, whose row is the first publication: `KPin` needs `pub`), and returns after the one it shut down (`KShut` → `shut`, 2026-12-13, #706) |
 | a pin that finds another transaction | the scan pins every entry to read its transaction index and unpins it | it shuts nothing down and only delays that session's `SDrain`; not a step of the model |
 
 `SslAck` (`broker_direct.cpp`, `adoption.cpp`, `driver_session.cpp`):
@@ -248,14 +250,14 @@ other value of `Ssl`.
 
 | Line | Expression | Why it is dead |
 |---|---|---|
-| ConfigPush.tla:155 | `DSnap`: the seq left for a second step | mutant-only (`snap_unlocked`) |
-| ConfigPush.tla:163 | `DSnapSeq` | mutant-only (`snap_unlocked`) |
-| ConfigPush.tla:164 | `DSnapSeq`'s `UNCHANGED` | mutant-only (`snap_unlocked`) |
-| ConfigPush.tla:295 | `SWrite`: the flag set before the conf | mutant-only (`flag_before_write`) |
-| ConfigPush.tla:306 | `SFlag`: the conf written after the flag | mutant-only (`flag_before_write`) |
-| ConfigPush.tla:307 | the same branch's `UNCHANGED` | mutant-only (`flag_before_write`) |
-| ConfigPush.tla:326 | `TClear` after the read | mutant-only (`read_then_clear`) |
-| ConfigPush.tla:337 | `TRead` before the clear | mutant-only (`read_then_clear`) |
+| ConfigPush.tla:159 | `DSnap`: the seq left for a second step | mutant-only (`snap_unlocked`) |
+| ConfigPush.tla:167 | `DSnapSeq` | mutant-only (`snap_unlocked`) |
+| ConfigPush.tla:168 | `DSnapSeq`'s `UNCHANGED` | mutant-only (`snap_unlocked`) |
+| ConfigPush.tla:314 | `SWrite`: the flag set before the conf | mutant-only (`flag_before_write`) |
+| ConfigPush.tla:325 | `SFlag`: the conf written after the flag | mutant-only (`flag_before_write`) |
+| ConfigPush.tla:326 | the same branch's `UNCHANGED` | mutant-only (`flag_before_write`) |
+| ConfigPush.tla:345 | `TClear` after the read | mutant-only (`read_then_clear`) |
+| ConfigPush.tla:356 | `TRead` before the clear | mutant-only (`read_then_clear`) |
 | AclTable.tla:70 | `LStart` without the load mutex | mutant-only (`load_unserialized`): the `THEN` arm |
 | AclTable.tla:96 | `CCheck`: the table left for a second step | mutant-only (`check_unlocked`) |
 | AclTable.tla:103 | `CCheckTable` | mutant-only (`check_unlocked`) |
@@ -263,18 +265,18 @@ other value of `Ssl`.
 | AclTable.tla:105 | `CCheckTable`'s `UNCHANGED` | mutant-only (`check_unlocked`) |
 | LogLease.tla:64 | `STry`: an index free among the sessions of the same server | mutant-only (`no_lease`) |
 | LogLease.tla:65 | `STry`: the next index, the same mutant | mutant-only (`no_lease`) |
-| StatsKill.tla:171 | `RRow` reading the slot | mutant-only (`read_slot`) |
-| StatsKill.tla:178 | `RSlotB` | mutant-only (`read_slot`) |
-| StatsKill.tla:179 | `RSlotB`'s `UNCHANGED` | mutant-only (`read_slot`) |
-| StatsKill.tla:192 | `KBegin` without `registry_mutex` | mutant-only (`unpinned_unlocked`): the `ELSE` arm |
-| StatsKill.tla:201 | `KPin` without a pin | mutant-only (`unpinned_unlocked`) |
-| StatsKill.tla:211 | `KShut` with no pin to drop | mutant-only (`unpinned_unlocked`) |
-| StatsKill.tla:217 | `KEnd` without `registry_mutex` | mutant-only (`unpinned_unlocked`) |
-| ConfigPush.tla:135 | `BRestart` (lines 135–139) in `ConfigPush.live` | that cfg has `MaxRestart = 0`; the action fires in the main cfg |
-| ConfigPush.tla:136 | as above | as above |
+| StatsKill.tla:177 | `RRow` reading the slot | mutant-only (`read_slot`) |
+| StatsKill.tla:184 | `RSlotB` | mutant-only (`read_slot`) |
+| StatsKill.tla:185 | `RSlotB`'s `UNCHANGED` | mutant-only (`read_slot`) |
+| StatsKill.tla:198 | `KBegin` without `registry_mutex` | mutant-only (`unpinned_unlocked`): the `ELSE` arm |
+| StatsKill.tla:208 | `KPin` without a pin | mutant-only (`unpinned_unlocked`) |
+| StatsKill.tla:218 | `KShut` with no pin to drop | mutant-only (`unpinned_unlocked`) |
+| StatsKill.tla:224 | `KEnd` without `registry_mutex` | mutant-only (`unpinned_unlocked`) |
+| ConfigPush.tla:136 | `BRestart` (lines 136–140) in `ConfigPush.live` | that cfg has `MaxRestart = 0`; the action fires in the main cfg |
 | ConfigPush.tla:137 | as above | as above |
 | ConfigPush.tla:138 | as above | as above |
 | ConfigPush.tla:139 | as above | as above |
+| ConfigPush.tla:140 | as above | as above |
 | SslAck.tla:63 | `BPark`: an SSL client queued unacked, in `SslAck.scale-cleartext` | that cfg has `Ssl = FALSE`; the branch fires in the main cfg |
 | SslAck.tla:54 | `SendAck` as used at the park | the main cfg has `Ssl = TRUE`: a cleartext client's ack fires in `SslAck.scale-cleartext` |
 | SslAck.tla:55 | `SendAck`: `ackHeld` of a cleartext client | as above |
@@ -344,7 +346,141 @@ HANDOFF refused: a server shutting down or out of client seats), `BReplyTimeout`
 not coming after the descriptor left), `BPeekTimeout` (a client that sends no db_info for 60 seconds). Two servers
 of one broker are not recorded (one database in the runs).
 
+## Path tests
+
+Engine fork, `unit_tests/tla_paths/` (cubrid-unit-test `TLA-PATHS.md`; [#706](https://github.com/xmilex-git/workspace/issues/706)).
+The path files are `CBRD-27430-B2/<cfg>.path`, the planted defects `CBRD-27430-B2/mutants/<Mutant>.patch`.
+
+### AclTable
+
+`test_acl_table_paths.cpp` runs the table's code in the test process, with no server (the table is a global of
+libcubrid). `l<k>`: `cas_server_acl_reload`, parked at `acl.load.locked` (`LStart`), `acl.load.parsed` (`LParse`),
+`acl.load.swapped` (`LSwap`, after both mutexes are released). `c<k>`: `cas_server_acl_check` of a client that is not
+the local host (`CCheck`; the planted `check_unlocked` parks at `acl.check.half` between its two reads, `CCheckTable`).
+`FEdit`: the test rewrites the access control file; edit v has the rule `acldb:user<v>:<ip file>`, an unreadable edit a
+line without its parts. Compared after every step: the table in place (`tver`, from the first rule's user, through
+`bridge_acl_in_place`), the mark (`failed`), `loaded`, the loader that holds `cas_Acl_load_mutex` (`loadLock`) and what
+each check read (`sver`, `sfail`, `bridge_acl_last_check`). A load that failed leaves no table
+(`cas_Acl_table.clear ()`): the edit it read, `tver` and a failed check's `sver`, is the model's only.
+
+Items: `witness-fail-closed`, `witness-reloaded`, `AclTableTrace.witness-trace-acl`, `AclTableTrace.reject-stale-check`
+(`tla2path --reject --flip sver=3`: left at its last `CCheck`), `mutant-check-unlocked`, `mutant-load-unserialized`,
+each with its `_mc` twin.
+
+### LogLease
+
+`test_log_lease_paths.cpp`: each server process of the model is a child process of the test, forked before any
+thread exists, with a scheduler of its own and its sessions as threads `s<k>`, driven over a socket. `SBegin`:
+`cas_server_session_slot_begin` and `cas_server_session_log_begin`, parked at `lease.begun`; `STry`: one `flock` of
+the loop, parked at `lease.tried` after the descriptor is stored (success) or closed (failure); `SOpen`: the rest of
+the call, then `cas_log_open` and `cas_slow_log_open` into the test's log directory; `SClose`: `logddl_destroy`,
+`cas_log_close`, `cas_slow_log_close`; `SRelease`: `cas_server_session_slot_end`; `Crash`: `kill -9` of the child.
+Compared after every step: the session that holds each index's lock (`lock`, from each session's thread through
+`bridge_lease_state`), the index a session holds or tries next (`idx`, `pc` try or hold), `logopen`
+(`cas_log_is_open`) and `alive`. A run's broker name is its own (`ll<pid>`): its lock files are its own.
+
+Items: `witness-after-crash`, `witness-reused`, `witness-second`, `LogLeaseTrace.witness-trace-lease`,
+`LogLeaseTrace.reject-index-twice` (`--flip` of `pc` to hold: left at its `STry`), `mutant-no-lease` (the planted
+code keeps the taken indexes in a table of its process: two children both take index 1), each with its `_mc` twin.
+No item: `mutant-release-before-close` and `mutant-release-shares-file`. The test produces the order of `SClose` and
+`SRelease` itself, so the code follows those paths whatever it does; the order the code keeps is the session's end
+in `driver_session.cpp`: `logddl_destroy`, `cas_log_close`, `cas_slow_log_close` (`:1033`–`:1035`) before
+`cas_server_session_slot_end` (`:1037`).
+
+### StatsKill
+
+`test_stats_kill_paths.cpp` boots the server in its process on a database of its own (`skpdb`) and compiles the
+broker's code in. `s<k>`: a session started by a real handoff; `SReqA` and `SReqB` are `update_query_execution_count`
+of a SELECT run in the session's thread at its request boundary (parked at `stat.count.a` between its two
+counters); `SPublish` is the login's row or a GET_DB_VERSION request's; `SLook` (`SLookP`, the trace's `Hidden`) is the
+driver's close of its connection, then the session's end at `adopt.cleanup.found`, `.closing` (`SCleanup`), `.cleared`
+(`SDrain`), `adopt.finish.erased` (`SErase`), `drv.sess.closed` (`SClose`). `rd`: `registry_stats_snapshot` at
+`status.scan.begun` and `status.scan.row` (the path's `RRow` sessions first). `k`: `registry_shutdown_session` of the
+transaction of the session the path's next `KPin` names, at `skill.locked` and `skill.pinned`; `KShut` returns with
+the pin and `registry_mutex` released (`KEnd` is its end in the model). Compared after every step: each live
+session's slot counters (`sa`, `sb`: `num_queries_processed`, `num_select_queries` of its `as_info`), its row (`ra`,
+`rb`, `pub`), its binding (`bfd`, `users`, `closing`: `bridge_adoption_current_binding`), the registry (`reg`, when
+no scan of the code holds `registry_mutex`), the reader's copy (`ga`, `gb`), and the kill: `badShut` (the shutdown
+reached a descriptor that is not the pinned session's open one: the session closed it, or the descriptor the pin
+carried, `bridge_adoption_kill_fd`, is not its connection) and `shuts`.
+
+Model fixes (principle "a model wider than the code is fixed"): `SLook` (the cleanup's lookup of its binding under
+`registry_mutex`) is a step of its own; `KPin` needs the session's transaction (`pub`: the login's row comes right
+after it); a kill shuts one session down (`KShut` → `shut`). `StatsKillPaths` generates `witness-fd-reused`: a session
+ends after its login's row (the driver's logins succeed; StatsKill lets a failed login end a session).
+
+Items: `witness-kill-waited`, `witness-killed`, `witness-read`, `StatsKillPaths.witness-fd-reused`,
+`StatsKillTrace.witness-trace-stats`, `StatsKillTrace.reject-torn-row` (`--flip ga=6`: left at its `RRow`),
+`mutant-read-slot` (the planted reader reads the session thread's slot, parked at `status.scan.half` between its two
+fields), `mutant-unpinned-unlocked`, each with its `_mc` twin.
+
+### ConfigPush
+
+`test_config_push_paths.cpp` boots the server in its process on a database of its own (`cfpdb`) and compiles the
+broker's code in; no channel is dialed before the path (`known` starts empty). `dp`: `brd_dispatch_job` of a job the
+test queued, at `brd.disp.start` (`DStart`), `conf.disp.snap` after its dial and snapshot (`DSnap`; the planted
+`snap_unlocked` parks at `conf.disp.read` between its read and its seq, `DSnapSeq`), its HANDOFF sent (`DSend`), its
+return (`DReply`; `DTimeout` by `chan.reply.expired`). `c`: `control_broadcast` through `bridge_brd_control`, at
+`conf.ctl.begin` (`CStart`), `conf.ctl.start` after its dial (`CDial`), `conf.ctl.snap` (`CSnap`), a request sent
+(`CSend`), `conf.ctl.replied` (`CReply`, `CTimeout`, `CFail`), its return (`CDone`). `r<g>`: the server's channel
+threads in the order the broker dialed them: `handle_handoff` from `adopt.handoff.checked` to
+`adopt.handoff.registered` (`SHandoff`; `SRefuse` by `adopt.clients_exceeded`), `handle_session_config` at
+`conf.handle.begun`, `conf.write`, `conf.flag`, `conf.handle.end` (`SConfigBegin`, `SWrite`, `SFlag`, `SConfigEnd`;
+the planted `flag_before_write` at `conf.flag` before `conf.write`). `s<k>`: the session, logged in as soon as it is
+handed over; `TClear`, `TRead` are a request's take (`conf.take.cleared`, `conf.take.applied`), `TFinish` its
+client's end. `AChange` is the test's write of `LONG_QUERY_TIME` (conf v is 60000 + 1000 v); `BRestart` is `brd_init`
+again. Compared after every step: the broker's seq (a seq of the code is the model's by the order the broker took
+them), its live channels (`known`, `bridge_brd_channels`), the server's latest conf (`lv`, `lq`,
+`bridge_adoption_latest`, when no handler holds `registry_mutex`), each session's `st`, binding (`bv`, `bq`,
+`changed`), thread's copy (`hv`, `hq`, `tpc`), the handler (`wph`; whether it took its message is the handler's own
+decision, `bridge_adoption_conf_newer`) and, at a push's end, `cok`.
+
+Model fixes (principle "a model wider than the code is fixed"): the dispatcher dials its server in `DSnap`, not
+`DSend`; one request and its reply per channel (`DSend` and `CSend (d)` wait for each other); a dial waits for the
+server's `registry_mutex` while a SESSION_CONFIG is handled there (`DSnap`, `CDial`); a HANDOFF is adopted only while
+the dispatcher waits for it (after its timeout killed the channel the ACK cannot be sent: `SRefuse`); `CFail`: a
+target channel that died after the dial fails the push (`cdead`).
+
+Items: `witness-applied`, `witness-late-older`, `witness-partial`, `witness-survivor-reached`,
+`witness-finished-live` (`NotFinished`: `ConfigPush.live`'s constants, run until every session ended holding the last
+conf and nothing is left to send or handle; the liveness `Applied` itself is TLC's), the two trace
+witnesses, `ConfigPushTrace.reject-write-skipped` (`tla2path --reject --flip wph=none:none`: left at its `SWrite`, the
+code writes the newer conf), and the 7 mutants, each with its `_mc` twin.
+
+### SslAck
+
+`test_ssl_ack_paths.cpp` boots the server in its process on a database of its own (`sapdb`), compiles the broker's
+code in, and is the driver itself: a loopback connection whose header says SSL or cleartext (`Ssl`). `rcv`:
+`brd_park_client` (`BPark`); the peek engine reads the cleartext driver's db_info (`BPeeked`, the test sends it) or
+drops it (`BPeekTimeout`, the choice `peek.expired`); the job the park queued is taken out of the broker's queue.
+`dp`: `brd_dispatch_job` (`BDequeue`, `brd.disp.start`), its channel (`BDial`; `disp.server_down` for a server that is
+not up), its slot (`BSlot`; `brd.slot_wait_expired`), its HANDOFF (`BRequest`; `chan.send.failed` for a channel that
+fails before the descriptor left) and its reply (`BAck`, `BReject`, `BReplyTimeout` by `chan.reply.expired`). `r<g>`:
+`handle_handoff` from `adopt.handoff.received` to `adopt.handoff.registered` (`SHandle`; a refusal by
+`adopt.clients_exceeded`). Compared after every step: what the driver was sent (`acked`, `erred`, `order`: the
+first 4 bytes are the ack or an error code; after a cleartext ack, an error is the connect reply's frame with a
+negative indicator, after an SSL ack a bare code), `held` (the registry had the session at its registration),
+`ackHeld` (an SSL driver's ack while a server had its connection) and `brokerFd`.
+
+Items: the 4 witnesses, the 2 trace witnesses, `SslAckTrace.reject-ack-first` (a reorder reject: left at its `BAck`,
+the reply has not come), and the 3 mutants, each with its `_mc` twin.
+
+`mutant-paths` (2026-12-13, engine `wip/706`): AclTable 2 of 2, LogLease 1 of 1, StatsKill 2 of 2, ConfigPush 7 of
+7, SslAck 3 of 3 killed, `RESULT: OK` each (ConfigPush's run printed `RESULT: FAILED` only for two other directories'
+patches the new sites had made stale, written again since). Every kill is the planted build following its path to
+the end; on the build without a patch
+`read-slot` is left at `RRow` (the reader copies the published row) and `unpinned-unlocked` at `KPin` (a closing
+binding is not pinned).
+
 ## Result
+
+2026-12-13 (#706, after the model fixes of "Path tests"), `tools/tla/tla-check docs/tla/CBRD-27430-B2`:
+**`RESULT: OK`**, 64 cfgs PASS, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B2-20261213-093616-2614009`:
+`ConfigPush` 4,119,803 / 1,212,021 (depth 33), `ConfigPush.scale-v2` 3,891,460 / 1,251,182 (44), `ConfigPush.live`
+1,531 / 709 (18), `AclTable` 50,333 / 14,578 (20), `AclTable.scale-3` 2,248,936 / 624,397 (27), `LogLease` 7,398 /
+1,681 (16), `LogLease.scale-4` 195,167 / 35,229 (23), `StatsKill` 56,428 / 23,067 (39), `StatsKill.scale-3`
+34,304,813 / 9,657,945 (56), `SslAck` 17 / 15 (9), `SslAck.scale-cleartext` 19 / 17 (10); 17 mutant cfgs with their
+violation, 26 witness cfgs reached, 5 trace rejects, 5 Apalache `IndInv`. The record below is the run before.
 
 2026-11-17, `tools/tla/tla-check docs/tla/CBRD-27430-B2`: **`RESULT: OK`**, 62 cfgs PASS, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-B2-20261117-215438-3915919` (copy of the verdicts: tooling scratch

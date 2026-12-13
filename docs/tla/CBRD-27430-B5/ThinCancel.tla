@@ -35,8 +35,6 @@
                 | "none" (fire-and-forget cancel, no wait before next request)
      Client     "thin" | "driver"
      Mutant     "none"
-                | "old_shortcut"      (cdb9da11e: server interrupts idle session)
-                | "no_clear_on_end"   (server checks executing, but forgets to clear interrupt on end)
                 | "no_drain"          (fire-and-forget cancel without drain/seq)
                 | "no_sid_check"      (server ignores session id check on CANCEL)
                 | "clear_on_partial"  (cdb9da11e csql_wire.c:1003: clears awaiting on partial frame)
@@ -374,6 +372,9 @@ DriverCancel ==
   /\ UNCHANGED upVars
 
 (* Server session thread: read request from wire and enter execution (executing = true).
+   Before it, a request with no upload open clears the transaction's interrupt (cas_process_request:
+   db_set_interrupt (0), which reaches the session's transaction in the server); a request of an open upload
+   keeps it: the upload's next request takes it.
    The thin csql sends plain requests only. A driver's request is one of the upload's own
    (data, end, abort) or one the open upload does not admit (other) while an upload is open,
    and a plain request or STREAM_INIT otherwise. *)
@@ -389,10 +390,13 @@ SrvStartK(k) ==
   /\ srvReq' = reqWire
   /\ reqWire' = 0
   /\ srvKind' = k
-  /\ intAtStart' = tranInt
-  /\ staleInt' = (staleInt \/ (tranInt /\ ~upOpen))
+  /\ LET pending == upOpen /\ tranInt IN
+     /\ tranInt' = pending
+     /\ intOrigin' = IF pending THEN intOrigin ELSE 0
+     /\ intAtStart' = pending
+     /\ staleInt' = (staleInt \/ (pending /\ ~upOpen))
   /\ UNCHANGED <<cltState, cltReq, awaiting, sem, cancelState, cancelReq,
-                 partialSent, partialRecvd, replySent, tranInt, intOrigin,
+                 partialSent, partialRecvd, replySent,
                  cancelNet, cancelDone, nextCid, activeCid,
                  wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
   /\ UNCHANGED <<upOpen, owed, validRefused, upMissed, wUpHit, wIdleAck, wLateKept, wAbortClear>>
@@ -413,7 +417,7 @@ SrvPartial ==
 
 (* Server completes execution without an interrupt error and sends the final reply.
    Under binding->mutex: sets srvState = "idle", records whether an upload stays open (u) and
-   clears tranInt unless it does (or no_clear_on_end). A data or end request that found the
+   clears tranInt unless it does. A data or end request that found the
    interrupt at its start cannot end this way: the server half of the stream request checks it
    before it takes the data. An abort and a request the upload does not admit do no such work. *)
 \* @type: (Bool) => Bool;
@@ -421,7 +425,7 @@ SrvFinishNormalU(u) ==
   /\ srvState = "exec"
   /\ ~(intAtStart /\ srvKind \in StreamKinds)
   /\ u \in NextUp(srvKind)
-  /\ LET keep == (u /\ Mutant # "no_keep") \/ Mutant = "no_clear_on_end" IN
+  /\ LET keep == u /\ Mutant # "no_keep" IN
      /\ tranInt' = IF keep THEN tranInt ELSE FALSE
      /\ intOrigin' = IF keep THEN intOrigin ELSE 0
   /\ srvState' = "idle"
@@ -479,7 +483,6 @@ CancelHits(m) ==
   /\ CancelNames(m)
   /\ \/ srvState = "exec"
      \/ (upOpen /\ Mutant \notin {"exec_only", "ack_no_upload"})
-     \/ Mutant = "old_shortcut"
 
 \* @type: ({req: Int, sid: Int, id: Int}) => Bool;
 SrvHandleCancelM(m) ==
