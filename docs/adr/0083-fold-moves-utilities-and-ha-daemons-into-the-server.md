@@ -131,9 +131,11 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작할 때마다 `cubrid.conf`, `cubrid_ha.conf`, 환경을 다시 읽었다(`sysprm_load_and_init`, `db_restart` 뒤 한 번 더). 서버 스레드가 된 뒤에는 서버가 boot 때 읽은 값을 보아, "conf를 고치고 applylogdb를 재시작하면 재개"가 서버 재시작을 요구했다. 사용자(오케스트레이터 경유 2026-12-13, 원칙 "fold는 develop 동작 그대로"): develop과 맞춘다.
 
 67. **HA 스레드 묶음과 `applyinfo`의 서버 쪽 출력은 develop 프로세스가 읽던 파라미터를 시작할 때마다 파일과 환경에서 다시 읽는다.** 순서와 구역은 CS 프로세스의 로드와 같다: 기본값, `cubrid.conf`의 `[common]`과 `[@db]`, HA 설정 파일의 `[common]`·`[%host|*]`·`[%host|user]`(HA 파라미터만), `CUBRID_<이름>` 환경 변수. 서버 전용 파라미터(`remove_log_archive_interval_in_secs`, `log_sweep_clean`)는 CS 프로세스처럼 파일 값을 무시하고 기본값과 환경만 본다. 파라미터 표는 #713 본문에 있다. 묶음 시작과 묶음 안의 재접속 재시도마다 읽는다(develop은 재시도의 `db_restart` 뒤에 다시 읽었다).
-68. **읽은 값은 그 스레드에만 걸린다.** 스레드별 값 묶음(thread_local, initial-exec)을 두고 `prm_get_value`가 그 스레드의 그 파라미터에만 묶음 값을 돌려준다. 서버 전역 값과 다른 세션은 그대로다. 호출부(적용기, SQL 로그, 에러 목록)를 하나씩 바꾸는 안은 기각: 바꾸지 못한 호출부가 서버 값을 조용히 읽는다. 대가: 서버의 모든 `prm_get_value`에 TLS 로드와 (거의 늘 거짓인) 분기 하나. 실측은 [최종 게이트](https://github.com/xmilex-git/workspace/issues/662)의 성능 단계.
+68. **읽은 값은 그 스레드에만 걸린다.** 스레드별 값 묶음(thread_local, initial-exec)을 두고, 대상 파라미터에는 정의 플래그 `PRM_HA_PROCESS`를 붙인다. 폴드 서버의 inline getter는 세션 파라미터만 `prm_get_value`로 보내고 나머지는 전역 값을 바로 읽으므로, 플래그가 있고 그 스레드에 묶음이 있을 때만 `prm_get_value`로 가서 묶음 값을 받는다. 서버 전역 값과 다른 세션은 그대로다. 호출부(적용기, SQL 로그, 에러 목록)를 하나씩 바꾸는 안은 기각: 바꾸지 못한 호출부가 서버 값을 조용히 읽는다. 대가: 플래그 파라미터를 읽을 때마다 플래그 비트 검사와 TLS 로드 하나(`monitor_waiting_thread`처럼 lock 경로에서 읽히는 것도 묶음이 없는 스레드에서는 함수 호출로 가지 않는다). 실측은 [최종 게이트](https://github.com/xmilex-git/workspace/issues/662)의 성능 단계.
 69. **`ha_mode`는 적용기 자신의 판단에만 conf 값을 쓴다.** develop 적용기는 두 번째 로드로 conf의 `ha_mode`를 썼다(서버와 다르면 conf). 적용기 코드의 replica 판단(`la_check_time_commit`, `la_delay_replica`, 묶음 시작 검사)은 conf 값을 보고, 그 스레드가 in-process로 부르는 서버 코드(commit 경로의 HA 검사 등)는 서버 값을 본다. 그래서 `ha_mode`는 결정 68의 묶음에 넣지 않고 적용기 run의 사본으로 둔다. 스펙 변화 목록에 넣지 않는다.
 70. **conf에 값이 아닌 값이 있으면 묶음은 실패로 끝나고 `cub_master`가 다시 시작한다.** develop 프로세스는 `cub_master`에 등록하기 전 로드에서 실패해 죽었고 `cub_master`가 같은 항목을 다시 띄웠다(conf를 고치면 다음 시작에 붙는다). 결정 51의 "영영 끝남"이 아니다: 그것은 develop 프로세스가 스스로 deregister하던 세 경우뿐이다.
+71. **다시 읽는 것은 HA client 파라미터와, 서버 전용이라 develop 프로세스가 기본값과 환경을 쓰던 파라미터 중 그 프로세스의 일을 하는 코드가 읽는 것이다.** 사용자(오케스트레이터 경유 2026-12-13, grill 2라운드 Q7). 프로세스의 일을 하는 코드는 수신기에서는 스레드 전체(서버 절반이 없다), 적용기와 `applyinfo`에서는 client 절반(`db_on_server == 0`)이다. 같은 스레드의 서버 절반은 서버 값을 본다(결정 69와 같은 선). 양쪽 일반 파라미터는 같은 파일을 읽으므로 다시 읽지 않는다(서버 boot 뒤 파일을 고친 경우만 다르다). 목록은 임시 계측 빌드로 HA 항목 21개를 돌려 스레드, 절반, 값 출처를 기록해 정했다(#713 본문 표). 서버 코드가 읽는 서버 전용 파라미터(`css_free_conn`의 `connection_logging`)는 client 절반에서 불려도 서버 값이다.
+72. **`applyinfo -i`의 반복은 반복마다 실행 시점의 파일 값을 쓴다.** 도구가 반복마다 새로 접속하므로(`applyinfo_thin`) 첫 값을 세션에 둘 수 없다. develop은 시작 때 한 번 읽었다. 새 프레임 필드로 첫 값을 실어 보내는 안은 기각(사용자, Q8). 스펙 변화 목록에 넣는다.
 
 ## 고려한 선택지
 
@@ -150,5 +152,6 @@ develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작�
 - 스펙 변화 목록에 원격 지정이 더하는 것: 원격 관리 명령·thin csql의 비밀번호가 SSL 없이는 평문으로 가는 것(결정 45), 접속 프레임 제한 시간(결정 46).
 - 스펙 변화 목록에 원격 파일 처리가 더하는 것: 원격 지정 `unloaddb`의 해시 파일이 명령을 실행한 호스트가 아니라 서버의 임시 영역에 생기는 것(결정 63).
 - 스펙 변화 목록에 접속 제한 시간이 더하는 것: `cub_master`가 응답하지 않아도 같은 호스트의 csql·명령 도구는 접속한다(결정 65).
+- 스펙 변화 목록에 conf 다시 읽기가 더하는 것: 실행 중인 `applyinfo -i`는 conf를 고친 다음 반복부터 새 값을 보인다(결정 72).
 - `applylogdb`를 서버 안으로 옮기는 U3이 가장 큰 조각이고 동시성에 닿는 변경이다(ADR 0082): 결정 11·12 위에서 TLA+ 모델로 시작한다.
 - 작성자의 추정(사용자의 이유가 아님): 폴드가 client 소스를 서버 라이브러리에도 넣어 같은 코드가 server·sa·cs로 세 번 컴파일되는 상태가 이 결정으로 두 번(server·sa)이 된다.
