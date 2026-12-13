@@ -7,8 +7,8 @@
 #
 # map:    runs every ctest item of a coverage build (`just unit-build coverage`: optdebug + --coverage), UNIT_JOBS (8)
 #         at a time as ctest -j keeps them apart (resource locks, RUN_SERIAL), each with GCOV_PREFIX of its own, and
-#         records the source lines it executed (gcov -i, lcount > 0). A fixture's setup runs once before the items and
-#         its cleanup once after them, and what they executed counts for every item that requires the fixture, so
+#         records the source lines it executed (gcov -i, lcount > 0). A fixture's setup runs once before the items (after
+#         the setups of the fixtures it requires) and its cleanup once after them, and what they executed counts for every item that requires the fixture, so
 #         `cubrid createdb` counts for every item that needs a database. The map belongs to the workspace commit of
 #         the build (HEAD when it ran). With -R it measures only the matching items: a partial map, which `select` lays over the full map for those items (the test a
 #         change adds, measured at the change's commit, resolves the change's uncovered functions).
@@ -50,15 +50,16 @@ def sh(cmd, cwd=None, check=True):
 # ---------------------------------------------------------------- map
 def ctest_items(build, regex):
     """the items, [(name, resource locks, fixtures required, RUN_SERIAL)], fixture items left out; and the fixture
-    items, {fixture: ([setup items], [cleanup items])}"""
+    items, {fixture: ([setup items], [cleanup items], {fixtures its setup items require})}"""
     data = json.loads(sh(["ctest", "--test-dir", build, "-N", "--show-only=json-v1"]).stdout)
     out, fixtures = [], {}
     for t in data.get("tests", []):
         props = {p["name"]: p["value"] for p in t.get("properties", [])}
         for f in props.get("FIXTURES_SETUP", []):
-            fixtures.setdefault(f, ([], []))[0].append(t["name"])
+            fixtures.setdefault(f, ([], [], set()))[0].append(t["name"])
+            fixtures[f][2].update(props.get("FIXTURES_REQUIRED", []))
         for f in props.get("FIXTURES_CLEANUP", []):
-            fixtures.setdefault(f, ([], []))[1].append(t["name"])
+            fixtures.setdefault(f, ([], [], set()))[1].append(t["name"])
         if props.get("FIXTURES_SETUP") or props.get("FIXTURES_CLEANUP"):
             continue
         if regex and not re.search(regex, t["name"]):
@@ -138,12 +139,25 @@ def cmd_map(build, out, regex):
     # as ctest -j runs them: each fixture's setup once before its items and its cleanup once after all of them;
     # what a fixture item executed counts for every item that requires the fixture (createdb for every item that
     # needs a database)
-    used = sorted({f for _, _, fx, _ in items for f in fx})
+    def closure(fs):
+        """fs and the fixtures their setup items require, each after what it requires (ctest's order)"""
+        order = []
+
+        def visit(f):
+            if f not in order:
+                for d in sorted(fixtures.get(f, ([], [], set()))[2]):
+                    visit(d)
+                order.append(f)
+        for f in sorted(fs):
+            visit(f)
+        return order
+
+    used = closure({f for _, _, fx, _ in items for f in fx})
     fixture_lines = {}
 
     def fixture_items(which):
-        for f in used:
-            for name in fixtures.get(f, ([], []))[which]:
+        for f in (used if which == 0 else reversed(used)):
+            for name in fixtures.get(f, ([], [], set()))[which]:
                 proc = run_alone(build, name, os.path.join(root, "fixture"))
                 proc.wait()
                 if proc.returncode != 0:
@@ -194,7 +208,7 @@ def cmd_map(build, out, regex):
     pool.shutdown()
     fixture_items(1)
     for name, _, fx, _ in items:
-        for f in fx:
+        for f in closure(fx):
             res["items"][name] = merge(res["items"][name], fixture_lines.get(f, {}))
     shutil.rmtree(root, ignore_errors=True)
     res["partial"] = bool(regex)

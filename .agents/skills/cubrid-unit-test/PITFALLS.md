@@ -341,7 +341,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: the orchestrator session, on the #711 report
 
 ### P39 — the coverage map ran one item at a time
-- Rule: `WORKSPACE=<wt> just unit-map` runs `UNIT_JOBS` (8) items at a time as `ctest -j` keeps them apart (resource locks, `RUN_SERIAL`), each in a ctest of its own (`-FA .*`) whose processes write their counters under a `GCOV_PREFIX` of the item's own, a fixture's setup once before the items and its cleanup once after them (what they executed counts for every item that requires the fixture), and `gcov -i` over each item's counters in a pool of `UNIT_JOBS` processes; the map file is `.git_ignored_dir/unit-map/<worktree>/<commit>.json` (lines executed per item and file, the item's seconds, the items that failed). Run item by item with gcov in the loop, gcov alone took about 32 s per item. (P39)
+- Rule: `WORKSPACE=<wt> just unit-map` runs `UNIT_JOBS` (8) items at a time as `ctest -j` keeps them apart (resource locks, `RUN_SERIAL`), each in a ctest of its own (`-FA .*`) whose processes write their counters under a `GCOV_PREFIX` of the item's own, a fixture's setup once before the items, after the setups of the fixtures it requires, and its cleanup once after them in the reverse order (what they executed counts for every item that requires the fixture, directly or through another fixture's setup), and `gcov -i` over each item's counters in a pool of `UNIT_JOBS` processes; the map file is `.git_ignored_dir/unit-map/<worktree>/<commit>.json` (lines executed per item and file, the item's seconds, the items that failed). Run item by item with gcov in the loop, gcov alone took about 32 s per item. (P39)
 - Applies at: SELECT.md The map
 - Case (2026-12-13, #711): `just unit-map` on fork `003921baf2` (1230 items) reached item 504 after 4 h 13 min. It ran
   every item alone (`ctest -R ^item$` with its fixtures, counters of the whole build tree cleared before it) and then
@@ -353,6 +353,11 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   each other (median 7–12 lines of about 52 000, at most 45 and once 238, a cub_pl start in one run of
   `test_fold_thin_csql_interrupt`). The pool takes the `fork` context: Python 3.15's default forkserver imports the
   tool's script again and ran `main ()` a second time.
+- Case (2026-12-13, #706): the map of fork `d40e9f6915` (1864 items) failed 79, every item of `REMOTE_PATHS_DB`
+  (RemoteAdmit, AdmissionPush, AutoSession, HaGate, Handoff); each passed alone under `ctest`. The map ran the fixtures
+  in name order, so `tla_remote_users` (sets up `REMOTE_PATHS_DB`, requires `REMOTE_PATHS_DB_BASE`) ran before
+  `tla_remote_setup_db` created the database and failed (rc=8), and the items then found no users. The map now orders
+  the setups by the fixtures each setup item requires, as `ctest` does, and counts those setups' lines for the items.
 - Source: the orchestrator session, on the #711 report
 
 ### P40 — a bare cmake rewrote the items' install
