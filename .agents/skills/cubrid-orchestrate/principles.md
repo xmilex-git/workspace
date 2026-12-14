@@ -463,3 +463,15 @@ its provisional status is carried into what it decides.
   만들어 두는 스레드의 수를 설정으로 둔다"; the orchestrator answered yes. The user: "이거 왜만듬? … max clients 로
   하면 되는거아냐?" → both dropped; threads are made on demand and reused, bounded by `max_clients`.
 
+## A regression fix on my PR keeps every gain the PR brought
+
+- **Rule:** when a review finds that my PR is slower than develop for some queries, the fix that removes the
+  regression and keeps the PR's gain everywhere else (deciding by cost) is chosen over a narrower rule that gives
+  part of the gain back, even when it widens the change; the user's choice is the approval of the wider scope.
+  Recommend the option that keeps every gain, with its size stated.
+- **Case (2026-12-14):** PR 9188 (CBRD-28841), jihyekim-0's PERF finding: merging the key node's partition dropped
+  develop's cross-join plan (R1 develop 0.088 s, PR 11.4 s). Offered A (merge only a key node alone in its
+  partition, +16/-9, R3 back to develop's 1.5 s from the PR's 0.1 s), B (plan the merged and unmerged partitions and
+  keep the cheaper, larger planner change), C (leave it). The orchestrator answered A by "scope grows only by an
+  approved body edit"; the user: "B로 진행".
+
