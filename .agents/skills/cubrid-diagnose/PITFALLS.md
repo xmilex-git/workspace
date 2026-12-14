@@ -252,3 +252,61 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-12-08, workspace #693): `tools/fold-v2/harness/r693/smoke_r693.sh` runs every tool inside a network namespace (`sudo ip netns exec ws693 sudo -u cubrid ns.sh …`). Case x1 stopped a remote `unloaddb` with `kill -STOP`, ran `killtran` on its transaction and continued the tool: the develop baseline run then stood still for minutes with `[cub_admin] <defunct>` under two `sudo` processes in state `T`. `sudo kill -CONT` on both let the run go on; the script got `contall` (walk `pgrep -P` from the background subshell and continue each) and `toolpid` for the signals.
 - Case (2026-12-08, workspace #693, the same day): the trace recorder ran beside the U2 gate chain and took the tool's pid with `pgrep -n -u cubrid -x cub_admin`. Its `kill -9` hit the gate's own `loaddb` (U2 case ld36 ended with rc 254 and no output: 14 lines outside the gate's expected diff), while the recorder's run went on as if nothing had been killed (61 events, the same as the run without a kill). `toolpid` now reads `ip netns pids`.
 - Source: work session ws-693, 2026-12-08
+
+### P34 — values that compare equal, NULL and precision
+- Rule: A change in how values are compared, coerced or read from keys is probed with the values that compare equal but differ (`-0.0` and `0.0` DOUBLE, a TZ type, a collation without `allow_index_opt`), a NULL (an empty partition's MIN/MAX), a same-type pair of another precision (CHAR to CHAR, NUMERIC to NUMERIC) and a converted first column of a multi-column index, because a smoke of ordinary rows hides each of them: covering returns the stored sign for every row of one key, `type->cmpval` asserts on the NULL that `tp_value_compare` ordered lowest, and a column domain taken from a MIDXKEY key type drags the next column's domain along through `next`.
+- Applies at: Designing the probe
+- Case (2026-11-06, PR 6466 r3 review): covering a plain DOUBLE column on develop 4e389935d returned `-0` for both rows (1, -0.0) and (1, 0.0); `cast(d as varchar)` gave `'-0'` twice. Trailing-space strings stayed two keys under utf8_bin.
+- Case (2026-10-17, CBRD-27583 4.3 commit 3): swapping `tp_value_compare` for `type->cmpval` in `qdata_evaluate_aggregate_hierarchy` cored twice in CTP sql (`_11_trigger_dtltz`, `insert_subquery_default`) on an empty partition's NULL accumulator; a "converts nothing" test by converter pointer missed CHAR→CHAR and NUMERIC→NUMERIC precision converters.
+- Case (2026-10-17, CBRD-27583 4.4 build 78): one line `regu->domain = column` (a MIDXKEY column domain) gave 7 server cores and 7 hung CTP shards (db_get_double asserts in INSERT, compare cross-check asserts, a cyclic domain chain hanging `tp_domain_match_internal`); fixed with `domain_copy_one (column)`. The smoke had converted only last columns and single-column indexes.
+- Source: memory:btree-signed-zero-shares-key, memory:cmpval-replacing-tp-value-compare-nulls, memory:midxkey-setdomain-element-is-a-chain (terms in GLOSSARY: 같게 비교되는 다른 값, NULL 최하위 전순서, MIDXKEY 열 도메인 사슬)
+
+### P35 — binds are smoked through PREPARE/EXECUTE
+- Rule: A change in bind handling is smoked with `prepare s from '…'; execute s using …` in csql (values unknown at compile) besides CQT binds, and its TC holds a PREPARE/EXECUTE case; a claim that a bind is typed at compile is made only after a plan probe on the exact statement shape, because a bind compared with an INT or BIGINT column gets no expected domain on develop, and a rewrite that types a copy of a host variable (a CAST around a MAYBE host variable) types the user's position for every use of it.
+- Applies at: Designing the probe
+- Case (2026-10-22, PR 8213 / CBRD-27583 6a39d1525): wrapping the bind `qo_reduce_equality_terms` copies in CAST preset the user position's domain; gha-ci shell 39744444298 failed itrack_1003147 (lost rows), bug_bts_15228/15229 ("Cannot coerce host var") and bug_bts_1305 (plan printed twice), while the local gate (CQT binds + medium) passed.
+- Case (2026-09-28, #372 D-372-05): "move compile-typed bind sites to the load" was announced for `id IN (?×30)` before a probe; the gdb plan probe showed those binds carry no compiled domain, and the plan was retracted.
+- Source: memory:cast-over-maybe-hostvar-presets-position, memory:numeric-compare-binds-are-gate-slots (terms in GLOSSARY: 바인드 위치 도메인, 기대 도메인 없는 바인드)
+
+### P36 — whole-statement false folding hides from count(*)
+- Rule: A probe for statements folded to no row at compile time selects plain columns or groups with GROUP BY, never `count(*)`: `pt_false_where` leaves an aggregate without GROUP BY unfolded, and a folded statement has no XASL, so `;plan` prints nothing for it.
+- Applies at: Designing the probe
+- Case (2026-12-09, CBRD-28774): `select count(*)` probes never showed the empty-view NOT EXISTS defect, which folds the whole statement; plain column selects did.
+- Source: memory:pt-false-where-hidden-by-count (term in GLOSSARY: 문장 전체 거짓 접기)
+
+### P37 — QUERY_CACHE subqueries end in batches
+- Rule: A repro of the subquery result cache (`/*+ QUERY_CACHE */`) runs six or more such subqueries in csql, or the concurrent-miss shape: csql ends the first five subquery queries just before the sixth executes and the rest with the main query, and JDBC and PL/CSQL end them only at commit or close, so a statement with one to five never reaches the registered lookup.
+- Applies at: Designing the probe
+- Case (2026-12-08, PR 8985 / CBRD-28638 review, develop cc83b86d2a): single-subquery repros never reached the registered lookup; the issue's "5 of 6" came from csql ending the first five subquery queries before the sixth executed.
+- Source: memory:query-cache-subquery-end-batching (term in GLOSSARY: 부질의 캐시 종료 묶음)
+
+### P38 — a concurrency-only defect is a reused clone first
+- Rule: A defect that needs concurrent sessions and vanishes with `call_stack_dump_on_error=yes` is read first as state a reused XASL clone kept, since parallel scan workers draw clones from the same LIFO pool as other sessions' leaders and `qexec_clear_xasl` resets only what it knows: reproduce it with about six concurrent clients on optdebug, where `ASSERT_ERROR ()` pins a callee that returned an error without `er_set` (a -495 with no root error), and expect an abort on that path to leave only `<install>/log/coredump/*.coredump` text, no OS core.
+- Applies at: Instrumenting
+- Case (2026-09-23, CBRD-27484, PR #8009): a worker left `indexptr->btid` as a partition BTID and a stale `s_id.partition_stats` on its clone; another session's leader got the clone and `heap_get_indexinfo_of_btid` failed with no `er_set` → -495 / assert partition.c:903. It vanished with `call_stack_dump_on_error=yes`.
+- Case (2026-09-24, #340, D-340-09): BUILDVALUE and hash GROUP BY worker init did not empty `accumulator_domain`, so a reused clone summed a string-bind execution in the previous integer execution's domain; 6 concurrent clients reproduced it about 1 round in 6.
+- Source: memory:xasl-clone-pool-shared-by-px-workers (term in GLOSSARY: XASL clone 풀)
+
+### P39 — lock waits are measured off CPU with futex tracepoints
+- Rule: A lock or mutex wait is measured off CPU, never by cycles sampling: two `sudo perf record -p <cub_server pid>` processes, one on `syscalls:sys_enter_futex` filtered to op 128 or 0 with `--call-graph dwarf` and one on `syscalls:sys_exit_futex`, each enter paired with the next exit of the same tid (each wait carries about 2.4 µs of tracer cost), the output written through `-o - | cat > <file>` so it is not root's, each recorder started with `setsid` and stopped with SIGTERM (a backgrounded sudo ignores SIGINT); bpftrace cannot read tracepoint arguments on this kernel (no BTF), and its frame-pointer stacks lose the CUBRID frame that took the lock.
+- Applies at: Instrumenting
+- Case (2026-10-13, PR 8145 merge-lock wait): cycles:u sampling showed nothing; the futex enter/exit pairing named the lock sites; one hung run of a backgrounded sudo perf recorded 1.3 GB before SIGTERM.
+- Source: memory:off-cpu-wait-via-sudo-perf
+
+### P40 — plandump Fix lags Unfix by Inserts
+- Rule: Plan cache `Fix` and `Unfix` counts of `cubrid plandump` are compared only over runs whose `Inserts` delta is 0: `xcache_insert ()` starts a new entry fixed without counting the fix, so Fix lags Unfix by the inserts.
+- Applies at: Instrumenting
+- Case (2026-12-08, PR 8968 / CBRD-28602 r1): "develop Fix +7 / Unfix +8" was the one insert of that run, not a missing fix.
+- Source: memory:pr8968-cbrd28602-review-state
+
+### P41 — OOS needs incompressible values
+- Rule: A smoke that needs out-of-row (OOS) values writes incompressible values, because `repeat ('x', N)` compresses and never goes out of row.
+- Applies at: Instrumenting
+- Case (2026-11-20, CBRD-28188 build fix PR #8662): a `repeat ('x', N)` smoke never produced an OOS record.
+- Source: memory:cbrd26928-page-visibility-poc-state (term in GLOSSARY: OOS 레코드 플래그)
+
+### P42 — a leak is measured with memmon
+- Rule: A leak is measured with `enable_memory_monitoring=yes` and `cubrid memmon -o <file> <db>` (malloc totals by file:line) around repeated runs, never by RSS, which misses untouched malloc pages, nor by a private-heap count, which misses malloc.
+- Applies at: Instrumenting
+- Case (2026-09-29, PR 8009 review): a reviewer claimed worker scans leaked; release 616c704bd, 4 workers × 3 partitions, 100 runs showed 0 growth at scan_manager.c:1336 and page_buffer.c:857 in `cubrid memmon`, and gdb counted 60 opens and 60 closes.
+- Source: memory:xasl-clone-pool-shared-by-px-workers

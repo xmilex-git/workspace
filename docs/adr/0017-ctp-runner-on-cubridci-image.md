@@ -71,6 +71,16 @@ overlayfs `volatile`(커널 5.10+)을 마운트한다. lower는 원래 경로, u
 cubrid-testkit의 `TESTKIT_SLOT_VOLATILE`과 같은 방식이다. rootful podman이나 podman
 업그레이드는 필요 없다. 이 호스트 측정에서 autocommit INSERT 5,000건이 9.08초에서
 5.73초로, 디바이스 flush가 5,642회에서 59회로 줄었다.
+- **testkit으로 대체하지 않는다(사용자 2026-09-24, "도입은 하면 안될거같고"):** cubrid-testkit
+  (`TESTKIT_NATIVE=sql`)이 `just ctp sql`을 대신하는 안은 정적 검토 뒤 기각했고, 그 volatile 착상만
+  이 D7로 옮겼다(속도 측정 없이 적용, 사용자 지시). 이유: 5–6배 속도는 fsync를 없애는
+  `TESTKIT_SLOT_VOLATILE=1`에서 나오고 그것 없이 8슬롯이 16코어에서 722초로 우리 7샤드 563–733초와
+  같다; 기본 슬롯 루트 `/var/tmp`는 이 호스트(rootful podman 컨테이너)에서 overlay 위 overlay다;
+  절대 경로 `core_pattern`의 core를 찾지 못하고 계속 죽는 서버의 watchdog이 없다; 슬롯 순서 수정이
+  비공개 저장소에만 있어 전체 실행마다 순서 의존 실패 1–5건이 난다; `TESTKIT_NATIVE`·`TESTKIT_CONTAIN`
+  둘 다 없으면 호스트에서 raw CTP(`pkill cub`)를 돌린다; ADR의 CI 이미지 동등성이 깨진다.
+  사용자가 다시 열지 않는 한 다시 제안하지 않는다. 다시 열 계기: 상류 CI가 testkit shim으로
+  바뀜, 슬롯 대 직렬 전체 코퍼스 비교의 공개, 패치나 릴리스의 공개.
 - **대가:** 호스트가 run 중에 죽으면 그 run의 DB는 버려야 한다. 원래 다시 만드는 DB다.
 - **범위:** 처음에는 shell/ha_shell을 제외했다(케이스마다 자기 디렉터리에 DB를 만든다).
   2026-10-20 사용자 결정으로 shell도 켠다: 케이스가 DB를 만드는 세 곳(testcases 사본,

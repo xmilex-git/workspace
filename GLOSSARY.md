@@ -1829,3 +1829,92 @@ _Avoid_: 모델 기반 테스트(범위가 넓음)
 **다중 노드 키 조건 (multi-node key term)**:
 세 개 이상의 테이블을 읽는 조건 가운데, 한 테이블 X의 컬럼을 나머지 테이블들의 값과 비교해 X 인덱스의 key range가 될 수 있는 것이다(`u.id = p.owner OR u.id = c.user_id`, `u.id = p.a + c.b`, `u.id IN (p.a, c.b)`). 나머지 테이블이 모두 조인된 뒤 X를 마지막으로 붙일 때에만 X를 읽는 idx-join의 키가 된다. 인덱스를 쓸 수 없는 세 테이블 조건(`p.a + c.b > u.x`)은 여기에 들지 않는다.
 _Avoid_: hyper-edge(세 테이블 이상을 읽는 모든 조건을 조인 간선으로 보는 일반화로 읽힘), 3-노드 조인 항(조인 간선으로 분류되는 두 테이블 조건과 혼동)
+
+### 값의 비교와 바인드 타입 (엔진 동작 사실, auto-memory에서 옮김 2026-12-14)
+
+**같게 비교되는 다른 값 (equal-comparing distinct values)**:
+비교로는 같지만 바이트가 다른 값의 부류로, DOUBLE·FLOAT의 `-0.0`과 `0.0`, TZ 타입, `allow_index_opt`가 아닌 collation의 문자열이다. 인덱스는 이런 값들을 한 키로 처음 넣은 행의 값으로 저장하므로, 키에서 값을 읽는 경로(covering, key filter)는 모든 행에 그 값을 돌려준다(`(1, -0.0), (1, 0.0)`을 covering하면 `-0` 두 번). `ceil`·`round`·`trunc`가 (-1, 0)의 값에서 `-0`을 만든다. utf8_bin에서 끝 공백만 다른 문자열은 두 키로 남는다.
+_Avoid_: 중복 키(실제로 같은 값과 혼동)
+
+**NULL 최하위 전순서 (NULL-lowest total order)**:
+`tp_value_compare (a, b, coercion, total_order=true)`가 NULL을 가장 작은 값으로 두는 비교 순서다. 도메인의 `type->cmpval`에는 NULL 처리가 없어 NULL에서 assert하므로, 빈 파티션이 NULL 누적값을 남기는 클래스 계층·파티션 MIN/MAX 병합(`qdata_evaluate_aggregate_hierarchy`)은 이 순서에 기대고 있다. 같은 타입 사이의 변환도 "변환 없음"이 아니다: `tp_value_find_converter`는 CHAR→CHAR, NUMERIC→NUMERIC에 정밀도 변환기를 준다.
+_Avoid_: cmpval 비교(NULL을 다루는 것으로 읽힘)
+
+**MIDXKEY 열 도메인 사슬 (MIDXKEY column domain chain)**:
+다중 열 인덱스의 키 타입(`key_type->setdomain`, `domain_key_column`)에서 꺼낸 열 도메인으로, `next`가 다음 열의 도메인을 가리킨다. 홀로 쓰면 `tp_value_coerce`가 그 사슬에서 도메인을 고르고(DOUBLE 첫 열에 넣은 INT 값이 INT로 남음), 스트림·도메인 캐시에 사슬이 실려 다른 문장까지 망가뜨린다. 강제 변환·regu·스트림·캐시에 넘길 때는 `domain_copy_one`으로 그 열만 복사한다(CBRD-27583 4.4).
+_Avoid_: 열 도메인(독립된 도메인으로 읽힘)
+
+**바인드 위치 도메인 (bind position domain)**:
+사용자 바인드 위치 하나에 붙는 기대 도메인(`host_var_expected_domains[index]`)이다. 재작성이 복사한 호스트 변수 노드도 같은 위치를 가리키므로, 복사본을 타입 짓는 일은 원래 쓰임까지 타입 짓는다: MAYBE 호스트 변수를 CAST로 감싸면 타입 검사의 PT_CAST 가지가 `pt_preset_hostvar`로 그 위치를 정한다(CBRD-27583, CI shell itrack_1003147·bug_bts_15228/15229). 호스트 변수 노드는 실행 때 다시 컴파일해도 MAYBE로 남는다.
+_Avoid_: 복사본 도메인
+
+**기대 도메인 없는 바인드 (unexpected-domain bind)**:
+INT·BIGINT 컬럼과 비교(`=`, `IN`, key range)되는 바인드로, develop 파서가 기대 도메인을 주지 않아 클라이언트가 캐스트하지 않고 값의 타입이 답을 정한다(`id IN (?, ?)`에 1, 2.5 → 1행). VARCHAR·DATE 컬럼과 비교되는 바인드는 컴파일 때 타입이 정해져 클라이언트가 캐스트한다. 자동 파라미터는 리터럴의 타입을 갖지만 한 플랜이 다른 타입의 리터럴도 받는다.
+
+**분석 함수 첫 바인딩 (analytic first binding)**:
+develop의 `qdata_evaluate_analytic_func`가 실행마다 처음 만난 NULL 아닌 값으로 함수의 도메인과 피연산자 타입을 정하는 일로, 값은 바꾸지 않는다. 변환은 함수가 값을 읽을 때 한다(SUM·AVG의 문자열은 도메인으로, MEDIAN·PERCENTILE은 모든 값, DISTINCT 리스트). 첫 값을 변환하면 그 변환이 실행당 한 번이라 두 번째 파티션부터 다른 타입으로 더해져, `avg(?) over (partition by i1)`의 NUMERIC 바인드가 파티션마다 DOUBLE·NUMERIC으로 갈린다(PR 8022).
+_Avoid_: 첫 값 변환
+
+### 재작성과 부질의 (엔진 동작 사실, 2026-12-14)
+
+**상관 수준 (correlation level)**:
+부질의가 읽는 가장 가까운 바깥 블록까지의 거리(`info.query.correlation_level`; 1 = 바로 바깥, 0 = 비상관)로 이름 해석이 정한다. 재작성(`pt_fold_const_expr`의 `TRUE OR x`, `qo_reduce_equality_terms`)이 이름을 지워도 다시 세지 않고, 플래너의 `get_local_subqueries_pre`가 1을 0으로 바꾸는 일은 더 먼 블록을 읽는 부질의에도 일어나므로 0이 비상관을 보장하지 않는다. 2 이상은 이름 해석이 아니라 재작성(`pt_set_correlation_level`, `pt_uncorr_post`)이 제 셈으로 쓰고 aptr 리스트 배치가 그 수를 따른다. 플래너가 "이 블록"으로 읽는 값은 1뿐이다.
+_Avoid_: 상관 여부(있다/없다로 읽힘), 심볼 스택 깊이(목록의 앞 질의 프레임이 남아 중첩과 다름)
+
+**문장 전체 거짓 접기 (whole-statement false folding)**:
+WHERE가 늘 거짓인 SELECT를 컴파일 때 행 없는 문장으로 접는 일(`pt_false_where`)로, 접힌 문장은 XASL이 없어 `;plan`이 아무것도 찍지 않는다. 집계만 있고 GROUP BY가 없는 SELECT(`count(*)`)는 한 행을 돌려줘야 하므로 접지 않는다(CBRD-28774).
+
+**미리 실행 오류 (precompute error)**:
+부질의 미리 실행에서 난 오류로, 스캔이 열리기 전에 문장의 오류가 된다(ISO/IEC 9075-2 6.3.3.3, CBRD-28637 결정 2026-12-05). 왼쪽이 컬럼인 `x >= SOME (subq)`는 `(select distinct min(..))` 파생 테이블과의 조인으로 바뀌어 미리 실행 이전에도 스캔 전에 돌았고, 왼쪽이 NULL로 접힌 형태만 #8782 전에 게으르게 남았다.
+
+**부질의 캐시 종료 묶음 (subquery cache end batching)**:
+`/*+ QUERY_CACHE */` 부질의는 각자 한 쿼리로 실행되지만 클라이언트가 그 쿼리의 끝내기 요청을 뒤 요청에 실어 보내는 일이다. csql에서는 처음 다섯 개가 여섯 번째 실행 전에, 나머지는 주 쿼리와 함께 끝나고, JDBC(CAS)·PL/CSQL 커서는 커밋·닫기에서야 끝낸다. 그래서 주 쿼리의 캐시 조회가 "등록된" 경로를 타는 것은 csql에서 이미 끝난 부질의뿐이다(CBRD-28638). select list에서 저장 함수를 부르는 문장은 캐시 없이 돈다.
+
+**저장 함수 안 SELECT의 스냅샷 (stored-function nested snapshot)**:
+READ COMMITTED에서 SELECT가 부른 저장 함수 안의 SELECT가 바깥 문장에도 새 스냅샷을 주는 일로, 바깥 인덱스 스캔이 문장 도중 다른 세션이 커밋한 삭제를 본다. 쿼리 안 DML 금지(CBRD-27579, `ER_SP_DML_IN_QUERY`)는 이것을 막지 않으므로 저장 함수를 부르는 블록은 bitmap heap scan을 쓰지 않는다(PR #8627).
+
+### 실행기와 저장 (엔진 동작 사실, 2026-12-14)
+
+**분할 테이블 루트 힙 (partitioned root heap)**:
+분할 클래스 자체의 heap으로, 비어 있다고 가정할 수 없다: `ALTER ... PARTITION BY`·`REORGANIZE PARTITION`은 행을 루트에 둔 채 `UPDATE [class] SET key=key`(S_UPDATE 스캔)로 파티션에 옮긴다. 스캔이 루트를 건너뛰고 첫 파티션으로 들어가는 것은 `scan_op_type == S_SELECT`(FOR UPDATE 포함)이고 프루닝된 경우뿐이다(CBRD-25759). 이 규칙을 어긴 CBRD-27548 시도는 CTP sql 75건에서 행을 잃었다.
+
+**리스트 열의 늦은 도메인 (list column late domain)**:
+#7866 이후 임시 리스트의 튜플 배치는 열 도메인(`type_list.domp`)에서 오므로, DB_TYPE_VARIABLE 열은 첫 값이 도메인을 정하고(`qfile_tuple_resolve_column`) CONNECT BY 리스트는 그 뒤에 도메인을 복사한다. 리스트를 열거나 domp를 바꾸는 코드는 첫 행 전에 도메인을 정하고, 바꾼 뒤 `qfile_set_layout`을 다시 부르며, `QFILE_TUPLE_RECORD`는 `QFILE_TUPLE_RECORD_INITIALIZER`로만 초기화한다(`{ NULL, 0 }`은 -1이어야 할 필드를 0으로 둔다).
+
+**XASL clone 풀 (XASL clone pool)**:
+XASL 캐시 엔트리마다 있는 clone의 LIFO 풀로, 병렬 스캔 워커(`task::clone_xasl`)도 다른 세션의 리더들과 같은 풀에서 꺼내고 돌려준다. `qexec_clear_xasl`이 지우지 않는 상태는 다음 사용자에게 남으므로, 워커가 clone을 바꾸면 `finalize ()`에서 늘 되돌린다(CBRD-27484의 파티션 BTID, accumulator 도메인). 혼자 도는 세션은 제 clone을 다시 받으므로 이런 결함은 동시 세션에서만 보인다. 워커 스캔은 `qexec_clear_xasl`의 proc 타입 분기에서 닫힌다.
+
+**row by row gather (행 단위 모음)**:
+병렬 스캔이 결과를 행마다 리더에 넘기는 모음 방식(`RESULT_TYPE::XASL_SNAPSHOT`, `ROWNUM < n` 같은 항)이다. 이때만 메인 스레드가 바깥 행마다 파티션 프루닝(`xasl_unpack_info_ptr` 교체)을 하는 동안 늦은 워커가 아직 clone할 수 있다; buildvalue·mergeable list에서는 워커가 제 clone으로 조인과 프루닝을 다 한다. 태스크는 push 때 세어지고 `wait_workers ()`가 모두 기다린다.
+_Avoid_: 스냅샷 모음(XASL 스냅샷과 혼동)
+
+**파티션 이동 때 inner 다시 열기 (inner reopen at partition move)**:
+일부만 병렬인 분할 바깥 테이블이 다음 파티션으로 옮겨 갈 때, 바깥 행마다 열리지 않는 TARGET_LIST inner는 블록 순회기가 다시 연다. 그래서 보통 NL 조인은 새지 않고, 바깥 행마다 여는 inner(semi·anti)의 이동 재설정만 끝난(S_ENDED) 스캔을 되감는다(CBRD-28237).
+
+**병렬 실행과 저장 함수 (parallel execution and stored functions)**:
+DB 서버를 다시 부르는(테이블 읽기, NEXT_VALUE) 저장 함수는 `PARALLEL_ENABLE`로 만들 수 없다. select list의 PARALLEL_ENABLE 아닌 함수는 병렬을 끄지 않는다: 병렬 스캔이 row by row로 모으고, 조인 inner는 워커에서, 함수는 리더에서 돈다. 단순 projection의 병렬 heap scan은 batch 경로를, 집계 질의(`count ()`, `sum ()`)는 row 경로(`next_qualified_slot_with_peek`)를 탄다(CBRD-28370).
+
+**heap 페이지 보유 규칙 (heap page hold rule)**:
+인덱스 조회는 모든 경로(직렬, 워커, 해시 빌드, Phase 2)에서 행마다 heap 페이지를 놓고, 순차 스캔(heap, bitmap heap)은 fixed 또는 cached로 읽는다는 결정이다(CBRD-28689 결정 C, 답글 4780890). 행 사이에 페이지를 쥐면 두 순환(CBRD-28426, wave barrier)과 다른 세션 DML 대기가 생기므로 JOB 19d·10c·3a–c의 퇴보는 받아들였다. UPDATE·DELETE 대상 heap 스캔(COMPOSITE_LOCK 규칙)은 그대로 두고, 가장 안쪽이 아닌 bitmap heap 단계는 CBRD-28805가 맡는다.
+
+**해시 GROUP BY 축출 spill (hash GROUP BY eviction spill)**:
+해시 GROUP BY가 LRU로 그룹을 내쫓고, 키마다 다시 만든 그룹이 3번에 이르면 내쫓긴 그룹을 64개 해시 파티션에 쓰는 방식이다(CBRD-28181). PostgreSQL HashAgg식 spill(내쫓지 않고 새 키의 원 행을 쓰고 파티션 수를 한 번 정함)은 사용자 결정(2026-11-23)으로 기각했다: 섞인 키에서 −6..−48%지만 키 순서 입력에서 +93%, 거의 고유한 키에서 +11%이고, 서버에는 그룹 수 추정치가 없다(`xasl->cardinality`는 클라이언트 전용).
+_Avoid_: PG식 spill
+
+**temp 페이지 자기 victim (temp page self victim)**:
+LRU zone 3에서 unfix된 temp 페이지를 unfix한 스레드가 스스로 direct victim으로 배정하는 일로(`PGBUF_SHOULD_IGNORE_UNFIX`가 temp 볼륨에서 참), 페이지는 제 LRU 리스트에 남는다(PR #8713 리뷰의 TLA+ trace 검증).
+
+**OOS 레코드 플래그 (OOS record flags)**:
+OOS 도입 뒤 레코드 헤더 플래그는 `OR_RECORD_FLAG_MASK`(0x1f, `OR_RECORD_FLAG_HAS_OOS` 0x08 포함)이고, MVCC 헤더 크기 표(8칸)는 `& OR_RECORD_MVCC_FLAG_MASK`(0x07)로만 색인한다. 압축되는 값(`repeat ('x', N)`)은 OOS로 가지 않는다.
+
+**섹터 순서 스캔 열기 비용 (sector-order scan open cost)**:
+섹터 기반 힙 스캔이 열 때 섹터 표를 모으는 비용으로, perf-node0에서 섹터당 약 85 ns였다(2,393섹터에서 `LIMIT 1` 열기 0.43 → 0.58 ms, 11,913섹터·12 GB에서 1.45 ms, 파티션 다시 열기 +5%, 12 GB에서 열기 옆 INSERT p99 1.25 → 2.2 ms; CBRD-28043, 2026-11-16).
+
+**인덱스 빌드 병렬 차수 (index build degree)**:
+`btsort_compute_parallel_degree`가 정하는 정렬 워커 수로, 보통 빌드는 2 + floor(log2(heap 페이지 / 2048))를 `index_build_parallelism`(없으면 `parallelism`)로 자르고, no-logging 빌드는 min(코어, 32, 섹터 수)로 `parallelism`을 보지 않으며(`max_parallel_workers`로만 잘림), ONLINE은 `PARALLEL n`(≤16)이다. 워커 정렬 메모리는 `sort_buffer_size`가 아니라 `index_build_buffer_size`(기본 2M)이고 병합 fan-in이 4(`BTSORT_MAX_HALF_FILES`)라 큰 빌드는 여러 패스로 병합한다(workspace #433).
+
+**loaddb 재시작 줄 (loaddb restart line)**:
+`loaddb -i`가 실패한 문장에서 멈추며(종료 코드 3) 찍는 `Restart loaddb with '-i <file>:<line>'` 안내다. 롤백은 마지막 커밋 이후 전부라(기본 주기 10240, unloaddb의 인덱스 파일은 끝에 COMMIT WORK 하나) 대개 파일 전체가 되돌아가 안내가 1줄이고, `-c`로 다시 돌리면 이미 만든 것에서 `already defined`가 난다. no-logging 인덱스 빌드의 -1377(`ER_BT_LOAD_NOTIFY_VACUUM_LIMIT`)은 CBRD-28021부터 쓰이지 않는다.
+
+**스레드 엔트리 free stack (thread entry free stack)**:
+`cubthread::manager`가 스레드 엔트리를 내주는 LIFO 스택으로(`claim_entry`는 맨 위를 꺼내고 `retire_entry`는 맨 위에 넣음), `create_context`는 `private_lru_index`·`m_is_private_lru_enabled`를 지우지 않는다(`retire_context`·`recycle_context`만 지움). 그래서 `claim_entry`·`retire_entry`를 직접 부르는 스레드(연결 워커, fold의 세션·채널 스레드)는 엔트리에 묶은 것을 스스로 지운다. 요청 워커 풀은 부팅 때 워커를 띄우고, 태스크를 한 번 돈 워커만 `thread_worker_timeout_seconds` 유휴 뒤 멈추며 깨끗한 엔트리를 맨 위에 넣는다.

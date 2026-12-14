@@ -23,7 +23,7 @@ CTP execution rule (every suite; 2026-08-28 incident: CTP's teardown runs `pkill
 ## Working rules (folded from auto-memory and the retired CUBRID_SSOT.md, 2026-10-28; cases live in the skills' PITFALLS.md)
 
 ### Lessons and memory
-- A lesson learned while running a skill goes into that skill's `PITFALLS.md` (case) and SKILL.md (rule, byte-identical; `tools/skills/check-pitfalls-drift.sh`), committed and pushed at once; auto-memory keeps only per-PR/issue/ticket state, host facts no skill assumes, and engine behavior facts (ADR 0033).
+- A lesson learned while running a skill goes into that skill's `PITFALLS.md` (case) and SKILL.md (rule, byte-identical; `tools/skills/check-pitfalls-drift.sh`), committed and pushed at once. Engine knowledge (how the engine behaves, a decision not to re-enter) goes into GLOSSARY.md as a term, or into the skill whose step uses it as a rule and case; auto-memory keeps only the state of open work and host facts no skill, ADR or AGENTS.md line can hold, and a closed item's state file is deleted once its tracker (gh issue, JIRA, PR) holds the record (ADR 0033, user 2026-12-14).
 - Edits to this repo's skills and references are staged file by file (other sessions' untracked files untouched), `git pull --rebase origin main`, then pushed without asking.
 
 ### Talking to the user

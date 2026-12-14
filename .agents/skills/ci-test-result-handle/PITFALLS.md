@@ -13,6 +13,8 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Rule: the case fails in no other run, and it exercises nothing the PR's diff can reach (a broker parameter case against a parallel scan fix) — read the failing check in the shard's `feedback.log`
 - Applies at: Triage
 - Case (2026-12-03, #8867): shell cbrd_25369 (broker NET_BUF_SIZE, one fetch count read 0) failed only in this PR's run out of the last 120; the first table defaulted it to engine-caused and would have stopped a parallel scan PR. The rerun on the same head passed.
+- Case (2026-11-20 → 12-05, gha-ci shell): `_37_elderberry/.../cbrd_27780` NOK in 6 of about 36 runs of unrelated PRs and 2 of 28 later ones, passed on rerun of 44693982637, never reproduced locally (develop 030b650ff optdebug, 9 parallel copies OK); `cbrd_23842_cdc/ddl/view/view03` NOK in 3 of 109 runs (CDC misses the last DDL), local OK: both flakes.
+- Case (2026-10-06, PR 8022 run 37168626427): sql `_06_optimizing_limit/_01_no_data_filter` is a TC defect, not a flake of the PR: its ORDER BY-less `limit 2,8` subqueries depend on heap placement, and one zero-wait latch conflict in bestspace `L1_fix` at insert puts one row on a new page (forced in gdb on develop 15e7dc8b5: the exact CI rows). Harness: `.git_ignored_dir/scratch/nodatafilter-repro/`.
 - Source: first run of the skill, PR #8867
 - Moved from: cubrid-pr-merge P3 (2026-12-06)
 
@@ -27,6 +29,7 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Rule: A failed shell case with a core is judged by the core's stack before by how rarely it fails: the `CORE ANALYZER` block of `<suite>/shard/<nn>/artifacts/feedback.log` carries its `SUMMARY` line and frames, and a frame in a function the PR changed makes it engine-caused even when the case failed in 1 of 50 runs.
 - Applies at: Triage
 - Case (2026-12-03, #8887): five shell cases failed only in this PR's run out of the last 50 full shell runs, which reads like five suspected flakes. Each had a csql core in `parser_generate_xasl_pre ()`, a function the head commit changed: a use-after-free that crashes only when the freed block was reused. A plain rerun would have passed some of them and merged the crash.
+- Case (2026-12-05 → 12-07, shell `_06_issues/_15_1h/bug_bts_14565`): NOK in 54 of 324 full shell runs of unrelated PRs since CBRD-27358 (#8815, 12-03) and passing on `/run rerun`, which reads as a flake; the csql core's stack (`sm_ch_name` assert / `is_label_allowed` under `sensitivity_label_drop_of_dropped_class`, or the planner's freed `_db_class`) is a develop defect, filed as CBRD-28653: a DROP that loses a deadlock to `UPDATE STATISTICS ON ALL CLASSES` reads the class it freed.
 - Source: second run of the skill, PR #8887
 - Moved from: cubrid-pr-merge P6 (2026-12-06)
 
@@ -41,6 +44,7 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Rule: A case that fails in most but not all runs of other PRs is checked for a sync mismatch before it is called a flake: `git log origin/develop -3 -- <case dir>` in the TC repo names the PR that last touched the case or its answers, and when that key's engine PR is still open (`gh pr list -R CUBRID/cubrid --search "<CBRD key> in:title" --state all`) the case fails on every branch that took the TC commit and passes on the branches that have not, so the run counts alone read as a flake.
 - Applies at: Triage
 - Case (2026-12-04, #8887): shell `cbrd_27240` failed in 17 of 24 and `cbrd_26111` in 18 of 28 full shell runs of other PRs, and both were first recorded as flakes for a plain rerun. `git log origin/develop -- <dir>` showed private-ex #5352 (54c519247, merged 2026-12-03) adding the cbrd_27240 case and a `max_prepared_transactions` line to five cbrd_26111 answers, while its engine PR #8886 (CBRD-27240) was open and the parameter was on no engine develop commit. Both failed on the develop archive 4f8ad702f2 with TC develop as well. They were excluded before the rerun was posted; a plain rerun would have failed them again and cost one more pass.
+- Case (2026-11-20, private-ex `cbrd_27863`): the TC bounded a dba CAS login at 8 server requests (CBRD-27863, #8447); CBRD-27445 (#8337) adds a challenge and response per login, so develop sends 10 and every head with #8337 failed. The bound went to 10 in private-ex #5063 (881b221ae); a branch cut before it fails on the bound, not on the PR.
 - Source: second run of the skill, PR #8887
 - Moved from: cubrid-pr-merge P8 (2026-12-06)
 

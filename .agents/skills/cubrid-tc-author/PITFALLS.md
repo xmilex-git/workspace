@@ -136,3 +136,15 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 4 — verify (verify.md §4, the CCI run)
 - Case (2026-12-11, CBRD-27838, PR #9177): the CCI run of the new case cored ccqt before any case ran; a three-part bisect of the file cored in every part, a develop case (cbrd_25709) cored on the fix build and on a local develop build (caee1bdbc9), and passed on the develop archive build 48c8085da8. Both libcascci builds need the same libraries; the root cause was not traced.
 - Source: CBRD-27838 work session
+
+### P19 — a parallel plan needs a shell case with its own conf
+- Rule: A case that needs a parallel plan is a shell case with its own conf: the parallel heap scan threshold (256 pages) is more than a CTP sql fixture holds at the default conf, a `PARALLEL_ENABLE` function that calls the server cannot be created, and a function without it in the select list keeps the parallel scan (gather row by row, the function on the leader), so a sql case that "turns parallelism on" by a function proves nothing.
+- Applies at: Step 3 — write the case(s)
+- Case (2026-12-07, CBRD-28684 probe on develop 7ccb5bc867 optdebug): a sql-only recipe at the default conf ran serially; a non-PARALLEL_ENABLE function in the select list still ran with a parallel scan whose `_db_serial` inner ran in the worker and the function on the leader.
+- Source: memory:px-stored-function-and-parallel-threshold (term in GLOSSARY: 병렬 실행과 저장 함수)
+
+### P20 — the CI shell image lacks strace and keeps only the case's own directory
+- Rule: A shell case uses only tools of the gha-ci shell image and only its own directory: the image has gdb 8.2, whose inferior calls fail on the CI hosts, and valgrind, but no strace, ltrace, perf or tcpdump, and each shard's entrypoint deletes every other case's `cases/` directory, so a path into another TC (`../../../<tc>/cases/`) passes locally and fails in CI.
+- Applies at: Step 3 — write the case(s)
+- Case (2026-12-09, CUBRIDQA-1505 census, comment 4780816): private-ex #5468 `cbrd_27626.sh:61` borrowed cbrd_27093's static strace through `../../../` (alone: NOK, no strace); gdb inferior calls failed in CI (gdb 8.2 XSTATE size against AMX hosts), `cbrd_27139` in 126 and `cbrd_27494` in 60 failed lists.
+- Source: memory:cubridqa1505-shell-debug-tools-state
