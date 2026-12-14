@@ -462,3 +462,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   [-Werror=format-security]`, a develop unit test the fold lanes never build; the lanes' trees have only
   `UNIT_TEST_FOLD` and `UNIT_TEST_TLA_PATHS` on. The tree was removed and `"FOLD TLA_PATHS"` built it.
 - Source: ws-715
+
+### P48 — a mutant run under another build
+- Rule: A `tools/tla/mutant-paths` run patches the engine worktree's source: no other build of that worktree (the other mode's `just unit-build`, a gate build) runs while it is in flight, and a build that overlapped one is run again through `just unit-build` after it, whose incremental pass recompiles the files the tool touched on its revert; a run stopped before its end leaves its current mutant applied, which `git apply -R` of that `mutants/<Mutant>.patch` removes before anything else builds or runs. (P48)
+- Applies at: TLA+ spec to unit test
+- Case (2026-12-14, #720): ws-720 started `tools/tla/mutant-paths` (B3) on `build_unit_optdebug` and
+  `just unit-build release` of the same worktree together; the release build ended with rc 0 while the tool had
+  patches applied, so its objects of `src/broker/cas_*.c` could hold a mutant. An incremental `just unit-build` of
+  both modes afterwards recompiled 105 (optdebug) and 209 (release) objects from the clean source. An earlier run of
+  the tool stopped with `TaskStop` for a rebase left `reset_no_close.patch` applied (`git status`: three
+  `src/broker/cas_*.c` modified); `git apply -R` of it cleaned the tree before the rebase.
+- Source: ws-720
