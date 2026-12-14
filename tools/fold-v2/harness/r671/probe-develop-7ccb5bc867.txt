@@ -1,0 +1,15 @@
+INFO seated=10
+CASE public-refused: FAILED (want 669, got refused rc=1:  ERROR: Failed to connect to database server, 'ws671db', on the following host(s): localhost )
+CASE dba-reserve: FAILED (want ok, got refused rc=1:  ERROR: Failed to connect to database server, 'ws671db', on the following host(s): localhost )
+CASE dbm-reserve: FAILED (want ok, got refused rc=1:  ERROR: Failed to connect to database server, 'ws671db', on the following host(s): localhost )
+CASE admin-tool-full: OK
+INFO seated=10
+CASE dba-reserve-full: OK (refused)
+CASE admin-tool-all-full: OK
+INFO seated=9
+CASE dba-after-move: OK (ok)
+CASE public-after-move: OK (ok)
+INFO seated=10
+CASE dba-seat-retaken: OK (refused)
+CASE public-seat-retaken: OK (refused)
+RESULT: FAILED

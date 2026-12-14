@@ -1,0 +1,194 @@
+# CBRD-27430 reserve — the DBA reserve among a fold server's seats (#671, I5)
+
+Map ticket [관리자 접속용 예약 자리](https://github.com/xmilex-git/workspace/issues/671), part of the
+[CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618); it blocks the
+[final gate](https://github.com/xmilex-git/workspace/issues/662). On develop a server counts its clients by client
+type in `css_Conn_rules` under `css_Conn_rule_lock`: `max_clients` normal seats, one seat beyond them for an admin
+client type (a command tool, `csql --sysadm`) that finds them full, and the HA seats. A CAS took its seat when it
+connected with its user known. In the fold the server takes a session's seat when it adopts the connection, before
+the login: the change adds a DBA reserve (`reserved_dba_clients`, default 3) that a normal client type enters when
+the normal seats are full, and the login keeps it for a member of the DBA group, moves any other user to a normal
+seat given back since the admission, or refuses it with -669 (`ER_CSS_CLIENTS_EXCEEDED`).
+
+Module `DbaReserve` (plain TLA+, state-shaped): the four counters and each connection's conn flag; every action is
+one `css_Conn_rule_lock` section of the code. Code read at fork `cas-fold-v2` `35069aa1cd` (after U4) plus the
+change, branch `ws671` `c6ceb68160` (worktree `~/dev/cubrid-worktree/cas-fold-v2-671`).
+
+Decisions (ADR 0084 I5 line; issue body, user 2026-12-07): the thin command tools keep the admin rule's one seat;
+the reserve is one server parameter, default 3; a connection enters it only when the normal seats are full and a
+non-DBA is cut with -669 after its login; a pool of the `dba` account filling the reserve is a manual caution.
+Round 1 (orchestrator 2026-12-14): Q1 the parameter is `reserved_dba_clients` (server, integer 0–100, default 3,
+restart only, 0 = develop's behavior); Q2 no new login time limit (cleartext handoffs and DIRECT_CONNECT carry the
+login; SSL keeps its 60 s per read, as a develop CAS has); Q3 a non-DBA connection whose login finds a normal seat
+given back moves to it, else -669, in one `css_Conn_rule_lock` section; Q4 a DBA connection in the reserve moves to
+a normal seat given back through the admin rule's own move (`css_decrement_num_conn_internal`, CR_NORMAL_ONLY), no
+new move path; Q5 claims C1–C5, plus a mutant that drops the decrement of the reserve → normal move.
+
+## Claim and sources
+
+| Claim | Property | Kind | Sentence | Source |
+|---|---|---|---|---|
+| C1 | `NonDbaNormal` | safety | A logged-in connection of a user outside the DBA group never holds a reserve seat. | issue body decision 2; round 1 Q5 |
+| C2 | `Seats` | safety | The normal seats taken stay within `max_clients`, the reserve within `reserved_dba_clients`, the admin rule within its one seat, and the counters always equal the seats the connections hold, on every path (refusal at admission, failed login, -669, session end, kill). | round 1 Q5 |
+| C3 | `NoEarlyRefuse` | safety | A connection of a normal client type is refused at admission only when the normal seats and the reserve are all taken. | issue body decision 2 ("일반 자리가 가득 찼을 때만 ... 예약 자리에 임시로 받고"); round 1 Q5 |
+| C4 | `DbaNotCut`, witness `NotDbaReserved` | safety + witness | A DBA connection that arrives when the normal seats are full and a reserve seat is left gets through its login: its login never cuts it, and the outcome is reachable. | issue resolution 1; round 1 Q5 |
+| C5 | `Quiet` | safety | When no connection holds a seat, every counter is 0. | round 1 Q5 ("모든 접속이 끝나면 두 카운터는 0 으로") |
+| C6 | `NoEarlyCut` | safety | A non-DBA connection is cut at its login only when no normal seat is free (else it moves to one). | round 1 Q3 |
+| C7 | `ResOnlyWhenFull` | safety | A connection sits in the DBA reserve only while the normal seats are all taken. | round 1 Q4 (the admin rule's move) |
+
+Not claimed: which connection a normal seat given back moves over (seats are pools, as the admin rule's are), the
+order of the admin rule and the reserve in that move (the admin rule is first, `css_Conn_rules` order), and the
+HA seats (HA off: their rule is `CR_RESERVED_FIRST` and takes a normal seat through the same `CR_NORMAL_ONLY`
+functions the model's `DecN` covers).
+
+## Refinement map
+
+Shared state, all under `css_Conn_rule_lock` (`connection_sr.c`):
+
+| Variable | Code | Writers |
+|---|---|---|
+| `cnt.n` | `css_Conn_rules[CSS_CR_NORMAL_ONLY_IDX].num_curr_conn` | `css_increment_num_conn_internal`, `css_decrement_num_conn_internal`, through the three fold functions below |
+| `cnt.a` | `css_Conn_rules[1].num_curr_conn` (admin rule, CR_NORMAL_FIRST) | same |
+| `cnt.rc` | `css_Conn_rules[CSS_CR_DBA_RESERVE_IDX].num_curr_conn` (CR_NORMAL_FIRST, admits no client type: `css_is_no_client`) | `css_increment_num_conn_fold`, `css_settle_fold_seat`, `css_decrement_num_conn_fold`, the CR_NORMAL_ONLY move |
+| `cnt.k` | `css_Dba_reserve_admitted` | the three fold functions |
+| `seat[x]` | the session's seat: `seat` local of `handle_handoff` / `handle_direct_connect`, then `session_params::seat`, then `conn->fold_seat` (`CSS_FOLD_SEAT_RULE` = normal or admin by client type, `_DBA_RESERVE` = res, `_NONE` after a cut) | single owner: the adoption thread until `session_start_release`, then the session thread |
+| `pc[x]` | where the session is: `adm` from the adoption to `registered = true` (`driver_session.cpp`), `in` after its `css_settle_fold_seat` | control state |
+
+| Action | Code | One step because |
+|---|---|---|
+| `Admit` (normal, res, admin, refused) | `adoption.cpp` `handle_handoff` → `css_increment_num_conn_fold` (`connection_sr.c`); `handle_direct_connect` the same | the whole decision is one `css_Conn_rule_lock` section; a refusal sends `HANDOFF_REJECT CLIENTS_EXCEEDED` after it, outside the lock, touching no counter |
+| `Login` (kept, moved, cut) | `driver_session.cpp` `driver_session_run` after `registered = true` → `css_settle_fold_seat (&conn->fold_seat, au_is_dba_group_member (Au_user))` | `is_dba` is the session's own state read before the call; the decision, the move and the cut's give-back are one `css_Conn_rule_lock` section (Q3); the -669 reply and the retire come after it |
+| `LoginFail` | an adoption undone after its seat: `adopt.clients_exceeded` choice, thread creation failure, a stop's refusal, a failed ACK (`adoption.cpp` `handle_handoff`), the stop's refusal of a direct connect (`handle_direct_connect`); `driver_session_run`'s missing thread entry and missing conn entry; a failed login, SSL handshake or health check (`goto retire` → `css_free_conn`) | each calls `css_decrement_num_conn_fold` with the seat the admission took: one `css_Conn_rule_lock` section |
+| `End` | `driver_session_run` `retire:` → `css_free_conn` → `css_decrement_num_conn_fold (conn->client_type, conn->fold_seat)` | one section; the conn flag is the session thread's own |
+| `Kill` | `KILL TRANSACTION` (`css_wake_session_of_tran`), the server's stop (`manager::stop` shuts the session's fd down), the client's process killed: the request loop ends, `retire:` as `End` | the same call as `End` |
+| `DecN` (in `Rel`) | `css_decrement_num_conn_internal`, `CR_NORMAL_ONLY` case: the loop over `CR_NORMAL_FIRST` rules (admin first, then the reserve), else `num_curr_conn--` | called inside the caller's section |
+| `Rel` | `css_decrement_num_conn_fold`: `RULE` → `css_decrement_num_conn` by client type; `DBA_RESERVE` → `css_Dba_reserve_admitted--`, then a moved session gives its normal seat back (`DecN`) or the reserve seat (`num_curr_conn--`); `NONE` → nothing | one section |
+| `Done` | none: every client has made its connections | stutter at the end of a run |
+
+Callers of the protocol entries (code-index `callers`): `css_increment_num_conn_fold` — `handle_handoff`,
+`handle_direct_connect`; `css_settle_fold_seat` — `driver_session_run`; `css_decrement_num_conn_fold` —
+`handle_handoff` (4 sites), `handle_direct_connect` (2), `driver_session_run` (2), `css_free_conn`. The two other
+admissions, `master_connector.cpp` (an early client type cub_master hands over) and `internal_session_run` (the HA
+applier), keep `css_increment_num_conn` by client type and a conn flag `RULE`: they never enter the reserve, and
+their `css_free_conn` gives back what develop gave back.
+
+## Fault table
+
+| Fault | Modeled | Where |
+|---|---|---|
+| error return | yes: `LoginFail` from `adm` | every adoption failure after the seat, a failed login, SSL handshake or health check |
+| interrupt / KILL TRANSACTION | yes: `Kill` from `adm` or `in` | the session's loop ends at `retire:` |
+| lock timeout, deadlock victim | not applicable | `css_Conn_rule_lock` is a mutex taken without a wait bound; no lock manager request in the steps |
+| conditional latch failure | not applicable | no page latch |
+| OOM | yes, as `LoginFail` | `std::thread` creation after the seat; a `bad_alloc` of the binding comes before the seat (no counter) |
+| crash / `kill -9` of the server | not applicable | the counters are process memory and die with it |
+| spurious wakeup | not applicable | no condition wait |
+| concurrent DML, vacuum, checkpoint, HA log apply, nested statement | not applicable | no page, version or snapshot read |
+| a seat given back while a login decides | yes | `End`/`Kill` of another connection between this connection's `Admit` and `Login` (the move of Q3 meets the move of `DecN`: `witness-moved`, `witness-dba-moved`) |
+
+## Mutants
+
+| cfg | Mutant | Code it plants | Expect |
+|---|---|---|---|
+| `mutant-no-reserve-cap` | `no_reserve_cap` | the reserve's bound dropped in `css_increment_num_conn_fold` | violation `Seats` (C2) |
+| `mutant-reserve-first` | `reserve_first` | a normal client type enters the reserve before the normal seats | violation `ResOnlyWhenFull` (C7) |
+| `mutant-no-login-check` | `no_login_check` | `css_settle_fold_seat` keeps every user's reserve seat | violation `NonDbaNormal` (C1) |
+| `mutant-login-move-no-dec` | `login_move_no_dec` | the reserve → normal move of a login without its decrement of `css_Dba_reserve_admitted` (round 1 Q5) | violation `Seats` (C2) |
+| `mutant-login-any-move` | `login_any_move` | the cut replaced by a move that takes a normal seat with none free | violation `Seats` (C2) |
+| `mutant-cut-leak` | `cut_leak` | the cut leaves its reserve seat counted | violation `Seats` (C2) |
+| `mutant-res-end-plain` | `res_end_plain` | the end of a reserve session always gives a reserve seat back, moved or not | violation `Seats` (C2) |
+| `mutant-abort-by-type` | `abort_by_type` | a reserve session's seat given back by its client type (the develop call `css_decrement_num_conn`) | violation `Seats` (C2) |
+| `mutant-no-migrate` | `no_migrate` | the CR_NORMAL_ONLY move skips the reserve | violation `ResOnlyWhenFull` (C7) |
+| `mutant-migrate-no-dec` | `migrate_no_dec` | the move to a normal seat without the reserve's decrement | violation `Seats` (C2) |
+| `mutant-dba-cut` | `dba_cut` | `css_settle_fold_seat` cuts a member of the DBA group as well | violation `DbaNotCut` (C4) |
+
+C3, C5 and C6 are each a consequence the mutants above also break where they break `Seats`; no mutant targets
+them alone: C3's guard is the reserve's bound (`no_reserve_cap` turns a refusal into an admission, never the
+other way), C5 is `Seats` with no seat held, and C6's alternative (cut without the move) is `no_migrate`'s shape.
+
+## Witnesses
+
+| cfg | Outcome |
+|---|---|
+| `witness-dba-reserved` | C4: a DBA connection logged in on a reserve seat |
+| `witness-cut` | a non-DBA connection cut with -669 at its login |
+| `witness-moved` | a non-DBA connection admitted into the reserve takes, at its login, the normal seat a session gave back |
+| `witness-dba-moved` | a logged-in DBA connection of the reserve moved to a normal seat another session gave back |
+| `witness-admin-reserved` | an admin client type on its own seat with the normal seats full |
+| `witness-refused-full` | a normal client type refused at admission with everything full |
+| `witness-finished` | the run to its end: every client made its connections and none holds a seat |
+
+## Dead expressions
+
+| Lines | Why |
+|---|---|
+| DbaReserve.tla:101, DbaReserve.tla:102 | `Admit`'s branch of `mutant-reserve-first` only |
+| DbaReserve.tla:119, DbaReserve.tla:120, DbaReserve.tla:121, DbaReserve.tla:122 | `Login`'s branch of `mutant-dba-cut` only |
+| DbaReserve.tla:129, DbaReserve.tla:130, DbaReserve.tla:131 | `Login`'s branch of `mutant-login-any-move` only |
+| DbaReserve.tla:99 | the admin refusal (the admin seat taken and the normal seats full) in `scale-2`, which has one admin client: it fires in `DbaReserve.cfg` (two admins) |
+
+## Bounds
+
+`DbaReserve.cfg`: Users {u1, u2}, Dbas {d1}, Admins {t1, t2} (two, so the admin refusal is reached), `MaxN` 1,
+`R` 1, 2 connections per client, 1 kill. `scale-2`: Users {u1, u2, u3}, Dbas {d1}, Admins {t1}, `MaxN` 2, `R` 2.
+The trace cfgs: 11 users, 3 DBA users, 3 admin clients, `MaxN` 10, `R` 2, 6 connections each, no kill.
+The inductive check (Apalache, `apalache-indinv`): the role sets of the main cfg, `MaxN` 1..3, `R` 0..3,
+`MaxRounds` 1..3, `MaxKill` 0..2.
+
+## Trace validation
+
+Instrumented build: scratch worktree `~/dev/cubrid-worktree/cas-fold-v2-671-trace` at `c6ceb68160` plus 48 added
+lines in `connection_sr.c` (`TLATRACE seq=<n> p=- a=<Admit|Login|Rel> ...` with the four counters after the step,
+written inside every `css_Conn_rule_lock` section of a fold seat, to `$CUBRID_TLA_TRACE.<pid>`; the script that adds
+them is `tools/fold-v2/harness/r671/instrument.py`), optdebug install `~/optdebug/CUBRID-cas-fold-v2-671-trace`.
+Run `traces/run1.log`: `tools/fold-v2/harness/r671/smoke.sh` on that install (max_clients=10, reserved_dba_clients=2,
+thin csql sessions, 12 cases RESULT: OK), 76 events: Admit normal / res / admin / refused, Login kept / moved / cut,
+Rel of a rule seat and of a reserve seat, before a login (a wrong password on a normal seat and on a reserve seat)
+and after it.
+
+`DbaReserveTrace.tla` picks the connection an event is about with CHOOSE among the interchangeable ones of its role
+and place (11 users do not fit TLC's bound on a SYMMETRY permutation set, and a free choice per event explodes:
+1.9M distinct states at depth 13 of a 20-event prefix); what it leaves open is what the build does not log —
+whether a reserve connection's user is in the DBA group, and whether a seat given back was before or after a login.
+A login that keeps a normal or admin seat changes no counter and is not logged (`css_settle_fold_seat` is called
+only for a reserve seat): such a connection stays at `adm` in the trace spec and gives its seat back through
+`LoginFail`, whose counter change is `End`'s.
+
+| cfg | Run | Result |
+|---|---|---|
+| `witness-trace-run1` | the run | accepted: depth 77 = 76 events |
+| `reject-drop-move` | the first `Login moved` dropped | refused at event 55 (depth 55) |
+| `reject-cut-as-kept` | the cut reported as a DBA's kept seat | refused at event 24 |
+| `reject-swap-admit-rel` | the first reserve admission swapped with the release after it | refused at event 23 |
+
+Not in a recorded run: the broker handoff's admission (`handle_handoff`: the same `css_increment_num_conn_fold`
+as DIRECT_CONNECT; the fold items `test_fold_dba_reserve_*` drive it through a broker with CCI) and `Kill` (the same
+`css_free_conn` call as `End`).
+
+## Result
+
+2026-12-14, `tools/tla/tla-check docs/tla/CBRD-27430-reserve`: `RESULT: OK`, run
+`.git_ignored_dir/scratch/tla/CBRD-27430-reserve-20261214-105757-455558` (25 PASS).
+
+| cfg | Distinct / generated states | Depth |
+|---|---|---|
+| `DbaReserve` | 451,589 / 2,720,355 | 23 |
+| `scale-2` | 1,139,399 / 8,472,505 | 23 |
+| `witness-finished` | 357,072 / 1,884,521 | 15 |
+| the other witnesses, the 11 mutants | under 1,200 each | 2–6 |
+| `DbaReserveTrace.witness-trace-run1` | 806 / 1,066 | 77 |
+| the 3 rejects | 23–118 | 23–55 |
+
+Apalache `apalache-indinv` (IndInv inductive over `MaxN` 1..3, `R` 0..3, `MaxRounds` 1..3, `MaxKill` 0..2): pass.
+TLAPS 요청 없음. Spec sha256 (`summary.txt` of the run): `DbaReserve.tla` 46d36097…, `DbaReserveTrace.tla` 2fc65028…,
+`DbaReserveTraceData.tla` 104ce0f4…. Engine: fork `cas-fold-v2` `35069aa1cd` + `ws671` `c6ceb68160`; the trace ran
+on the instrumented build of `c6ceb68160` (`~/optdebug/CUBRID-cas-fold-v2-671-trace`).
+
+## Path tests (cubrid-unit-test)
+
+`unit_tests/tla_paths/test_dba_reserve_paths.cpp`, one item per witness, mutant, trace-witness and reject cfg
+(22 path files in `unit_tests/tla_paths/CBRD-27430-reserve/`, each with its `_mc` twin: 44 items), mutant patches
+in `mutants/` (one per `Mutant` value, 11). The test's thread takes every action in the path's order (each is one
+`css_Conn_rule_lock` section), calling the three fold functions, and compares the counters (`bridge_css_seats`) and
+each connection's seat after every step; a reject path's flipped event (`ev_dba`, `ev_out`) is compared with the
+code's outcome. 44/44 pass on the optdebug unit build of `c6ceb68160`.
