@@ -35,6 +35,10 @@ new move path; Q5 claims C1–C5, plus a mutant that drops the decrement of the 
 | C5 | `Quiet` | safety | When no connection holds a seat, every counter is 0. | round 1 Q5 ("모든 접속이 끝나면 두 카운터는 0 으로") |
 | C6 | `NoEarlyCut` | safety | A non-DBA connection is cut at its login only when no normal seat is free (else it moves to one). | round 1 Q3. **Changed by #672 (Q14 (3), the user 2026-12-14):** a cleartext non-DBA whose login finds no normal seat is not cut: the server ends its session and sends the connection back to the broker's wait list of its database, marked to be admitted only to a normal seat; an SSL non-DBA waits in its reserve seat while fewer than `reserved_dba_clients`-1 non-DBAs wait there, else -669. Verified at the design level in `docs/tla/CBRD-27430-seats` (ReserveWait C13 `DbaNotBlocked`, C14 `DevelopParity`); this model's `Login` and its traces are rewritten with the implementing build of #672, whose trace replaces the run recorded here. |
 | C7 | `ResOnlyWhenFull` | safety | A connection sits in the DBA reserve only while the normal seats are all taken. | round 1 Q4 (the admin rule's move) |
+| C8 | `WaitCap` | safety | The SSL logins that wait in their reserve seat for a normal seat are counted, and fewer than `reserved_dba_clients` of them wait at once; only SSL connections in a reserve seat wait. | #672 D14 / Q14 (3) (the user 2026-12-14): an SSL non-DBA waits in its reserve seat while fewer than R - 1 others wait there |
+| C9 | `DbaNotBlocked` | safety | A DBA connection is never refused because waiting SSL logins hold every reserve seat. | #672 Q14 (3): the wait leaves a reserve seat for a DBA |
+| C10 | `KnownNormalOnly`, witness `NotReturned` | safety + witness | A connection its broker hands over again after its login went back (SESSION_RETURN) never enters the reserve: its next admission takes a normal seat only. | #672 D14 / Q14 (3): the returned cleartext non-DBA waits at its broker for a normal seat |
+| C11 | `DbaNotHeld` | safety | A new connection does not wait at its broker behind connections that wait for a normal seat only, so a DBA reaches a free reserve seat while non-DBA connections wait there. | #672 resolution condition "가득 찬 서버에 DBA 가 붙는다" (orchestrator 2026-12-14); found by `test_fold_dba_reserve_connects` on 2026-12-14, which the models of the seats (the broker's list, no DBA) and of the reserve (no broker list) each missed |
 
 Not claimed: which connection a normal seat given back moves over (seats are pools, as the admin rule's are), the
 order of the admin rule and the reserve in that move (the admin rule is first, `css_Conn_rules` order), and the
@@ -63,6 +67,7 @@ Shared state, all under `css_Conn_rule_lock` (`connection_sr.c`):
 | `Kill` | `KILL TRANSACTION` (`css_wake_session_of_tran`), the server's stop (`manager::stop` shuts the session's fd down), the client's process killed: the request loop ends, `retire:` as `End` | the same call as `End` |
 | `DecN` (in `Rel`) | `css_decrement_num_conn_internal`, `CR_NORMAL_ONLY` case: the loop over `CR_NORMAL_FIRST` rules (admin first, then the reserve), else `num_curr_conn--` | called inside the caller's section |
 | `Rel` | `css_decrement_num_conn_fold`: `RULE` → `css_decrement_num_conn` by client type; `DBA_RESERVE` → `css_Dba_reserve_admitted--`, then a moved session gives its normal seat back (`DecN`) or the reserve seat (`num_curr_conn--`); `NONE` → nothing | one section |
+| `Held` (in `Admit`) | `broker_direct.cpp` `brd_dispatch_job`: a new connection (`!pj->waiting`) is parked behind its database's wait list only when a job there is not `normal_seat_only`; the returned ones (`seat_return`, `normal_seat_only`) are the model's `known` idle connections | the check and the park are one `waits_mutex` section |
 | `Done` | none: every client has made its connections | stutter at the end of a run |
 
 Callers of the protocol entries (code-index `callers`): `css_increment_num_conn_fold` — `handle_handoff`,
@@ -101,8 +106,11 @@ their `css_free_conn` gives back what develop gave back.
 | `mutant-no-migrate` | `no_migrate` | the CR_NORMAL_ONLY move skips the reserve | violation `ResOnlyWhenFull` (C7) |
 | `mutant-migrate-no-dec` | `migrate_no_dec` | the move to a normal seat without the reserve's decrement | violation `Seats` (C2) |
 | `mutant-dba-cut` | `dba_cut` | `css_settle_fold_seat` cuts a member of the DBA group as well | violation `DbaNotCut` (C4) |
+| `mutant-wait-no-cap` | `wait_no_cap` | the SSL wait without its bound (`css_fold_seat_wait_begin` admits every SSL login) | violation `DbaNotBlocked` (C9) |
+| `mutant-returned-takes-reserve` | `returned_takes_reserve` | a returned connection's admission without `normal_only` | violation `KnownNormalOnly` (C10) |
+| `mutant-behind-returned` | `behind_returned` | `brd_dispatch_job` parks a new connection behind any waiting one, the returned ones too (the code before 2026-12-14) | violation `DbaNotHeld` (C11) |
 
-C3, C5 and C6 are each a consequence the mutants above also break where they break `Seats`; no mutant targets
+C8's count is checked by `WaitCap` itself and its bound by `wait_no_cap` through C9. C3, C5 and C6 are each a consequence the mutants above also break where they break `Seats`; no mutant targets
 them alone: C3's guard is the reserve's bound (`no_reserve_cap` turns a refusal into an admission, never the
 other way), C5 is `Seats` with no seat held, and C6's alternative (cut without the move) is `no_migrate`'s shape.
 
@@ -117,15 +125,19 @@ other way), C5 is `Seats` with no seat held, and C6's alternative (cut without t
 | `witness-admin-reserved` | an admin client type on its own seat with the normal seats full |
 | `witness-refused-full` | a normal client type refused at admission with everything full |
 | `witness-finished` | the run to its end: every client made its connections and none holds a seat |
+| `witness-waited` | an SSL login got a normal seat after a wait in its reserve seat |
+| `witness-returned` | C10: a returned connection admitted again, on a normal seat |
 
 ## Dead expressions
 
 | Lines | Why |
 |---|---|
-| DbaReserve.tla:101, DbaReserve.tla:102 | `Admit`'s branch of `mutant-reserve-first` only |
-| DbaReserve.tla:119, DbaReserve.tla:120, DbaReserve.tla:121, DbaReserve.tla:122 | `Login`'s branch of `mutant-dba-cut` only |
-| DbaReserve.tla:129, DbaReserve.tla:130, DbaReserve.tla:131 | `Login`'s branch of `mutant-login-any-move` only |
-| DbaReserve.tla:99 | the admin refusal (the admin seat taken and the normal seats full) in `scale-2`, which has one admin client: it fires in `DbaReserve.cfg` (two admins) |
+| DbaReserve.tla:125 | `Admit`'s branch of `mutant-behind-returned` only (a new connection held behind returned ones) |
+| DbaReserve.tla:136, DbaReserve.tla:137 | `Admit`'s branch of `mutant-reserve-first` only |
+| DbaReserve.tla:154, DbaReserve.tla:155, DbaReserve.tla:156, DbaReserve.tla:157 | `Login`'s branch of `mutant-dba-cut` only |
+| DbaReserve.tla:168, DbaReserve.tla:169, DbaReserve.tla:170 | `Login`'s branch of `mutant-login-any-move` only |
+| DbaReserve.tla:165, DbaReserve.tla:166, DbaReserve.tla:185, DbaReserve.tla:187, DbaReserve.tla:188, DbaReserve.tla:189, DbaReserve.tla:190, DbaReserve.tla:191, DbaReserve.tla:192, DbaReserve.tla:193, DbaReserve.tla:194 | the SSL wait (`Login`'s wait branch, `WaitEnd`) in `DbaReserve.cfg` (`SSL = {}`, `R` 1: no wait below R - 1 = 0): it fires in `DbaReserve.ssl.cfg` and `scale-2` (`SSL` {u3}, `R` 2) |
+| DbaReserve.tla:134 | the admin refusal (the admin seat taken and the normal seats full) in `scale-2`, which has one admin client: it fires in `DbaReserve.cfg` (two admins) |
 
 ## Bounds
 
@@ -167,6 +179,22 @@ as DIRECT_CONNECT; the fold items `test_fold_dba_reserve_*` drive it through a b
 
 ## Result
 
+2026-12-14, after the SSL wait in the reserve seat, `known` (normal_only), C8–C10 and then C11 (`DbaNotHeld`, the
+broker's park behind returned connections) were added (#672, Q14 = 3), `tools/tla/tla-check
+docs/tla/CBRD-27430-reserve`: `RESULT: OK`, run `.git_ignored_dir/scratch/tla/CBRD-27430-reserve-20261214-234638-3559015`
+(31 PASS; `DbaReserve.apalache-indinv` by Apalache, 12 s). TLAPS 요청 없음.
+
+| cfg | Distinct / generated states | Depth |
+|---|---|---|
+| `DbaReserve` | 605,935 / 3,501,509 | 24 |
+| `scale-2` (`SSL = {u3}`) | 3,016,725 / 20,911,624 | 26 |
+| `ssl` | 1,074,811 / 6,631,553 | 26 |
+| `witness-finished` | 431,365 / 2,138,435 | 15 |
+| `mutant-behind-returned` | 198 / 252 (violation `DbaNotHeld` at depth 5) | 5 |
+| `DbaReserveTrace.witness-trace-run1` (the run of 2026-12-14 morning, still accepted) | 369 / 488 | 77 |
+
+The run below is the record of the model before #672.
+
 2026-12-14, `tools/tla/tla-check docs/tla/CBRD-27430-reserve`: `RESULT: OK`, run
 `.git_ignored_dir/scratch/tla/CBRD-27430-reserve-20261214-105757-455558` (25 PASS).
 
@@ -196,4 +224,10 @@ the regenerated B1a, B5, remote patches.
 in `mutants/` (one per `Mutant` value, 11). The test's thread takes every action in the path's order (each is one
 `css_Conn_rule_lock` section), calling the three fold functions, and compares the counters (`bridge_css_seats`) and
 each connection's seat after every step; a reject path's flipped event (`ev_dba`, `ev_out`) is compared with the
-code's outcome. 44/44 pass on the optdebug unit build of `c6ceb68160`.
+code's outcome.
+
+`mutant-behind-returned` has no path item: the rule it breaks is the broker's (`brd_dispatch_job`), which this
+driver, calling the server's seat functions only, does not run. Its check is the fold item
+`test_fold_dba_reserve_connects`: on the code before the fix its DBA session waited behind a returned public
+connection and was refused at its 5 s login timeout (`ut-census`, 2026-12-14); after it, the DBA gets a reserve
+seat. 44/44 pass on the optdebug unit build of `c6ceb68160`.

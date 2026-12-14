@@ -52,7 +52,6 @@ TSpec == TInit /\ [][Logged]_TVars
 
 TraceNotDone == i < Len(TraceLog)
 \* the run that restores the old dispatcher ends over the cap
-TraceNotOverCap == ~(i = Len(TraceLog) /\ overCap)
 \* the run that restores the server without the session id check ends with a cancel of a session the request did not name
 TraceNotWrongCancel == ~(i = Len(TraceLog) /\ wrongCancel)
 =============================================================================

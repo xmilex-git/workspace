@@ -12,26 +12,18 @@ TVars == <<vars, i>>
 TInit == Init /\ i = 0
 Ev == TraceLog[i + 1]
 B(x) == IF x THEN 1 ELSE 0
-OpOf(m) == IF m = "try" THEN "try" ELSE IF m = "w1" THEN "w1" ELSE IF m = "w0" THEN "w0" ELSE "reset"
 
 Logged ==
   /\ i < Len(TraceLog)
   /\ i' = i + 1
   /\ \/ Ev.a = "BStart" /\ BStart(Ev.t, 1, Ev.s, Ev.c)
-     \/ Ev.a = "BTop" /\ BTop /\ B(bpc' = "try") = Ev.full
-     \/ Ev.a = "BTry" /\ BTry(1)
-     \/ Ev.a = "BTryRep" /\ BTryRep /\ B(tryRep = "yes") = Ev.rep
-     \/ Ev.a = "BWatch" /\ BWatch
+     \/ Ev.a = "BTop" /\ BTop /\ B(bpc' = "wait") = Ev.full
      \/ Ev.a = "BSlot" /\ BSlot
-     \/ Ev.a = "BHint" /\ BHint
      \/ Ev.a = "BTimeout" /\ BTimeout
      \/ Ev.a = "EReset" /\ EReset(1)
      \/ Ev.a = "CStart" /\ qn[1] > 0 /\ q[1][1] = Ev.op /\ CStart(1)
      \/ Ev.a = "CTCas" /\ CTCas(1, Ev.t) /\ B(st'[Ev.t] = "yielded") = Ev.ok
      \/ Ev.a = "CTWake" /\ CTWake(1)
-     \/ Ev.a = "CW1" /\ CW1(1)
-     \/ Ev.a = "CWScan" /\ CWScan(1) /\ B(cpc'[1] = "wx") = Ev.idle
-     \/ Ev.a = "CWX" /\ CWX(1)
      \/ Ev.a = "CRMark" /\ CRMark(1, Ev.t)
      \/ Ev.a = "CRCas" /\ ccand[1] = Ev.t /\ CRCas(1)
      \/ Ev.a = "Create" /\ Create(Ev.t) /\ att'[Ev.t] = Ev.s
@@ -40,8 +32,7 @@ Logged ==
      \/ Ev.a = "Auth" /\ Auth(Ev.t) /\ B(pc'[Ev.t] = "top") = Ev.ok
      \/ Ev.a = "Top" /\ Top(Ev.t, Ev.clean = 1)
      \/ Ev.a = "Rst" /\ B(rreq[Ev.t]) = Ev.rreq /\ Rst(Ev.t)
-     \/ Ev.a = "Wch" /\ Wch(Ev.t) /\ B(pc'[Ev.t] = "wx") = Ev.go
-     \/ Ev.a = "Wx" /\ Wx(Ev.t)
+     \/ Ev.a = "Wch" /\ B(wanted[db[Ev.t]]) = Ev.go /\ Wch(Ev.t)
      \/ Ev.a = "WakeSeen" /\ WakeSeen(Ev.t) /\ pc'[Ev.t] = "exit"
      \/ Ev.a = "Request" /\ Request(Ev.t) /\ B(pc'[Ev.t] = "exec") = Ev.ok
      \/ Ev.a = "Exec" /\ Exec(Ev.t)

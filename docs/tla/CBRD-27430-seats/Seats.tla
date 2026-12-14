@@ -9,8 +9,10 @@
    with the generation of its seat hints and yields an idle attached session of KEEP_CONNECTION=AUTO (the session's
    connection closes, the session is kept, its seat goes back).  The broker parks the refused connection in that
    database's wait list (D9, grill round 3 Q13 (a)): a connection to the other database goes on.  Every seat given
-   back bumps the server's hint generation and sends the hint; a parked connection whose database's generation moved
-   past the one it saw tries again.  At its deadline (DIRECT_HANDOFF_WAIT_TIMEOUT) it tries once more and is refused
+   back bumps the server's hint generation and sends the hint to every broker (a hint only after a refusal loses
+   the connections parked behind a refused one without a try: Seats.live-2 found it); an idle session yields only
+   while a refusal is newer than the last hint (manager.seats_wanted, wanted); a parked connection whose database's generation moved
+   past the one it saw tries again.  At its deadline (60 s, fixed) it tries once more and is refused
    only if the seats are still full.  A resume is a connection like any other.
 
    The DBA reserve (#671) is left to docs/tla/CBRD-27430-reserve. *)
@@ -19,7 +21,8 @@ EXTENDS Naturals, FiniteSets
 CONSTANTS Drivers, DbA, MaxN, MaxRounds, MaxGen, Mutant
 ASSUME Assm == /\ DbA \subseteq Drivers /\ MaxN \in 1..3 /\ MaxRounds \in 1..4 /\ MaxGen \in 1..8
                /\ Mutant \in {"none", "yield_keeps_seat", "admit_over", "no_yield", "yield_busy", "claim_takes_seat",
-                              "detach_keeps_seat", "deadline_no_try", "late_gen", "one_queue", "close_leaves_session"}
+                              "detach_keeps_seat", "deadline_no_try", "late_gen", "one_queue", "close_leaves_session",
+                              "no_pass_on"}
 \* apalache-type: Drivers Set(Str)
 \* apalache-type: DbA Set(Str)
 \* apalache-type: MaxN Int
@@ -40,6 +43,8 @@ ASSUME Assm == /\ DbA \subseteq Drivers /\ MaxN \in 1..3 /\ MaxRounds \in 1..4 /
 \* apalache-type: resumed Bool
 \* apalache-type: yieldedFor Bool
 \* apalache-type: timedOut Bool
+\* apalache-type: wanted Str -> Bool
+\* apalache-type: waited Str -> Bool
 
 (* conn: none; try (the handoff is on its way to the server); refused (the server's refusal, with its hint generation,
    on its way back); wait (parked in its database's wait list); adm (seat taken, ACK not yet out); run (its thread runs
@@ -57,9 +62,12 @@ VARIABLES used,    \* per database: css_Conn_rules normal seats in use
   badCross,        \* ghost: a connection parked behind the other database's wait list
   resumed,         \* ghost: a kept session was resumed
   yieldedFor,      \* ghost: a session was yielded for a refused handoff
-  timedOut         \* ghost: a connection was refused at its deadline
+  timedOut,        \* ghost: a connection was refused at its deadline
+  wanted,          \* per database: a handoff was refused since the server's last hint (manager.seats_wanted)
+  waited           \* the connection waited in the list (pending_job.waiting): its ACK passes the turn on
 
-vars == <<used, gen, ks, conn, seen, last, idle, rounds, badYield, badRefuse, badCross, resumed, yieldedFor, timedOut>>
+vars == <<used, gen, ks, conn, seen, last, idle, rounds, badYield, badRefuse, badCross, resumed, yieldedFor, timedOut,
+          wanted, waited>>
 \* @type: <<Bool, Bool, Bool, Bool, Bool, Bool>>;
 ghosts == <<badYield, badRefuse, badCross, resumed, yieldedFor, timedOut>>
 
@@ -80,6 +88,7 @@ Init == /\ used = [x \in DBs |-> 0]
         /\ rounds = [d \in Drivers |-> 0]
         /\ badYield = FALSE /\ badRefuse = FALSE /\ badCross = FALSE /\ resumed = FALSE /\ yieldedFor = FALSE
         /\ timedOut = FALSE
+        /\ wanted = [x \in DBs |-> FALSE] /\ waited = [d \in Drivers |-> FALSE]
 
 \* a seat given back: the count and the hint (one css_Conn_rule_lock section; the hint is sent after it)
 \* @type: (Str -> Int, Str) => Str -> Int;
@@ -94,7 +103,8 @@ Connect(d) ==
      /\ conn' = [conn EXCEPT ![d] = IF blocked THEN "wait" ELSE "try"]
      /\ seen' = [seen EXCEPT ![d] = gen[Db(d)]]
      /\ badCross' = (badCross \/ (blocked /\ WaitingOf(Db(d)) = {}))
-  /\ UNCHANGED <<used, gen, ks, last, idle, badYield, badRefuse, resumed, yieldedFor, timedOut>>
+     /\ waited' = [waited EXCEPT ![d] = blocked]
+  /\ UNCHANGED <<used, gen, ks, last, idle, badYield, badRefuse, resumed, yieldedFor, timedOut, wanted>>
 
 (* adoption.cpp handle_handoff on the server: a free seat is taken; else HANDOFF_REJECT with the hint generation,
    or the refusal for good at the connection's last try *)
@@ -103,12 +113,14 @@ Try(d) ==
   /\ LET x == Db(d) IN
      IF used[x] < MaxN \/ Mutant = "admit_over"
      THEN /\ used' = [used EXCEPT ![x] = @ + 1] /\ conn' = [conn EXCEPT ![d] = "adm"]
-          /\ UNCHANGED <<seen, last, timedOut>>
+          /\ UNCHANGED <<seen, last, timedOut, wanted, waited>>
      ELSE IF last[d]
      THEN /\ conn' = [conn EXCEPT ![d] = "none"] /\ last' = [last EXCEPT ![d] = FALSE] /\ timedOut' = TRUE
+          /\ wanted' = [wanted EXCEPT ![x] = TRUE] /\ waited' = [waited EXCEPT ![d] = FALSE]
           /\ UNCHANGED <<used, seen>>
      ELSE /\ conn' = [conn EXCEPT ![d] = "refused"] /\ seen' = [seen EXCEPT ![d] = gen[x]]
-          /\ UNCHANGED <<used, last, timedOut>>
+          /\ wanted' = [wanted EXCEPT ![x] = TRUE]
+          /\ UNCHANGED <<used, last, timedOut, waited>>
   /\ UNCHANGED <<gen, ks, idle, rounds, badYield, badRefuse, badCross, resumed, yieldedFor>>
 
 (* the broker reads the refusal and parks the connection in its database's wait list; late_gen: it takes the hint
@@ -117,13 +129,14 @@ Park(d) ==
   /\ conn[d] = "refused"
   /\ conn' = [conn EXCEPT ![d] = "wait"]
   /\ seen' = IF Mutant = "late_gen" THEN [seen EXCEPT ![d] = gen[Db(d)]] ELSE seen
-  /\ UNCHANGED <<used, gen, ks, last, idle, rounds>> /\ UNCHANGED ghosts
+  /\ waited' = [waited EXCEPT ![d] = TRUE]
+  /\ UNCHANGED <<used, gen, ks, last, idle, rounds, wanted>> /\ UNCHANGED ghosts
 
 (* a hint newer than the one the parked connection saw: it tries again *)
 Wake(d) ==
   /\ conn[d] = "wait" /\ gen[Db(d)] # seen[d]
   /\ conn' = [conn EXCEPT ![d] = "try"]
-  /\ UNCHANGED <<used, gen, ks, seen, last, idle, rounds>> /\ UNCHANGED ghosts
+  /\ UNCHANGED <<used, gen, ks, seen, last, idle, rounds, wanted, waited>> /\ UNCHANGED ghosts
 
 (* the deadline: one last try (deadline_no_try: refused without it) *)
 Deadline(d) ==
@@ -134,22 +147,23 @@ Deadline(d) ==
           /\ UNCHANGED last
      ELSE /\ conn' = [conn EXCEPT ![d] = "try"] /\ last' = [last EXCEPT ![d] = TRUE]
           /\ UNCHANGED <<timedOut, badRefuse>>
-  /\ UNCHANGED <<used, gen, ks, seen, idle, rounds, badYield, badCross, resumed, yieldedFor>>
+  /\ UNCHANGED <<used, gen, ks, seen, idle, rounds, badYield, badCross, resumed, yieldedFor, wanted, waited>>
 
 (* the server yields an idle AUTO session for a refused handoff of its database (the YIELD_TRY decided inside the
    server): the session's connection closes, the session is kept, the seat goes back with its hint *)
 Yield(e) ==
   /\ LET x == Db(e) IN
-     /\ WaitingOf(x) # {} /\ used[x] = MaxN /\ Mutant # "no_yield"
+     /\ WaitingOf(x) # {} /\ wanted[x] /\ used[x] = MaxN /\ Mutant # "no_yield"
      /\ ks[e] = "attached" /\ conn[e] = "run" /\ (idle[e] \/ Mutant = "yield_busy")
      /\ badYield' = (badYield \/ ~idle[e]) /\ yieldedFor' = TRUE
      /\ ks' = [ks EXCEPT ![e] = "kept"] /\ conn' = [conn EXCEPT ![e] = "none"] /\ idle' = [idle EXCEPT ![e] = FALSE]
      /\ used' = IF Mutant = "yield_keeps_seat" THEN used ELSE [used EXCEPT ![x] = @ - 1]
-     /\ gen' = Bump(gen, x)
-  /\ UNCHANGED <<seen, last, rounds, badRefuse, badCross, resumed, timedOut>>
+     /\ gen' = Bump(gen, x) /\ wanted' = [wanted EXCEPT ![x] = FALSE]
+  /\ UNCHANGED <<seen, last, rounds, badRefuse, badCross, resumed, timedOut, waited>>
 
 \* a connection ends and gives its seat back, with the hint
 GiveBack(d) == /\ used' = [used EXCEPT ![Db(d)] = @ - 1] /\ gen' = Bump(gen, Db(d))
+               /\ wanted' = [wanted EXCEPT ![Db(d)] = FALSE] /\ waited' = [waited EXCEPT ![d] = FALSE]
                /\ conn' = [conn EXCEPT ![d] = "none"]
 
 (* the ACK did not go out: the admission is undone *)
@@ -157,10 +171,16 @@ Undo(d) ==
   /\ conn[d] = "adm" /\ GiveBack(d) /\ last' = [last EXCEPT ![d] = FALSE]
   /\ UNCHANGED <<ks, seen, idle, rounds>> /\ UNCHANGED ghosts
 
+(* the ACK: a connection that waited passes the turn to one parked connection of its database (seat_pass_on): one that
+   joined the list behind it without a try is unknown to the server until it tries *)
 Ack(d) ==
   /\ conn[d] = "adm"
-  /\ conn' = [conn EXCEPT ![d] = "run"] /\ last' = [last EXCEPT ![d] = FALSE]
-  /\ UNCHANGED <<used, gen, ks, seen, idle, rounds>> /\ UNCHANGED ghosts
+  /\ last' = [last EXCEPT ![d] = FALSE] /\ waited' = [waited EXCEPT ![d] = FALSE]
+  /\ IF waited[d] /\ Mutant # "no_pass_on" /\ \E e \in Drivers : conn[e] = "wait" /\ Db(e) = Db(d)
+     THEN \E e \in Drivers : /\ conn[e] = "wait" /\ Db(e) = Db(d)
+                             /\ conn' = [conn EXCEPT ![d] = "run", ![e] = "try"]
+     ELSE conn' = [conn EXCEPT ![d] = "run"]
+  /\ UNCHANGED <<used, gen, ks, seen, idle, rounds, wanted>> /\ UNCHANGED ghosts
 
 (* driver_session_run after db_info: the claim of the driver's kept session (session_claim_kept_context), or a new
    session; ok is the login's verdict — a failed resume leaves the session kept and the connection ends with its seat *)
@@ -172,18 +192,18 @@ Claim(d, ok) ==
           /\ ks' = [ks EXCEPT ![d] = "attached"] /\ idle' = [idle EXCEPT ![d] = FALSE]
           \* claim_takes_seat: the claim takes a seat for the kept session besides the connection's own
           /\ used' = IF Mutant = "claim_takes_seat" /\ ks[d] = "kept" THEN [used EXCEPT ![Db(d)] = @ + 1] ELSE used
-          /\ UNCHANGED <<conn, gen>>
+          /\ UNCHANGED <<conn, gen, wanted, waited>>
      ELSE /\ GiveBack(d) /\ UNCHANGED <<ks, idle, resumed>>
 
 (* the driver's requests: idle at a request boundary out of a transaction, busy with the next *)
 GoIdle(d) ==
   /\ ks[d] = "attached" /\ conn[d] = "run" /\ ~idle[d]
   /\ idle' = [idle EXCEPT ![d] = TRUE]
-  /\ UNCHANGED <<used, gen, ks, conn, seen, last, rounds>> /\ UNCHANGED ghosts
+  /\ UNCHANGED <<used, gen, ks, conn, seen, last, rounds, wanted, waited>> /\ UNCHANGED ghosts
 GoBusy(d) ==
   /\ ks[d] = "attached" /\ conn[d] = "run" /\ idle[d]
   /\ idle' = [idle EXCEPT ![d] = FALSE]
-  /\ UNCHANGED <<used, gen, ks, conn, seen, last, rounds>> /\ UNCHANGED ghosts
+  /\ UNCHANGED <<used, gen, ks, conn, seen, last, rounds, wanted, waited>> /\ UNCHANGED ghosts
 
 (* the driver closes or its socket fails: the session ends with its seat *)
 Close(d) ==
@@ -197,7 +217,7 @@ Close(d) ==
 Detach(d) ==
   /\ ks[d] = "attached" /\ conn[d] = "run"
   /\ IF Mutant = "detach_keeps_seat"
-     THEN /\ conn' = [conn EXCEPT ![d] = "none"] /\ UNCHANGED <<used, gen>>
+     THEN /\ conn' = [conn EXCEPT ![d] = "none"] /\ UNCHANGED <<used, gen, wanted, waited>>
      ELSE GiveBack(d)
   /\ ks' = [ks EXCEPT ![d] = "kept"] /\ idle' = [idle EXCEPT ![d] = FALSE]
   /\ UNCHANGED <<seen, last, rounds>> /\ UNCHANGED ghosts
@@ -206,7 +226,7 @@ Detach(d) ==
 Expire(d) ==
   /\ ks[d] = "kept"
   /\ ks' = [ks EXCEPT ![d] = "none"]
-  /\ UNCHANGED <<used, gen, conn, seen, last, idle, rounds>> /\ UNCHANGED ghosts
+  /\ UNCHANGED <<used, gen, conn, seen, last, idle, rounds, wanted, waited>> /\ UNCHANGED ghosts
 
 (* every driver made its connections and none is in flight: the run is over (not a deadlock) *)
 Done == /\ \A d \in Drivers : rounds[d] = MaxRounds /\ conn[d] = "none"
@@ -233,7 +253,8 @@ TypeOK == /\ used \in [DBs -> 0..4] /\ \A x \in DBs : used[x] <= MaxN + 1
           /\ idle \in [Drivers -> BOOLEAN]
           /\ rounds \in [Drivers -> 0..4] /\ \A d \in Drivers : rounds[d] <= MaxRounds
           /\ badYield \in BOOLEAN /\ badRefuse \in BOOLEAN /\ badCross \in BOOLEAN /\ resumed \in BOOLEAN
-          /\ yieldedFor \in BOOLEAN /\ timedOut \in BOOLEAN
+          /\ yieldedFor \in BOOLEAN /\ timedOut \in BOOLEAN /\ wanted \in [DBs -> BOOLEAN]
+          /\ waited \in [Drivers -> BOOLEAN]
 
 (* C1: every seat in use belongs to exactly one connection of its database (an attached session's, or one between its
    admission and its claim), there are never more than max_clients per server, and a kept session holds none *)

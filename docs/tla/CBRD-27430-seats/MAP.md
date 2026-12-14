@@ -22,7 +22,7 @@ bounded by `max_clients`, `MAX_NUM_APPL_SERVER` bounds nothing, the yield decisi
 requests stay bounded by `max_request_concurrency` (ADR 0087); D6 no new parameter; D7 threads on demand, reused, the
 pool never above the seats; D8 an idle attached session keeps its thread; D9 (round 3 Q13 (a)) the admission wait is per
 database: the broker parks a refused connection in its database's wait list, the server sends a hint for every seat
-given back, the bound stays DIRECT_HANDOFF_WAIT_TIMEOUT (60 s), and another database's connections go on; D10 a full server yields an idle
+given back, the bound stays 60 s (fixed: `broker_direct.cpp` SEAT_WAIT_TIMEOUT_SEC, no new parameter), and another database's connections go on; D10 a full server yields an idle
 session; D11 a session thread keeps its thread entry for life (the request worker pool's shape); D12 the TLS reset at
 pool re-entry plus an optdebug check of the TLS block.
 
@@ -69,7 +69,7 @@ Shared state of `Seats`:
 | `Connect` | `brd_dispatch_job`: a connection to a database with a wait list joins it; else the handoff goes to the server | the broker's dispatch reads its wait lists |
 | `Try` | `handle_handoff` → `css_increment_num_conn_fold`: a free seat is taken, else HANDOFF_REJECT with the generation (or the refusal for good at the last try) | one `css_Conn_rule_lock` section reads the seats and the generation |
 | `Park`, `Wake` | the broker parks the refused connection with the refusal's generation; a hint with a newer generation sends it again | the generation compare makes a hint sent between the refusal and the park count |
-| `Deadline` | DIRECT_HANDOFF_WAIT_TIMEOUT: one last try | the refusal for good is decided on the server, under its lock |
+| `Deadline` | the 60 s deadline (`seat_wait_sweep`): one last try | the refusal for good is decided on the server, under its lock |
 | `Yield` | new: the server's yield of an idle AUTO session for a waiter (today's `YIELD_TRY` handler, `adoption.cpp:2241`, called inside the server) | the session's own thread closes its connection at its request boundary; the seat is given back by `css_free_conn` of that connection |
 | `Undo`, `Ack` | the failed `HANDOFF_ACK` path; `send_message (HANDOFF_ACK)` then `session_start_release` | |
 | `Claim(d, ok)` | `driver_session_run`: `session_claim_kept_context` (a resume) or a new session; a failed login | the connection's seat becomes the session's: no seat operation |
@@ -88,7 +88,7 @@ Shared state of `SessionPool`:
 | `dirty` | the libcubrid TLS block of the thread | the thread itself; the reset runs before it re-enters the pool |
 | `job`, `on` | `session_entry` in `m.registry` | `registry_mutex` |
 | `q`, `table` | the broker's channel and its token table (`broker_direct.cpp` channel reader, `tokens`) | channel send mutex; the broker's reader |
-| `stopping` | `m.stopping` | `registry_mutex` |
+| `stopping` | `m.stopping` (and `session_pool::stopping`, which the threads read when they would go back to the pool) | `registry_mutex`; the pool's mutex |
 
 | Action | Code | One step because |
 |---|---|---|
@@ -97,7 +97,7 @@ Shared state of `SessionPool`:
 | `End`, `SendEnd` | `registry_session_finished` (`adoption.cpp:1227`): erase under `registry_mutex`, then `send_message (SESSION_END)` | two sections |
 | `Rest` | new: the TLS reset, then back into the pool — or out (retiring the entry) when stopping or when the made threads exceed the seats | |
 | `Read` | the broker's channel reader | one message |
-| `Stop`, `Wake` | `stop()` sets `m.stopping` under `registry_mutex`; the pool's idle threads are woken, retire their entries and end | |
+| `Stop`, `Wake` | `stop()` sets `m.stopping` under `registry_mutex` and the pool's own `stopping` under its mutex; the pool's idle threads are woken, retire their entries and end. The pool (`session_pool`) is held by the manager and by every thread and outlives the manager: the stop frees the manager without waiting for a thread that still finishes its last session's steps, as before the pool (B1a C5), and that thread's later pool steps touch only the pool | |
 
 ## Fault table
 
@@ -132,6 +132,7 @@ broker's reader, none on `Stop` or on new handoffs.
 | Seats `one_queue` | one wait list for the whole broker | C6b `NoCrossBlock` |
 | Seats `close_leaves_session` | the connection ends and its session stays attached | C5 `AttachedRuns` |
 | Seats `no_yield` | a full server that never yields (the broker's yield taken out without the server's) | C6 `WaitEnds` |
+| Seats `no_pass_on` | a connection that waited and got its seat does not pass the turn on (`broker_direct.cpp` `seat_pass_on`): a connection that joined the list behind it without a try is unknown to the server, which then neither hints for it nor yields for it (found by `Seats.live-2` on the first implementation, 2026-12-14) | C6 `WaitEnds` |
 | SessionPool `no_tls_reset` | a thread re-enters the pool without the TLS reset | C7 `CleanStart` |
 | SessionPool `double_take` | a thread handed to a handoff stays on the idle list | C8 `OneSession` |
 | SessionPool `pool_before_end` | the thread re-enters the pool before its SESSION_END is sent (a finisher sends it later) | C9 `TableRight` |
@@ -169,8 +170,9 @@ unseated SSL admission) is in this directory's history at workspace `6c529fd9`.
 - ReserveWait.tla:82, ReserveWait.tla:100 — Refuse: in the chosen Mode "return" only an SSL non-DBA beyond the cap is refused (`ReserveWait.ssl`, `mutant-opt-return-ssl`); a cleartext run refuses nobody (C14). TLC counts the operator's body at its call sites.
 - ReserveWait.tla:95, ReserveWait.tla:96, ReserveWait.tla:120, ReserveWait.tla:121, ReserveWait.tla:122 — a non-DBA waiting in a reserve seat and its move to a normal seat: modes "hold", "cap", "evict" and SSL connections only; no cleartext connection waits in the reserve under "return".
 - ReserveWait.tla:98, ReserveWait.tla:99 — the return to the broker: Mode "return" and a cleartext connection only (dead in the SSL and comparison cfgs).
-- Seats.tla:132, Seats.tla:133, Seats.tla:134 — Deadline's refusal without a last try: the `deadline_no_try` mutant only.
-- Seats.tla:200 — Detach's kept seat: the `detach_keeps_seat` mutant only.
+- Seats.tla:145, Seats.tla:146, Seats.tla:147 — Deadline's refusal without a last try: the `deadline_no_try` mutant only.
+- Seats.tla:220 — Detach's kept seat: the `detach_keeps_seat` mutant only.
+- Seats.tla:181 — the pass-on of `Ack`: it needs a connection that waited to be admitted while another of its database waits, which takes two connections of one driver; `Seats.live` (MaxRounds 1) has one per driver, the main cfg and `Seats.live-2` (MaxRounds 2) reach it.
 - SessionPool.tla:91 — Handoff's per-session entry claim: the `entry_per_session` mutant only.
 - SessionPool.tla:140, SessionPool.tla:141 — LateEnd's body: the `pool_before_end` mutant only (`\* uncovered-ok` in the pass cfgs).
 

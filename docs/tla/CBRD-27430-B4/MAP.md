@@ -31,7 +31,7 @@ not ported again.
 | # | Claim | Source |
 |---|---|---|
 | C1 | The broker draws a session's token from the values no entry of its table has, whatever the database; the sessions of two databases behind one broker still hold equal tokens after the broker gave a server's channel up (or restarted) and drew, meanwhile, a token a session of that server kept; a database's SESSION_END and its channel's death change that database's entries only, `slots_used` is the size of the table, and a query cancel interrupts no session but one whose port (when the request carries one) and session id (when the request carries one, or the session's driver always sends one) are the request's — also when the token went to another session of that server between the broker's lookup and the server's interrupt. A cancel whose request matches the entries of several sessions is sent to none. | ticket C1; old `516d7d6be7` (token multimap), `f6374a89b9` F3 (never an arbitrary session); develop CBRD-27389 (`bc1a91769`, `broker.c` receiver: session id of a QC/X1 cancel and of an ST probe); user decision 2026-11-18 (a session's token is its thread's kernel id, ADR 0064), superseded 2026-12-07 by ADR 0084 decision 2 (a token no client can guess; the port and session id checks stay; #673); user decision 2026-12-14 (#673 Q1': the broker draws the token from its whole table) |
-| C2 | `MAX_NUM_APPL_SERVER` bounds the broker's sessions over all its databases: a HANDOFF goes out only while the sessions on every server the broker has not given up leave a slot — also after the broker restarted, or a channel died, and no client asked for that database since. | ticket C2; #117 D3 (slot = the broker's count), D7 (a re-sync restores the count after a broker restart); B1a C1/C4 for one database |
+| C2 | A HANDOFF never carries a token a session of a server the broker has not given up already holds — also after the broker restarted, or a channel died, and no client asked for that database since: the dispatcher dials every listening server and re-syncs it before it draws (#672: the broker holds no slot count; the seats are each server's `max_clients`, CBRD-27430-seats). | ticket C2; #117 D7 (a re-sync restores the table after a broker restart); #673 (the broker draws the token); #672 D3 |
 | C3 | A session ends with its driver connection: its open transaction is rolled back (a prepared one stays for its coordinator), its server session and its workspace are gone when its thread is. A kept session (KEEP_CONNECTION=AUTO) is the exception until it is resumed or expires. | ticket C3; old `dc0876dff7` (cas.c's end of a connection); B1b C1–C8 (kept sessions) |
 | C5 | No two live sessions of one server have one token, whichever broker handed them over, or none (DIRECT_CONNECT): the server refuses a HANDOFF whose token one of its sessions has (TOKEN_TAKEN) and the broker draws again; the server draws a DIRECT_CONNECT's token from the values its registry does not have. | user decision 2026-12-14 (#673: "한서버에 브로커가 2개이상 붙어있으면?", answered by the server's TOKEN_TAKEN check and the broker's redraw) |
 | C4 | No node of the process's domain lists holds a workspace MOP: a domain that refers to a class MOP is cached in lists of the session whose workspace has the MOP, found there again by that session only, one node per domain, and freed after the workspace. | ticket C4; A1 handover (domain interning of bracket threads); old `bb690ac042`, `f6374a89b9` F1; develop's sub-client lists (`object_domain.c` `tp_Sub_client_domains`, CS mode with MULTI_CONN_TO_A_SERVER) |
@@ -103,7 +103,7 @@ domain). `tp_free_sub_client_domains` ← `csc_teardown` ← `csc_deactivate` (o
 | `SlotsMatch`, `TableExact`, `NoOrphan` | TokenTable | invariant | C1 |
 | `CancelIsolation` (ghost `wrongCancel`), `NoAmbiguousPick` (ghost `ambPick`) | TokenTable | invariant | C1 |
 | `ServerUnique` (ghost `dupReg`) | TokenTable | invariant | C5 |
-| `NoOverCap` (ghost `overCap`) | TokenTable | invariant | C2 |
+| `NoDrawTaken` (ghost `drawTaken`) | TokenTable | invariant | C2 |
 | `Prompt` | DomainCache | invariant | C3 |
 | `NoMopInProcess`, `NoUaf`, `NoForeign`, `OwnDomain`, `Interned` | DomainCache | invariant | C4 |
 | `TypeOK`, `IndInv` | both | invariants | — |
@@ -117,7 +117,7 @@ Every safety property is a conjunct of its model's `IndInv`.
 | error return of a send | yes | `DSendDead`, `DSendNo`; a SESSION_END or CANCEL on a channel that is not in sync is lost |
 | server crash / `kill -9`, restart | yes | `SCrash`, `SRestart` (tokens from 1) |
 | broker crash / restart | yes | `BRestart` |
-| reply timeout, a server that does not answer | yes | `Kill`, `Hang`; a database whose server listens and does not answer is given up (`lost`) and its sessions are outside `NoOverCap` until a dial reaches it (bound below) |
+| reply timeout, a server that does not answer | yes | `Kill`, `Hang`; a database whose server listens and does not answer is given up (`lost`) and its sessions are outside `NoDrawTaken` until a dial reaches it (bound below) |
 | capacity reject | yes | `DSendNo` |
 | interrupt / query cancel | yes | `CnLook`, `CnSend` |
 | STATUS probe | no | the lookup of a cancel without a port (`brd_status` → `brd_token_channel (NULL, 0)`), no interrupt; its session id check is the cancel's (`binding_is_named_by`) |
@@ -138,7 +138,7 @@ again at once after the session that had it ended.
 
 | Mutant | cfg | Re-enables | Expected | Claim |
 |---|---|---|---|---|
-| `no_scan` | `TokenTable.mutant-no-scan` | the dispatcher dials only the job's database (the code before this change) | `NoOverCap` | C2 |
+| `no_scan` | `TokenTable.mutant-no-scan` | the dispatcher dials only the job's database (the code before B4) | `NoDrawTaken` | C2 |
 | `map_overwrite` | `TokenTable.mutant-map-overwrite` | a table keyed by the token alone (old code before `516d7d6be7`) | `SlotsMatch` | C1 |
 | `end_any_db` | `TokenTable.mutant-end-any-db` | SESSION_END erases an entry with the token whatever channel admitted it (the planted patch takes another channel's entry when there is one: the order of equal keys in the table, newest first in libstdc++, would otherwise decide; #673) | `TableExact` | C1 |
 | `drop_all` | `TokenTable.mutant-drop-all` | a channel's death drops every entry | `TableExact` | C1 |
@@ -175,7 +175,6 @@ nothing) stays.
 | `TokenTable.witness-taken` | a server refuses a HANDOFF's token as TOKEN_TAKEN (ND = 1, another broker's session) |
 | `TokenTable.witness-hit` | a cancel interrupts a session |
 | `TokenTable.witness-scan-synced` | after a broker restart the scan re-admitted another database's survivors before the job's dial |
-| `TokenTable.witness-held-by-other` | a job waits for a slot only other databases' sessions hold |
 | `TokenTable.witness-given-up` | a server given up while it runs sessions |
 | `DomainCache.witness-second-own` | a slot's second session has its own node |
 | `DomainCache.witness-both` | two sessions each with a node of one class |
@@ -201,28 +200,28 @@ The lines TLC never evaluated in the pass cfgs (`DomainCache`, `DomainCache.scal
 | `DomainCache.tla:196` (`/\ ws' = [ws EXCEPT ![s] = "none"] /\ maddr' = [maddr EXCEPT ![s] = Ze`) | mutant-only step (`Gc`: `gc_teardown`) |
 | `DomainCache.tla:197` (`/\ srefs' = [srefs EXCEPT ![s] = {}] /\ tran' = [tran EXCEPT ![s] = "n`) | mutant-only step (`Gc`: `gc_teardown`) |
 | `DomainCache.tla:198` (`/\ UNCHANGED <<st, inc, sfreed, pm, po, uaf, foreign, wrongDom, reused`) | mutant-only step (`Gc`: `gc_teardown`) |
-| `TokenTable.tla:258` (`THEN \/ \E f \in D : tb[f][t] # 0 /\ tb' = [tb EXCEPT ![f][t] = 0] /\ `) | mutant-only branch of `SEnd` (`end_any_db`) |
-| `TokenTable.tla:259` (`\/ (\A f \in D : tb[f][t] = 0) /\ UNCHANGED tb /\ UNCHANGED slots`) | mutant-only branch of `SEnd` (`end_any_db`) |
-| `TokenTable.tla:261` (`ELSE UNCHANGED tb /\ UNCHANGED slots`) | unreachable by `TableExact`: `SEnd` needs a live session (`sport[e][t] # 0`) and an in-sync channel's table is its server's sessions (`tb[e] = sport[e]`), so the entry is there. The code keeps the branch as `bd:tokens_end`'s fall-through (the "token unknown" debug line); dead at `scale-sid2` and `two-brokers` too |
-| `TokenTable.tla:233` (`/\ taken' = TRUE`) | `DTaken` needs a session of another broker or of a DIRECT_CONNECT (`oth`): none at `MaxOther = 0` (`TokenTable`, `scale-sid2`); reached in `two-brokers` and `witness-taken` |
-| `TokenTable.tla:234` (`/\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, can, wro`) | as line 233 |
-| `TokenTable.tla:291` (`/\ oth' = [oth EXCEPT ![e][t] = TRUE] /\ nother' = nother + 1`) | `OStart`: `MaxOther = 0` in `TokenTable` and `scale-sid2`; reached in `two-brokers`, `witness-taken`, `mutant-no-taken-check` |
-| `TokenTable.tla:292` (`/\ dupReg' = (dupReg \/ sport[e][t] # 0)`) | as line 291 |
-| `TokenTable.tla:293` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lo`) | as line 291 |
-| `TokenTable.tla:298` (`/\ oth' = [oth EXCEPT ![e][t] = FALSE]`) | `OEnd`: as line 291 |
-| `TokenTable.tla:299` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lo`) | as line 298 |
-| `TokenTable.tla:336` (`/\ refused' = TRUE`) | the refusal of an ambiguous cancel: at `MaxConn = 2` the broker's draws leave no token twice in its table (a refusal needs a give-up, a draw and a re-admission); reached in `witness-refused` (`MaxConn = 3`) |
-| `TokenTable.tla:337` (`/\ UNCHANGED can /\ UNCHANGED ambPick`) | as line 336 |
+| `TokenTable.tla:256` (`THEN \/ \E f \in D : tb[f][t] # 0 /\ tb' = [tb EXCEPT ![f][t] = 0] /\ `) | mutant-only branch of `SEnd` (`end_any_db`) |
+| `TokenTable.tla:257` (`\/ (\A f \in D : tb[f][t] = 0) /\ UNCHANGED tb /\ UNCHANGED slots`) | mutant-only branch of `SEnd` (`end_any_db`) |
+| `TokenTable.tla:259` (`ELSE UNCHANGED tb /\ UNCHANGED slots`) | unreachable by `TableExact`: `SEnd` needs a live session (`sport[e][t] # 0`) and an in-sync channel's table is its server's sessions (`tb[e] = sport[e]`), so the entry is there. The code keeps the branch as `bd:tokens_end`'s fall-through (the "token unknown" debug line); dead at `scale-sid2` and `two-brokers` too |
+| `TokenTable.tla:231` (`/\ taken' = TRUE`) | `DTaken` needs a session of another broker or of a DIRECT_CONNECT (`oth`): none at `MaxOther = 0` (`TokenTable`, `scale-sid2`); reached in `two-brokers` and `witness-taken` |
+| `TokenTable.tla:232` (`/\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, can, wro`) | as line 231 |
+| `TokenTable.tla:289` (`/\ oth' = [oth EXCEPT ![e][t] = TRUE] /\ nother' = nother + 1`) | `OStart`: `MaxOther = 0` in `TokenTable` and `scale-sid2`; reached in `two-brokers`, `witness-taken`, `mutant-no-taken-check` |
+| `TokenTable.tla:290` (`/\ dupReg' = (dupReg \/ sport[e][t] # 0)`) | as line 289 |
+| `TokenTable.tla:291` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lo`) | as line 289 |
+| `TokenTable.tla:296` (`/\ oth' = [oth EXCEPT ![e][t] = FALSE]`) | `OEnd`: as line 289 |
+| `TokenTable.tla:297` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lo`) | as line 296 |
+| `TokenTable.tla:334` (`/\ refused' = TRUE`) | the refusal of an ambiguous cancel: at `MaxConn = 2` the broker's draws leave no token twice in its table (a refusal needs a give-up, a draw and a re-admission); reached in `witness-refused` (`MaxConn = 3`) |
+| `TokenTable.tla:335` (`/\ UNCHANGED can /\ UNCHANGED ambPick`) | as line 334 |
 
 ## Bounds
 
-- TokenTable main: ND = 2, NT = 2, NP = 2, NSid = 1, MaxSlots = 2, MaxConn = 2, one crash, broker restart, kill,
+- TokenTable main: ND = 2, NT = 2, NP = 2, NSid = 1, MaxConn = 2, one crash, broker restart, kill,
   hang and cancel, MaxOther = 0; scale `scale-sid2`: NSid = 2; `two-brokers` (one server behind two brokers and its
   DIRECT_CONNECTs): ND = 1, MaxOther = 2, the same faults. At MaxConn = 2 no cancel is refused as ambiguous (a
   refusal needs a give-up, a draw and a re-admission: MaxConn = 3, `witness-refused`). Apalache checks `IndInv` for every value of the
   integer constants at `CInit`'s role-set sizes.
 - DomainCache main: NS = 2, NC = 2, NA = 2, MaxInc = 2; scale: NS = 3, NA = 3.
-- Not in `NoOverCap`: the sessions of a server that listens and did not answer the broker's last dial, or whose
+- Not in `NoDrawTaken`: the sessions of a server that listens and did not answer the broker's last dial, or whose
   channel the broker gave up, until a dial reaches it (`lost`). The scan runs once after a channel's death; a
   server that answers again later is dialed by the next client of its database or after the next death.
 - A request without a port from a driver that sends no session id (below PROTOCOL_V13) names its session by
@@ -270,7 +269,7 @@ no hidden step.
 | `faults` | TokenTable | `Hang` (SIGSTOP: a dial without an answer), `Kill`, `RDie`, `SCrash` (`kill -9`), `SRestart`, `DSendNo`, the scans after each |
 | `sessions` | DomainCache | `Begin`, `Mop`, `ResolveSess` (insert and found), `FindOid`, `EndRollback`, `WsFinal`, `FreeLists` of two sessions at once; `Yield`, `Resume` |
 | `kept-expire` (scenario `expire`) | DomainCache | `Expire`: a kept session whose client stays silent 150 s (`session_state_timeout` = 60) is retired by the session-state daemon, `WsFinal` before `FreeLists` on that thread |
-| `noscan` (knob) | TokenTable | accepted only as `Mutant = "no_scan"`, ending with `overCap` |
+| `noscan` (knob) | TokenTable | a recorded run of the planted build; its model witness left with the slot count (#672) |
 | `nosid` (knob) | TokenTable | accepted only as `Mutant = "no_sid_check"`, ending with `wrongCancel` |
 | `olddomain` (knob) | DomainCache | accepted only as `Mutant = "process_list"`, ending with `uaf` (`ResolveProc`; 2 `FindOid` walks read a node of an ended workspace) |
 
@@ -291,8 +290,8 @@ the SSL client path of B4 are in no smoke either.
 1. *Surviving mutant: `cancel_first` under `CancelIsolation`.* 1.7e7 states without a violation: the server's
    session id check stops the wrong interrupt. Classified as a missing property, not a hole: `NoAmbiguousPick`
    was added and the mutant violates it (`## Mutants`).
-2. *Unreachable witness: `held-by-other` at MaxSlots = 2, MaxConn = 2.* A job waiting for a slot that only other
-   databases' sessions hold needs more connections than the slots; the witness cfg runs at MaxSlots = 1.
+2. *Unreachable witness: `held-by-other`* (a job waiting for a slot only other databases' sessions hold) left the
+   model with the broker's slot count (#672).
 
 ## Findings
 
@@ -416,6 +415,12 @@ plant alone it leaves the path at step 5 `ResolveProc`, no MOP node in the proce
 `process-list-foreign` and `process-list-uaf` by the fault of the planted build at the mutant's step.
 
 ## Result
+
+2026-12-14, after #672 (`drawTaken`/`NoDrawTaken`; the broker's slot count left the model with the broker's cap),
+`tools/tla/tla-check docs/tla/CBRD-27430-B4`: **`RESULT: OK`**, 51 cfgs PASS, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-B4-20261214-230509-3446110`: `TokenTable` 16,098,090 / 56,796,222 states,
+depth 24 (690 s); `scale-sid2` 32,496,442 / 119,593,670, depth 24 (1383 s); `two-brokers` 3,023,226 / 12,130,419,
+depth 26; `DomainCache` 73,476 / 686,113, depth 27; the Apalache cfgs of both (19 s, 7 s). TLAPS 요청 없음.
 
 2026-11-26, `tools/tla/tla-check --workers 8 docs/tla/CBRD-27430-B4`: **`RESULT: OK`**, 49 cfgs PASS, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-B4-20261126-172000-2499279` (copy of the verdicts: tooling scratch

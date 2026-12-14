@@ -1,36 +1,39 @@
 ----------------------------- MODULE AutoSession -----------------------------
 (* CBRD-27430 B1b: KEEP_CONNECTION=AUTO in the folded server.
 
-   A broker has MaxSlots handoff slots for all its databases. A session of an AUTO broker that is idle at a
-   request boundary (no transaction, no holdable cursor, no XA prepare, no method/SP callback resource) may be
-   told to yield: its thread closes the driver connection, keeps the server session with its client context
-   (detach) and gives the slot back. The driver connects again with the session id and the session secret it
+   A database server has MaxSeats seats (max_clients) for the sessions attached to a connection, whatever their
+   broker (#672). A handoff the full server refuses marks the seats wanted, and the server's channel thread looks
+   for one idle session of an AUTO broker; a session that goes idle while the mark is set takes it and yields
+   itself. A session that is idle at a request boundary (no transaction, no holdable cursor, no XA prepare, no
+   method/SP callback resource) yields: its thread closes the driver connection, keeps the server session with
+   its client context (detach) and gives the seat back. The driver connects again with the session id and the session secret it
    was given (the 20-byte driver session of CBRD-27434) and, after the password login, goes on with the kept
    session on a new thread (resume). A kept session nobody resumes is removed by the session control daemon
    after session_state_timeout, counted from the detach.
 
    Roles:
-     T   attachment threads: one std::thread per handed-over driver connection (no executor reuse)
+     T   attachments: one per handed-over driver connection (the thread that runs it comes from the pool,
+         CBRD-27430-seats SessionPool)
      S   server sessions (ids grow; sdb[s] is the database server that holds s)
      D   database servers behind the one broker; each runs a controller (its control channel thread)
-     the broker's dispatcher (one job at a time), the session control daemon, the environment (drivers,
-     cubrid broker reset, time)
+     the broker's dispatcher (one job at a time; its wait for a seat is CBRD-27430-seats Seats), the session
+     control daemon, the environment (drivers, cubrid broker reset, time)
 
    Constants:
-     NT, NS, ND  sizes of T, S, D          MaxSlots  the broker's handoff slots
+     NT, NS, ND  sizes of T, S, D          MaxSeats  a server's seats
      MaxReq      requests a thread serves  MaxPass   daemon passes   MaxResets  broker resets
      QMax        control messages queued per channel
      Mutant      "none" | "no_excl" | "no_secret" | "no_auth" | "fail_destroys" | "no_renew" | "no_recheck"
-                 | "retry_after_claim" | "no_watch_scan" | "no_idle_hint" | "reuse" | "leak_on_yield"
+                 | "no_refusal_scan" | "no_self_yield" | "reuse" | "leak_on_yield"
                  | "idle_dirty" | "fresh_ctx" | "no_reset_check" | "reset_no_cas" *)
 EXTENDS Naturals, FiniteSets
 
-CONSTANTS NT, NS, ND, MaxSlots, MaxReq, MaxPass, MaxResets, QMax, Mutant
+CONSTANTS NT, NS, ND, MaxSeats, MaxReq, MaxPass, MaxResets, QMax, Mutant
 
 \* apalache-type: NT Int
 \* apalache-type: NS Int
 \* apalache-type: ND Int
-\* apalache-type: MaxSlots Int
+\* apalache-type: MaxSeats Int
 \* apalache-type: MaxReq Int
 \* apalache-type: MaxPass Int
 \* apalache-type: MaxResets Int
@@ -74,32 +77,24 @@ CONSTANTS NT, NS, ND, MaxSlots, MaxReq, MaxPass, MaxResets, QMax, Mutant
 \* apalache-type: ccand Int -> Int
 \* apalache-type: q Int -> (Int -> Str)
 \* apalache-type: qn Int -> Int
-\* apalache-type: wreq Int -> Bool
+\* apalache-type: wanted Int -> Bool
+\* apalache-type: seats Int -> Int
+\* apalache-type: selfYield Bool
 \* apalache-type: rset Int -> Set(Int)
 \* apalache-type: bpc Str
 \* apalache-type: job Int
-\* apalache-type: tryLeft Set(Int)
-\* apalache-type: tryD Int
-\* apalache-type: tryRep Str
-\* apalache-type: claimed Bool
-\* apalache-type: watching Bool
-\* apalache-type: wset Set(Int)
-\* apalache-type: hint Bool
-\* apalache-type: slotsUsed Int
-\* apalache-type: jobYields Int
 \* apalache-type: resets Int
 \* apalache-type: badExec Bool
 \* apalache-type: expInUse Bool
 \* apalache-type: failDestroyed Bool
 \* apalache-type: tlsDirty Bool
-\* apalache-type: crossYield Bool
 
 Mutants == {"none", "no_excl", "no_secret", "no_auth", "fail_destroys", "no_renew", "no_recheck",
-            "retry_after_claim", "no_watch_scan", "no_idle_hint", "reuse", "leak_on_yield", "idle_dirty",
+            "no_refusal_scan", "no_self_yield", "reuse", "leak_on_yield", "idle_dirty",
             "fresh_ctx", "no_reset_check", "reset_no_cas"}
 
 ASSUME Assm ==
-  /\ NT \in Nat \ {0} /\ NS \in Nat \ {0} /\ ND \in Nat \ {0} /\ MaxSlots \in Nat \ {0}
+  /\ NT \in Nat \ {0} /\ NS \in Nat \ {0} /\ ND \in Nat \ {0} /\ MaxSeats \in Nat \ {0}
   /\ MaxReq \in Nat /\ MaxPass \in Nat /\ MaxResets \in Nat /\ QMax \in Nat \ {0}
   /\ Mutant \in Mutants
 
@@ -111,12 +106,12 @@ QIdx == 1..QMax
 Creds == {"good", "badsecret", "badauth"}
 \* a thread's steps: the handoff ("new" until the broker admits it), the session claim, its request loop
 \* (RunPcs), and the retire tail
-RunPcs == {"top", "rst", "wch", "wx", "wait", "exec", "exit"}
+RunPcs == {"top", "rst", "wch", "wait", "exec", "exit"}
 Pcs == {"new", "claim", "swap", "auth"} \cup RunPcs \cup {"end", "free", "deact", "send", "done"}
 States == {"busy", "idle", "yielded", "closing"}
-Msgs == {"none", "try", "w1", "w0", "reset"}
-CPcs == {"idle", "tcas", "twake", "w1", "wscan", "wx", "rmark", "rcas"}
-BPcs == {"free", "top", "try", "tryw", "watch", "wait"}
+Msgs == {"none", "try", "reset"}
+CPcs == {"idle", "tcas", "twake", "rmark", "rcas"}
+BPcs == {"free", "top", "wait"}
 XPcs == {"scan", "recheck", "tear"}
 
 (* thread t
@@ -129,7 +124,8 @@ XPcs == {"scan", "recheck", "tear"}
      yld         the connection ended by a yield (registry_auto_finish)
      clean       the request boundary it is at allows a detach
      wake        its wake eventfd is readable;  rreq  its binding's reset_requested
-     reqs        requests it served;  slot  it holds a broker slot (HANDOFF_ACK until SESSION_END)
+     reqs        requests it served;  slot  it holds a seat of its server (the handoff until the seat goes back
+                 at its end, registry_seat_given_back)
      obs, verK   the session state it found in the context it activated / the state the session had when claimed
      resumed, fail  it claimed a kept session / its login on it failed
      dirtyStart  ghost: it started on a thread that served another session
@@ -141,27 +137,26 @@ XPcs == {"scan", "recheck", "tear"}
      tear        ghost: teardowns of its client context;  ver  its session state (a counter of requests)
      slock       the session whose state mutex the daemon holds across its teardown (0: none)
    daemon   xpc, xcand, snapTaken, snap (the active connections' sessions, read once per pass), passes
-   controller of d   cpc, ccand, q/qn (its channel's queue), wreq (watch_requested), rset (bindings a reset
-                 still has to mark)
-   broker   bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, hint (an IDLE_HINT arrived since the
-                 dispatcher last read the generation), slotsUsed, jobYields (ghost), resets
-   ghosts   badExec, expInUse, failDestroyed, tlsDirty, crossYield *)
+   server d   cpc, ccand, q/qn (its channel's queue: a refused handoff's scan, a reset), rset (bindings the scan
+                 or the reset still has to visit), wanted (manager.seats_wanted), seats (css_Conn_rules' count)
+   broker   bpc, job, resets
+   ghosts   badExec, expInUse, failDestroyed, tlsDirty, selfYield (a session yielded itself for a refusal) *)
 VARIABLES pc, st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
           dirtyStart,
           present, kept, ref, exp, holder, orphan, tear, ver, sdb, nextSid, slock,
           xpc, xcand, snapTaken, snap, passes,
-          cpc, ccand, q, qn, wreq, rset,
-          bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, hint, slotsUsed, jobYields, resets,
-          badExec, expInUse, failDestroyed, tlsDirty, crossYield
+          cpc, ccand, q, qn, rset, wanted, seats,
+          bpc, job, resets,
+          badExec, expInUse, failDestroyed, tlsDirty, selfYield
 
 tvars == <<pc, st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
            dirtyStart>>
 svars == <<present, kept, ref, exp, holder, orphan, tear, ver, sdb, nextSid, slock>>
 xvars == <<xpc, xcand, snapTaken, snap, passes>>
-cvars == <<cpc, ccand, q, qn, wreq, rset>>
-bvars == <<bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, hint, slotsUsed, jobYields, resets>>
+cvars == <<cpc, ccand, q, qn, rset, wanted, seats>>
+bvars == <<bpc, job, resets>>
 \* @type: <<Bool, Bool, Bool, Bool, Bool>>;
-gvars == <<badExec, expInUse, failDestroyed, tlsDirty, crossYield>>
+gvars == <<badExec, expInUse, failDestroyed, tlsDirty, selfYield>>
 vars == <<tvars, svars, xvars, cvars, bvars, gvars>>
 
 TypeOK ==
@@ -176,12 +171,10 @@ TypeOK ==
   /\ ver \in [S -> 0..(NT * MaxReq)] /\ sdb \in [S -> D] /\ nextSid \in 1..(NS + 1) /\ slock \in 0..NS
   /\ xpc \in XPcs /\ xcand \in 0..NS /\ snapTaken \in BOOLEAN /\ snap \in SUBSET S /\ passes \in 0..MaxPass
   /\ cpc \in [D -> CPcs] /\ ccand \in [D -> 0..NT] /\ q \in [D -> [QIdx -> Msgs]] /\ qn \in [D -> 0..QMax]
-  /\ wreq \in [D -> BOOLEAN] /\ rset \in [D -> SUBSET T]
-  /\ bpc \in BPcs /\ job \in 0..NT /\ tryLeft \in SUBSET D /\ tryD \in 0..ND
-  /\ tryRep \in {"none", "yes", "no"} /\ claimed \in BOOLEAN /\ watching \in BOOLEAN /\ wset \in SUBSET D
-  /\ hint \in BOOLEAN /\ slotsUsed \in 0..(NT + 1) /\ jobYields \in 0..NT /\ resets \in 0..MaxResets
+  /\ rset \in [D -> SUBSET T] /\ wanted \in [D -> BOOLEAN] /\ seats \in [D -> 0..(NT + 1)]
+  /\ bpc \in BPcs /\ job \in 0..NT /\ resets \in 0..MaxResets
   /\ badExec \in BOOLEAN /\ expInUse \in BOOLEAN /\ failDestroyed \in BOOLEAN /\ tlsDirty \in BOOLEAN
-  /\ crossYield \in BOOLEAN
+  /\ selfYield \in BOOLEAN
 
 Init ==
   /\ pc = [t \in T |-> "new"] /\ st = [t \in T |-> "busy"] /\ db = [t \in T |-> 1] /\ tgt = [t \in T |-> 0]
@@ -195,22 +188,16 @@ Init ==
   /\ tear = [s \in S |-> 0] /\ ver = [s \in S |-> 0] /\ sdb = [s \in S |-> 1] /\ nextSid = 1 /\ slock = 0
   /\ xpc = "scan" /\ xcand = 0 /\ snapTaken = FALSE /\ snap = {} /\ passes = 0
   /\ cpc = [d \in D |-> "idle"] /\ ccand = [d \in D |-> 0] /\ q = [d \in D |-> [i \in QIdx |-> "none"]]
-  /\ qn = [d \in D |-> 0] /\ wreq = [d \in D |-> FALSE] /\ rset = [d \in D |-> {}]
-  /\ bpc = "free" /\ job = 0 /\ tryLeft = {} /\ tryD = 0 /\ tryRep = "none" /\ claimed = FALSE
-  /\ watching = FALSE /\ wset = {} /\ hint = FALSE /\ slotsUsed = 0 /\ jobYields = 0 /\ resets = 0
-  /\ badExec = FALSE /\ expInUse = FALSE /\ failDestroyed = FALSE /\ tlsDirty = FALSE /\ crossYield = FALSE
+  /\ qn = [d \in D |-> 0] /\ rset = [d \in D |-> {}] /\ wanted = [d \in D |-> FALSE] /\ seats = [d \in D |-> 0]
+  /\ bpc = "free" /\ job = 0 /\ resets = 0
+  /\ badExec = FALSE /\ expInUse = FALSE /\ failDestroyed = FALSE /\ tlsDirty = FALSE /\ selfYield = FALSE
 
-\* the databases that hold a slot of the broker (the token table's owners)
-Owners == {d \in D : \E u \in T : slot[u] /\ db[u] = d}
 \* the registry entries of database d: from the handoff until the session signs off
 Reg(d) == {u \in T : db[u] = d /\ pc[u] \notin {"new", "done"}}
 \* bindings of database d a controller's scan finds idle
 IdleIn(d) == {u \in Reg(d) : st[u] = "idle"}
 \* the control channel of d: one message appended, the head removed
 Enq(d, m) == [q EXCEPT ![d] = [i \in QIdx |-> IF i = qn[d] + 1 THEN m ELSE q[d][i]]]
-EnqAll(W, m) == [d \in D |-> IF d \in W THEN [i \in QIdx |-> IF i = qn[d] + 1 THEN m ELSE q[d][i]] ELSE q[d]]
-QnAll(W) == [d \in D |-> IF d \in W THEN qn[d] + 1 ELSE qn[d]]
-Room(W) == \A d \in W : qn[d] < QMax
 Deq(d) == [q EXCEPT ![d] = [i \in QIdx |-> IF i < QMax THEN q[d][i + 1] ELSE "none"]]
 
 (* ------------------------------------------------------------------------------------------------------- *)
@@ -225,168 +212,103 @@ BStart(t, d, s, c) ==
   /\ db' = [db EXCEPT ![t] = d] /\ tgt' = [tgt EXCEPT ![t] = s] /\ cred' = [cred EXCEPT ![t] = c]
   /\ dirtyStart' = [dirtyStart EXCEPT ![t] = (Mutant = "reuse" /\ tlsDirty)]
   /\ UNCHANGED <<pc, st, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail>>
-  /\ UNCHANGED <<tryLeft, tryD, tryRep, claimed, watching, wset, hint, slotsUsed, jobYields, resets>>
+  /\ UNCHANGED resets
   /\ UNCHANGED <<svars, xvars, cvars, gvars>>
 
-\* the job is admitted: HANDOFF, HANDOFF_ACK (B1a), the session thread starts
+\* the job is admitted: HANDOFF takes a seat, HANDOFF_ACK (B1a), the session thread starts
 Admitted ==
   /\ pc' = [pc EXCEPT ![job] = "claim"] /\ slot' = [slot EXCEPT ![job] = TRUE]
-  /\ slotsUsed' = slotsUsed + 1
-  /\ bpc' = "free" /\ job' = 0 /\ claimed' = FALSE /\ watching' = FALSE /\ jobYields' = 0
-  /\ crossYield' = (crossYield \/ (claimed /\ tryD # db[job]))
+  /\ seats' = [seats EXCEPT ![db[job]] = seats[db[job]] + 1]
+  /\ bpc' = "free" /\ job' = 0
 
-\* the top of the admission loop: read the hint generation, then the owners
+\* the handoff reaches the server (handle_handoff): a free seat is taken; else the seats are marked wanted in
+\* the same seat_mutex section and the server's channel thread scans for an idle session (the "try" step of its
+\* queue); the broker parks the job (CBRD-27430-seats Seats Park)
 BTop ==
   /\ bpc = "top"
-  /\ IF slotsUsed < MaxSlots
+  /\ IF seats[db[job]] < MaxSeats
        THEN /\ Admitted
-            /\ UNCHANGED <<tryLeft, hint>>
-       ELSE /\ hint' = FALSE /\ tryLeft' = Owners /\ bpc' = "try"
-            /\ UNCHANGED <<pc, slot, slotsUsed, job, claimed, watching, jobYields, crossYield>>
+            /\ UNCHANGED <<q, qn, wanted>>
+       ELSE /\ qn[db[job]] < QMax
+            /\ wanted' = [wanted EXCEPT ![db[job]] = TRUE]
+            /\ q' = Enq(db[job], "try") /\ qn' = [qn EXCEPT ![db[job]] = qn[db[job]] + 1]
+            /\ bpc' = "wait"
+            /\ UNCHANGED <<pc, slot, seats, job>>
   /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, obs, verK, resumed, fail, dirtyStart>>
-  /\ UNCHANGED <<tryD, tryRep, wset, resets>>
-  /\ UNCHANGED <<svars, xvars, cvars, badExec, expInUse, failDestroyed, tlsDirty>>
+  /\ UNCHANGED <<cpc, ccand, rset, resets>>
+  /\ UNCHANGED <<svars, xvars, gvars>>
 
-\* YIELD_TRY to one owner, answered before the next
-BTry(d) ==
-  /\ bpc = "try" /\ d \in tryLeft /\ qn[d] < QMax
-  /\ q' = Enq(d, "try") /\ qn' = [qn EXCEPT ![d] = qn[d] + 1]
-  /\ tryD' = d /\ tryRep' = "none" /\ bpc' = "tryw"
-  /\ UNCHANGED <<job, tryLeft, claimed, watching, wset, hint, slotsUsed, jobYields, resets>>
-  /\ UNCHANGED <<cpc, ccand, wreq, rset>>
-  /\ UNCHANGED <<tvars, svars, xvars, gvars>>
-
-BTryRep ==
-  /\ bpc = "tryw" /\ tryRep # "none"
-  /\ IF tryRep = "yes"
-       THEN /\ claimed' = TRUE /\ jobYields' = jobYields + 1 /\ bpc' = "wait"
-            /\ UNCHANGED tryLeft
-       ELSE /\ tryLeft' = tryLeft \ {tryD}
-            /\ bpc' = IF tryLeft \ {tryD} = {} THEN "watch" ELSE "try"
-            /\ UNCHANGED <<claimed, jobYields>>
-  /\ tryRep' = "none"
-  /\ UNCHANGED <<job, tryD, watching, wset, hint, slotsUsed, resets>>
-  /\ UNCHANGED <<tvars, svars, xvars, cvars, gvars>>
-
-\* no owner had an idle session: ask every owner for a hint when one goes idle
-BWatch ==
-  /\ bpc = "watch" /\ Room(Owners)
-  /\ q' = EnqAll(Owners, "w1") /\ qn' = QnAll(Owners)
-  /\ wset' = Owners /\ watching' = TRUE /\ bpc' = "wait"
-  /\ UNCHANGED <<job, tryLeft, tryD, tryRep, claimed, hint, slotsUsed, jobYields, resets>>
-  /\ UNCHANGED <<cpc, ccand, wreq, rset>>
-  /\ UNCHANGED <<tvars, svars, xvars, gvars>>
-
-\* the wait ends: the watch is withdrawn on the channels it was sent to
-Cancel == IF watching THEN q' = EnqAll(wset, "w0") /\ qn' = QnAll(wset) ELSE UNCHANGED <<q, qn>>
-CanCancel == watching => Room(wset)
-
+\* a seat was given back (SEAT_HINT): the parked job tries again and takes it
 BSlot ==
-  /\ bpc = "wait" /\ slotsUsed < MaxSlots /\ CanCancel
-  /\ Cancel /\ Admitted
+  /\ bpc = "wait" /\ seats[db[job]] < MaxSeats
+  /\ Admitted
   /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, obs, verK, resumed, fail, dirtyStart>>
-  /\ UNCHANGED <<tryLeft, tryD, tryRep, wset, hint, resets>>
-  /\ UNCHANGED <<cpc, ccand, wreq, rset>>
-  /\ UNCHANGED <<svars, xvars, badExec, expInUse, failDestroyed, tlsDirty>>
+  /\ UNCHANGED <<cpc, ccand, q, qn, rset, wanted, resets>>
+  /\ UNCHANGED <<svars, xvars, gvars>>
 
-\* a hint ends the wait; mutant retry_after_claim: so does impatience, while the claimed session is on its way out
-BHint ==
-  /\ bpc = "wait" /\ CanCancel
-  /\ (watching /\ hint) \/ (Mutant = "retry_after_claim" /\ claimed)
-  /\ Cancel /\ watching' = FALSE /\ bpc' = "top"
-  /\ UNCHANGED <<job, tryLeft, tryD, tryRep, claimed, wset, hint, slotsUsed, jobYields, resets>>
-  /\ UNCHANGED <<cpc, ccand, wreq, rset>>
-  /\ UNCHANGED <<tvars, svars, xvars, gvars>>
-
-\* the admission deadline: the driver gets the retryable error
+\* the wait's deadline: the last try (seat_wait_sweep) takes a seat that is free, else the driver gets the retryable
+\* error
 BTimeout ==
-  /\ bpc = "wait" /\ CanCancel
-  /\ Cancel
-  /\ pc' = [pc EXCEPT ![job] = "done"]
-  /\ bpc' = "free" /\ job' = 0 /\ claimed' = FALSE /\ watching' = FALSE /\ jobYields' = 0
-  /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
-                 dirtyStart>>
-  /\ UNCHANGED <<tryLeft, tryD, tryRep, wset, hint, slotsUsed, resets>>
-  /\ UNCHANGED <<cpc, ccand, wreq, rset>>
+  /\ bpc = "wait"
+  /\ IF seats[db[job]] < MaxSeats
+       THEN /\ Admitted
+            /\ UNCHANGED <<cpc, ccand, q, qn, rset, wanted>>
+       ELSE /\ pc' = [pc EXCEPT ![job] = "done"]
+            /\ bpc' = "free" /\ job' = 0
+            /\ UNCHANGED <<slot, cvars>>
+  /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, obs, verK, resumed, fail, dirtyStart>>
+  /\ UNCHANGED <<resets>>
   /\ UNCHANGED <<svars, xvars, gvars>>
 
 \* cubrid broker reset reaches the server of d
 EReset(d) ==
   /\ resets < MaxResets /\ qn[d] < QMax
   /\ q' = Enq(d, "reset") /\ qn' = [qn EXCEPT ![d] = qn[d] + 1] /\ resets' = resets + 1
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, hint, slotsUsed, jobYields>>
-  /\ UNCHANGED <<cpc, ccand, wreq, rset>>
+  /\ UNCHANGED <<bpc, job>>
+  /\ UNCHANGED <<cpc, ccand, rset, wanted, seats>>
   /\ UNCHANGED <<tvars, svars, xvars, gvars>>
 
 (* ------------------------------------------------------------------------------------------------------- *)
-(* the controller of database d: its control channel thread, one message at a time                         *)
+(* the server of database d: its control channel thread, one message at a time                             *)
 
 CStart(d) ==
   /\ cpc[d] = "idle" /\ qn[d] > 0
   /\ q' = Deq(d) /\ qn' = [qn EXCEPT ![d] = qn[d] - 1]
   /\ LET m == q[d][1] IN
-       /\ cpc' = [cpc EXCEPT ![d] = IF m = "try" /\ Reg(d) # {} THEN "tcas"
-                                     ELSE IF m = "w1" THEN "w1"
+       /\ cpc' = [cpc EXCEPT ![d] = IF m = "try" /\ Reg(d) # {} /\ Mutant # "no_refusal_scan" THEN "tcas"
                                      ELSE IF m = "reset" /\ Reg(d) # {} THEN "rmark"
                                      ELSE "idle"]
-       /\ wreq' = IF m = "w0" THEN [wreq EXCEPT ![d] = FALSE] ELSE wreq
        /\ rset' = IF m \in {"try", "reset"} THEN [rset EXCEPT ![d] = Reg(d)] ELSE rset
-       /\ tryRep' = IF m = "try" /\ Reg(d) = {} THEN "no" ELSE tryRep
-  /\ UNCHANGED <<ccand>>
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, claimed, watching, wset, hint, slotsUsed, jobYields, resets>>
+  /\ UNCHANGED <<ccand, wanted, seats>>
+  /\ UNCHANGED <<bvars>>
   /\ UNCHANGED <<tvars, svars, xvars, gvars>>
 
-\* YIELD_TRY: one pass over the registry under registry_mutex, a compare-and-swap idle -> yielded per binding;
-\* the first that succeeds is the answer yes, none is the answer no
+\* yield_idle_session: one pass over the registry under registry_mutex, a compare-and-swap idle -> yielded per
+\* binding, whatever its broker; the first that succeeds is the one
 CTCas(d, u) ==
   /\ cpc[d] = "tcas" /\ u \in rset[d]
   /\ IF st[u] = "idle"
        THEN /\ st' = [st EXCEPT ![u] = "yielded"] /\ ccand' = [ccand EXCEPT ![d] = u]
             /\ rset' = [rset EXCEPT ![d] = {}] /\ cpc' = [cpc EXCEPT ![d] = "twake"]
-            /\ UNCHANGED tryRep
        ELSE /\ rset' = [rset EXCEPT ![d] = rset[d] \ {u}]
             /\ cpc' = [cpc EXCEPT ![d] = IF rset[d] \ {u} = {} THEN "idle" ELSE "tcas"]
-            /\ tryRep' = IF rset[d] \ {u} = {} THEN "no" ELSE tryRep
             /\ UNCHANGED <<st, ccand>>
   /\ UNCHANGED <<pc, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
                  dirtyStart>>
-  /\ UNCHANGED <<q, qn, wreq>>
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, claimed, watching, wset, hint, slotsUsed, jobYields, resets>>
+  /\ UNCHANGED <<q, qn, wanted, seats>>
+  /\ UNCHANGED <<bvars>>
   /\ UNCHANGED <<svars, xvars, gvars>>
 
+\* the binding's wake descriptor, then the refusal's mark is taken: the yield serves it
 CTWake(d) ==
   /\ cpc[d] = "twake"
   /\ wake' = [wake EXCEPT ![ccand[d]] = TRUE]
-  /\ tryRep' = "yes" /\ cpc' = [cpc EXCEPT ![d] = "idle"]
+  /\ wanted' = [wanted EXCEPT ![d] = FALSE] /\ cpc' = [cpc EXCEPT ![d] = "idle"]
   /\ UNCHANGED <<pc, st, db, tgt, cred, att, cx, yld, clean, rreq, reqs, slot, obs, verK, resumed, fail,
                  dirtyStart>>
-  /\ UNCHANGED <<ccand, q, qn, wreq, rset>>
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, claimed, watching, wset, hint, slotsUsed, jobYields, resets>>
+  /\ UNCHANGED <<ccand, q, qn, rset, seats>>
+  /\ UNCHANGED <<bvars>>
   /\ UNCHANGED <<svars, xvars, gvars>>
-
-\* IDLE_WATCH(1): the request is published before the scan for a binding that is idle already
-CW1(d) ==
-  /\ cpc[d] = "w1"
-  /\ wreq' = [wreq EXCEPT ![d] = TRUE]
-  /\ cpc' = [cpc EXCEPT ![d] = IF Mutant = "no_watch_scan" THEN "idle" ELSE "wscan"]
-  /\ UNCHANGED <<ccand, q, qn, rset>>
-  /\ UNCHANGED <<tvars, svars, xvars, bvars, gvars>>
-
-CWScan(d) ==
-  /\ cpc[d] = "wscan"
-  /\ cpc' = [cpc EXCEPT ![d] = IF IdleIn(d) # {} THEN "wx" ELSE "idle"]
-  /\ UNCHANGED <<ccand, q, qn, wreq, rset>>
-  /\ UNCHANGED <<tvars, svars, xvars, bvars, gvars>>
-
-\* watch_requested.exchange (false): whoever takes it sends the one IDLE_HINT
-CWX(d) ==
-  /\ cpc[d] = "wx"
-  /\ wreq' = [wreq EXCEPT ![d] = FALSE]
-  /\ hint' = (hint \/ wreq[d])
-  /\ cpc' = [cpc EXCEPT ![d] = "idle"]
-  /\ UNCHANGED <<ccand, q, qn, rset>>
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, slotsUsed, jobYields, resets>>
-  /\ UNCHANGED <<tvars, svars, xvars, gvars>>
 
 \* broker reset: mark the binding, then yield it when it is idle now
 CRMark(d, u) ==
@@ -395,7 +317,7 @@ CRMark(d, u) ==
   /\ ccand' = [ccand EXCEPT ![d] = u] /\ cpc' = [cpc EXCEPT ![d] = "rcas"]
   /\ UNCHANGED <<pc, st, db, tgt, cred, att, cx, yld, clean, wake, reqs, slot, obs, verK, resumed, fail,
                  dirtyStart>>
-  /\ UNCHANGED <<q, qn, wreq, rset>>
+  /\ UNCHANGED <<q, qn, rset, wanted, seats>>
   /\ UNCHANGED <<svars, xvars, bvars, gvars>>
 
 CRCas(d) ==
@@ -407,7 +329,7 @@ CRCas(d) ==
        /\ rset' = [rset EXCEPT ![d] = rset[d] \ {u}]
        /\ cpc' = [cpc EXCEPT ![d] = IF rset[d] \ {u} = {} THEN "idle" ELSE "rmark"]
   /\ UNCHANGED <<pc, db, tgt, cred, att, cx, yld, clean, rreq, reqs, slot, obs, verK, resumed, fail, dirtyStart>>
-  /\ UNCHANGED <<ccand, q, qn, wreq>>
+  /\ UNCHANGED <<ccand, q, qn, wanted, seats>>
   /\ UNCHANGED <<svars, xvars, bvars, gvars>>
 
 (* ------------------------------------------------------------------------------------------------------- *)
@@ -487,24 +409,21 @@ Rst(t) ==
   /\ UNCHANGED <<db, tgt, cred, att, cx, yld, clean, rreq, reqs, slot, obs, verK, resumed, fail, dirtyStart>>
   /\ UNCHANGED <<svars, xvars, cvars, bvars, gvars>>
 
-\* a dispatcher watches for an idle session
+\* registry_auto_ready: a refused handoff waits for a seat (seats_wanted.exchange (false)): the session takes the
+\* mark and yields itself; only a refusal's scan or a reset yields it meanwhile, and that yield gives the seat too
 Wch(t) ==
   /\ pc[t] = "wch"
-  /\ pc' = [pc EXCEPT ![t] = IF wreq[db[t]] /\ st[t] = "idle" /\ Mutant # "no_idle_hint" THEN "wx" ELSE "wait"]
-  /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
-                 dirtyStart>>
-  /\ UNCHANGED <<svars, xvars, cvars, bvars, gvars>>
-
-Wx(t) ==
-  /\ pc[t] = "wx"
-  /\ wreq' = [wreq EXCEPT ![db[t]] = FALSE]
-  /\ hint' = (hint \/ wreq[db[t]])
+  /\ IF wanted[db[t]] /\ Mutant # "no_self_yield"
+       THEN /\ wanted' = [wanted EXCEPT ![db[t]] = FALSE]
+            /\ IF st[t] = "idle"
+                 THEN st' = [st EXCEPT ![t] = "yielded"] /\ wake' = [wake EXCEPT ![t] = TRUE] /\ selfYield' = TRUE
+                 ELSE UNCHANGED <<st, wake, selfYield>>
+       ELSE UNCHANGED <<wanted, st, wake, selfYield>>
   /\ pc' = [pc EXCEPT ![t] = "wait"]
-  /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
-                 dirtyStart>>
-  /\ UNCHANGED <<cpc, ccand, q, qn, rset>>
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, slotsUsed, jobYields, resets>>
-  /\ UNCHANGED <<svars, xvars, gvars>>
+  /\ UNCHANGED <<db, tgt, cred, att, cx, yld, clean, rreq, reqs, slot, obs, verK, resumed, fail, dirtyStart>>
+  /\ UNCHANGED <<cpc, ccand, q, qn, rset, seats>>
+  /\ UNCHANGED <<badExec, expInUse, failDestroyed, tlsDirty>>
+  /\ UNCHANGED <<svars, xvars, bvars>>
 
 \* poll: the wake descriptor
 WakeSeen(t) ==
@@ -533,7 +452,7 @@ Exec(t) ==
   /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail,
                  dirtyStart>>
   /\ UNCHANGED <<present, kept, ref, exp, holder, orphan, tear, sdb, nextSid, slock>>
-  /\ UNCHANGED <<expInUse, failDestroyed, tlsDirty, crossYield>>
+  /\ UNCHANGED <<expInUse, failDestroyed, tlsDirty, selfYield>>
   /\ UNCHANGED <<xvars, cvars, bvars>>
 
 \* poll: the driver closed the connection, or the socket failed
@@ -569,7 +488,7 @@ EndSession(t) ==
   /\ pc' = [pc EXCEPT ![t] = "free"]
   /\ UNCHANGED <<st, db, tgt, cred, cx, yld, clean, wake, rreq, reqs, slot, obs, verK, resumed, fail, dirtyStart>>
   /\ UNCHANGED <<holder, tear, ver, sdb, nextSid, slock>>
-  /\ UNCHANGED <<badExec, expInUse, tlsDirty, crossYield>>
+  /\ UNCHANGED <<badExec, expInUse, tlsDirty, selfYield>>
   /\ UNCHANGED <<xvars, cvars, bvars>>
 
 \* css_free_conn: the connection's reference to a kept session
@@ -595,18 +514,21 @@ Deact(t) ==
   /\ UNCHANGED <<present, kept, ref, exp, ver, sdb, nextSid, slock>>
   /\ UNCHANGED <<xvars, cvars, bvars, gvars>>
 
-\* registry_session_finished: SESSION_END gives the slot back (B1a)
+\* css_free_conn and registry_seat_given_back: the seat goes back and with it the mark (the hint wakes the
+\* parked job); registry_session_finished: SESSION_END (B1a)
 Send(t) ==
   /\ pc[t] = "send"
   /\ slot' = [slot EXCEPT ![t] = FALSE]
-  /\ slotsUsed' = IF Mutant = "leak_on_yield" /\ yld[t] THEN slotsUsed ELSE slotsUsed - 1
+  /\ seats' = IF Mutant = "leak_on_yield" /\ yld[t] THEN seats ELSE [seats EXCEPT ![db[t]] = seats[db[t]] - 1]
+  /\ wanted' = [wanted EXCEPT ![db[t]] = FALSE]
   /\ tlsDirty' = TRUE
   /\ pc' = [pc EXCEPT ![t] = "done"]
   /\ obs' = [obs EXCEPT ![t] = 0] /\ verK' = [verK EXCEPT ![t] = 0] /\ reqs' = [reqs EXCEPT ![t] = 0]
   /\ UNCHANGED <<st, db, tgt, cred, att, cx, yld, clean, wake, rreq, resumed, fail, dirtyStart>>
-  /\ UNCHANGED <<bpc, job, tryLeft, tryD, tryRep, claimed, watching, wset, hint, jobYields, resets>>
-  /\ UNCHANGED <<badExec, expInUse, failDestroyed, crossYield>>
-  /\ UNCHANGED <<svars, xvars, cvars>>
+  /\ UNCHANGED <<cpc, ccand, q, qn, rset>>
+  /\ UNCHANGED <<bvars>>
+  /\ UNCHANGED <<badExec, expInUse, failDestroyed, selfYield>>
+  /\ UNCHANGED <<svars, xvars>>
 
 (* ------------------------------------------------------------------------------------------------------- *)
 (* the session control daemon and time                                                                     *)
@@ -640,7 +562,7 @@ XRecheck ==
        ELSE /\ xpc' = "scan" /\ UNCHANGED <<slock, expInUse>>
   /\ UNCHANGED <<xcand, snapTaken, snap, passes>>
   /\ UNCHANGED <<present, kept, ref, exp, holder, orphan, tear, ver, sdb, nextSid>>
-  /\ UNCHANGED <<badExec, failDestroyed, tlsDirty, crossYield>>
+  /\ UNCHANGED <<badExec, failDestroyed, tlsDirty, selfYield>>
   /\ UNCHANGED <<tvars, cvars, bvars>>
 
 \* session_state_uninit -> csc_retire_and_delete: the daemon enters the bracket, tears the context down and
@@ -669,12 +591,12 @@ Finished == (\A t \in T : pc[t] = "done") /\ UNCHANGED vars
 NotFinished == ~(\A t \in T : pc[t] = "done")
 
 TStep(t) ==
-  \/ Create(t) \/ Claim(t) \/ Swap(t) \/ Auth(t) \/ Rst(t) \/ Wch(t) \/ Wx(t) \/ WakeSeen(t) \/ Exec(t)
+  \/ Create(t) \/ Claim(t) \/ Swap(t) \/ Auth(t) \/ Rst(t) \/ Wch(t) \/ WakeSeen(t) \/ Exec(t)
   \/ Finish(t) \/ EndSession(t) \/ FreeConn(t) \/ Deact(t) \/ Send(t) \/ \E c \in BOOLEAN : Top(t, c)
 CStep(d) ==
-  \/ CStart(d) \/ CTWake(d) \/ CW1(d) \/ CWScan(d) \/ CWX(d) \/ CRCas(d)
+  \/ CStart(d) \/ CTWake(d) \/ CRCas(d)
   \/ \E u \in T : CTCas(d, u) \/ CRMark(d, u)
-BStep == BTop \/ BTryRep \/ BWatch \/ BSlot \/ BHint \/ \E d \in D : BTry(d)
+BStep == BTop \/ BSlot
 Env ==
   \/ \E t \in T, d \in D, s \in 0..NS, c \in Creds : BStart(t, d, s, c)
   \/ \E t \in T : Request(t) \/ ClientClose(t)
@@ -686,8 +608,8 @@ Next == (\E t \in T : TStep(t)) \/ (\E d \in D : CStep(d)) \/ BStep \/ Env \/ Fi
 
 Spec == Init /\ [][Next]_vars
 
-\* the session threads, the controllers and the dispatcher keep running; drivers, resets, the daemon and the
-\* admission deadline are the environment and get no fairness
+\* the session threads, the servers' channel threads and the dispatcher keep running; drivers, resets, the daemon
+\* and the wait's deadline are the environment and get no fairness
 FairSpec ==
   /\ Spec
   /\ \A t \in T : WF_vars(TStep(t))
@@ -711,14 +633,11 @@ NoExpiryInUse == ~expInUse
 AttachedIsPresent == \A t \in T : att[t] # 0 => present[att[t]]
 ContextAlive == \A t \in T : cx[t] # 0 => (tear[cx[t]] = 0 /\ holder[cx[t]] = t)
 
-\* C3: one demand yields one session at most
-OneYieldPerDemand == jobYields <= 1
-
 \* C4: a session thread starts with no state of another session
 StartClean == \A t \in T : ~dirtyStart[t]
 
-\* C5: the broker's slots are the connections it handed over
-SlotExact == slotsUsed = Cardinality({t \in T : slot[t]}) /\ slotsUsed <= MaxSlots
+\* C5: a server's seats are the connections handed to it, never more than max_clients; a yield gives its seat back
+SeatExact == \A d \in D : seats[d] = Cardinality({t \in T : slot[t] /\ db[t] = d}) /\ seats[d] <= MaxSeats
 
 \* C6: a session is kept only from a boundary that allows it, and no request runs on a yielded binding
 CleanDetach == \A t \in T : (yld[t] \/ st[t] = "yielded") => clean[t]
@@ -736,8 +655,9 @@ NoParkedReset ==
 \* the wake descriptor is written only for a yielded binding (cas_network.c ends the wait on it)
 WakeMeansYielded == \A t \in T : wake[t] => st[t] \in {"yielded", "closing"} \/ pc[t] = "done"
 
-\* C3 (liveness): a waiting dispatcher does not stay behind a session that waits idle
-Stuck == job # 0 /\ bpc # "free" /\ slotsUsed >= MaxSlots /\ \E u \in T : pc[u] = "wait" /\ st[u] = "idle"
+\* C3 (liveness): a handoff waiting for a seat does not stay behind a session of its server that waits idle
+Stuck == job # 0 /\ bpc = "wait" /\ seats[db[job]] >= MaxSeats
+         /\ \E u \in T : db[u] = db[job] /\ pc[u] = "wait" /\ st[u] = "idle"
 NoStuck == Stuck ~> ~Stuck
 
 (* ---- the inductive invariant ---- *)
@@ -759,7 +679,7 @@ WfThread ==
 WfState ==
   \A t \in T :
     /\ pc[t] \in {"new", "claim", "swap", "auth", "top", "exec"} => st[t] = "busy"
-    /\ st[t] \in {"idle", "yielded"} => pc[t] \in {"rst", "wch", "wx", "wait", "exit"} /\ clean[t]
+    /\ st[t] \in {"idle", "yielded"} => pc[t] \in {"rst", "wch", "wait", "exit"} /\ clean[t]
     /\ st[t] = "closing" => pc[t] \in TailPcs
     /\ pc[t] = "rst" => st[t] \in {"idle", "yielded"}
     /\ yld[t] => st[t] = "closing" /\ clean[t]
@@ -795,14 +715,11 @@ ControlWf ==
     /\ \A u \in rset[d] : db[u] = d /\ pc[u] # "new"
 \* a marked session that waits idle has the reset's compare-and-swap still to come
 ResetPending ==
-  \A t \in T : (rreq[t] /\ st[t] = "idle" /\ pc[t] \in {"wch", "wx", "wait"})
+  \A t \in T : (rreq[t] /\ st[t] = "idle" /\ pc[t] \in {"wch", "wait"})
                    => (cpc[db[t]] = "rcas" /\ ccand[db[t]] = t)
 BrokerWf ==
   /\ (bpc = "free") <=> (job = 0)
   /\ job # 0 => pc[job] = "new"
-  /\ claimed => bpc = "wait"
-  /\ watching => bpc = "wait" /\ ~claimed
-  /\ jobYields = (IF claimed THEN 1 ELSE 0)
 
 IndInv ==
   /\ TypeOK
@@ -822,9 +739,8 @@ IndInv ==
   /\ NoExpiryInUse
   /\ AttachedIsPresent
   /\ ContextAlive
-  /\ OneYieldPerDemand
   /\ StartClean
-  /\ SlotExact
+  /\ SeatExact
   /\ CleanDetach
   /\ NoExecAfterYield
   /\ Retained
@@ -835,13 +751,13 @@ IndInv ==
 \* Apalache's inductive check: MaxPass and MaxResets range over Nat; the role set sizes and the bounds that are
 \* codomains or domains of functions (Apalache needs constant ranges there) are the main cfg's
 CInit ==
-  /\ NT = 2 /\ NS = 2 /\ ND = 1 /\ MaxSlots = 1 /\ MaxReq = 1 /\ QMax = 3
+  /\ NT = 2 /\ NS = 2 /\ ND = 1 /\ MaxSeats = 1 /\ MaxReq = 1 /\ QMax = 3
   /\ MaxPass \in Nat /\ MaxResets \in Nat
   /\ Mutant = "none"
 
 \* the same check one size up in every role set
 CInit3 ==
-  /\ NT = 3 /\ NS = 3 /\ ND = 2 /\ MaxSlots = 2 /\ MaxReq = 2 /\ QMax = 3
+  /\ NT = 3 /\ NS = 3 /\ ND = 2 /\ MaxSeats = 2 /\ MaxReq = 2 /\ QMax = 3
   /\ MaxPass \in Nat /\ MaxResets \in Nat
   /\ Mutant = "none"
 
@@ -850,9 +766,9 @@ NotResumed == ~\E t \in T : resumed[t] /\ pc[t] = "exec" /\ verK[t] > 0
 NotExpiredFresh == ~\E t \in T : tgt[t] # 0 /\ att[t] # 0 /\ att[t] # tgt[t]
 NotRejected == ~\E t \in T : tgt[t] # 0 /\ present[tgt[t]] /\ cred[t] = "good" /\ pc[t] = "send" /\ ~resumed[t]
 NotLoginFailed == ~\E t \in T : fail[t] /\ pc[t] = "done" /\ kept[tgt[t]]
-NotCrossYield == ~crossYield
-NotHinted == ~(hint /\ bpc = "wait" /\ watching)
-\* with MaxSlots = NT no dispatcher ever waits, so a yield there is a reset's
+\* a session yielded itself for a refused handoff (registry_auto_ready)
+NotSelfYielded == ~selfYield
+\* with MaxSeats = NT no handoff is ever refused, so a yield there is a reset's
 NotResetYield == ~\E t \in T : yld[t]
 NotLostRequest == ~\E t \in T : pc[t] = "exit" /\ st[t] = "yielded" /\ ~wake[t] /\ reqs[t] > 0
 NotExpired == ~\E s \in S : tear[s] = 1 /\ ~present[s] /\ passes > 0
