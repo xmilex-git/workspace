@@ -26,3 +26,25 @@ merge-base(6ec6ac955c) debug 빌드에서 NOK 1/4(케이스 2), 엔진 PR 빌드
 ## CUBRID/cubrid-testcases#5004
 
 변경 없는 draft. 리뷰 없음.
+
+---
+
+# r2 (2026-12-14)
+
+## CUBRID/cubrid#9180 (engine) r2
+
+event: APPROVE
+commit_id: 84fb94f0897fa99170d47e227241c54a78c87db4
+
+### top-level body
+
+be2713efa 를 보았습니다. 인덱스 조회 경로에 r1 에서 확인한 것과 같은 호출이 들어갔고, `scan_next_index_scan ()` 과 `scan_next_index_bitmap ()` 둘 다 이 함수를 지나므로 비트맵 힙 스캔의 힙 단계도 함께 다시 읽습니다. 이 PR 의 debug 빌드(84fb94f089)에서 r1 에 적은 `k` 인덱스, `c1` 인덱스 두 꼴과 REPEATABLE READ UPDATE 를 다시 돌려 기다린 행이 모두 `EAB080EB8298EB8BA4` 로 나왔습니다. shell TC 는 develop(7f707af0ce) debug NOK 3/13, 인덱스 경로를 고치기 전 PR debug NOK 2/13, 이 PR debug·release OK 13/13 으로 본문과 같았습니다.
+
+## CUBRID/cubrid-testcases-private-ex#5751 r2
+
+event: APPROVE
+commit_id: 34efb7d4c0a2112aaf30c28b4930f996c85b77da
+
+### top-level body
+
+인덱스 조회와 REPEATABLE READ UPDATE 시나리오가 들어간 것을 보았습니다. develop(7f707af0ce) debug 에서 NOK 3/13(판정 2, 7, 11), 인덱스 경로를 고치기 전 엔진 PR debug 에서 NOK 2/13(판정 7, 11), 엔진 PR 84fb94f089 debug·release 에서 OK 13/13 으로 본문 판정과 같게 나왔습니다.
