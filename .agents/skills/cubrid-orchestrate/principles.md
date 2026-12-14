@@ -503,3 +503,15 @@ its provisional status is carried into what it decides.
   develop (recommendation: sync only on a conflict, per repository). The user: "run all 하기전에 무조건 3레포 sync를
   맞추고, 그 run이 실패했을때 엔진쪽에 커밋을 넣고 push하기전에 무조건 sync를 3레포 맞추고 push하게끔 … tc쪽 수정은
   sync 후에 수정넣어서 run all 혹은 run rerun".
+  Then: "temp 제외할때 sync 맞추고 run all/ run rerun 하고 엔진 머지 전에 그 커밋 빼야해" — the TEMP commit
+  goes on after the sync and is reverted before the engine merge (ADR 0076 as before).
+
+## Our TC PRs get their reviewer when the engine PR leaves draft
+
+- **Rule:** once the bot opens TC PRs ready and merges them itself (CUBRIDQA-1742, from 2026-12-16), each TC PR of
+  ours with changed files gets `shparkcubrid` requested in the same step that takes the engine PR out of draft
+  (`ci-test-result-handle` on green); the engine merge still needs only the engine PR's approval, and every human
+  inline comment on a TC PR is answered before it (cubrid-pr-merge P10). Recommend that timing.
+- **Case (2026-12-14):** asked when TC PRs get a reviewer now that they never leave draft by our hand (options: with
+  the engine PR's ready, at the first TC push, CODEOWNERS only, wait for TC approval). The user: "응 그렇게 하자"
+  (with the engine PR's ready).
