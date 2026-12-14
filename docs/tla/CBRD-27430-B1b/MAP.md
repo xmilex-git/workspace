@@ -299,8 +299,13 @@ refused HANDOFF's scan; it runs free between them, where it serves the dispatch'
 
 Compared after every step: the server's normal seats (`bridge_css_seats`; the model's `seats` less the threads past `FreeConn`, since the code gives the seat back at `css_free_conn`), each attached session's AUTO state by its driver's port
 (`bridge_adoption_auto_state`, not while the channel thread is inside a pass the code does in one hold), the context a
-resumed thread enters (the session's first context exactly when the model's `obs` equals `ver`), and that every session
-thread is a kernel thread of its own (the model's `dirtyStart`). The sites tell what the model branches on: the claim's
+resumed thread enters (the session's first context exactly when the model's `obs` equals `ver`). A session thread
+comes from the pool (#672) and may have served a connection before: that it starts clean (the model's `dirtyStart`)
+is the optdebug TLS-block check at its reset, not a comparison here. Under the planted `leak_on_yield` a yielded
+session gives no seat back at either `FreeConn` or `Send`, and the seat comparison counts it so. A refused handoff
+records whether the channel thread passed the scan's step (`adopt.yield.cas`); the model's `CStart` of the queued try
+must agree: it scans when it finds a registered session, and the code passes the step with none registered too (the
+planted `no_refusal_scan` passes neither). The sites tell what the model branches on: the claim's
 result, whether the session was kept, whether the seats' mark was taken, whether the connection ended by a yield.
 
 `AutoSessionPaths` is `AutoSession` with `ACTION_CONSTRAINT Followable`: `RefusalScanAtomic`, `ResetAtomic` (each pass in
@@ -319,6 +324,10 @@ changed, `--flip`), each with its `_mc` twin: 65 with the fixtures, all passing 
 the end; `no_recheck` and `no_renew` drop optdebug's `assert (state->ref_count == 0)` (`session.c`) with the defect, the
 same claim; a mutant path that ends with the daemon tearing a session a thread holds ends the run after its verdict
 (the two threads wait on each other).
+
+
+`tools/tla/mutant-paths` (2026-12-15, engine worktree `cas-fold-v2-672` at `799d70c342` on fork `c5bfd9b0c5`):
+AutoSessionPaths 13 of 13 mutants killed (`RESULT: OK`); the 61 B1b items (with `_mc`) pass on the same build.
 
 ## Result
 
