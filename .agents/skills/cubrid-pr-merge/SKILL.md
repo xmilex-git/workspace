@@ -1,6 +1,6 @@
 ---
 name: cubrid-pr-merge
-description: Merge one CUBRID engine PR (or a standalone TC PR) unattended — CI brought to green through ci-test-result-handle, TEMP reverts, squash merge, Jira Resolved.
+description: Merge one CUBRID engine PR (or a standalone TC PR) unattended — CI brought to green through ci-test-result-handle, TEMP reverts, squash merge, Jira body and design.md/test.md brought up to the merged code and posted, Jira Resolved.
 disable-model-invocation: true
 ---
 
@@ -63,11 +63,13 @@ Each pass:
    bash .agents/skills/cubrid-pr-merge/scripts/jira-resolve.sh <CBRD-KEY> <Required|"Not Required"> [fix version]
    ```
 
+   Before `jira-resolve.sh`, an issue assigned to the user gets its JIRA body and its `design.md`/`test.md` brought up to the merged commit and posted without asking: the drafts under `.git_ignored_dir/jira/<KEY>/` (written first with `cubrid-jira-issue-write` when there are none) are corrected for every commit after they were written — review fixes, later commits, the TC's final checks and numbers — the body goes up with `cubrid-jira update <KEY> --description-file <file> --from jira --server https://jira.cubrid.org --yes` and is read back and compared byte for byte, and both files are POSTed to `https://jira.cubrid.org/rest/api/2/issue/<KEY>/attachments`, downloaded again by the ids the POST returned and `cmp`-ed, and replace older attachments of the same names (DELETE of the old ids); the final report carries the attachment ids and the body's byte count. (P19)
+
    QA Scenario is `Required` when a TC PR of this engine PR merged with changes, `Not Required` when both were closed empty. Fix version defaults to `guava`. The script reassigns the issue to the user whoever holds it, walks (Start Develop →) Accept the fix → Check in fix, verifies every step by reading the status back, and leaves an already-resolved issue alone. The script's `before:` line shows the QA Scenario the issue carried; when it differs from the computed one, the computed one is written and the final report says what it replaced. (P5) A standalone TC PR merge skips this step.
 8. **Close the state**: delete the PR's state file and its `MEMORY.md` line.
    **Clean up**, without asking: after the merge the session removes everything it and the earlier sessions of this PR left on the host — the engine and TC worktrees (`git worktree remove`), the installs under `~/optdebug`, `~/release` and the archive copies, probe and A/B databases, CTP run dirs and cores — with literal absolute paths, and the final report lists what was removed; a path another open PR or session still uses stays and is named. (P12)
    An engine worktree carries the cubrid-cci and cubrid-jdbc submodules, so `git worktree remove` refuses it (`working trees containing submodules cannot be moved or removed`): when `git -C <wt> status --short` and `git -C <wt> submodule foreach --quiet 'git status --short'` both print nothing, remove it with `git worktree remove --force <wt>`; a dirty one stays and is named. (P13)
-9. **Final report** (Korean): merge commit, each Jira's final line from the script, excluded cases with verdicts, resolved threads, commits after approval, non-required CI failures.
+9. **Final report** (Korean): merge commit, each Jira's final line from the script, the body bytes and attachment ids of P19, excluded cases with verdicts, resolved threads, commits after approval, non-required CI failures.
 
 ## Stops
 
