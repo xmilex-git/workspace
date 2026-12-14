@@ -1,0 +1,59 @@
+--- cm_dep_tasks.c
++++ cm_dep_tasks.c
+@@ -930,12 +930,12 @@
+ 
+       if (is_class)
+ 	{
+-	  snprintf (buf, sizeof (buf) - 1, "ALTER \"%s\" CHANGE CLASS \"%s\" DEFAULT %s", class_name, attr_name,
++	  snprintf (buf, sizeof (buf) - 1, "ALTER \"%s\" ALTER CLASS ATTRIBUTE \"%s\" SET DEFAULT %s", class_name, attr_name,
+ 		    defaultv);
+ 	}
+       else
+ 	{
+-	  snprintf (buf, sizeof (buf) - 1, "ALTER \"%s\" CHANGE \"%s\" DEFAULT %s", class_name, attr_name, defaultv);
++	  snprintf (buf, sizeof (buf) - 1, "ALTER \"%s\" ALTER \"%s\" SET DEFAULT %s", class_name, attr_name, defaultv);
+ 	}
+       lang_set_parser_use_client_charset (false);
+       if (db_execute (buf, &result, &error_stats) < 0)
+@@ -1973,7 +1973,7 @@
+       char buf[256];
+ 
+       snprintf (query, sizeof (query) - 1,
+-		"select [key_attr_name], [asc_desc] from [db_index_key] where [class_name]='%s' and [index_name]='%s' order by [key_order] asc",
++		"select [key_attr_name], [asc_desc] from [db_index_key] where '%s' in ([class_name], lower ([owner_name]) || '.' || [class_name]) and [index_name]='%s' order by [key_order] asc",
+ 		classname, db_constraint_name (con));
+ 
+       lang_set_parser_use_client_charset (false);
+@@ -2824,7 +2824,7 @@
+       db_seq_get (col, GRANT_ENTRY_CLASS (i), &v);
+       obj = db_get_object (&v);
+       /* a system object entry has no object, and CM does not manage its privileges */
+-      if (obj == NULL || obj->class_mop == NULL || (is_class_entry (col, i) && db_is_system_class (obj)))
++      if (obj == NULL || !is_class_entry (col, i) || db_is_system_class (obj))
+ 	{
+ 	  continue;
+ 	}
+--- cm_class_info_sa.c
++++ cm_class_info_sa.c
+@@ -90,7 +90,8 @@ class_info (int argc, char *argv[], int opt_begin)
+     }
+ 
+   putenv ((char *) "CUBRID_ERROR_LOG=NULL");
+-  close (2);
++  /* fd 2 stays open on /dev/null: closed, the next file or socket opened (output file, PL server) took it */
++  freopen ("/dev/null", "w", stderr);
+ 
+   dbname = argv[opt_begin++];
+   dbname = (dbname) ? dbname : "";
+--- cm_trigger_info_sa.c
++++ cm_trigger_info_sa.c
+@@ -58,7 +58,8 @@ main (int argc, char *argv[])
+     }
+ 
+   putenv ((char *) "CUBRID_ERROR_LOG=NULL");
+-  close (2);
++  /* fd 2 stays open on /dev/null: closed, the next file or socket opened (output file, PL server) took it */
++  freopen ("/dev/null", "w", stderr);
+ 
+   dbname = argv[1];
+   uid = argv[2];

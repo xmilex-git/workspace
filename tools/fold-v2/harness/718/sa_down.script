@@ -1,0 +1,17 @@
+# server down: the SA child-process paths
+@cm_ts_get_triggerinfo
+_DBNAME	ws718
+_DBID	dba
+_DBPASSWD	
+@cm_ts_class_info
+_DBNAME	ws718
+_DBID	dba
+_DBPASSWD	
+@cm_tsDBMTUserLogin
+targetid	t1
+dbname	ws718
+dbuser	u3
+dbpasswd	
+@cm_ts_optimizedb
+_DBNAME	ws718
+classname	tpk
