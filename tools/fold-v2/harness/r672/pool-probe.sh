@@ -10,7 +10,7 @@ WS=/home/cubrid/dev/workspace
 CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
 OUT=$WS/.git_ignored_dir/scratch/ws672/pool-$TAG; mkdir -p "$OUT/java" "$OUT/db"
 DB=pool672
-export CUBRID="$INST" CUBRID_DATABASES="$OUT/db" PATH="$INST/bin:$PATH"
+export CUBRID="$INST" CUBRID_DATABASES="$OUT/db" PATH="$INST/bin:$PATH" LD_LIBRARY_PATH="$INST/lib:${LD_LIBRARY_PATH:-}"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
 cp -p "$INST/conf/cubrid.conf" "$INST/conf/cubrid_broker.conf" "$OUT/"
 cleanup() { cubrid broker stop > "$OUT/broker-stop.out" 2>&1 < /dev/null; "$CTL" stop "$DB" > "$OUT/stop.out" 2>&1; cp -p "$OUT/cubrid.conf" "$OUT/cubrid_broker.conf" "$INST/conf/"; }
@@ -54,9 +54,9 @@ for b in 1 2; do
 done
 for i in $(seq 1 120); do [ "$(cat "$OUT"/pool*.out 2>/dev/null | grep -c HOLDING)" = 2 ] && break; sleep 1; done
 cubrid broker status -f > "$OUT/broker-status.out" 2>&1 < /dev/null
-cubrid tranlist -u dba "$DB" > "$OUT/tranlist.out" 2>&1 < /dev/null
+cubrid tranlist "$DB" > "$OUT/tranlist.out" 2>&1 < /dev/null
 wait
 echo "TAG $TAG fingerprint $(sha256sum $INST/lib/libcubrid.so.11.5 | cut -c1-12)"
 for b in 1 2; do echo "pool$b: $(grep TOTAL "$OUT/pool$b.out")"; grep -h 'err=' "$OUT/pool$b.out" | sed 's/^OPEN [0-9]* //' | sort | uniq -c; done
-echo "server clients (tranlist rows): $(grep -cE '^ +[0-9]+\(' "$OUT/tranlist.out")"
+echo "server clients (tranlist rows): $(grep -cE '^ +[0-9]+\(' "$OUT/tranlist.out")  [tranlist: $OUT/tranlist.out]"
 echo "broker status rows: $(grep -cE '^ +[0-9]+ +[0-9]+ ' "$OUT/broker-status.out")"
