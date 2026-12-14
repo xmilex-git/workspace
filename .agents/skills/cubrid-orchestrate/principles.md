@@ -414,3 +414,14 @@ its provisional status is carried into what it decides.
 - **Cases (2026-12-14, #718 cmdep):** brokerless local direct connect inside cmdep over CCI through a running RW broker
   → "cmdep 안에 로컬 직결"; develop let a non-DBA CM login list every grant and move another user between groups
   (SQL refuses the same as non-owner) → "서버 권한을 따름".
+
+## A library is named for what it holds, not revived under an old name for link compatibility
+
+- **Rule:** when a moved feature needs a library of its own and the library that carried it in develop is gone
+  (or holds something else now), the new library gets a name that says what it holds; the old name is not
+  revived to keep users' link lines, and the changed link line goes to #662's spec-change list with the TC diff.
+  Recommend the new name.
+- **Case (2026-12-14, #719 CDC API):** the orchestrator recommended reviving a thin `libcubridcs` holding only
+  `cubrid_log.c` so the 93 `-lcubridcs` link lines kept working. The user first asked what `libcubridcs` had been
+  (the CS-mode client library: cub_cas used its client half, brokers and master only its base and connection
+  parts, which U4 moved into the static `libcubridcommon`), then chose "새 이름 라이브러리" (`libcubridcdc`).
