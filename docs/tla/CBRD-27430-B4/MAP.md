@@ -246,7 +246,7 @@ also turning off `no_server_admits`' dial (the dispatcher before B4 dialed the j
 `fold-v2/r673/events_token.py` (a real token keeps one model token while a live session has it, whatever its
 database; a new one is the lowest model token no live session and no entry of the broker's table has; another
 broker's or a DIRECT_CONNECT's session is `OStart`/`OEnd`; a dial outside a job is the next scan's dial), cfgs by
-`fold-v2/r673/trace/mk.py`. `brokers`: broker R673O's two sessions and a thin csql's on one server, then R673T draws
+`fold-v2/r673/trace/mk.py`, the instrumentation `fold-v2/r673/trace/instrumented.diff` (on `0a58908f34`). `brokers`: broker R673O's two sessions and a thin csql's on one server, then R673T draws
 the two tokens they have (`DTaken` twice) and a third; reject `taken-as-ok`: the handoff after the TOKEN_TAKEN logged
 with the token another session has.
 
@@ -478,6 +478,6 @@ them, `tools/tla/tla-check --only 'TokenTable' docs/tla/CBRD-27430-B4`, run dir
 Landed on fork `cas-fold-v2` as `29d7f767cc` (the commit `0a58908f34` rebased on `abf14f4876`, which changes no mapped file; optdebug libcubrid `732f9785713e…`, release `0487a41589d4…`). Spec sha256: `TokenTable.tla` 826deeb1a62a893b…, `TokenTableTrace.tla` db4bc707820fa912…, `TokenTableTraceData.tla`
 75da1c552feea468…. TLAPS: not requested. The traces were recorded on the #673 head plus the token instrumentation
 (install `~/optdebug/CUBRID-cas-fold-v2-673-tla`; see Trace validation). Comparison runs of the two options of #673 Q1'
-(the server draws / the broker draws; `.git_ignored_dir/scratch/ws673/tla-q1`, claims' invariants only): with the server
+(the server draws / the broker draws; claims' invariants only; run dirs `.git_ignored_dir/scratch/tla/server-20261214-163535-817366`, `broker-20261214-163533-816990`, `broker3-20261214-164404-906892`): with the server
 drawing, a refusal is reached with no fault (`refused-nofault`, depth 13); with the broker drawing, none at MaxConn = 2
 with every fault on, one at MaxConn = 3 (`witness-refused-conn3`, depth 17: a give-up, a draw, a re-admission).
