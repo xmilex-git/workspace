@@ -452,3 +452,14 @@ its provisional status is carried into what it decides.
   Q2는 이슈 안쪽에 언급하고, 바깥 행수가 적은데 배치 준비 비용을 내는 문제가 있다고 적어야하는데, pg나 […]은
   저 비용이 없는지 […] 분석해보고 … 분석 먼저 해보고 이슈 만들다".
 
+## A limit an existing parameter already sets gets no new parameter
+
+- **Rule:** when a fold design needs a limit or a pool size and an existing parameter already bounds the same
+  thing (`max_clients` for connections and the threads they hold; `max_request_concurrency` for running
+  requests), the existing one is used and no new parameter is added, even when a locked design text named one.
+  Recommend dropping the new parameter.
+- **Case (2026-12-14):** #672 I4 Q6 proposed `max_concurrent_connections` (default `max_clients`) and
+  `min_concurrent_connections` (default 10) from ADR 0084 decision 1's "동시에 실행 스레드를 쥘 수 있는 수와 미리
+  만들어 두는 스레드의 수를 설정으로 둔다"; the orchestrator answered yes. The user: "이거 왜만듬? … max clients 로
+  하면 되는거아냐?" → both dropped; threads are made on demand and reused, bounded by `max_clients`.
+
