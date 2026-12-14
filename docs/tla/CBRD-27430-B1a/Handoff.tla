@@ -2,10 +2,11 @@
 (* CBRD-27430 B1a: the broker hands a driver connection to the database server that will run its session.
 
    The broker keeps one control channel per database on the server's adoption socket (a UNIX stream). Its single
-   dispatch thread takes a queued driver connection, finds or dials the channel (connect, HELLO, RESYNC), checks a
-   handoff slot is free (slots_used < MAX_NUM_APPL_SERVER) and sends HANDOFF with the driver's fd (SCM_RIGHTS), then
-   waits for the reply. The channel's reader thread applies every slot transition in wire order: HANDOFF_ACK and
-   RESYNC_REPLY entries admit a token (+1 slot), SESSION_END releases one, the channel's death drops the tokens it
+   dispatch thread takes a queued driver connection, finds or dials the channel (connect, HELLO, RESYNC), parks the
+   connection behind its database's wait list when that list is not empty (#672; the wait is CBRD-27430-seats
+   Seats) and else sends HANDOFF with the driver's fd (SCM_RIGHTS), then waits for the reply. The channel's reader
+   thread applies every token transition in wire order: HANDOFF_ACK and RESYNC_REPLY entries admit a token (+1 in
+   slots_used, the broker's session count), SESSION_END releases one, the channel's death drops the tokens it
    admitted. A query cancel looks the token up and sends CANCEL on a channel.
 
    The server runs one thread per channel (HELLO, HANDOFF, CANCEL, RESYNC in order), registers each adopted
@@ -15,11 +16,11 @@
    manager.
 
    Faults: a server crash (sessions and channels vanish; tokens restart at 1), a broker restart (its tables vanish,
-   sessions survive), a reply timeout (the broker kills that channel), a server stop, a capacity reject.
+   sessions survive), a reply timeout (the broker kills that channel), a server stop, a refusal for want of a seat
+   (the connection leaves this model for Seats' wait list).
 
    Constants:
      J          driver connections (each becomes at most one session; its id is the job's)
-     MaxSlots   the broker's handoff slots
      NT         server transaction indices
      MaxConn    control-channel connections dialed in the whole run
      MaxCrash, MaxRestart, MaxTimeout, MaxCancel  fault and cancel budgets
@@ -27,10 +28,9 @@
      Mutant     a known-wrong variant (MAP.md "Mutants") or "none" *)
 EXTENDS Naturals, FiniteSets, Sequences
 
-CONSTANTS J, MaxSlots, NT, MaxConn, MaxCrash, MaxRestart, MaxTimeout, MaxCancel, HasStop, Mutant
+CONSTANTS J, NT, MaxConn, MaxCrash, MaxRestart, MaxTimeout, MaxCancel, HasStop, Mutant
 
 \* apalache-type: J Int
-\* apalache-type: MaxSlots Int
 \* apalache-type: NT Int
 \* apalache-type: MaxConn Int
 \* apalache-type: MaxCrash Int
@@ -41,10 +41,10 @@ CONSTANTS J, MaxSlots, NT, MaxConn, MaxCrash, MaxRestart, MaxTimeout, MaxCancel,
 \* apalache-type: Mutant Str
 
 Mutants == {"none", "end_by_entry", "end_any_gen", "cancel_by_db", "no_pin", "hello_fail_shutdown",
-            "stop_goes_on", "ack_ignored", "admit_before_dial", "resync_unlocked", "ack_after_spawn", "no_finisher_wait"}
+            "stop_goes_on", "ack_ignored", "resync_unlocked", "ack_after_spawn", "no_finisher_wait"}
 
 ASSUME Assm ==
-  /\ J \in Nat \ {0} /\ MaxSlots \in Nat \ {0} /\ NT \in Nat \ {0} /\ MaxConn \in Nat \ {0}
+  /\ J \in Nat \ {0} /\ NT \in Nat \ {0} /\ MaxConn \in Nat \ {0}
   /\ MaxCrash \in Nat /\ MaxRestart \in Nat /\ MaxTimeout \in Nat /\ MaxCancel \in Nat
   /\ HasStop \in BOOLEAN /\ Mutant \in Mutants
 
@@ -67,12 +67,12 @@ InReg == {"reg", "run", "clean", "torn"}
 Alive == InReg \cup {"fin1", "fin2", "fin3"}
 
 (* server: sUp .. sCh (sess: [Jobs -> session record], sCh: [Conns -> the server end of a channel]); broker: bInc ..
-   cx; wire: b2s, s2b; fault budgets: crashes .. cancels; violation ghosts: uaf .. overCap; witness ghost: hit *)
+   cx; wire: b2s, s2b; fault budgets: crashes .. cancels; violation ghosts: uaf .. wrongCancel; witness ghost: hit *)
 VARIABLES sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, sess, sCh,
   bInc, bCh, published, tokens, slots, mailbox, dpc, dj, dch, jobs, cpc, cx,
   b2s, s2b,
   crashes, restarts, timeouts, cancels,
-  uaf, badFd, wrongCancel, overCap, hit
+  uaf, badFd, wrongCancel, hit
 
 \* apalache-type: sUp Bool
 \* apalache-type: sInc Int
@@ -106,7 +106,6 @@ VARIABLES sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, la
 \* apalache-type: uaf Bool
 \* apalache-type: badFd Bool
 \* apalache-type: wrongCancel Bool
-\* apalache-type: overCap Bool
 \* apalache-type: hit Set(Str)
 
 srvVars == <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, sess, sCh>>
@@ -115,7 +114,7 @@ brkVars == <<bInc, bCh, published, tokens, slots, mailbox, dpc, dj, dch, jobs, c
 wire == <<b2s, s2b>>
 \* @type: <<Int, Int, Int, Int>>;
 budgets == <<crashes, restarts, timeouts, cancels>>
-ghosts == <<uaf, badFd, wrongCancel, overCap, hit>>
+ghosts == <<uaf, badFd, wrongCancel, hit>>
 vars == <<srvVars, brkVars, wire, budgets, ghosts>>
 
 NoSess == [st |-> "none", tok |-> 0, inc |-> 0, conn |-> 0, tran |-> 0, pins |-> 0, closing |-> FALSE, fch |-> 0,
@@ -130,7 +129,7 @@ SChSt == {"none", "pend", "open", "dead"}
 HPcs == {"idle", "h_check", "h_reg", "h_ack", "h_spawn", "c_int", "r_send"}
 BChSt == {"none", "dial", "pub", "dead", "dropped", "gone"}
 DPcs == {"idle", "admit", "getch", "hello", "resync", "send", "wait"}
-JobSt == {"queued", "inflight", "acked", "rejected", "nosrv", "full", "lostack", "lost"}
+JobSt == {"queued", "inflight", "acked", "rejected", "nosrv", "parked", "lostack", "lost"}
 StopPcs == {"no", "shut_ch", "shut_sess", "drain", "fin_wait", "join", "free", "done", "exit"}
 Ops == {"none", "HELLO", "HELLO_ACK", "HANDOFF", "ACK", "REJECT", "CANCEL", "RESYNC", "RESYNC_REPLY", "END"}
 
@@ -142,7 +141,7 @@ TypeOK ==
   /\ bInc \in Nat /\ published \in 0..MaxConn /\ slots \in Nat
   /\ dpc \in DPcs /\ dj \in 0..J /\ dch \in 0..MaxConn /\ jobs \in [Jobs -> JobSt] /\ cpc \in {"idle", "send"}
   /\ \A c \in Conns : mailbox[c].op \in Ops
-  /\ uaf \in BOOLEAN /\ badFd \in BOOLEAN /\ wrongCancel \in BOOLEAN /\ overCap \in BOOLEAN
+  /\ uaf \in BOOLEAN /\ badFd \in BOOLEAN /\ wrongCancel \in BOOLEAN
 
 Init ==
   /\ sUp = TRUE /\ sInc = 1 /\ nextTok = 1 /\ stopping = FALSE /\ stopPc = "no" /\ mFreed = FALSE
@@ -153,7 +152,7 @@ Init ==
   /\ dpc = "idle" /\ dj = 0 /\ dch = 0 /\ jobs = [s \in Jobs |-> "queued"] /\ cpc = "idle" /\ cx = NoTok
   /\ b2s = [c \in Conns |-> <<>>] /\ s2b = [c \in Conns |-> <<>>]
   /\ crashes = 0 /\ restarts = 0 /\ timeouts = 0 /\ cancels = 0
-  /\ uaf = FALSE /\ badFd = FALSE /\ wrongCancel = FALSE /\ overCap = FALSE /\ hit = {}
+  /\ uaf = FALSE /\ badFd = FALSE /\ wrongCancel = FALSE /\ hit = {}
 
 -----------------------------------------------------------------------------
 (* wire *)
@@ -171,9 +170,6 @@ BrkSend(c, m) == b2s' = [b2s EXCEPT ![c] = Append(@, m)]
 
 Hit(x) == hit' = hit \cup {x}
 
-\* the broker's handoff slots held by channels that still read (a killed channel's late admissions are dropped)
-LiveCount == Cardinality({x \in tokens : BrkReads(x.gen)})
-
 -----------------------------------------------------------------------------
 (* broker: dispatch thread (brd_dispatch_job, channel_get_or_dial) *)
 
@@ -183,16 +179,15 @@ DStart ==
        /\ jobs[j] = "queued"
        /\ jobs' = [jobs EXCEPT ![j] = "inflight"]
        /\ dj' = j
-  /\ dpc' = IF Mutant = "admit_before_dial" THEN "admit" ELSE "getch"
+  /\ dpc' = "getch"
   /\ UNCHANGED <<srvVars, bInc, bCh, published, tokens, slots, mailbox, dch, cpc, cx, wire, budgets, ghosts>>
 
-\* the admission wait: a slot is free (or the wait times out: a queue wait happens only when the slots are full)
+\* the database's wait list (Seats): an empty one sends the handoff; a connection behind others parks there and
+\* comes back as a job of its own
 DAdmit ==
   /\ dpc = "admit"
-  /\ IF slots < MaxSlots
-     THEN /\ dpc' = IF Mutant = "admit_before_dial" THEN "getch" ELSE "send"
-          /\ UNCHANGED <<jobs, dj>>
-     ELSE /\ jobs' = [jobs EXCEPT ![dj] = "full"] /\ dpc' = "idle" /\ dj' = 0
+  /\ \/ dpc' = "send" /\ UNCHANGED <<jobs, dj>>
+     \/ jobs' = [jobs EXCEPT ![dj] = "parked"] /\ dpc' = "idle" /\ dj' = 0
   /\ UNCHANGED <<srvVars, bInc, bCh, published, tokens, slots, mailbox, dch, cpc, cx, wire, budgets, ghosts>>
 
 \* the published live channel, or a dial; no listening server is the retryable connect failure (#117 D5)
@@ -200,7 +195,7 @@ DGetCh ==
   /\ dpc = "getch"
   /\ IF published # 0
      THEN /\ dch' = published
-          /\ dpc' = IF Mutant = "admit_before_dial" THEN "send" ELSE "admit"
+          /\ dpc' = "admit"
           /\ UNCHANGED <<bCh, sCh, b2s, jobs, dj>>
      ELSE IF sUp /\ ~stopping /\ \E c \in Conns : bCh[c].st = "none"
      THEN LET c == CHOOSE n \in Conns : bCh[n].st = "none" /\ \A d \in Conns : d < n => bCh[d].st # "none" IN
@@ -227,7 +222,7 @@ DResync ==
   /\ mailbox' = [mailbox EXCEPT ![dch] = NoMsg]
   /\ bCh' = [bCh EXCEPT ![dch].st = "pub"]
   /\ published' = dch
-  /\ dpc' = IF Mutant = "admit_before_dial" THEN "send" ELSE "admit"
+  /\ dpc' = "admit"
   /\ UNCHANGED <<srvVars, bInc, tokens, slots, dj, dch, jobs, cpc, cx, wire, budgets, ghosts>>
 
 \* HELLO or RESYNC got no answer: the channel died under the request, or the reply timed out (the broker kills it)
@@ -245,7 +240,7 @@ DDialFail ==
         /\ UNCHANGED badFd
   /\ jobs' = [jobs EXCEPT ![dj] = "nosrv"] /\ dpc' = "idle" /\ dj' = 0
   /\ UNCHANGED <<srvVars, bInc, published, tokens, slots, mailbox, dch, cpc, cx, wire, crashes, restarts, cancels,
-                 uaf, wrongCancel, overCap, hit>>
+                 uaf, wrongCancel, hit>>
 
 \* HANDOFF with the driver's fd (one sendmsg under send_mutex); a channel that cannot take it rejects the driver
 DSend ==
@@ -254,10 +249,9 @@ DSend ==
   /\ IF BrkSendOk(dch) /\ bCh[dch].st = "pub"
      THEN /\ BrkSend(dch, Msg("HANDOFF", 0, dj))
           /\ dpc' = "wait"
-          /\ overCap' = (overCap \/ LiveCount >= MaxSlots)
           /\ UNCHANGED <<jobs, dj>>
      ELSE /\ jobs' = [jobs EXCEPT ![dj] = "rejected"] /\ dpc' = "idle" /\ dj' = 0
-          /\ UNCHANGED <<b2s, overCap>>
+          /\ UNCHANGED b2s
   /\ UNCHANGED <<srvVars, bInc, bCh, published, tokens, slots, dch, cpc, cx, s2b, budgets, uaf, badFd, wrongCancel, hit>>
 
 \* the reply: ACK (the reader admitted the token first), REJECT, the channel's death, or a timeout that kills it;
@@ -280,7 +274,7 @@ DWait ==
   /\ mailbox' = [mailbox EXCEPT ![dch] = NoMsg]
   /\ dpc' = "idle" /\ dj' = 0
   /\ UNCHANGED <<srvVars, bInc, published, tokens, slots, dch, cpc, cx, wire, crashes, restarts, cancels,
-                 uaf, badFd, wrongCancel, overCap>>
+                 uaf, badFd, wrongCancel>>
 
 -----------------------------------------------------------------------------
 (* broker: channel reader threads (channel_reader_run) *)
@@ -312,8 +306,7 @@ RRecv(c) ==
                          /\ hit' = IF new # {} THEN hit \cup {"readmit"} ELSE hit
                   ELSE UNCHANGED <<tokens, slots, hit>>
                /\ mailbox' = [mailbox EXCEPT ![c] = m]
-  /\ UNCHANGED <<srvVars, bInc, bCh, published, dpc, dj, dch, jobs, cpc, cx, b2s, budgets, uaf, badFd, wrongCancel,
-                 overCap>>
+  /\ UNCHANGED <<srvVars, bInc, bCh, published, dpc, dj, dch, jobs, cpc, cx, b2s, budgets, uaf, badFd, wrongCancel>>
 
 \* recv fails: the server closed its end (crash, stop, its own protocol error) or this broker killed the channel.
 \* dead.store, close under send_mutex, erase from the channel map ...
@@ -463,7 +456,7 @@ SHAck(c) ==
             /\ UNCHANGED s2b
   /\ hit' = IF ~SrvSendOk(c) /\ Mutant \notin {"ack_ignored", "ack_after_spawn"} THEN hit \cup {"undone"} ELSE hit
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, brkVars, b2s, budgets,
-                 uaf, badFd, wrongCancel, overCap>>
+                 uaf, badFd, wrongCancel>>
 
 \* the session thread starts (submit_session); after the manager is freed it would run on freed memory
 SHSpawn(c) ==
@@ -474,7 +467,7 @@ SHSpawn(c) ==
                              ![c].hs = IF Mutant = "ack_after_spawn" THEN s ELSE 0]
        /\ uaf' = (uaf \/ mFreed)
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, brkVars, wire, budgets,
-                 badFd, wrongCancel, overCap, hit>>
+                 badFd, wrongCancel, hit>>
 
 \* handle_cancel: look the token up and pin the binding (a closing binding is not pinned) under the binding mutex,
 \* interrupt the pinned transaction, unpin. no_pin: copy the registry's tran index and interrupt after unlocking.
@@ -499,7 +492,7 @@ SCancel(c) ==
             /\ sess' = IF Mutant = "no_pin" THEN sess ELSE [sess EXCEPT ![sCh[c].cs].pins = @ - 1]
             /\ sCh' = [sCh EXCEPT ![c].hpc = "idle", ![c].ctok = 0, ![c].ctgt = 0, ![c].cs = 0, ![c].ctran = 0]
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, brkVars, wire, budgets,
-                 uaf, badFd, overCap>>
+                 uaf, badFd>>
 
 -----------------------------------------------------------------------------
 (* server: a session thread (driver_session_run, its retire path) *)
@@ -554,7 +547,7 @@ SPick(s) ==
         ELSE sess' = [sess EXCEPT ![s].st = "fin2", ![s].fch = 0]
   /\ uaf' = (uaf \/ mFreed)
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, latest, sCh, brkVars, wire,
-                 budgets, badFd, wrongCancel, overCap, hit>>
+                 budgets, badFd, wrongCancel, hit>>
 
 \* SESSION_END under the channel's send_mutex (fd checked), then active_finishers--
 SSendEnd(s) ==
@@ -565,7 +558,7 @@ SSendEnd(s) ==
   /\ finishers' = finishers - 1
   /\ uaf' = (uaf \/ mFreed)
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, tranOwner, latest, sCh, brkVars, b2s, budgets,
-                 badFd, wrongCancel, overCap, hit>>
+                 badFd, wrongCancel, hit>>
 
 SClose(s) ==
   /\ sess[s].st = "fin3"
@@ -597,7 +590,7 @@ StopShutSess ==
                                        /\ sess[s].fdClosed)
   /\ stopPc' = "drain"
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, mFreed, finishers, tranOwner, latest, sess, sCh, brkVars, wire, budgets,
-                 uaf, wrongCancel, overCap, hit>>
+                 uaf, wrongCancel, hit>>
 
 StopDrain ==
   /\ stopPc = "drain" /\ \A s \in Jobs : ~(sess[s].st \in InReg /\ sess[s].inc = sInc)
@@ -622,7 +615,7 @@ StopExit ==
           /\ b2s' = [c \in Conns |-> <<>>]
           /\ finishers' = 0
           /\ UNCHANGED uaf
-  /\ UNCHANGED <<sInc, nextTok, mFreed, brkVars, s2b, budgets, badFd, wrongCancel, overCap, hit>>
+  /\ UNCHANGED <<sInc, nextTok, mFreed, brkVars, s2b, budgets, badFd, wrongCancel, hit>>
 
 StopFinWait ==
   /\ stopPc = "fin_wait" /\ (finishers = 0 \/ Mutant = "no_finisher_wait")
@@ -642,7 +635,7 @@ StopFree ==
   /\ mFreed' = TRUE /\ stopPc' = "done" /\ sUp' = FALSE
   /\ hit' = IF \E s \in Jobs : sess[s].st = "done" THEN hit \cup {"stopped"} ELSE hit
   /\ UNCHANGED <<sInc, nextTok, stopping, finishers, tranOwner, latest, sess, sCh, brkVars, wire, budgets,
-                 badFd, wrongCancel, overCap>>
+                 badFd, wrongCancel>>
 
 -----------------------------------------------------------------------------
 (* faults *)
@@ -767,7 +760,6 @@ NoBadFd == ~badFd
 \* C3: a cancel interrupts only the session whose token the broker looked up
 CancelIsolation == ~wrongCancel
 \* C4: a handoff goes out only while a slot is free, counted after the channel's re-sync
-NoOverCap == ~overCap
 \* C5: stop() frees the manager only when nothing of this server can touch it again
 NoUseAfterFree == ~uaf
 
@@ -826,7 +818,7 @@ Pinners(s) == {c \in Conns : sCh[c].hpc = "c_int" /\ sCh[c].cs = s}
 Inv01 ==
   TypeOK /\ FieldsOK
 Inv02 ==
-  ~uaf /\ ~badFd /\ ~wrongCancel /\ ~overCap
+  ~uaf /\ ~badFd /\ ~wrongCancel
 Inv03 ==
   SlotsMatch
   \* channels: created in dial order, at most the newest one read by the broker
@@ -913,7 +905,6 @@ Inv30 ==
          /\ \A k \in Positions(b2s[c]) : b2s[c][k].op \notin {"HELLO", "RESYNC", "HANDOFF"}
          /\ sCh[c].hpc \in {"idle", "h_spawn", "c_int"}
 Inv31 ==
-  /\ dpc = "send" => LiveCount < MaxSlots
   /\ dpc \in {"admit", "send", "wait"} => bCh[dch].st # "none"
 Inv32 ==
   dpc \in {"hello", "resync"} => bCh[dch].st # "pub" /\ dch # 0 /\ published = 0 /\ ~bCh[dch].shut
@@ -1115,7 +1106,7 @@ NotAcked == "acked" \notin hit
 NotCancelled == "cancelled" \notin hit
 NotTimedOut == "timeout" \notin hit
 NotNoServer == \A j \in Jobs : jobs[j] # "nosrv"
-NotFull == \A j \in Jobs : jobs[j] # "full"
+NotParked == \A j \in Jobs : jobs[j] # "parked"
 NotReadmitted == "readmit" \notin hit
 NotStoppedClean == "stopped" \notin hit
 NotUndone == "undone" \notin hit

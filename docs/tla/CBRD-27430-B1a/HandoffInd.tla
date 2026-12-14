@@ -7,7 +7,6 @@ EXTENDS Handoff, Apalache
 
 CInit ==
   /\ J = 2 /\ NT = 1 /\ MaxConn = 3 /\ Mutant = "none"
-  /\ MaxSlots \in Nat /\ MaxSlots >= 1
   /\ MaxCrash \in Nat /\ MaxRestart \in Nat /\ MaxTimeout \in Nat /\ MaxCancel \in Nat
   /\ HasStop \in BOOLEAN
 
@@ -19,7 +18,7 @@ IndInit ==
   /\ mailbox = Gen(3) /\ dpc = Gen(1) /\ dj = Gen(1) /\ dch = Gen(1) /\ jobs = Gen(2) /\ cpc = Gen(1) /\ cx = Gen(1)
   /\ b2s = Gen(3) /\ s2b = Gen(3)
   /\ crashes = Gen(1) /\ restarts = Gen(1) /\ timeouts = Gen(1) /\ cancels = Gen(1)
-  /\ uaf = Gen(1) /\ badFd = Gen(1) /\ wrongCancel = Gen(1) /\ overCap = Gen(1) /\ hit = Gen(3)
+  /\ uaf = Gen(1) /\ badFd = Gen(1) /\ wrongCancel = Gen(1) /\ hit = Gen(3)
   /\ DOMAIN tranOwner = Trans /\ DOMAIN sess = Jobs /\ DOMAIN jobs = Jobs
   /\ DOMAIN sCh = Conns /\ DOMAIN bCh = Conns /\ DOMAIN mailbox = Conns /\ DOMAIN b2s = Conns /\ DOMAIN s2b = Conns
   /\ IndInv

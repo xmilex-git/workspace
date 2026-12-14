@@ -22,7 +22,6 @@ here only as the cancel's pin.
 | C1 | The broker's handoff slots are the live sessions it handed over: at rest every slot (token) belongs to a live session of this server, every live session of the broker holds one once the database's channel is re-synced, and `slots_used` is the size of the token table — across server restarts, broker restarts (re-sync survivors) and channels killed by a reply timeout. One SESSION_END releases exactly one slot. | #117 D3 (slot = broker count, SESSION_END +1), D7 (channel death resets, RESYNC restores); #138 B1-D8, codex F1/F2/F7; ticket C1 ("SESSION_END 1회에 정확히 1 반환, 재시작 생존자 포함"); workspace#265 axis 3 (`c49af22e82` message) |
 | C2 | No descriptor is shut down or written after its owner closed it (the number may be reused): the broker's control fd after its reader closed it, a driver fd stop() reaches through the registry. | ticket C2; codex F4/F6 (`2184adc76a`); B1 review `5aeb5c377c` (registry entry dropped before the fd closes) |
 | C3 | A query cancel interrupts only the session whose token the broker looked up: not another session that took the same transaction index after the target released it, nor a session of a restarted server that reuses the token value. | #117 D4 (anti-spoof token table, interrupt by token); ticket C3; B4 `516d7d6be7` (equal tokens of different server processes behind one broker) |
-| C4 | A database whose server is not listening is a retryable rejection at once; a driver waits only while every slot is taken, and a HANDOFF goes out only while a slot is free counted after the channel's re-sync. | #121 D5 (no server: immediate retryable reject, queue only when full); #117 D3 (`MAX_NUM_APPL_SERVER` = handoff slots); ticket C4 |
 | C5 | `stop()` frees the manager only when no session, sign-off or channel handler of this server can touch it afterwards. | codex F2/F3 (`2184adc76a`); ticket C5 |
 
 Claims C1–C5 are the ticket's candidates; none needed a user decision (the sources fix each). The protocol changes
@@ -42,7 +41,7 @@ Code at the B1a commit; `bd` = `src/broker/broker_direct.cpp`, `ad` = `src/conne
 | `DHello` | `channel_request (HELLO)` returns HELLO_ACK; `channel_request (RESYNC)` writes RESYNC under `send_mutex` | the mailbox read and the next write are on the requesting thread |
 | `DResync` | RESYNC_REPLY returned; `if (ch->dead) return NULL; m.channels[db] = ch` under `channels_mutex` | under `channels_mutex` |
 | `DDialFail` | HELLO/RESYNC request failed or timed out → `channel_kill` (dead, `shutdown (ch.fd)` under `send_mutex` only while `fd >= 0`) | under `send_mutex` |
-| `DAdmit` | `slots_cv.wait_for (slots_used < max_slots || stopping)` under `slots_mutex`; timeout → `CAS_ER_FREE_SERVER` | under `slots_mutex` |
+| `DAdmit` | `brd_dispatch_job` (`broker_direct.cpp:1993-2008`, #672 worktree): a new connection behind the ones of its database already waiting parks in the list (`seat_wait`), else the HANDOFF goes out | under `waits_mutex` |
 | `DSend` | `channel_request (HANDOFF, fd)`: one `sendmsg` with SCM_RIGHTS under `send_mutex` (`fd_transferred`) | under `send_mutex` |
 | `DWait` | the reply wait: HANDOFF_ACK / REJECT in the mailbox, the channel dead, or the 5 s timeout → `channel_kill` | `reply_mutex`; the kill under `send_mutex` |
 | `RRecv(c)` ACK, RESYNC_REPLY | `bd:channel_reader_run` → `tokens_admit` (`tokens_mutex`, `slots_add` under `slots_mutex`), then the mailbox | admission happens before the reply is visible (wire order) |
@@ -88,12 +87,14 @@ shutdown path (`server_support.c`).
 | `SlotsMatch` | invariant | C1 |
 | `NoBadFd` | invariant (ghost `badFd`) | C2 |
 | `CancelIsolation` | invariant (ghost `wrongCancel`) | C3 |
-| `NoOverCap` | invariant (ghost `overCap`: a HANDOFF sent while the live channels' tokens fill every slot) | C4 |
 | `NoUseAfterFree` | invariant (ghost `uaf`) | C5 |
 | `TypeOK`, `IndInv` | invariants | — |
 
-C4's "retryable at once" is by construction (`DGetCh` no-server branch, witness `noserver`), "waits only while
-full" likewise (`DAdmit`, witness `full`).
+C4 left this table with #672: its wait for a free slot (with the mutant `admit_before_dial`) became the wait for a
+seat of the server, which CBRD-27430-seats `Seats` checks with its own claims and mutants; here a new connection either
+goes out or parks behind its database's waiters (`DAdmit`, witness `parked`). Its other half, a database whose server is
+not listening is a retryable rejection at once (#121 D5), holds by construction (`DGetCh`'s no-server branch, witness
+`noserver`).
 
 ## Fault model
 
@@ -126,7 +127,6 @@ full" likewise (`DAdmit`, witness `full`).
 | `hello_fail_shutdown` | `mutant-hello-fail-shutdown` | `shutdown (fd)` on the dialed number after a failed HELLO/RESYNC (`cdb9da11e`) | `NoBadFd` | C2 |
 | `cancel_by_db` | `mutant-cancel-by-db` | CANCEL on the database's current channel (`cdb9da11e` `brd_cancel` → `channel_get_or_dial`) | `CancelIsolation` | C3 |
 | `no_pin` | `mutant-no-pin` | the registry's tran index copied without a pin, cleared never (`2184adc76a`) | `CancelIsolation` | C3 |
-| `admit_before_dial` | `mutant-admit-before-dial` | the slot wait before the dial and its RESYNC (every old version) | `NoOverCap` | C4 |
 | `no_finisher_wait` | `mutant-no-finisher-wait` | `stop` not waiting for `active_finishers` (before codex F2) | `NoUseAfterFree` | C5 |
 | `stop_goes_on` | `mutant-stop-goes-on` | `stop` returning with a session still registered after the drain wait, the server shutting down under it (every version before [#687](https://github.com/xmilex-git/workspace/issues/687)) | `NoUseAfterFree` | C5 |
 
@@ -174,7 +174,7 @@ report one.
 | `witness-cancelled` | a cancel interrupts its target |
 | `witness-timedout` | a reply timeout kills a channel |
 | `witness-noserver` | no listening server: immediate retryable rejection |
-| `witness-full` | a driver turned away after waiting for a slot |
+| `witness-parked` | a connection parks behind the ones of its database already waiting |
 | `witness-readmitted` | a RESYNC re-admits surviving sessions |
 | `witness-stoppedclean` | `stop` frees the manager after draining a session |
 | `witness-undone` | an adoption whose ACK the broker no longer reads is undone |
@@ -212,25 +212,26 @@ Old-implementation holes, each a mutant that the properties reject; the B1a port
 
 Lines of `Handoff.tla` the main and scale cfgs (`Mutant = "none"`) never evaluate:
 
-- `Handoff.tla:389` — the `OTHER` arm of `SRecv`'s CASE. A broker writes only HELLO, HANDOFF, CANCEL and RESYNC on a
+- `Handoff.tla:382` — the `OTHER` arm of `SRecv`'s CASE. A broker writes only HELLO, HANDOFF, CANCEL and RESYNC on a
   channel (`DGetCh`, `DHello`, `DSend`, `CnSend`), so no other message reaches the server's reader; the arm is the
   code's `default:` that drops an unknown message.
-- `Handoff.tla:412`, `Handoff.tla:413` — `SResync`'s snapshot-first step, taken only under `Mutant = "resync_unlocked"`
+- `Handoff.tla:405`, `Handoff.tla:406` — `SResync`'s snapshot-first step, taken only under `Mutant = "resync_unlocked"`
   (evaluated 43,860 times in `mutant-resync-unlocked`).
-- `Handoff.tla:458`, `Handoff.tla:460` — `SHAck`'s "send failed, carry on" branch, taken only under
+- `Handoff.tla:451`, `Handoff.tla:453` — `SHAck`'s "send failed, carry on" branch, taken only under
   `Mutant \in {"ack_ignored", "ack_after_spawn"}` (23,938 and 5,837 times in those cfgs).
-- `Handoff.tla:521`, `Handoff.tla:522` — `SEnd` without the cleanup step, taken only under `Mutant = "no_pin"`
+- `Handoff.tla:514`, `Handoff.tla:515` — `SEnd` without the cleanup step, taken only under `Mutant = "no_pin"`
   (1,044,298 times in `mutant-no-pin`).
-- `Handoff.tla:551`, `Handoff.tla:553`, `Handoff.tla:554` — `SPick` choosing the entry's own channel or any live one,
+- `Handoff.tla:544`, `Handoff.tla:546`, `Handoff.tla:547` — `SPick` choosing the entry's own channel or any live one,
   taken only under `Mutant = "end_by_entry"` (142,246 / 7,803 / 3,443 times in `mutant-end-by-entry`).
-- `Handoff.tla:615`, `Handoff.tla:616` — `StopExit` going on with the shutdown under a session still registered,
+- `Handoff.tla:608`, `Handoff.tla:609` — `StopExit` going on with the shutdown under a session still registered,
   taken only under `Mutant = "stop_goes_on"` (the branch `mutant-stop-goes-on` reaches `NoUseAfterFree` through).
 
 ## Bounds
 
-Main: `J = 2` drivers, `MaxSlots = 1`, `NT = 1` transaction index, `MaxConn = 3` channel connections, one each of
-server crash, broker restart, reply timeout and cancel, and a server stop. Scale (`scale-slots2`): `MaxSlots = 2`, `NT = 2`, the
-rest as the main cfg.
+Main: `J = 2` drivers, `NT = 1` transaction index, `MaxConn = 3` channel connections, one each of server crash,
+broker restart, reply timeout and cancel, and a server stop. Scale (`scale-nt2`): `NT = 2`, the rest as the main cfg.
+`MaxSlots` and the ghost `overCap` left the model with the broker's slot count (#672); the history below keeps the
+runs of that model as they were.
 
 IndInv has 64 conjuncts (`Inv01`–`Inv64`) and is in the INVARIANTS of the main and scale cfgs, so TLC checks every
 conjunct on every reachable state at those bounds. Its inductiveness (`HandoffInd.apalache-indinv`: Apalache, `J = 2`,
@@ -343,6 +344,15 @@ probes on planted builds (each discriminated 2 of 2 runs).
 
 ## Result
 
+- 2026-12-14/15, after #672 (C4 left the claims for the seats spec; `DAdmit` without the broker's slot; witness
+  `parked` for `full`; `MaxSlots`/`overCap` gone from `HandoffInd`). **No directory-level `RESULT: OK`**, as before:
+  `HandoffInd.apalache-indinv` timed out after 5400 s (the decision of 2026-11-09 stands). Whole directory, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-B1a-20261214-230457-3445193`: `RESULT: FAILED (1)` — the Apalache cfg;
+  41 TLC and trace cfgs `PASS`: `Handoff` 38,430,840 / 203,655,974 states, depth 75 (7025 s); `scale-nt2`
+  45,846,816 / 245,945,654, depth 75 (7878 s); the 10 mutant and 8 witness cfgs of `Handoff`, the `HandoffPaths`
+  cfgs, and `HandoffTrace` (3 witnesses on the recorded runs, still accepted, and 2 rejects). Path tests:
+  `tools/tla/mutant-paths` HandoffPaths 8 of 8 mutants killed (2026-12-15, engine `799d70c342`); the B1a items pass
+  in the full unit run of that build (2114/2114).
 - 2026-12-12/13, after `CodeOrder` became an action constraint, `close_before_erase` and `no_stop_recheck` left the
   model and `HandoffPaths` lost `Followable` (#705). **No directory-level `RESULT: OK`**, as before:
   `HandoffInd.apalache-indinv` is not established (timeout after 5400 s; the decision of 2026-11-09 stands). TLC and
