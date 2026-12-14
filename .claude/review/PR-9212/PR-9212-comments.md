@@ -31,3 +31,15 @@ Case 1~7이 직렬 쌍둥이나 `row_number() over (order by a, id)`와 같은 �
 ## CUBRID/cubrid-testcases-private-ex#5790
 
 리뷰 없음: draft, develop 대비 변경 파일 0개.
+
+## r2 2026-12-14: reply on 4910638489 (event unchanged, APPROVE 6327628545 stands)
+
+reply id 4911146451 (GitHub wraps it in COMMENTED review 6328253643), head 58ab6799a9 unchanged.
+
+이 PR 에서 막는 쪽을 권하고 싶습니다. 순서를 섞는 것은 이 PR 의 list scan 이 아니라 CBRD-28345 에서 들어간 probe exchange 이고, exchange 승격 조건이 이 PR 이 정렬된 list 를 직렬로 묶는 조건을 모르기 때문입니다.
+고칠 자리는 `hjoin_px_exchange_maybe_setup ()` 보다 `process_xasl_node_recursive ()` 에서 `XASL_HASH_PROBE_EXCHANGE_ELIGIBLE` 을 거는 조건 쪽입니다. 구동 spec 의 `ACCESS_SPEC_FLAG_NO_PARALLEL_SCAN` 은 `NO_PARALLEL_SCAN` 힌트(`plan_generation.c`)와 system class(`px_scan.cpp`)에서도 걸려서, setup 에서 그 플래그를 보면 순서와 상관없는 구동 scan 의 exchange 까지 꺼집니다. 승격은 spec 이 하나인 블록에서만 서니(`spec_list->next == nullptr`) 아래 조건 하나를 더하면 됩니다.
+```cpp
+	    && !(block_ordered_list && arg->spec_list->type == TARGET_LIST
+		 && is_ordered_list_source (arg->spec_list->s.list_node.xasl_node))
+```
+고친 뒤에는 위 insert 를 세 번 돌려 AUTO_INCREMENT 서명이 `PARALLEL(1)` 직렬 정답과 같은지, trace 의 `SCAN (hash_probe: #1)` 줄에서 `input: exchange queue` 가 빠지는지 보면 되고, heap 이 구동하는 같은 hash join 에는 그 줄이 남아야 합니다. 이 insert 를 #5040 에 Case 로 더해 두는 것도 어떨까요? 어느 쪽으로 할지는 판단에 맡기겠습니다.
