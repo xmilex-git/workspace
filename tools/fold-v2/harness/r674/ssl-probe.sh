@@ -1,7 +1,7 @@
 #!/bin/bash
 # ssl-probe.sh <install> <tag> [SSL_DB]: two databases (ssl_a, ssl_b) behind one cleartext and one SSL broker.
 # Prints, per case, what a driver gets.  #674 (SSL to several databases): develop vs the fold, old JDBC (the install's
-# jar) and the raw bytes of a driver that sets one more header bit (hdr.py).  SSL_DB fills DIRECT_HANDOFF_SSL_DB
+# jar) and the raw bytes of hdr.py: a header bit alone (C6, C7), a driver that names its database before TLS (N1-N4).  SSL_DB fills DIRECT_HANDOFF_SSL_DB
 # (fold); "-" leaves it out.  Needs the port claim ws674 (cubrid_port_id 1702, brokers 20201/20202, shm 20290-20292);
 # restores the install's confs and certificate.
 set -u
@@ -12,6 +12,8 @@ OUT=$WS/.git_ignored_dir/scratch/ws674/ssl-$TAG; mkdir -p "$OUT/java" "$OUT/db" 
 export CUBRID="$INST" CUBRID_DATABASES="$OUT/db" PATH="$INST/bin:$PATH" LD_LIBRARY_PATH="$INST/lib:${LD_LIBRARY_PATH:-}"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
 PORT=20201; SPORT=20202; JAR="$INST/jdbc/cubrid_jdbc.jar"
+# OLDJAR: a driver that does not name its database (the develop install's); empty: the O rows are skipped
+OLDJAR=${OLDJAR:-}
 for f in cubrid.conf cubrid_broker.conf cas_ssl_cert.crt cas_ssl_cert.key; do [ -f "$INST/conf/$f" ] && cp -p "$INST/conf/$f" "$OUT/bak/"; done
 cleanup() {
   cubrid broker stop > "$OUT/broker-stop.out" 2>&1 < /dev/null
@@ -49,7 +51,7 @@ SSL                     =ON
 $SSLLINE
 EOC
 for d in ssl_a ssl_b; do
-  if ! grep -q "^$d " "$OUT/db/databases.txt" 2>/dev/null; then
+  if ! /usr/bin/grep -qE "^$d[[:space:]]" "$OUT/db/databases.txt" 2>/dev/null; then
     mkdir -p "$OUT/db/$d"
     (cd "$OUT/db/$d" && cubrid createdb --db-volume-size=32M --log-volume-size=32M $d en_US.utf8 > "$OUT/createdb-$d.out" 2>&1) || { echo "ABORT: createdb $d"; exit 2; }
   fi
@@ -58,13 +60,22 @@ done
 javac -d "$OUT/java" $WS/tools/fold-v2/harness/b2/smoke/B2Jdbc.java > "$OUT/javac.out" 2>&1 || { echo "ABORT: javac"; exit 2; }
 cubrid broker start > "$OUT/broker-start.out" 2>&1 < /dev/null; echo "broker start rc=$? : $(tr '\n' ' ' < "$OUT/broker-start.out" | cut -c1-200)"; sleep 2
 echo "TAG $TAG $(cubrid_rel | grep -o '(11[^)]*)' | head -1) SSL_DB=$SSLDB"
-j() { java -cp "$OUT/java:$JAR" B2Jdbc 127.0.0.1 "$1" "$2" dba "$3" "q:SELECT 674 FROM db_root" 2>&1 | grep -E 'B2: (q|CONNECT)' | tr '\n' ' '; echo; }
-echo "C1 old JDBC ssl   -> ssl_a : $(j $SPORT ssl_a ssl)"
-echo "C2 old JDBC ssl   -> ssl_b : $(j $SPORT ssl_b ssl)"
-echo "C3 old JDBC ssl   -> nodb  : $(j $SPORT nodb ssl)"
-echo "C4 old JDBC plain -> nodb  : $(j $PORT nodb -)"
-h() { timeout 40 python3 -I "$HERE/hdr.py" 127.0.0.1 $SPORT "$1" "$2" "$3" 2>&1 | tr '\n' ' '; echo; }
-echo "C5 raw JDBC header        -> ssl_b : $(h ssl_b 7 0)"
-echo "C6 raw +bit 0x08 byte 7   -> ssl_b : $(h ssl_b 7 0x08)"
-echo "C7 raw +bit 0x01 byte 9   -> ssl_b : $(h ssl_b 9 0x01)"
-echo "C8 raw +bit 0x08 byte 7   -> ssl_a : $(h ssl_a 7 0x08)"
+j() { java -cp "$OUT/java:${JJAR:-$JAR}" B2Jdbc 127.0.0.1 "$1" "$2" dba "$3" "q:SELECT 674 FROM db_root" 2>&1 | grep -E 'B2: (q|CONNECT)' | tr '\n' ' '; echo; }
+echo "C1 JDBC ssl       -> ssl_a : $(j $SPORT ssl_a ssl)"
+echo "C2 JDBC ssl       -> ssl_b : $(j $SPORT ssl_b ssl)"
+echo "C3 JDBC ssl       -> nodb  : $(j $SPORT nodb ssl)"
+echo "C4 JDBC plain     -> nodb  : $(j $PORT nodb -)"
+if [ -n "$OLDJAR" ]; then
+  echo "O1 old JDBC ssl   -> ssl_a : $(JJAR=$OLDJAR j $SPORT ssl_a ssl)"
+  echo "O2 old JDBC ssl   -> ssl_b : $(JJAR=$OLDJAR j $SPORT ssl_b ssl)"
+fi
+h() { timeout 40 python3 -I "$HERE/hdr.py" 127.0.0.1 $SPORT "$1" "$2" 2>&1 | tr '\n' ' '; echo; }
+echo "C5 raw JDBC header        -> ssl_b : $(h ssl_b old)"
+echo "C6 raw +bit 0x08 byte 7   -> ssl_b : $(h ssl_b bit7)"
+echo "C7 raw +bit 0x01 byte 9   -> ssl_b : $(h ssl_b bit9)"
+echo "N1 names its db           -> ssl_a : $(h ssl_a name)"
+echo "N2 names its db           -> ssl_b : $(h ssl_b name)"
+echo "N3 names its db           -> nodb  : $(h nodb name)"
+echo "N4 names its db, health check      : $(h ___health_check_dummy_db___ name)"
+echo "N5 old header, health check        : $(h ___health_check_dummy_db___ old)"
+echo "P1 JDBC plain     -> ssl_b : $(j $PORT ssl_b -)"

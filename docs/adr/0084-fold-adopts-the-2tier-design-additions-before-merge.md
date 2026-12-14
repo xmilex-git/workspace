@@ -60,3 +60,16 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 - **예약 자리(I5)와 대기의 순서:** 일반 자리가 찬 서버에 온 접속은 예약 자리에서 로그인한다. 로그인에서 비-DBA 로 밝혀졌는데 일반 자리가 없으면, 평문 접속은 서버가 세션을 끝내고 fd 를 브로커로 돌려보내 DB 별 대기열에서 일반 자리를 기다린다(사용자 "(3) 브로커로 되돌림"). SSL 접속은 되돌릴 수 없어 예약 자리에서 `reserved_dba_clients`-1 개까지만 기다리고, 넘으면 -669 다. 그래서 기다리는 비-DBA 가 예약 자리를 다 차지해 DBA 를 막는 일이 없다.
 - **세션 스레드는 재사용한다.** 필요할 때 만들고, 끝난 세션의 스레드는 TLS 를 지운 뒤 풀에 남는다. 풀의 스레드 수는 자리 수를 넘지 않는다. 스레드는 thread entry 를 평생 쥐고 세션 사이에 요청 워커처럼 정리한다. TLS 를 지우는 목록은 census(`tools/fold-v2/harness/r672/reset-list.md`)에서 나왔고, optdebug 는 풀로 돌아갈 때 TLS 블록을 검사한다.
 - 검증: `docs/tla/CBRD-27430-seats`(Seats·SessionPool·ReserveWait, 주장 C1–C14). 앞의 결정들(보관 세션도 자리를 쥠, 재개의 자리 넘김)로 짠 모델은 workspace `6c529fd9` 에 남아 있다.
+
+## I7 — SSL 접속에서 여러 DB (2026-12-14, [I7 티켓](https://github.com/xmilex-git/workspace/issues/674))
+
+설계안 7장 방법 1 의 "SSL 연결을 시작하는 첫 메시지"와 미결 세부를 정했다(오케스트레이터 1차 답과 사용자 답, 2026-12-14).
+
+- **DB 이름은 접속 헤더 뒤에 평문으로, 브로커가 물을 때만 보낸다.** 드라이버는 SSL 헤더 10바이트의 function flag 에 `BROKER_SSL_DBNAME_BEFORE_TLS`(0x08)를 세운다. 브로커가 접속 응답 자리에 `SRV_CON_SSL_DBNAME_REQUEST`(65536)로 답하면 드라이버는 32바이트 DB 이름(db_info 의 이름 칸과 같은 크기)을 보내고, 브로커는 그 이름의 서버로 넘긴 뒤 지금처럼 서버가 연결을 쥐면 접속 응답 0 을 보낸다. 그러면 TLS 가 시작된다. 서버는 넘겨받은 이름과 TLS 안 db_info 의 이름을 대조한다. develop 브로커는 이 비트를 무시하고 0 을 주므로(실측 `tools/fold-v2/harness/r674/ssl-probe.sh`), 새 드라이버는 이름 없이 바로 TLS 로 가서 develop 에 그대로 붙는다. 왕복이 한 번 는다. 버린 안: TLS 의 서버 이름 칸(드라이버가 호스트 이름으로 쓰고 Java 8 이 밑줄 이름을 거절, 대조 문서 7.6 의 5번), TLS ALPN(브로커가 ClientHello 를 엿보려면 서버가 연결을 쥐기 전에 접속 응답을 보내야 해서 JDBC 의 핸드셰이크 예산 1초가 DB 별 입장 대기와 부딪힘), 비트 없이 이름을 이어 보내기(develop CAS 가 그 바이트를 ClientHello 로 읽음).
+- **서버가 없는 DB 는 develop 과 같은 -677 이다.** 브로커가 이름 다음 답으로 `SRV_CON_SSL_ERROR_FOLLOWS`(65537)를 보내고 평문 경로와 같은 연결 오류 응답(`Failed to connect to database server, '<db>', on the following host(s): …`)을 평문으로 보낸다.
+- **SSL health check 는 서버가 TLS 안에서 답한다.** 브로커는 TLS 를 하지 않으므로, 이름이 health check 의 dummy 이름이면 SSL 기본 DB 의 서버로, 기본 DB 가 없으면 이 브로커의 세션을 받는 아무 서버로 넘긴다.
+- **`DIRECT_HANDOFF_SSL_DB` 는 이름을 알리지 않는 드라이버가 가는 SSL 기본 DB 다.** 비어 있어도 브로커는 기동한다(ADR 0075 결정 3 의 기동 오류를 없앴다: develop 의 브로커 conf 로 폴드의 모든 브로커가 기동에 실패하던 것). 기본 DB 가 없으면 그런 접속은 접속 응답 자리에서 -10103(`CAS_ER_SSL_TYPE_NOT_ALLOWED`)이다.
+- **옛 드라이버는 지원하지 않는다**(사용자 2026-12-14 "옛드라이버로 새 버전서버에 접속할일은 없다고 생각하고 진행. 너무 큰 변경이라 호환안됨.", 원칙으로 "옛 드라이버 호환 전부 안 함"). 위의 기본 DB 와 -10103 밖에 옛 드라이버만을 위한 처리(databases.txt 에 DB 가 하나면 그것을 기본 DB 로 삼기, 다른 DB 를 적은 옛 드라이버에게 원인 문구)는 두지 않는다. #662 스펙 변화에 한 줄로 적는다.
+- **드라이버 변경은 #662 까지 fork 에만 둔다**(사용자 "#662까지 fork에만"). JDBC·CCI 의 diff 는 `xmilex-git/cubrid-jdbc`·`xmilex-git/cubrid-cci` 의 브랜치에 두고 폴드의 submodule 이 그것을 가리킨다. APIS 이슈와 CUBRID 저장소의 PR 두 개는 #662 때 만든다.
+- 동시성에 닿지 않는다(GLOSSARY 동시성에 닿는 변경): 이름을 읽는 일은 평문 db_info 와 같은 peek 스레드 경로를 쓰고, 공유 상태와 스레드 사이 전이가 새로 생기지 않는다. TLA+ 는 쓰지 않았다(ADR 0082).
+- 검증: `tools/fold-v2/harness/r674/ssl-probe.sh`(develop·폴드, 옛·새 JDBC, 바이트 에뮬레이터 `hdr.py`), `unit_tests/fold/test_fold_ssl_databases.cpp`.

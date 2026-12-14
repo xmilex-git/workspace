@@ -616,6 +616,14 @@ _Avoid_: `SHOW SESSION STATUS`(폴드가 한때 두었다가 없앤 문장), 실
 SSL 드라이버가 접속 응답을 받은 뒤 서버의 ServerHello를 기다려 주는 시간. JDBC는 1초(`BrokerHandler.TIMEOUT_UNIT`), CCI는 블로킹 `SSL_connect`라 상한이 없다. 접속 응답은 이 예산이 시작되기 전에 서버가 fd를 쥐고 있어야 한다는 제약을 낳는다.
 _Avoid_: connectTimeout(접속 응답까지의 예산 — 다른 타이머다), 로그인 타임아웃
 
+**DB 이름 알림 (database name before TLS)**:
+SSL 드라이버가 TLS 를 시작하기 전에 평문으로 브로커에 접속할 DB 이름을 알리는 절차다(#674, ADR 0084 I7). 드라이버는 헤더 function flag 에 `BROKER_SSL_DBNAME_BEFORE_TLS`(0x08)를 세운다. 브로커가 65536 으로 답하면 32바이트 이름을 보내고, 브로커는 그 이름의 서버로 넘긴 뒤 서버가 연결을 쥐면 접속 응답을 보낸다. 그 DB 의 서버가 없으면 65537 뒤에 평문 연결 오류(-677)가 온다. develop 브로커는 비트를 무시하고 바로 접속 응답을 주므로, 알리는 드라이버도 develop 에 그대로 붙는다.
+_Avoid_: SNI(TLS 의 서버 이름 칸 — 드라이버가 호스트 이름으로 쓴다), 첫 메시지(어느 메시지인지 말하지 않음)
+
+**SSL 기본 DB (SSL default database)**:
+DB 이름 알림을 하지 않는 드라이버의 SSL 접속이 가는 DB 로, 브로커 절의 `DIRECT_HANDOFF_SSL_DB` 다. 비어 있어도 브로커는 기동하고, 그런 접속은 접속 응답 자리에서 -10103 을 받는다. 알리지 않는 드라이버(옛 드라이버)는 지원 대상이 아니므로 이 둘 밖의 처리는 없다(사용자 2026-12-14).
+_Avoid_: SSL 전용 DB(알리는 드라이버는 어느 DB 로든 간다)
+
 **concurrency slot (동시 실행 슬롯)**:
 요청 풀의 코어마다 있는 실행 허가다. 서버 요청 하나는 슬롯 하나를 쥐고 돌며, 코어의 슬롯 수의 합이 `max_request_concurrency`다(CBRD-26662). 락을 50 ms 넘게 기다리는 스레드의 슬롯은 슬롯 데몬이 가져가 다른 요청에 주고, 락을 받은 스레드는 슬롯을 되찾은 뒤에 이어 간다. 요청 워커의 task와 폴드 세션 스레드의 서버 요청(가장 바깥 `enter_server ()`부터 `exit_server ()`까지)이 같은 슬롯을 나눠 쓴다(ADR 0087).
 _Avoid_: 핸드오프 슬롯(브로커의 접속 수 상한 — 다른 것이다), 워커 스레드 수(`max_request_worker` — 스레드의 수이지 실행 허가의 수가 아니다)
