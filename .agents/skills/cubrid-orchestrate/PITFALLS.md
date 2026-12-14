@@ -210,3 +210,10 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: work-session.md (opening paragraph)
 - Case (2026-12-14, ws-721): `cubrid-tc-author` §4 asks for its parallel code reading as the user's standing request, which AGENTS.md "Division of labor" names as allowed; work-session.md said "spawn no subagents". ws-721 followed work-session.md, built the #721 coverage from #662's measured spec list instead, and asked which rule wins.
 - Source: ws-721, to the orchestrator
+
+### P34 — the orchestrator waited many minutes for a session to go idle before typing its review command
+- Rule: A skill the model may invoke (every one but `cubrid-pr-merge` and the plugin `grill-with-docs`) is named in the block's last line, `- 시작 스킬: <skill> <args> (Skill 도구로 부른다)`, and the block is the only prompt; a session starts working from the block within seconds and stays `working` for many minutes, so a second `/<skill>` prompt waiting for it to go idle stalls the orchestrator.
+- Applies at: Handoff step 3 (P3)
+- Case (2026-12-14, cbrd-28866 and cbrd-28685): after the handoff block, each review session began the review from the block itself (reading the PR, building, running CTP) and stayed `working`; the orchestrator's until-idle loop before `/cubrid-pr-review` ran past its 10-minute timeout for cbrd-28866 and, for cbrd-28685, was stopped by the user: "리뷰커맨드 너무 장기대기하길래 껐어".
+- Source: the user, to the orchestrator session
+

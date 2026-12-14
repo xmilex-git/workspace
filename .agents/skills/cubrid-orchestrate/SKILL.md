@@ -107,14 +107,14 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
 1. Name = the route.
 2. `bash $O/open-session.sh <route>` (prints the pane id; an already-live route is reused).
    At most three fold work sessions run at once (two until the user says otherwise again; user 2026-12-13: three), whatever their model, and they are scheduled into those seats: the orchestrator keeps the queue (in `orchestrate-pending.md`), gives the seats to the tickets other lanes wait on, tells every other fold session to stop after its current step (running builds, TLC and ctest left to finish, no new work, state in auto-memory, one line "일시정지: <next step>") and resumes the next one by herdr when a seat frees; a session is never switched to another model to make room; when the user moves the sessions to another model (fable at its quota), every live session gets `/model <name>` and its pane is read for a "Switch model?" dialog, which blocks it until Enter. (P28)
-3. Two prompts, in this order: `herdr agent prompt <route> "<block>"` with the block below, then
-   `herdr agent prompt <route> "/<skill> <args>"`. A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line. (P3)
+3. A skill the model may invoke (every one but `cubrid-pr-merge` and the plugin `grill-with-docs`) is named in the block's last line, `- 시작 스킬: <skill> <args> (Skill 도구로 부른다)`, and the block is the only prompt; a session starts working from the block within seconds and stays `working` for many minutes, so a second `/<skill>` prompt waiting for it to go idle stalls the orchestrator. (P34) For a `disable-model-invocation` skill: A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line. (P3)
 
    ```
    [오케스트레이션 핸드오프] 너는 작업 세션 <route>이다. 먼저 .agents/skills/cubrid-orchestrate/work-session.md 를 읽고 따른다.
    - 이슈: <KEY> <JIRA URL>
    - PR: <URLs, or 없음>
    - 계기: <the notify line or the user's words>
+   - 시작 스킬: <skill> <args> (Skill 도구로 부른다)
    ```
 
 4. Tell the user in one line: route, skill, trigger.
