@@ -182,7 +182,12 @@ as DIRECT_CONNECT; the fold items `test_fold_dba_reserve_*` drive it through a b
 Apalache `apalache-indinv` (IndInv inductive over `MaxN` 1..3, `R` 0..3, `MaxRounds` 1..3, `MaxKill` 0..2): pass.
 TLAPS 요청 없음. Spec sha256 (`summary.txt` of the run): `DbaReserve.tla` 46d36097…, `DbaReserveTrace.tla` 2fc65028…,
 `DbaReserveTraceData.tla` 104ce0f4…. Engine: fork `cas-fold-v2` `35069aa1cd` + `ws671` `c6ceb68160`; the trace ran
-on the instrumented build of `c6ceb68160` (`~/optdebug/CUBRID-cas-fold-v2-671-trace`).
+on the instrumented build of `c6ceb68160` (`~/optdebug/CUBRID-cas-fold-v2-671-trace`). Landed on fork `cas-fold-v2` as
+`803ae95ef8` (rebased onto #716 and #720; its engine code is `c6ceb68160`'s: the commits between touch the unit tests
+and the RemoteChannel items' environment only). Path tests 44/44 on the optdebug and release unit builds; fold+tla
+`-j 8`: optdebug 2034/2036 on `51ff1a008a` (the two RemoteChannel witness-exceeded items, fixed in the landed commit:
+17/17 after), release 2028/2028 on `f8ada84e1c`; `tools/tla/mutant-paths` RESULT: OK for this directory (11/11) and
+the regenerated B1a, B5, remote patches.
 
 ## Path tests (cubrid-unit-test)
 
