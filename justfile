@@ -392,7 +392,9 @@ unit-select BASE mode="optdebug":
     echo "map: $map${partials:+ + partial:$partials}"
     # the items run on the change: build and install the unit tree incrementally first
     . "{{justfile_directory()}}/tools/ci-gcc/env.sh" >/dev/null
-    export CUBRID="$HOME/{{mode}}/CUBRID-$(basename "$ws")-unit"
+    # unit-build's environment: a CMakeLists changed since the last configure reconfigures here, and the items keep this PATH
+    dest="$HOME/{{mode}}/CUBRID-$(basename "$ws")-unit"
+    export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
     cmake --build "$ws/build_unit_{{mode}}" -j {{jobs}} --target install > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
         || { echo "ERROR: unit build failed: $ws/build_unit_{{mode}}/unit-select.build.log" >&2; exit 1; }
     t0=$(date +%s.%N)

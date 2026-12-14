@@ -361,7 +361,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: the orchestrator session, on the #711 report
 
 ### P40 — a bare cmake rewrote the items' install
-- Rule: A unit tree is configured only through `just unit-build` (and `just unit-select` / `unit-map`, which call it): never a bare `cmake .` or `cmake -S/-B` in `build_unit_<mode>`. The recipe's environment (`CUBRID` = the unit install, the fold ports) is written into every ctest item when cmake runs; a bare cmake writes the shell's `CUBRID` instead, and the items' fixtures run another install's `cubrid` or none. After a CMakeLists change, rerun `just unit-build` (it reconfigures), or build one target with `ninja <target>` when the CMakeLists did not change. A `ninja` that `mutant-paths` (or any other command outside the recipe) runs re-runs cmake when a CMakeLists changed since the last configure, with that command's environment: no CMakeLists is edited while such a run is alive. (P40)
+- Rule: A unit tree is configured only through `just unit-build` (and `just unit-select` / `unit-map`, which call it): never a bare `cmake .` or `cmake -S/-B` in `build_unit_<mode>`. The recipe's environment (`CUBRID`, `CUBRID_DATABASES` and `PATH` of the unit install, the fold ports) is written into every ctest item when cmake runs, and every recipe that builds the tree (`unit-build`, `unit-select`) exports the same one; a bare cmake writes the shell's `CUBRID` instead, and the items' fixtures run another install's `cubrid` or none. After a CMakeLists change, rerun `just unit-build` (it reconfigures), or build one target with `ninja <target>` when the CMakeLists did not change. A `ninja` that `mutant-paths` (or any other command outside the recipe) runs re-runs cmake when a CMakeLists changed since the last configure, with that command's environment: no CMakeLists is edited while such a run is alive. (P40)
 - Applies at: SKILL.md Build and run
 - Case (2026-12-13, #706): after adding a test target to `unit_tests/tla_paths/CMakeLists.txt`, `cmake .` in
   `build_unit_optdebug` (to register its items) rewrote every item's `CUBRID` to `/home/cubrid/CUBRID`. The next run's
@@ -372,6 +372,12 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `tools/tla/mutant-paths` ran: the `ninja` of its next mutant re-ran cmake from the mutant-paths shell
   (`CUBRID=/home/cubrid/CUBRID`), and two mutant items came back NOTRUN (`tla_configpush_setup_db`: `cubrid: command
   not found`).
+- Case (2026-12-14, #718): a comment edited in `cm_common/CMakeLists.txt` after `just unit-build`; the next
+  `just unit-select` rebuilt the tree, which re-ran cmake with the recipe's environment, and `unit-select` exported
+  `CUBRID` but not `PATH`. Every item's `PATH` lost the unit install's `bin`: the full run the change called for had 25
+  setup items fail in 0.02 s (`setup_isolated_db.sh: cubrid: command not found`) and 1271 items behind them NOTRUN
+  (1298 of 2054 failed).
+  `unit-select` now exports `CUBRID`, `CUBRID_DATABASES` and `PATH` as `unit-build` does.
 
 ### P41 — a hang that would not come back
 - Rule: A path test that hangs only now and then (an `_mc` item at its 60 s TIMEOUT in a loaded `-j 8` run, never alone) is diagnosed from the stacks every path test prints when it still runs after `MODEL_PATH_STACKS_AFTER` seconds (45; `unit_tests/common/model_path.hpp` has gdb print all its threads' backtraces into the item's output, which `just unit-test` shows on failure), not by rerunning it until it hangs again; `MODEL_PATH_STACKS_AFTER=1` shows the dump on any item. (P41)
