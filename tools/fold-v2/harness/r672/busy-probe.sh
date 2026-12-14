@@ -1,7 +1,7 @@
 #!/bin/bash
 # busy-probe.sh <install> <tag>: one KEEP_CONNECTION=AUTO broker with MAX_NUM_APPL_SERVER=2 (develop: 2 CAS; the fold:
 # max_clients=2 decides) and a server with max_clients=MAXC (default 10): the case where every session is in a transaction and one more
-# connection comes: B1 no connectTimeout in the URL, never released (capped by timeout 200); B2 connectTimeout=10;
+# connection comes (HOLD holders, default 2; the fold needs HOLD=MAXC since max_clients is at least 10): B1 no connectTimeout in the URL, never released (capped by timeout 200); B2 connectTimeout=10;
 # B3 released after 5 s; B4 connectTimeout=0 (the driver waits for ever), never released. Prints the EXTRA line of each (#672 new D1: does a new connection wait, and how long).
 # Needs the port claim ws672 (1706, broker 20602, shm 20692/20693); restores the confs.
 set -u
@@ -40,8 +40,8 @@ javac -d "$OUT/java" $WS/tools/fold-v2/harness/r672/Busy.java > "$OUT/javac.out"
 "$CTL" start "$DB" > "$OUT/start.out" 2>&1; grep -q '^RESULT: OK' "$OUT/start.out" || { echo "ABORT: start"; exit 2; }
 cubrid broker start > "$OUT/broker-start.out" 2>&1 < /dev/null; sleep 2
 J="java -cp $OUT/java:$INST/jdbc/cubrid_jdbc.jar Busy 127.0.0.1 20602 $DB u1"
-timeout 200 $J 2 "" 0 > "$OUT/b1.out" 2>&1; echo "B1 (no connectTimeout, never released): $(grep -E '^EXTRA' "$OUT/b1.out" || echo 'no EXTRA line within 200 s (timeout killed it)')"
-timeout 200 $J 2 "?connectTimeout=10" 0 > "$OUT/b2.out" 2>&1; echo "B2 (connectTimeout=10): $(grep -E '^EXTRA' "$OUT/b2.out")"
-timeout 200 $J 2 "" 5 > "$OUT/b3.out" 2>&1; echo "B3 (released after 5 s): $(grep -E '^EXTRA' "$OUT/b3.out")"
-timeout 200 $J 2 "?connectTimeout=0" 0 > "$OUT/b4.out" 2>&1; echo "B4 (connectTimeout=0, never released): $(grep -E '^EXTRA' "$OUT/b4.out" || echo 'no EXTRA line within 200 s (timeout killed it)')"
+timeout 200 $J ${HOLD:-2} "" 0 > "$OUT/b1.out" 2>&1; echo "B1 (no connectTimeout, never released): $(grep -E '^EXTRA' "$OUT/b1.out" || echo 'no EXTRA line within 200 s (timeout killed it)')"
+timeout 200 $J ${HOLD:-2} "?connectTimeout=10" 0 > "$OUT/b2.out" 2>&1; echo "B2 (connectTimeout=10): $(grep -E '^EXTRA' "$OUT/b2.out")"
+timeout 200 $J ${HOLD:-2} "" 5 > "$OUT/b3.out" 2>&1; echo "B3 (released after 5 s): $(grep -E '^EXTRA' "$OUT/b3.out")"
+timeout 200 $J ${HOLD:-2} "?connectTimeout=0" 0 > "$OUT/b4.out" 2>&1; echo "B4 (connectTimeout=0, never released): $(grep -E '^EXTRA' "$OUT/b4.out" || echo 'no EXTRA line within 200 s (timeout killed it)')"
 echo "TAG $TAG fingerprint $(sha256sum $INST/lib/libcubrid.so.11.5 | cut -c1-12)"

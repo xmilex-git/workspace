@@ -1,4 +1,4 @@
-// Busy <host> <port> <db> <user> <holders> <url extras> <release after s>: <holders> connections each open a transaction
+// Busy <host> <port> <db> <user> <holders> <url extras> <release after s> [<extra user> [<extra db>]]: <holders> connections each open a transaction
 // (autocommit off, an update left uncommitted: nothing a broker could take back), then one more connection is opened
 // and timed. The holders roll back after <release after s> seconds (0: never, until the probe ends). Prints
 // "EXTRA ok after <ms>" or "EXTRA err=<code> after <ms> <msg>" (#672: does a new connection wait when every session is busy).
@@ -26,7 +26,9 @@ public class Busy {
     }
     long t0 = System.currentTimeMillis ();
     try {
-      Connection c = DriverManager.getConnection (base + extra, a[3], "");
+      String xuser = a.length > 7 ? a[7] : a[3];
+      String xbase = a.length > 8 ? "jdbc:cubrid:" + a[0] + ":" + a[1] + ":" + a[8] + ":::" : base;
+      Connection c = DriverManager.getConnection (xbase + extra, xuser, "");
       try (Statement s = c.createStatement (); ResultSet r = s.executeQuery ("select 1")) { r.next (); }
       System.out.println ("EXTRA ok after " + (System.currentTimeMillis () - t0));
       c.close ();

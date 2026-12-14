@@ -38,3 +38,4 @@ initial one, or only its bytes beyond a cleared count differ).
 | `util_Sv_cwd`, `util_Sv_umask` | R | a thin tool's working directory: only its first byte is cleared at the end; the reset clears both (a later session must never resolve a relative path in an earlier session's directory) |
 | `csql_Row_count`, `csql_Error_code`, `csql_Scratch_text`, `csql_Jmp_buf`, `csql_Server_request_env`, `iq_Jmp_buf` | R | thin csql state with no session-start init in the fold; cleared by the reset |
 | adoption.cpp `current_*`, `histogram_*` | E | `registry_session_finished` clears them (`adoption.cpp:1229-1242`) |
+| `is_first_request` | O | `cas_server_support.cpp:334` sets it at the session slot's begin; found by the optdebug check (a session that ends before its first request leaves it true) |
