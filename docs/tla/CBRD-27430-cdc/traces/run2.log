@@ -1,0 +1,3 @@
+TLATRACE seq=1 p=c213 a=Open slot=k1 dba=1
+TLATRACE seq=2 p=c213 a=Send k=start
+TLATRACE seq=3 p=c213 a=Gone

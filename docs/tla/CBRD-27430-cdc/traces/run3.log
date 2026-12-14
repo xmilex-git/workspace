@@ -1,0 +1,45 @@
+TLATRACE seq=1 p=c213 a=Open slot=k1 dba=1
+TLATRACE seq=2 p=c213 a=Send k=start
+TLATRACE seq=3 p=c213 a=Claim prev=c-1
+TLATRACE seq=4 p=c213 a=StartReply own=1
+TLATRACE seq=5 p=c213 a=Send k=op
+TLATRACE seq=6 p=c213 a=Admit own=1
+TLATRACE seq=7 p=c213 a=Reply own=1
+TLATRACE seq=8 p=c213 a=Send k=op
+TLATRACE seq=9 p=c213 a=Admit own=1
+TLATRACE seq=10 p=c213 a=Reply own=1
+TLATRACE seq=11 p=c213 a=Send k=op
+TLATRACE seq=12 p=c213 a=Admit own=1
+TLATRACE seq=13 p=c213 a=Reply own=1
+TLATRACE seq=14 p=c213 a=Send k=op
+TLATRACE seq=15 p=c213 a=Admit own=1
+TLATRACE seq=16 p=c213 a=Reply own=1
+TLATRACE seq=17 p=c213 a=Send k=op
+TLATRACE seq=18 p=c213 a=Admit own=1
+TLATRACE seq=19 p=c213 a=Reply own=1
+TLATRACE seq=20 p=c213 a=Send k=op
+TLATRACE seq=21 p=c213 a=Admit own=1
+TLATRACE seq=22 p=c213 a=Reply own=1
+TLATRACE seq=23 p=c213 a=Send k=op
+TLATRACE seq=24 p=c213 a=Admit own=1
+TLATRACE seq=25 p=c213 a=Reply own=1
+TLATRACE seq=26 p=c213 a=Send k=op
+TLATRACE seq=27 p=c213 a=Admit own=1
+TLATRACE seq=28 p=c214 a=Open slot=k2 dba=1
+TLATRACE seq=29 p=c214 a=Send k=start
+TLATRACE seq=30 p=c214 a=Claim prev=c213
+TLATRACE seq=31 p=c214 a=StartReply own=1
+TLATRACE seq=32 p=c214 a=Send k=op
+TLATRACE seq=33 p=c214 a=Admit own=1
+TLATRACE seq=34 p=c214 a=Reply own=1
+TLATRACE seq=35 p=c214 a=Send k=op
+TLATRACE seq=36 p=c214 a=Admit own=1
+TLATRACE seq=37 p=c214 a=Reply own=1
+TLATRACE seq=38 p=c214 a=Send k=op
+TLATRACE seq=39 p=c214 a=Admit own=1
+TLATRACE seq=40 p=c214 a=Reply own=1
+TLATRACE seq=41 p=c214 a=Send k=end
+TLATRACE seq=42 p=c214 a=EndReq own=1
+TLATRACE seq=43 p=c214 a=Gone
+TLATRACE seq=44 p=c213 a=Reply own=0
+TLATRACE seq=45 p=c213 a=Gone

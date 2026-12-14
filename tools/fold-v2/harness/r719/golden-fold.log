@@ -1,0 +1,54 @@
+OBS ok connect rc=0
+OBS ok finalize rc=0
+OBS dbagrp-nopw connect rc=0
+OBS dbagrp-nopw finalize rc=0
+OBS dbagrp-pw connect rc=0
+OBS dbagrp-pw finalize rc=0
+OBS dbagrp-wrongpw connect rc=-33
+OBS wrongpw connect rc=-33
+OBS nondba-pw connect rc=-33
+OBS nondba-nopw connect rc=-33
+OBS nouser connect rc=-33
+OBS baddb connect rc=-10
+OBS badport connect rc=-10
+OBS localhost connect rc=0
+OBS localhost finalize rc=0
+OBS extract set_extraction_timeout rc=0
+OBS extract connect rc=0
+OBS extract find_lsa rc=0
+OBS extract item user=DBA DML dml_type=0 changed=3 cond=0 c0:len4 c1:len1 c2:len8
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract item user=DBA DML dml_type=0 changed=3 cond=0 c0:len4 c1:len2 c2:len8
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract item user=DBA DML dml_type=1 changed=1 cond=1 c1:len3 k0:len4
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract item user=DBA DML dml_type=2 changed=0 cond=1 k0:len4
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract item user=DBA DDL ddl_type=0 object_type=0 stmt=create table t2 (k int)
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract item user=DBA DDL ddl_type=1 object_type=0 stmt=alter table t2 add column v varchar(5)
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract item user=U1 DDL ddl_type=0 object_type=0 stmt=create table u1t (q int)
+OBS extract item user=U1 DCL dcl_type=0
+OBS extract item user=DBA DDL ddl_type=2 object_type=0 stmt=drop table dba.t2
+OBS extract item user=DBA DCL dcl_type=0
+OBS extract finalize rc=0
+OBS holdA set_extraction_timeout rc=0
+OBS holdA connect rc=0
+OBS holdA find_lsa rc=0
+OBS takeB set_extraction_timeout rc=0
+OBS takeB connect rc=0
+OBS takeB find_lsa rc=0
+OBS takeB extract rc=0
+OBS takeB finalize rc=0
+OBS holdA extract rc=-10
+OBS holdA finalize rc=-3
+OBS parked connect rc=0
+OBS parked find_lsa rc=0
+OBS afterkill set_extraction_timeout rc=0
+OBS afterkill connect rc=0
+OBS afterkill find_lsa rc=0
+OBS afterkill item user=DBA DML dml_type=0 changed=3 cond=0 c0:len4 c1:len5 c2:len8
+OBS afterkill item user=DBA DCL dcl_type=0
+OBS afterkill finalize rc=0
+OBS nosupp connect rc=-10
