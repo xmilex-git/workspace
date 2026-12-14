@@ -1,0 +1,719 @@
+# --- drive 2026-12-14 15:39:20 rounds=2  15:39:20 up 3 days, 23:04,  1 user,  load average: 56.22, 32.06, 26.98 ---
+RESULT dev-C-t1-h1-1 ops=50000 instr_u/op=160138 cs/op=8.98 syscalls/op=54.79 before[load=56.22 32.06 26.98] after[load=81.08 47.92 33.22]
+THREAD dev-C-t1-h1-1 transaction              instr_u/op=   82448 cs/op= 1.96 syscalls/op=  7.98  epoll_ctl=1.96 recvfrom=1.85 clock_gettime=1.38 sendmsg=1.00 poll=0.98 pread64=0.54 futex=0.27
+THREAD dev-C-t1-h1-1 cub_cas                  instr_u/op=   73880 cs/op= 4.69 syscalls/op= 30.77  recvfrom=12.88 poll=6.89 rt_sigaction=4.00 read=4.00 write=2.00 writev=1.00
+THREAD dev-C-t1-h1-1 concurrency              instr_u/op=    1188 cs/op= 0.03 syscalls/op=  0.34  clock_gettime=0.28 futex=0.06
+THREAD dev-C-t1-h1-1 dwb-flush-block          instr_u/op=     960 cs/op= 1.60 syscalls/op= 11.30  clock_gettime=9.04 futex=2.26
+THREAD dev-C-t1-h1-1 cub_broker               instr_u/op=     444 cs/op= 0.08 syscalls/op=  0.21  futex=0.09 select=0.03 kill=0.01 read=0.01 close=0.01 openat=0.01 fstat=0.01 access=0.01
+THREAD dev-C-t1-h1-1 vacuum-master            instr_u/op=     348 cs/op= 0.17 syscalls/op=  1.38  clock_gettime=1.10 futex=0.28
+THREAD dev-C-t1-h1-1 pgbuf-maintain           instr_u/op=     344 cs/op= 0.02 syscalls/op=  0.14  clock_gettime=0.11 futex=0.03
+THREAD dev-C-t1-h1-1 connections              instr_u/op=     280 cs/op= 0.19 syscalls/op=  0.72  clock_gettime=0.31 recvfrom=0.15 futex=0.13 epoll_wait=0.10 read=0.02
+THREAD dev-C-t1-h1-1 dwb-file-sync            instr_u/op=     112 cs/op= 0.17 syscalls/op=  1.38  clock_gettime=1.11 futex=0.28
+THREAD dev-C-t1-h1-1 pgbuf-flush-con          instr_u/op=      24 cs/op= 0.03 syscalls/op=  0.28  clock_gettime=0.23 futex=0.06
+THREAD dev-C-t1-h1-1 deadlock-detect          instr_u/op=       8 cs/op= 0.02 syscalls/op=  0.14  clock_gettime=0.11 futex=0.03
+THREAD dev-C-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD dev-C-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD dev-C-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD dev-C-t1-h1-1 log-flush                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD dev-C-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+RESULT fold-803ae95ef8-C-t1-h1-1 ops=50000 instr_u/op=139615 cs/op=3.98 syscalls/op=22.73 before[load=81.08 47.92 33.22] after[load=99.39 58.41 37.70]
+THREAD fold-803ae95ef8-C-t1-h1-1 session                  instr_u/op=  137520 cs/op= 2.52 syscalls/op= 13.54  poll=6.00 read=4.00 write=2.00 clock_gettime=1.00 pread64=0.54
+THREAD fold-803ae95ef8-C-t1-h1-1 concurrency              instr_u/op=     860 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.18 futex=0.04
+THREAD fold-803ae95ef8-C-t1-h1-1 dwb-flush-block          instr_u/op=     564 cs/op= 1.09 syscalls/op=  6.72  clock_gettime=5.38 futex=1.34
+THREAD fold-803ae95ef8-C-t1-h1-1 pgbuf-maintain           instr_u/op=     248 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-803ae95ef8-C-t1-h1-1 vacuum-master            instr_u/op=     196 cs/op= 0.12 syscalls/op=  0.85  clock_gettime=0.68 futex=0.17
+THREAD fold-803ae95ef8-C-t1-h1-1 dwb-file-sync            instr_u/op=      52 cs/op= 0.11 syscalls/op=  0.86  clock_gettime=0.68 futex=0.17
+THREAD fold-803ae95ef8-C-t1-h1-1 deadlock-detect          instr_u/op=      20 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-803ae95ef8-C-t1-h1-1 pgbuf-flush-con          instr_u/op=      12 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.14 futex=0.04
+THREAD fold-803ae95ef8-C-t1-h1-1 cub_broker               instr_u/op=       8 cs/op= 0.04 syscalls/op=  0.07  futex=0.06
+THREAD fold-803ae95ef8-C-t1-h1-1 connections              instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.04  epoll_wait=0.01 read=0.01
+THREAD fold-803ae95ef8-C-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.04
+RESULT fold-dde7eac91d-C-t1-h1-1 ops=50000 instr_u/op=139273 cs/op=3.51 syscalls/op=21.05 before[load=104.56 60.16 38.38] after[load=131.91 75.91 45.05]
+THREAD fold-dde7eac91d-C-t1-h1-1 session                  instr_u/op=  137564 cs/op= 2.38 syscalls/op=  0.00  
+THREAD fold-dde7eac91d-C-t1-h1-1 concurrency              instr_u/op=     628 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.15 futex=0.03
+THREAD fold-dde7eac91d-C-t1-h1-1 dwb-flush-block          instr_u/op=     480 cs/op= 0.79 syscalls/op=  5.46  clock_gettime=4.37 futex=1.09
+THREAD fold-dde7eac91d-C-t1-h1-1 pgbuf-maintain           instr_u/op=     240 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD fold-dde7eac91d-C-t1-h1-1 vacuum-master            instr_u/op=     168 cs/op= 0.10 syscalls/op=  0.71  clock_gettime=0.57 futex=0.14
+THREAD fold-dde7eac91d-C-t1-h1-1 dwb-file-sync            instr_u/op=      44 cs/op= 0.09 syscalls/op=  0.71  clock_gettime=0.57 futex=0.14
+THREAD fold-dde7eac91d-C-t1-h1-1 deadlock-detect          instr_u/op=      16 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD fold-dde7eac91d-C-t1-h1-1 pgbuf-flush-con          instr_u/op=       8 cs/op= 0.02 syscalls/op=  0.15  clock_gettime=0.12 futex=0.03
+THREAD fold-dde7eac91d-C-t1-h1-1 cub_broker               instr_u/op=       8 cs/op= 0.04 syscalls/op=  0.06  futex=0.05
+THREAD fold-dde7eac91d-C-t1-h1-1 connections              instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.03  epoll_wait=0.01 read=0.01
+THREAD fold-dde7eac91d-C-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-dde7eac91d-C-t1-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 13.54  poll=6.00 read=4.00 write=2.00 clock_gettime=1.00 pread64=0.54
+RESULT dev-C-t1-h0-1 ops=50000 instr_u/op=158885 cs/op=5.72 syscalls/op=40.58 before[load=128.31 76.09 45.28] after[load=134.21 87.85 51.56]
+THREAD dev-C-t1-h0-1 transaction              instr_u/op=   84848 cs/op= 1.58 syscalls/op=  7.86  epoll_ctl=1.96 recvfrom=1.90 clock_gettime=1.28 sendmsg=1.00 poll=0.98 pread64=0.54 futex=0.20
+THREAD dev-C-t1-h0-1 cub_cas                  instr_u/op=   71436 cs/op= 2.72 syscalls/op= 22.61  recvfrom=12.80 poll=3.81 rt_sigaction=2.00 read=2.00 write=1.00 writev=1.00
+THREAD dev-C-t1-h0-1 concurrency              instr_u/op=     824 cs/op= 0.02 syscalls/op=  0.24  clock_gettime=0.20 futex=0.04
+THREAD dev-C-t1-h0-1 dwb-flush-block          instr_u/op=     580 cs/op= 0.88 syscalls/op=  6.81  clock_gettime=5.45 futex=1.36
+THREAD dev-C-t1-h0-1 cub_broker               instr_u/op=     300 cs/op= 0.06 syscalls/op=  0.14  futex=0.07 select=0.02
+THREAD dev-C-t1-h0-1 pgbuf-maintain           instr_u/op=     248 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD dev-C-t1-h0-1 vacuum-master            instr_u/op=     240 cs/op= 0.12 syscalls/op=  0.96  clock_gettime=0.76 futex=0.19
+THREAD dev-C-t1-h0-1 connections              instr_u/op=     216 cs/op= 0.13 syscalls/op=  0.52  clock_gettime=0.22 futex=0.11 recvfrom=0.10 epoll_wait=0.08 read=0.02
+THREAD dev-C-t1-h0-1 dwb-file-sync            instr_u/op=      64 cs/op= 0.12 syscalls/op=  0.95  clock_gettime=0.76 futex=0.19
+THREAD dev-C-t1-h0-1 pgbuf-flush-con          instr_u/op=      12 cs/op= 0.02 syscalls/op=  0.20  clock_gettime=0.16 futex=0.04
+THREAD dev-C-t1-h0-1 deadlock-detect          instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD dev-C-t1-h0-1 heap-bestspace           instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.01  
+THREAD dev-C-t1-h0-1 log-clock                instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.05  clock_gettime=0.04 futex=0.01
+THREAD dev-C-t1-h0-1 log-flush                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD dev-C-t1-h0-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+RESULT fold-803ae95ef8-C-t1-h0-1 ops=50000 instr_u/op=131341 cs/op=2.42 syscalls/op=15.05 before[load=155.38 93.92 53.93] after[load=159.40 106.12 60.45]
+THREAD fold-803ae95ef8-C-t1-h0-1 session                  instr_u/op=  129652 cs/op= 1.25 syscalls/op=  7.54  poll=3.00 read=2.00 clock_gettime=1.00 write=1.00 pread64=0.54
+THREAD fold-803ae95ef8-C-t1-h0-1 concurrency              instr_u/op=     688 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.15 futex=0.03
+THREAD fold-803ae95ef8-C-t1-h0-1 dwb-flush-block          instr_u/op=     448 cs/op= 0.79 syscalls/op=  5.47  clock_gettime=4.38 futex=1.09
+THREAD fold-803ae95ef8-C-t1-h0-1 pgbuf-maintain           instr_u/op=     180 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD fold-803ae95ef8-C-t1-h0-1 vacuum-master            instr_u/op=     172 cs/op= 0.08 syscalls/op=  0.70  clock_gettime=0.56 futex=0.14
+THREAD fold-803ae95ef8-C-t1-h0-1 dwb-file-sync            instr_u/op=      60 cs/op= 0.13 syscalls/op=  0.71  clock_gettime=0.57 futex=0.14
+THREAD fold-803ae95ef8-C-t1-h0-1 pgbuf-flush-con          instr_u/op=      16 cs/op= 0.02 syscalls/op=  0.15  clock_gettime=0.12 futex=0.03
+THREAD fold-803ae95ef8-C-t1-h0-1 connections              instr_u/op=      12 cs/op= 0.01 syscalls/op=  0.03  epoll_wait=0.01 read=0.01
+THREAD fold-803ae95ef8-C-t1-h0-1 cub_broker               instr_u/op=       8 cs/op= 0.04 syscalls/op=  0.06  futex=0.05
+THREAD fold-803ae95ef8-C-t1-h0-1 deadlock-detect          instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD fold-803ae95ef8-C-t1-h0-1 log-clock                instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+RESULT fold-dde7eac91d-C-t1-h0-1 ops=50000 instr_u/op=130773 cs/op=2.03 syscalls/op=12.05 before[load=159.40 106.12 60.45] after[load=149.43 110.47 63.85]
+THREAD fold-dde7eac91d-C-t1-h0-1 session                  instr_u/op=  129628 cs/op= 1.39 syscalls/op=  0.00  
+THREAD fold-dde7eac91d-C-t1-h0-1 concurrency              instr_u/op=     464 cs/op= 0.01 syscalls/op=  0.12  clock_gettime=0.10 futex=0.02
+THREAD fold-dde7eac91d-C-t1-h0-1 dwb-flush-block          instr_u/op=     264 cs/op= 0.42 syscalls/op=  3.11  clock_gettime=2.49 futex=0.62
+THREAD fold-dde7eac91d-C-t1-h0-1 pgbuf-maintain           instr_u/op=     112 cs/op= 0.01 syscalls/op=  0.05  clock_gettime=0.04 futex=0.01
+THREAD fold-dde7eac91d-C-t1-h0-1 vacuum-master            instr_u/op=      88 cs/op= 0.06 syscalls/op=  0.47  clock_gettime=0.38 futex=0.09
+THREAD fold-dde7eac91d-C-t1-h0-1 dwb-file-sync            instr_u/op=      52 cs/op= 0.06 syscalls/op=  0.48  clock_gettime=0.38 futex=0.10
+THREAD fold-dde7eac91d-C-t1-h0-1 pgbuf-flush-con          instr_u/op=      20 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD fold-dde7eac91d-C-t1-h0-1 connections              instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.02  
+THREAD fold-dde7eac91d-C-t1-h0-1 deadlock-detect          instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.05  clock_gettime=0.04 futex=0.01
+THREAD fold-dde7eac91d-C-t1-h0-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  7.54  poll=3.00 read=2.00 clock_gettime=1.00 write=1.00 pread64=0.54
+THREAD fold-dde7eac91d-C-t1-h0-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-dde7eac91d-C-t1-h0-1 cub_broker               instr_u/op=       0 cs/op= 0.02 syscalls/op=  0.04  futex=0.03
+RESULT dev-A-t1-h1-1 ops=20000 instr_u/op=193651 cs/op=10.71 syscalls/op=91.09 before[load=141.54 110.68 64.67] after[load=39.16 83.53 60.04]
+THREAD dev-A-t1-h1-1 transaction              instr_u/op=  118050 cs/op= 1.51 syscalls/op=  9.67  epoll_ctl=2.00 recvfrom=2.00 futex=1.51 clock_gettime=1.50 poll=1.00 sendmsg=1.00 pread64=0.66
+THREAD dev-A-t1-h1-1 cub_cas                  instr_u/op=   52240 cs/op= 2.49 syscalls/op= 24.96  recvfrom=10.99 poll=5.49 rt_sigaction=2.99 read=2.99 write=1.50 writev=1.00
+THREAD dev-A-t1-h1-1 log-flush                instr_u/op=    9150 cs/op= 1.56 syscalls/op=  7.17  clock_gettime=4.52 futex=1.51 pwrite64=0.64 fdatasync=0.50
+THREAD dev-A-t1-h1-1 vacuum                   instr_u/op=    3550 cs/op= 0.00 syscalls/op=  0.01  
+THREAD dev-A-t1-h1-1 concurrency              instr_u/op=    3450 cs/op= 0.08 syscalls/op=  0.96  clock_gettime=0.80 futex=0.16
+THREAD dev-A-t1-h1-1 dwb-flush-block          instr_u/op=    3130 cs/op= 3.76 syscalls/op= 37.60  clock_gettime=30.08 futex=7.52
+THREAD dev-A-t1-h1-1 cub_broker               instr_u/op=    1270 cs/op= 0.22 syscalls/op=  0.58  futex=0.27 select=0.09 kill=0.04 read=0.04 close=0.04 fstat=0.03 openat=0.03 access=0.03
+THREAD dev-A-t1-h1-1 pgbuf-maintain           instr_u/op=    1080 cs/op= 0.04 syscalls/op=  0.40  clock_gettime=0.32 futex=0.08
+THREAD dev-A-t1-h1-1 vacuum-master            instr_u/op=    1010 cs/op= 0.40 syscalls/op=  4.00  clock_gettime=3.20 futex=0.80
+THREAD dev-A-t1-h1-1 dwb-file-sync            instr_u/op=     330 cs/op= 0.40 syscalls/op=  3.99  clock_gettime=3.19 futex=0.80
+THREAD dev-A-t1-h1-1 pgbuf-flush-con          instr_u/op=      90 cs/op= 0.08 syscalls/op=  0.80  clock_gettime=0.64 futex=0.16
+THREAD dev-A-t1-h1-1 connections              instr_u/op=      60 cs/op= 0.07 syscalls/op=  0.17  epoll_wait=0.06 read=0.06 clock_gettime=0.04
+THREAD dev-A-t1-h1-1 deadlock-detect          instr_u/op=      30 cs/op= 0.04 syscalls/op=  0.40  clock_gettime=0.32 futex=0.08
+THREAD dev-A-t1-h1-1 log-clock                instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.20  clock_gettime=0.16 futex=0.04
+THREAD dev-A-t1-h1-1 cub_master               instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  
+THREAD dev-A-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD dev-A-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD dev-A-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+RESULT fold-803ae95ef8-A-t1-h1-1 ops=20000 instr_u/op=185107 cs/op=10.00 syscalls/op=68.95 before[load=42.89 80.83 59.77] after[load=142.37 100.76 69.09]
+THREAD fold-803ae95ef8-A-t1-h1-1 session                  instr_u/op=  162700 cs/op= 2.43 syscalls/op= 12.84  poll=4.50 read=3.00 futex=1.69 write=1.50 clock_gettime=1.49 pread64=0.67
+THREAD fold-803ae95ef8-A-t1-h1-1 log-flush                instr_u/op=    8710 cs/op= 2.26 syscalls/op=  7.30  clock_gettime=4.48 futex=1.68 pwrite64=0.64 fdatasync=0.50
+THREAD fold-803ae95ef8-A-t1-h1-1 concurrency              instr_u/op=    4160 cs/op= 0.09 syscalls/op=  1.02  clock_gettime=0.85 futex=0.17
+THREAD fold-803ae95ef8-A-t1-h1-1 vacuum                   instr_u/op=    3660 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-803ae95ef8-A-t1-h1-1 dwb-flush-block          instr_u/op=    3050 cs/op= 3.82 syscalls/op= 36.90  clock_gettime=29.52 futex=7.38
+THREAD fold-803ae95ef8-A-t1-h1-1 pgbuf-maintain           instr_u/op=    1080 cs/op= 0.04 syscalls/op=  0.43  clock_gettime=0.34 futex=0.09
+THREAD fold-803ae95ef8-A-t1-h1-1 vacuum-master            instr_u/op=     980 cs/op= 0.44 syscalls/op=  4.17  clock_gettime=3.34 futex=0.84
+THREAD fold-803ae95ef8-A-t1-h1-1 dwb-file-sync            instr_u/op=     330 cs/op= 0.44 syscalls/op=  4.14  clock_gettime=3.31 futex=0.83
+THREAD fold-803ae95ef8-A-t1-h1-1 pgbuf-flush-con          instr_u/op=      70 cs/op= 0.09 syscalls/op=  0.85  clock_gettime=0.68 futex=0.17
+THREAD fold-803ae95ef8-A-t1-h1-1 connections              instr_u/op=      60 cs/op= 0.07 syscalls/op=  0.18  epoll_wait=0.07 read=0.07 clock_gettime=0.04
+THREAD fold-803ae95ef8-A-t1-h1-1 cub_broker               instr_u/op=      40 cs/op= 0.20 syscalls/op=  0.33  futex=0.28 select=0.04
+THREAD fold-803ae95ef8-A-t1-h1-1 log-clock                instr_u/op=      30 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.17 futex=0.04
+THREAD fold-803ae95ef8-A-t1-h1-1 deadlock-detect          instr_u/op=      20 cs/op= 0.05 syscalls/op=  0.43  clock_gettime=0.34 futex=0.09
+THREAD fold-803ae95ef8-A-t1-h1-1 pgbuf-page-flus          instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-803ae95ef8-A-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-803ae95ef8-A-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+RESULT fold-dde7eac91d-A-t1-h1-1 ops=20000 instr_u/op=182330 cs/op=8.58 syscalls/op=56.74 before[load=150.95 103.97 70.48] after[load=169.12 122.13 80.01]
+THREAD fold-dde7eac91d-A-t1-h1-1 session                  instr_u/op=  161720 cs/op= 2.39 syscalls/op=  0.00  
+THREAD fold-dde7eac91d-A-t1-h1-1 log-flush                instr_u/op=    9350 cs/op= 2.27 syscalls/op=  7.27  clock_gettime=4.46 futex=1.67 pwrite64=0.64 fdatasync=0.50
+THREAD fold-dde7eac91d-A-t1-h1-1 vacuum                   instr_u/op=    3550 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-dde7eac91d-A-t1-h1-1 concurrency              instr_u/op=    3060 cs/op= 0.07 syscalls/op=  0.77  clock_gettime=0.64 futex=0.13
+THREAD fold-dde7eac91d-A-t1-h1-1 dwb-flush-block          instr_u/op=    2230 cs/op= 2.81 syscalls/op= 27.65  clock_gettime=22.12 futex=5.53
+THREAD fold-dde7eac91d-A-t1-h1-1 vacuum-master            instr_u/op=     910 cs/op= 0.32 syscalls/op=  3.13  clock_gettime=2.50 futex=0.63
+THREAD fold-dde7eac91d-A-t1-h1-1 pgbuf-maintain           instr_u/op=     760 cs/op= 0.04 syscalls/op=  0.32  clock_gettime=0.26 futex=0.06
+THREAD fold-dde7eac91d-A-t1-h1-1 dwb-file-sync            instr_u/op=     270 cs/op= 0.32 syscalls/op=  3.13  clock_gettime=2.50 futex=0.63
+THREAD fold-dde7eac91d-A-t1-h1-1 cub_broker               instr_u/op=      80 cs/op= 0.15 syscalls/op=  0.25  futex=0.21 select=0.03
+THREAD fold-dde7eac91d-A-t1-h1-1 connections              instr_u/op=      80 cs/op= 0.05 syscalls/op=  0.13  epoll_wait=0.05 read=0.05 clock_gettime=0.03
+THREAD fold-dde7eac91d-A-t1-h1-1 pgbuf-flush-con          instr_u/op=      60 cs/op= 0.07 syscalls/op=  0.64  clock_gettime=0.51 futex=0.13
+THREAD fold-dde7eac91d-A-t1-h1-1 adoption-chan            instr_u/op=      10 cs/op= 0.00 syscalls/op= 12.85  poll=4.51 read=3.00 futex=1.68 write=1.50 clock_gettime=1.49 pread64=0.67
+THREAD fold-dde7eac91d-A-t1-h1-1 log-clock                instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.16  clock_gettime=0.13 futex=0.03
+THREAD fold-dde7eac91d-A-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-dde7eac91d-A-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-dde7eac91d-A-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-dde7eac91d-A-t1-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.03 syscalls/op=  0.32  clock_gettime=0.26 futex=0.06
+RESULT dev-I-t1-h1-1 ops=20000 instr_u/op=297027 cs/op=13.09 syscalls/op=74.34 before[load=184.81 128.73 83.08] after[load=207.23 155.72 98.71]
+THREAD dev-I-t1-h1-1 transaction              instr_u/op=  168710 cs/op= 3.09 syscalls/op= 12.57  futex=2.75 clock_gettime=2.32 epoll_ctl=1.95 recvfrom=1.76 sendmsg=1.25 poll=0.98 write=0.50 lseek=0.50
+THREAD dev-I-t1-h1-1 cub_cas                  instr_u/op=   85300 cs/op= 2.72 syscalls/op= 20.29  recvfrom=9.02 poll=4.02 read=2.00 rt_sigaction=2.00 write=1.25 writev=1.00 pwrite64=0.25 lseek=0.25
+THREAD dev-I-t1-h1-1 vacuum                   instr_u/op=   18210 cs/op= 0.01 syscalls/op=  0.03  clock_gettime=0.02
+THREAD dev-I-t1-h1-1 log-flush                instr_u/op=   15840 cs/op= 3.28 syscalls/op= 10.65  clock_gettime=6.61 futex=2.32 pwrite64=0.97 fdatasync=0.75
+THREAD dev-I-t1-h1-1 concurrency              instr_u/op=    3110 cs/op= 0.09 syscalls/op=  0.89  clock_gettime=0.74 futex=0.15
+THREAD dev-I-t1-h1-1 dwb-flush-block          instr_u/op=    1530 cs/op= 2.34 syscalls/op= 19.77  clock_gettime=15.82 futex=3.95
+THREAD dev-I-t1-h1-1 cub_broker               instr_u/op=    1150 cs/op= 0.21 syscalls/op=  0.54  futex=0.24 select=0.08 kill=0.04 read=0.04 close=0.03 openat=0.03 fstat=0.03 access=0.03
+THREAD dev-I-t1-h1-1 pgbuf-maintain           instr_u/op=     940 cs/op= 0.05 syscalls/op=  0.38  clock_gettime=0.30 futex=0.08
+THREAD dev-I-t1-h1-1 vacuum-master            instr_u/op=     780 cs/op= 0.38 syscalls/op=  3.26  clock_gettime=2.61 futex=0.65
+THREAD dev-I-t1-h1-1 connections              instr_u/op=     710 cs/op= 0.29 syscalls/op=  1.22  clock_gettime=0.51 recvfrom=0.24 futex=0.21 epoll_wait=0.19 read=0.06
+THREAD dev-I-t1-h1-1 dwb-file-sync            instr_u/op=     330 cs/op= 0.38 syscalls/op=  3.28  clock_gettime=2.62 futex=0.66
+THREAD dev-I-t1-h1-1 pgbuf-flush-con          instr_u/op=      60 cs/op= 0.09 syscalls/op=  0.74  clock_gettime=0.60 futex=0.15
+THREAD dev-I-t1-h1-1 deadlock-detect          instr_u/op=      60 cs/op= 0.04 syscalls/op=  0.38  clock_gettime=0.30 futex=0.08
+THREAD dev-I-t1-h1-1 dblink_2pc_daem          instr_u/op=      20 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD dev-I-t1-h1-1 log-clock                instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.19  clock_gettime=0.15 futex=0.04
+THREAD dev-I-t1-h1-1 cub_master               instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.03  
+THREAD dev-I-t1-h1-1 pgbuf-page-flus          instr_u/op=      10 cs/op= 0.01 syscalls/op=  0.04  clock_gettime=0.03
+THREAD dev-I-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.04  clock_gettime=0.03
+RESULT fold-803ae95ef8-I-t1-h1-1 ops=20000 instr_u/op=250320 cs/op=9.86 syscalls/op=51.61 before[load=207.23 163.76 104.44] after[load=186.38 170.45 113.55]
+THREAD fold-803ae95ef8-I-t1-h1-1 session                  instr_u/op=  208330 cs/op= 2.64 syscalls/op=  0.00  
+THREAD fold-803ae95ef8-I-t1-h1-1 vacuum                   instr_u/op=   18320 cs/op= 0.01 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-803ae95ef8-I-t1-h1-1 log-flush                instr_u/op=   16250 cs/op= 3.32 syscalls/op= 10.64  clock_gettime=6.60 futex=2.32 pwrite64=0.97 fdatasync=0.75
+THREAD fold-803ae95ef8-I-t1-h1-1 concurrency              instr_u/op=    3350 cs/op= 0.10 syscalls/op=  0.84  clock_gettime=0.70 futex=0.14
+THREAD fold-803ae95ef8-I-t1-h1-1 dwb-flush-block          instr_u/op=    1610 cs/op= 2.45 syscalls/op= 19.39  clock_gettime=15.52 futex=3.87
+THREAD fold-803ae95ef8-I-t1-h1-1 pgbuf-maintain           instr_u/op=     910 cs/op= 0.04 syscalls/op=  0.35  clock_gettime=0.28 futex=0.07
+THREAD fold-803ae95ef8-I-t1-h1-1 vacuum-master            instr_u/op=     790 cs/op= 0.40 syscalls/op=  3.25  clock_gettime=2.60 futex=0.65
+THREAD fold-803ae95ef8-I-t1-h1-1 dwb-file-sync            instr_u/op=     240 cs/op= 0.42 syscalls/op=  3.21  clock_gettime=2.56 futex=0.64
+THREAD fold-803ae95ef8-I-t1-h1-1 cub_broker               instr_u/op=      90 cs/op= 0.16 syscalls/op=  0.27  futex=0.23 select=0.04
+THREAD fold-803ae95ef8-I-t1-h1-1 connections              instr_u/op=      90 cs/op= 0.06 syscalls/op=  0.15  epoll_wait=0.06 read=0.06 clock_gettime=0.04
+THREAD fold-803ae95ef8-I-t1-h1-1 pgbuf-flush-con          instr_u/op=      50 cs/op= 0.09 syscalls/op=  0.70  clock_gettime=0.56 futex=0.14
+THREAD fold-803ae95ef8-I-t1-h1-1 log-clock                instr_u/op=      40 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.14 futex=0.04
+THREAD fold-803ae95ef8-I-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-803ae95ef8-I-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-803ae95ef8-I-t1-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.05 syscalls/op=  0.35  clock_gettime=0.28 futex=0.07
+THREAD fold-803ae95ef8-I-t1-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 12.14  poll=3.00 futex=2.37 read=2.00 clock_gettime=1.95 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+THREAD fold-803ae95ef8-I-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+RESULT fold-dde7eac91d-I-t1-h1-1 ops=20000 instr_u/op=249067 cs/op=9.37 syscalls/op=48.31 before[load=171.55 167.95 113.64] after[load=96.17 145.59 111.11]
+THREAD fold-dde7eac91d-I-t1-h1-1 session                  instr_u/op=  209440 cs/op= 2.49 syscalls/op= 12.03  poll=3.00 futex=2.26 read=2.00 clock_gettime=1.95 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+THREAD fold-dde7eac91d-I-t1-h1-1 vacuum                   instr_u/op=   18300 cs/op= 0.01 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-dde7eac91d-I-t1-h1-1 log-flush                instr_u/op=   15600 cs/op= 3.09 syscalls/op= 10.53  clock_gettime=6.60 futex=2.21 pwrite64=0.97 fdatasync=0.75
+THREAD fold-dde7eac91d-I-t1-h1-1 concurrency              instr_u/op=    2500 cs/op= 0.06 syscalls/op=  0.60  clock_gettime=0.50 futex=0.10
+THREAD fold-dde7eac91d-I-t1-h1-1 dwb-flush-block          instr_u/op=    1240 cs/op= 2.74 syscalls/op= 18.75  clock_gettime=15.01 futex=3.74
+THREAD fold-dde7eac91d-I-t1-h1-1 pgbuf-maintain           instr_u/op=     710 cs/op= 0.03 syscalls/op=  0.26  clock_gettime=0.20 futex=0.05
+THREAD fold-dde7eac91d-I-t1-h1-1 vacuum-master            instr_u/op=     600 cs/op= 0.30 syscalls/op=  2.42  clock_gettime=1.94 futex=0.49
+THREAD fold-dde7eac91d-I-t1-h1-1 dwb-file-sync            instr_u/op=     150 cs/op= 0.28 syscalls/op=  2.41  clock_gettime=1.93 futex=0.48
+THREAD fold-dde7eac91d-I-t1-h1-1 pgbuf-flush-con          instr_u/op=     100 cs/op= 0.06 syscalls/op=  0.51  clock_gettime=0.41 futex=0.10
+THREAD fold-dde7eac91d-I-t1-h1-1 cub_broker               instr_u/op=      50 cs/op= 0.12 syscalls/op=  0.20  futex=0.17 select=0.03
+THREAD fold-dde7eac91d-I-t1-h1-1 connections              instr_u/op=      30 cs/op= 0.04 syscalls/op=  0.11  read=0.04 epoll_wait=0.04 clock_gettime=0.03
+THREAD fold-dde7eac91d-I-t1-h1-1 deadlock-detect          instr_u/op=      30 cs/op= 0.03 syscalls/op=  0.25  clock_gettime=0.20 futex=0.05
+THREAD fold-dde7eac91d-I-t1-h1-1 log-clock                instr_u/op=      10 cs/op= 0.01 syscalls/op=  0.13  clock_gettime=0.10 futex=0.03
+THREAD fold-dde7eac91d-I-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-dde7eac91d-I-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-dde7eac91d-I-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+RESULT dev-C-t8-h1-1 ops=50000 instr_u/op=157856 cs/op=4.75 syscalls/op=30.18 before[load=96.17 145.59 111.11] after[load=83.88 138.75 109.76]
+THREAD dev-C-t8-h1-1 transaction              instr_u/op=   81308 cs/op= 1.30 syscalls/op=  5.95  epoll_ctl=1.45 recvfrom=1.38 clock_gettime=0.98 sendmsg=0.74 poll=0.72 pread64=0.40 futex=0.27
+THREAD dev-C-t8-h1-1 cub_cas                  instr_u/op=   75820 cs/op= 3.11 syscalls/op= 22.09  recvfrom=9.26 poll=4.92 read=2.87 rt_sigaction=2.86 write=1.43 writev=0.72
+THREAD dev-C-t8-h1-1 connections              instr_u/op=     244 cs/op= 0.10 syscalls/op=  0.41  clock_gettime=0.18 recvfrom=0.09 futex=0.07 epoll_wait=0.05
+THREAD dev-C-t8-h1-1 concurrency              instr_u/op=     144 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD dev-C-t8-h1-1 dwb-flush-block          instr_u/op=      76 cs/op= 0.16 syscalls/op=  1.27  clock_gettime=1.02 futex=0.25
+THREAD dev-C-t8-h1-1 cub_broker               instr_u/op=      68 cs/op= 0.01 syscalls/op=  0.03  futex=0.01
+THREAD dev-C-t8-h1-1 vacuum-master            instr_u/op=      36 cs/op= 0.02 syscalls/op=  0.15  clock_gettime=0.12 futex=0.03
+THREAD dev-C-t8-h1-1 pgbuf-maintain           instr_u/op=      32 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD dev-C-t8-h1-1 dwb-file-sync            instr_u/op=      12 cs/op= 0.02 syscalls/op=  0.16  clock_gettime=0.13 futex=0.03
+THREAD dev-C-t8-h1-1 pgbuf-flush-con          instr_u/op=       8 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD dev-C-t8-h1-1 deadlock-detect          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+RESULT fold-803ae95ef8-C-t8-h1-1 ops=50000 instr_u/op=136650 cs/op=2.22 syscalls/op=15.21 before[load=83.88 138.75 109.76] after[load=75.17 134.16 108.72]
+THREAD fold-803ae95ef8-C-t8-h1-1 session                  instr_u/op=  136340 cs/op= 2.04 syscalls/op= 13.84  poll=6.00 read=4.00 write=2.00 clock_gettime=1.00 pread64=0.54 futex=0.28
+THREAD fold-803ae95ef8-C-t8-h1-1 concurrency              instr_u/op=      92 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-803ae95ef8-C-t8-h1-1 dwb-flush-block          instr_u/op=      72 cs/op= 0.11 syscalls/op=  1.03  clock_gettime=0.82 futex=0.21
+THREAD fold-803ae95ef8-C-t8-h1-1 pgbuf-maintain           instr_u/op=      28 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-803ae95ef8-C-t8-h1-1 vacuum-master            instr_u/op=      16 cs/op= 0.01 syscalls/op=  0.12  clock_gettime=0.09 futex=0.02
+THREAD fold-803ae95ef8-C-t8-h1-1 dwb-file-sync            instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.12  clock_gettime=0.09 futex=0.02
+THREAD fold-803ae95ef8-C-t8-h1-1 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-803ae95ef8-C-t8-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-803ae95ef8-C-t8-h1-1 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.01  
+RESULT fold-dde7eac91d-C-t8-h1-1 ops=50000 instr_u/op=136113 cs/op=2.13 syscalls/op=15.37 before[load=75.17 134.16 108.72] after[load=62.93 128.56 107.30]
+THREAD fold-dde7eac91d-C-t8-h1-1 session                  instr_u/op=  135872 cs/op= 2.01 syscalls/op=  7.15  poll=3.00 read=2.00 write=1.00 clock_gettime=0.50 futex=0.37 pread64=0.27
+THREAD fold-dde7eac91d-C-t8-h1-1 dwb-flush-block          instr_u/op=      64 cs/op= 0.08 syscalls/op=  0.82  clock_gettime=0.66 futex=0.16
+THREAD fold-dde7eac91d-C-t8-h1-1 concurrency              instr_u/op=      64 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-dde7eac91d-C-t8-h1-1 vacuum-master            instr_u/op=      12 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-dde7eac91d-C-t8-h1-1 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-dde7eac91d-C-t8-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  7.15  poll=3.00 read=2.00 write=1.00 clock_gettime=0.50 futex=0.37 pread64=0.27
+THREAD fold-dde7eac91d-C-t8-h1-1 cub_broker               instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-dde7eac91d-C-t8-h1-1 dwb-file-sync            instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+RESULT fold-803ae95ef8-C-t1-h1-2 ops=50000 instr_u/op=138374 cs/op=2.44 syscalls/op=17.72 before[load=62.93 128.56 107.30] after[load=66.16 123.92 106.32]
+THREAD fold-803ae95ef8-C-t1-h1-2 session                  instr_u/op=  137504 cs/op= 2.00 syscalls/op=  0.00  
+THREAD fold-803ae95ef8-C-t1-h1-2 dwb-flush-block          instr_u/op=     292 cs/op= 0.32 syscalls/op=  3.20  clock_gettime=2.56 futex=0.64
+THREAD fold-803ae95ef8-C-t1-h1-2 concurrency              instr_u/op=     276 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.07 futex=0.01
+THREAD fold-803ae95ef8-C-t1-h1-2 pgbuf-maintain           instr_u/op=      96 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-803ae95ef8-C-t1-h1-2 vacuum-master            instr_u/op=      84 cs/op= 0.03 syscalls/op=  0.34  clock_gettime=0.28 futex=0.07
+THREAD fold-803ae95ef8-C-t1-h1-2 dwb-file-sync            instr_u/op=      20 cs/op= 0.03 syscalls/op=  0.34  clock_gettime=0.28 futex=0.07
+THREAD fold-803ae95ef8-C-t1-h1-2 pgbuf-flush-con          instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD fold-803ae95ef8-C-t1-h1-2 connections              instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.01  
+THREAD fold-803ae95ef8-C-t1-h1-2 cub_broker               instr_u/op=       4 cs/op= 0.02 syscalls/op=  0.03  futex=0.02
+THREAD fold-803ae95ef8-C-t1-h1-2 deadlock-detect          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-803ae95ef8-C-t1-h1-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 13.54  poll=6.00 read=4.00 write=2.00 clock_gettime=1.00 pread64=0.54
+THREAD fold-803ae95ef8-C-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+RESULT fold-dde7eac91d-C-t1-h1-2 ops=50000 instr_u/op=138352 cs/op=2.44 syscalls/op=17.59 before[load=66.16 123.92 106.32] after[load=72.17 120.70 105.72]
+THREAD fold-dde7eac91d-C-t1-h1-2 session                  instr_u/op=  137488 cs/op= 2.00 syscalls/op= 13.53  poll=6.00 read=3.99 write=2.00 clock_gettime=1.00 pread64=0.54
+THREAD fold-dde7eac91d-C-t1-h1-2 concurrency              instr_u/op=     308 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.07 futex=0.01
+THREAD fold-dde7eac91d-C-t1-h1-2 dwb-flush-block          instr_u/op=     260 cs/op= 0.31 syscalls/op=  3.10  clock_gettime=2.48 futex=0.62
+THREAD fold-dde7eac91d-C-t1-h1-2 vacuum-master            instr_u/op=      92 cs/op= 0.03 syscalls/op=  0.33  clock_gettime=0.27 futex=0.07
+THREAD fold-dde7eac91d-C-t1-h1-2 pgbuf-maintain           instr_u/op=      76 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-dde7eac91d-C-t1-h1-2 dwb-file-sync            instr_u/op=      40 cs/op= 0.03 syscalls/op=  0.33  clock_gettime=0.27 futex=0.07
+THREAD fold-dde7eac91d-C-t1-h1-2 cub_broker               instr_u/op=       8 cs/op= 0.02 syscalls/op=  0.03  futex=0.02
+THREAD fold-dde7eac91d-C-t1-h1-2 connections              instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.01  
+THREAD fold-dde7eac91d-C-t1-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-dde7eac91d-C-t1-h1-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.05 futex=0.01
+THREAD fold-dde7eac91d-C-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+RESULT dev-C-t1-h1-2 ops=50000 instr_u/op=156980 cs/op=4.39 syscalls/op=42.24 before[load=67.60 118.94 105.23] after[load=52.79 112.24 103.32]
+THREAD dev-C-t1-h1-2 transaction              instr_u/op=   82416 cs/op= 1.00 syscalls/op=  7.54  epoll_ctl=2.00 recvfrom=2.00 poll=1.00 sendmsg=1.00 clock_gettime=1.00 pread64=0.54
+THREAD dev-C-t1-h1-2 cub_cas                  instr_u/op=   73744 cs/op= 3.00 syscalls/op= 30.98  recvfrom=12.99 poll=6.99 rt_sigaction=4.00 read=3.99 write=2.00 writev=1.00
+THREAD dev-C-t1-h1-2 concurrency              instr_u/op=     256 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD dev-C-t1-h1-2 dwb-flush-block          instr_u/op=     220 cs/op= 0.28 syscalls/op=  2.84  clock_gettime=2.27 futex=0.57
+THREAD dev-C-t1-h1-2 cub_broker               instr_u/op=     104 cs/op= 0.02 syscalls/op=  0.04  futex=0.02
+THREAD dev-C-t1-h1-2 vacuum-master            instr_u/op=      68 cs/op= 0.03 syscalls/op=  0.30  clock_gettime=0.24 futex=0.06
+THREAD dev-C-t1-h1-2 pgbuf-maintain           instr_u/op=      68 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD dev-C-t1-h1-2 dwb-file-sync            instr_u/op=      20 cs/op= 0.03 syscalls/op=  0.30  clock_gettime=0.24 futex=0.06
+THREAD dev-C-t1-h1-2 connections              instr_u/op=      12 cs/op= 0.00 syscalls/op=  0.01  
+THREAD dev-C-t1-h1-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.06  clock_gettime=0.05 futex=0.01
+THREAD dev-C-t1-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD dev-C-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+RESULT fold-803ae95ef8-C-t1-h0-2 ops=50000 instr_u/op=130081 cs/op=1.25 syscalls/op=9.88 before[load=52.79 112.24 103.32] after[load=44.27 106.47 101.61]
+THREAD fold-803ae95ef8-C-t1-h0-2 session                  instr_u/op=  129596 cs/op= 1.00 syscalls/op=  7.54  poll=3.00 read=2.00 clock_gettime=1.00 write=1.00 pread64=0.54
+THREAD fold-803ae95ef8-C-t1-h0-2 concurrency              instr_u/op=     152 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+THREAD fold-803ae95ef8-C-t1-h0-2 dwb-flush-block          instr_u/op=     136 cs/op= 0.18 syscalls/op=  1.79  clock_gettime=1.43 futex=0.36
+THREAD fold-803ae95ef8-C-t1-h0-2 pgbuf-maintain           instr_u/op=      48 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-803ae95ef8-C-t1-h0-2 vacuum-master            instr_u/op=      40 cs/op= 0.02 syscalls/op=  0.19  clock_gettime=0.15 futex=0.04
+THREAD fold-803ae95ef8-C-t1-h0-2 dwb-file-sync            instr_u/op=      20 cs/op= 0.02 syscalls/op=  0.19  clock_gettime=0.15 futex=0.04
+THREAD fold-803ae95ef8-C-t1-h0-2 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-803ae95ef8-C-t1-h0-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-803ae95ef8-C-t1-h0-2 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.02  futex=0.01
+RESULT fold-dde7eac91d-C-t1-h0-2 ops=50000 instr_u/op=130128 cs/op=1.30 syscalls/op=10.10 before[load=44.27 106.47 101.61] after[load=41.27 102.74 100.47]
+THREAD fold-dde7eac91d-C-t1-h0-2 session                  instr_u/op=  129612 cs/op= 1.02 syscalls/op=  0.00  
+THREAD fold-dde7eac91d-C-t1-h0-2 concurrency              instr_u/op=     180 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+THREAD fold-dde7eac91d-C-t1-h0-2 dwb-flush-block          instr_u/op=     112 cs/op= 0.19 syscalls/op=  1.95  clock_gettime=1.56 futex=0.39
+THREAD fold-dde7eac91d-C-t1-h0-2 pgbuf-maintain           instr_u/op=      56 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-dde7eac91d-C-t1-h0-2 vacuum-master            instr_u/op=      48 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.17 futex=0.04
+THREAD fold-dde7eac91d-C-t1-h0-2 dwb-file-sync            instr_u/op=      20 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.17 futex=0.04
+THREAD fold-dde7eac91d-C-t1-h0-2 cub_broker               instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.02  futex=0.01
+THREAD fold-dde7eac91d-C-t1-h0-2 log-clock                instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-dde7eac91d-C-t1-h0-2 deadlock-detect          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-dde7eac91d-C-t1-h0-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  7.54  poll=3.00 read=2.00 write=1.00 clock_gettime=1.00 pread64=0.54
+THREAD fold-dde7eac91d-C-t1-h0-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+RESULT dev-C-t1-h0-2 ops=50000 instr_u/op=157003 cs/op=3.42 syscalls/op=34.18 before[load=39.73 101.40 100.05] after[load=39.78 97.29 98.71]
+THREAD dev-C-t1-h0-2 transaction              instr_u/op=   84164 cs/op= 1.02 syscalls/op=  7.55  epoll_ctl=2.00 recvfrom=2.00 clock_gettime=1.00 poll=1.00 sendmsg=1.00 pread64=0.55
+THREAD dev-C-t1-h0-2 cub_cas                  instr_u/op=   72032 cs/op= 2.01 syscalls/op= 22.97  recvfrom=12.98 poll=3.99 rt_sigaction=2.00 read=2.00 writev=1.00 write=1.00
+THREAD dev-C-t1-h0-2 concurrency              instr_u/op=     236 cs/op= 0.01 syscalls/op=  0.07  clock_gettime=0.06 futex=0.01
+THREAD dev-C-t1-h0-2 dwb-flush-block          instr_u/op=     236 cs/op= 0.28 syscalls/op=  2.79  clock_gettime=2.23 futex=0.56
+THREAD dev-C-t1-h0-2 cub_broker               instr_u/op=     100 cs/op= 0.02 syscalls/op=  0.04  futex=0.02
+THREAD dev-C-t1-h0-2 pgbuf-maintain           instr_u/op=      68 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD dev-C-t1-h0-2 vacuum-master            instr_u/op=      56 cs/op= 0.03 syscalls/op=  0.30  clock_gettime=0.24 futex=0.06
+THREAD dev-C-t1-h0-2 dwb-file-sync            instr_u/op=      24 cs/op= 0.03 syscalls/op=  0.30  clock_gettime=0.24 futex=0.06
+THREAD dev-C-t1-h0-2 connections              instr_u/op=      12 cs/op= 0.01 syscalls/op=  0.02  
+THREAD dev-C-t1-h0-2 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.06  clock_gettime=0.05 futex=0.01
+THREAD dev-C-t1-h0-2 log-clock                instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD dev-C-t1-h0-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+RESULT fold-803ae95ef8-A-t1-h1-2 ops=20000 instr_u/op=181951 cs/op=8.34 syscalls/op=57.48 before[load=38.84 96.14 98.33] after[load=77.49 92.38 96.74]
+THREAD fold-803ae95ef8-A-t1-h1-2 session                  instr_u/op=  161510 cs/op= 2.25 syscalls/op= 12.69  poll=4.52 read=3.02 write=1.51 futex=1.49 clock_gettime=1.49 pread64=0.67
+THREAD fold-803ae95ef8-A-t1-h1-2 log-flush                instr_u/op=    8890 cs/op= 1.75 syscalls/op=  7.02  clock_gettime=4.41 futex=1.49 pwrite64=0.63 fdatasync=0.49
+THREAD fold-803ae95ef8-A-t1-h1-2 vacuum                   instr_u/op=    3480 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-803ae95ef8-A-t1-h1-2 concurrency              instr_u/op=    3180 cs/op= 0.07 syscalls/op=  0.78  clock_gettime=0.65 futex=0.13
+THREAD fold-803ae95ef8-A-t1-h1-2 dwb-flush-block          instr_u/op=    2510 cs/op= 3.19 syscalls/op= 28.62  clock_gettime=22.90 futex=5.72
+THREAD fold-803ae95ef8-A-t1-h1-2 pgbuf-maintain           instr_u/op=     850 cs/op= 0.04 syscalls/op=  0.32  clock_gettime=0.26 futex=0.06
+THREAD fold-803ae95ef8-A-t1-h1-2 vacuum-master            instr_u/op=     780 cs/op= 0.36 syscalls/op=  3.20  clock_gettime=2.56 futex=0.64
+THREAD fold-803ae95ef8-A-t1-h1-2 dwb-file-sync            instr_u/op=     300 cs/op= 0.35 syscalls/op=  3.19  clock_gettime=2.56 futex=0.64
+THREAD fold-803ae95ef8-A-t1-h1-2 pgbuf-flush-con          instr_u/op=      70 cs/op= 0.07 syscalls/op=  0.65  clock_gettime=0.52 futex=0.13
+THREAD fold-803ae95ef8-A-t1-h1-2 connections              instr_u/op=      60 cs/op= 0.05 syscalls/op=  0.14  epoll_wait=0.05 read=0.05 clock_gettime=0.03
+THREAD fold-803ae95ef8-A-t1-h1-2 deadlock-detect          instr_u/op=      50 cs/op= 0.03 syscalls/op=  0.33  clock_gettime=0.26 futex=0.07
+THREAD fold-803ae95ef8-A-t1-h1-2 cub_broker               instr_u/op=      50 cs/op= 0.15 syscalls/op=  0.26  futex=0.22 select=0.03
+THREAD fold-803ae95ef8-A-t1-h1-2 dblink_2pc_daem          instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-803ae95ef8-A-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-803ae95ef8-A-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-803ae95ef8-A-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.02 syscalls/op=  0.16  clock_gettime=0.13 futex=0.03
+RESULT fold-dde7eac91d-A-t1-h1-2 ops=20000 instr_u/op=183418 cs/op=10.17 syscalls/op=59.59 before[load=82.92 92.83 96.81] after[load=94.40 96.91 98.03]
+THREAD fold-dde7eac91d-A-t1-h1-2 session                  instr_u/op=  161980 cs/op= 2.49 syscalls/op= 12.70  poll=4.50 read=3.00 futex=1.55 write=1.50 clock_gettime=1.48 pread64=0.67
+THREAD fold-dde7eac91d-A-t1-h1-2 log-flush                instr_u/op=    9110 cs/op= 2.12 syscalls/op=  7.11  clock_gettime=4.44 futex=1.53 pwrite64=0.64 fdatasync=0.50
+THREAD fold-dde7eac91d-A-t1-h1-2 vacuum                   instr_u/op=    3610 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-dde7eac91d-A-t1-h1-2 concurrency              instr_u/op=    3530 cs/op= 0.09 syscalls/op=  0.87  clock_gettime=0.73 futex=0.15
+THREAD fold-dde7eac91d-A-t1-h1-2 dwb-flush-block          instr_u/op=    2470 cs/op= 4.01 syscalls/op= 29.59  clock_gettime=23.68 futex=5.91
+THREAD fold-dde7eac91d-A-t1-h1-2 vacuum-master            instr_u/op=     960 cs/op= 0.52 syscalls/op=  3.55  clock_gettime=2.84 futex=0.71
+THREAD fold-dde7eac91d-A-t1-h1-2 pgbuf-maintain           instr_u/op=     900 cs/op= 0.04 syscalls/op=  0.36  clock_gettime=0.29 futex=0.07
+THREAD fold-dde7eac91d-A-t1-h1-2 dwb-file-sync            instr_u/op=     300 cs/op= 0.42 syscalls/op=  3.55  clock_gettime=2.84 futex=0.71
+THREAD fold-dde7eac91d-A-t1-h1-2 pgbuf-flush-con          instr_u/op=     120 cs/op= 0.08 syscalls/op=  0.73  clock_gettime=0.58 futex=0.15
+THREAD fold-dde7eac91d-A-t1-h1-2 cub_broker               instr_u/op=      60 cs/op= 0.17 syscalls/op=  0.29  futex=0.24 select=0.04
+THREAD fold-dde7eac91d-A-t1-h1-2 deadlock-detect          instr_u/op=      60 cs/op= 0.04 syscalls/op=  0.36  clock_gettime=0.29 futex=0.07
+THREAD fold-dde7eac91d-A-t1-h1-2 connections              instr_u/op=      40 cs/op= 0.06 syscalls/op=  0.16  epoll_wait=0.06 read=0.06 clock_gettime=0.04
+THREAD fold-dde7eac91d-A-t1-h1-2 pgbuf-page-flus          instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-dde7eac91d-A-t1-h1-2 log-clock                instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.15 futex=0.04
+THREAD fold-dde7eac91d-A-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-dde7eac91d-A-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+RESULT dev-A-t1-h1-2 ops=20000 instr_u/op=195639 cs/op=12.93 syscalls/op=99.90 before[load=84.64 94.53 97.22] after[load=63.71 81.57 92.04]
+THREAD dev-A-t1-h1-2 transaction              instr_u/op=  118150 cs/op= 1.68 syscalls/op=  9.81  epoll_ctl=1.99 recvfrom=1.95 clock_gettime=1.64 futex=1.58 sendmsg=1.00 poll=0.99 pread64=0.65
+THREAD dev-A-t1-h1-2 cub_cas                  instr_u/op=   52610 cs/op= 2.66 syscalls/op= 24.97  recvfrom=10.98 poll=5.47 rt_sigaction=3.01 read=3.01 write=1.50 writev=1.00
+THREAD dev-A-t1-h1-2 log-flush                instr_u/op=    8960 cs/op= 1.75 syscalls/op=  7.07  clock_gettime=4.45 futex=1.49 pwrite64=0.64 fdatasync=0.50
+THREAD dev-A-t1-h1-2 concurrency              instr_u/op=    4130 cs/op= 0.10 syscalls/op=  1.17  clock_gettime=0.98 futex=0.20
+THREAD dev-A-t1-h1-2 vacuum                   instr_u/op=    3520 cs/op= 0.00 syscalls/op=  0.01  
+THREAD dev-A-t1-h1-2 dwb-flush-block          instr_u/op=    3510 cs/op= 4.93 syscalls/op= 43.64  clock_gettime=34.91 futex=8.73
+THREAD dev-A-t1-h1-2 cub_broker               instr_u/op=    1350 cs/op= 0.27 syscalls/op=  0.71  futex=0.33 select=0.10 kill=0.05 read=0.05 close=0.04 openat=0.04 fstat=0.04 access=0.04
+THREAD dev-A-t1-h1-2 pgbuf-maintain           instr_u/op=    1190 cs/op= 0.05 syscalls/op=  0.49  clock_gettime=0.39 futex=0.10
+THREAD dev-A-t1-h1-2 vacuum-master            instr_u/op=    1160 cs/op= 0.55 syscalls/op=  4.84  clock_gettime=3.87 futex=0.97
+THREAD dev-A-t1-h1-2 dwb-file-sync            instr_u/op=     380 cs/op= 0.53 syscalls/op=  4.84  clock_gettime=3.87 futex=0.97
+THREAD dev-A-t1-h1-2 connections              instr_u/op=     180 cs/op= 0.14 syscalls/op=  0.44  clock_gettime=0.14 epoll_wait=0.11 read=0.08 futex=0.06 recvfrom=0.05
+THREAD dev-A-t1-h1-2 pgbuf-flush-con          instr_u/op=     160 cs/op= 0.10 syscalls/op=  0.98  clock_gettime=0.78 futex=0.20
+THREAD dev-A-t1-h1-2 coordinator              instr_u/op=      40 cs/op= 0.01 syscalls/op=  0.01  
+THREAD dev-A-t1-h1-2 deadlock-detect          instr_u/op=      30 cs/op= 0.05 syscalls/op=  0.49  clock_gettime=0.39 futex=0.10
+THREAD dev-A-t1-h1-2 cub_master               instr_u/op=      30 cs/op= 0.00 syscalls/op=  0.03  recvfrom=0.01
+THREAD dev-A-t1-h1-2 log-clock                instr_u/op=      10 cs/op= 0.03 syscalls/op=  0.25  clock_gettime=0.20 futex=0.05
+THREAD dev-A-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+THREAD dev-A-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+THREAD dev-A-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+RESULT fold-803ae95ef8-I-t1-h1-2 ops=20000 instr_u/op=248856 cs/op=7.29 syscalls/op=53.04 before[load=67.92 81.62 91.88] after[load=76.53 81.04 90.78]
+THREAD fold-803ae95ef8-I-t1-h1-2 session                  instr_u/op=  208060 cs/op= 1.75 syscalls/op= 12.06  poll=3.00 futex=2.25 read=2.00 clock_gettime=2.00 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+THREAD fold-803ae95ef8-I-t1-h1-2 vacuum                   instr_u/op=   18290 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-803ae95ef8-I-t1-h1-2 log-flush                instr_u/op=   16410 cs/op= 2.37 syscalls/op= 10.71  clock_gettime=6.74 futex=2.25 pwrite64=0.97 fdatasync=0.75
+THREAD fold-803ae95ef8-I-t1-h1-2 concurrency              instr_u/op=    2460 cs/op= 0.05 syscalls/op=  0.60  clock_gettime=0.50 futex=0.10
+THREAD fold-803ae95ef8-I-t1-h1-2 dwb-flush-block          instr_u/op=    1880 cs/op= 2.30 syscalls/op= 23.15  clock_gettime=18.52 futex=4.63
+THREAD fold-803ae95ef8-I-t1-h1-2 pgbuf-maintain           instr_u/op=     620 cs/op= 0.02 syscalls/op=  0.25  clock_gettime=0.20 futex=0.05
+THREAD fold-803ae95ef8-I-t1-h1-2 vacuum-master            instr_u/op=     590 cs/op= 0.25 syscalls/op=  2.49  clock_gettime=1.99 futex=0.50
+THREAD fold-803ae95ef8-I-t1-h1-2 dwb-file-sync            instr_u/op=     200 cs/op= 0.25 syscalls/op=  2.48  clock_gettime=1.99 futex=0.50
+THREAD fold-803ae95ef8-I-t1-h1-2 connections              instr_u/op=      40 cs/op= 0.04 syscalls/op=  0.11  epoll_wait=0.04 read=0.04 clock_gettime=0.03
+THREAD fold-803ae95ef8-I-t1-h1-2 pgbuf-flush-con          instr_u/op=      40 cs/op= 0.05 syscalls/op=  0.50  clock_gettime=0.40 futex=0.10
+THREAD fold-803ae95ef8-I-t1-h1-2 deadlock-detect          instr_u/op=      30 cs/op= 0.02 syscalls/op=  0.25  clock_gettime=0.20 futex=0.05
+THREAD fold-803ae95ef8-I-t1-h1-2 cub_broker               instr_u/op=      10 cs/op= 0.11 syscalls/op=  0.20  futex=0.17 select=0.03
+THREAD fold-803ae95ef8-I-t1-h1-2 heap-bestspace           instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-803ae95ef8-I-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-803ae95ef8-I-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-803ae95ef8-I-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.13  clock_gettime=0.10 futex=0.03
+RESULT fold-dde7eac91d-I-t1-h1-2 ops=20000 instr_u/op=246552 cs/op=5.98 syscalls/op=41.13 before[load=77.05 81.08 90.74] after[load=43.39 71.64 87.09]
+THREAD fold-dde7eac91d-I-t1-h1-2 session                  instr_u/op=  208160 cs/op= 1.75 syscalls/op= 12.07  poll=3.00 futex=2.25 read=2.00 clock_gettime=2.00 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+THREAD fold-dde7eac91d-I-t1-h1-2 vacuum                   instr_u/op=   18330 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-dde7eac91d-I-t1-h1-2 log-flush                instr_u/op=   16280 cs/op= 2.31 syscalls/op= 10.71  clock_gettime=6.74 futex=2.25 pwrite64=0.97 fdatasync=0.75
+THREAD fold-dde7eac91d-I-t1-h1-2 concurrency              instr_u/op=    1500 cs/op= 0.03 syscalls/op=  0.36  clock_gettime=0.30 futex=0.06
+THREAD fold-dde7eac91d-I-t1-h1-2 dwb-flush-block          instr_u/op=    1050 cs/op= 1.40 syscalls/op= 14.06  clock_gettime=11.25 futex=2.81
+THREAD fold-dde7eac91d-I-t1-h1-2 vacuum-master            instr_u/op=     430 cs/op= 0.15 syscalls/op=  1.50  clock_gettime=1.20 futex=0.30
+THREAD fold-dde7eac91d-I-t1-h1-2 pgbuf-maintain           instr_u/op=     380 cs/op= 0.01 syscalls/op=  0.15  clock_gettime=0.12 futex=0.03
+THREAD fold-dde7eac91d-I-t1-h1-2 dwb-file-sync            instr_u/op=     120 cs/op= 0.15 syscalls/op=  1.49  clock_gettime=1.19 futex=0.30
+THREAD fold-dde7eac91d-I-t1-h1-2 pgbuf-flush-con          instr_u/op=      20 cs/op= 0.03 syscalls/op=  0.30  clock_gettime=0.24 futex=0.06
+THREAD fold-dde7eac91d-I-t1-h1-2 deadlock-detect          instr_u/op=      20 cs/op= 0.01 syscalls/op=  0.15  clock_gettime=0.12 futex=0.03
+THREAD fold-dde7eac91d-I-t1-h1-2 heap-bestspace           instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-dde7eac91d-I-t1-h1-2 log-clock                instr_u/op=      10 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.06 futex=0.02
+THREAD fold-dde7eac91d-I-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD fold-dde7eac91d-I-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD fold-dde7eac91d-I-t1-h1-2 cub_broker               instr_u/op=       0 cs/op= 0.07 syscalls/op=  0.12  futex=0.10 select=0.02
+THREAD fold-dde7eac91d-I-t1-h1-2 connections              instr_u/op=       0 cs/op= 0.02 syscalls/op=  0.06  epoll_wait=0.02 read=0.02 clock_gettime=0.02
+RESULT dev-I-t1-h1-2 ops=20000 instr_u/op=296930 cs/op=10.27 syscalls/op=81.66 before[load=36.45 68.72 85.88] after[load=22.40 54.99 79.30]
+THREAD dev-I-t1-h1-2 transaction              instr_u/op=  169440 cs/op= 1.76 syscalls/op= 11.80  futex=2.25 epoll_ctl=2.00 recvfrom=2.00 clock_gettime=1.75 sendmsg=1.25 poll=1.00 lseek=0.50 write=0.50
+THREAD dev-I-t1-h1-2 cub_cas                  instr_u/op=   84800 cs/op= 2.01 syscalls/op= 20.27  recvfrom=9.01 poll=4.01 read=2.00 rt_sigaction=2.00 write=1.25 writev=1.00 pwrite64=0.25 lseek=0.25
+THREAD dev-I-t1-h1-2 vacuum                   instr_u/op=   18090 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD dev-I-t1-h1-2 log-flush                instr_u/op=   16260 cs/op= 2.43 syscalls/op= 10.71  clock_gettime=6.74 futex=2.25 pwrite64=0.97 fdatasync=0.75
+THREAD dev-I-t1-h1-2 concurrency              instr_u/op=    2750 cs/op= 0.06 syscalls/op=  0.76  clock_gettime=0.63 futex=0.13
+THREAD dev-I-t1-h1-2 dwb-flush-block          instr_u/op=    2460 cs/op= 2.96 syscalls/op= 29.64  clock_gettime=23.71 futex=5.93
+THREAD dev-I-t1-h1-2 cub_broker               instr_u/op=     910 cs/op= 0.18 syscalls/op=  0.46  futex=0.21 select=0.07 kill=0.03 read=0.03 close=0.03 openat=0.03 fstat=0.03 access=0.03
+THREAD dev-I-t1-h1-2 pgbuf-maintain           instr_u/op=     900 cs/op= 0.03 syscalls/op=  0.32  clock_gettime=0.25 futex=0.06
+THREAD dev-I-t1-h1-2 vacuum-master            instr_u/op=     780 cs/op= 0.31 syscalls/op=  3.16  clock_gettime=2.52 futex=0.63
+THREAD dev-I-t1-h1-2 dwb-file-sync            instr_u/op=     240 cs/op= 0.31 syscalls/op=  3.15  clock_gettime=2.52 futex=0.63
+THREAD dev-I-t1-h1-2 connections              instr_u/op=      40 cs/op= 0.05 syscalls/op=  0.14  epoll_wait=0.05 read=0.05 clock_gettime=0.03
+THREAD dev-I-t1-h1-2 pgbuf-flush-con          instr_u/op=      30 cs/op= 0.06 syscalls/op=  0.63  clock_gettime=0.51 futex=0.13
+THREAD dev-I-t1-h1-2 deadlock-detect          instr_u/op=      10 cs/op= 0.03 syscalls/op=  0.32  clock_gettime=0.25 futex=0.06
+THREAD dev-I-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD dev-I-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD dev-I-t1-h1-2 cub_master               instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  
+THREAD dev-I-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD dev-I-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.02 syscalls/op=  0.16  clock_gettime=0.13 futex=0.03
+RESULT fold-803ae95ef8-C-t8-h1-2 ops=50000 instr_u/op=136101 cs/op=2.13 syscalls/op=15.36 before[load=22.40 54.99 79.30] after[load=22.10 53.33 78.37]
+THREAD fold-803ae95ef8-C-t8-h1-2 session                  instr_u/op=  135840 cs/op= 2.01 syscalls/op= 10.72  poll=4.50 read=3.00 write=1.50 clock_gettime=0.75 futex=0.56 pread64=0.41
+THREAD fold-803ae95ef8-C-t8-h1-2 concurrency              instr_u/op=      72 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-803ae95ef8-C-t8-h1-2 dwb-flush-block          instr_u/op=      48 cs/op= 0.08 syscalls/op=  0.81  clock_gettime=0.65 futex=0.16
+THREAD fold-803ae95ef8-C-t8-h1-2 vacuum-master            instr_u/op=      20 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-803ae95ef8-C-t8-h1-2 dwb-file-sync            instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-803ae95ef8-C-t8-h1-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  3.58  poll=1.50 read=1.00 write=0.50 clock_gettime=0.25 futex=0.19 pread64=0.14
+THREAD fold-803ae95ef8-C-t8-h1-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-803ae95ef8-C-t8-h1-2 cub_broker               instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+RESULT fold-dde7eac91d-C-t8-h1-2 ops=50000 instr_u/op=136078 cs/op=2.12 syscalls/op=15.34 before[load=22.10 53.33 78.37] after[load=21.01 52.06 77.69]
+THREAD fold-dde7eac91d-C-t8-h1-2 session                  instr_u/op=  135840 cs/op= 2.01 syscalls/op=  5.37  poll=2.25 read=1.50 write=0.75 clock_gettime=0.37 futex=0.29 pread64=0.20
+THREAD fold-dde7eac91d-C-t8-h1-2 concurrency              instr_u/op=      68 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-dde7eac91d-C-t8-h1-2 dwb-flush-block          instr_u/op=      60 cs/op= 0.08 syscalls/op=  0.81  clock_gettime=0.65 futex=0.16
+THREAD fold-dde7eac91d-C-t8-h1-2 vacuum-master            instr_u/op=      28 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-dde7eac91d-C-t8-h1-2 cub_broker               instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-dde7eac91d-C-t8-h1-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-dde7eac91d-C-t8-h1-2 dwb-file-sync            instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-dde7eac91d-C-t8-h1-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  8.92  poll=3.75 read=2.50 write=1.25 clock_gettime=0.62 futex=0.45 pread64=0.34
+RESULT dev-C-t8-h1-2 ops=50000 instr_u/op=157082 cs/op=4.16 syscalls/op=25.11 before[load=21.01 52.06 77.69] after[load=20.26 50.38 76.72]
+THREAD dev-C-t8-h1-2 transaction              instr_u/op=   80952 cs/op= 1.02 syscalls/op=  5.09  epoll_ctl=1.27 recvfrom=1.27 sendmsg=0.63 poll=0.63 clock_gettime=0.63 pread64=0.35 futex=0.30
+THREAD dev-C-t8-h1-2 cub_cas                  instr_u/op=   75836 cs/op= 3.01 syscalls/op= 18.98  recvfrom=7.93 poll=4.29 read=2.46 rt_sigaction=2.43 write=1.22 writev=0.62
+THREAD dev-C-t8-h1-2 concurrency              instr_u/op=      68 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD dev-C-t8-h1-2 dwb-flush-block          instr_u/op=      64 cs/op= 0.08 syscalls/op=  0.79  clock_gettime=0.63 futex=0.16
+THREAD dev-C-t8-h1-2 cub_broker               instr_u/op=      56 cs/op= 0.01 syscalls/op=  0.01  
+THREAD dev-C-t8-h1-2 vacuum-master            instr_u/op=      16 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.06 futex=0.02
+THREAD dev-C-t8-h1-2 dwb-file-sync            instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.07 futex=0.02
+THREAD dev-C-t8-h1-2 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+# --- end 2026-12-14 16:13:28 ---
+# --- remeasure 2026-12-14 17:48:53: fold sides are just install-copy style copies (RPATH to the copy); earlier fold-803ae95ef8/fold-dde7eac91d lines ran one library (RPATH trap), void ---
+# --- drive 2026-12-14 17:48:53 rounds=2  17:48:53 up 4 days,  1:14,  1 user,  load average: 48.04, 69.82, 85.18 ---
+RESULT fold-95e1b44083-C-t1-h1-1 ops=50000 instr_u/op=150967 cs/op=2.90 syscalls/op=18.24 before[load=48.04 69.82 85.18] after[load=45.95 67.03 83.75]
+THREAD fold-95e1b44083-C-t1-h1-1 session                  instr_u/op=  149984 cs/op= 2.39 syscalls/op=  0.00  
+THREAD fold-95e1b44083-C-t1-h1-1 concurrency              instr_u/op=     380 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD fold-95e1b44083-C-t1-h1-1 dwb-flush-block          instr_u/op=     288 cs/op= 0.36 syscalls/op=  3.58  clock_gettime=2.86 futex=0.72
+THREAD fold-95e1b44083-C-t1-h1-1 pgbuf-maintain           instr_u/op=      92 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t1-h1-1 vacuum-master            instr_u/op=      64 cs/op= 0.04 syscalls/op=  0.39  clock_gettime=0.32 futex=0.08
+THREAD fold-95e1b44083-C-t1-h1-1 dwb-file-sync            instr_u/op=      48 cs/op= 0.04 syscalls/op=  0.39  clock_gettime=0.32 futex=0.08
+THREAD fold-95e1b44083-C-t1-h1-1 cub_broker               instr_u/op=      16 cs/op= 0.02 syscalls/op=  0.03  futex=0.03
+THREAD fold-95e1b44083-C-t1-h1-1 connections              instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.02  
+THREAD fold-95e1b44083-C-t1-h1-1 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.06 futex=0.02
+THREAD fold-95e1b44083-C-t1-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 13.53  poll=6.00 read=3.99 write=2.00 clock_gettime=1.00 pread64=0.55
+THREAD fold-95e1b44083-C-t1-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+RESULT fold-abf14f4876-C-t1-h1-1 ops=50000 instr_u/op=138293 cs/op=2.49 syscalls/op=17.29 before[load=45.95 67.03 83.75] after[load=48.19 65.93 82.95]
+THREAD fold-abf14f4876-C-t1-h1-1 session                  instr_u/op=  137476 cs/op= 2.09 syscalls/op=  0.00  
+THREAD fold-abf14f4876-C-t1-h1-1 concurrency              instr_u/op=     284 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.06 futex=0.01
+THREAD fold-abf14f4876-C-t1-h1-1 dwb-flush-block          instr_u/op=     248 cs/op= 0.28 syscalls/op=  2.86  clock_gettime=2.29 futex=0.57
+THREAD fold-abf14f4876-C-t1-h1-1 pgbuf-maintain           instr_u/op=     104 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-abf14f4876-C-t1-h1-1 vacuum-master            instr_u/op=      56 cs/op= 0.03 syscalls/op=  0.31  clock_gettime=0.25 futex=0.06
+THREAD fold-abf14f4876-C-t1-h1-1 dwb-file-sync            instr_u/op=      24 cs/op= 0.03 syscalls/op=  0.31  clock_gettime=0.25 futex=0.06
+THREAD fold-abf14f4876-C-t1-h1-1 pgbuf-flush-con          instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.06  clock_gettime=0.05 futex=0.01
+THREAD fold-abf14f4876-C-t1-h1-1 connections              instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-C-t1-h1-1 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.03  futex=0.02
+THREAD fold-abf14f4876-C-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-abf14f4876-C-t1-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 13.53  poll=5.99 read=3.99 write=2.00 clock_gettime=1.00 pread64=0.55
+THREAD fold-abf14f4876-C-t1-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+RESULT fold-95e1b44083-C-t1-h0-1 ops=50000 instr_u/op=140580 cs/op=1.28 syscalls/op=10.17 before[load=48.19 65.93 82.95] after[load=44.26 63.88 81.91]
+THREAD fold-95e1b44083-C-t1-h0-1 session                  instr_u/op=  140044 cs/op= 1.00 syscalls/op=  0.00  
+THREAD fold-95e1b44083-C-t1-h0-1 concurrency              instr_u/op=     204 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+THREAD fold-95e1b44083-C-t1-h0-1 dwb-flush-block          instr_u/op=     164 cs/op= 0.20 syscalls/op=  2.02  clock_gettime=1.62 futex=0.40
+THREAD fold-95e1b44083-C-t1-h0-1 pgbuf-maintain           instr_u/op=      48 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t1-h0-1 vacuum-master            instr_u/op=      40 cs/op= 0.02 syscalls/op=  0.22  clock_gettime=0.17 futex=0.04
+THREAD fold-95e1b44083-C-t1-h0-1 dwb-file-sync            instr_u/op=      16 cs/op= 0.02 syscalls/op=  0.22  clock_gettime=0.17 futex=0.04
+THREAD fold-95e1b44083-C-t1-h0-1 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t1-h0-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t1-h0-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-C-t1-h0-1 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.02  futex=0.01
+THREAD fold-95e1b44083-C-t1-h0-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  7.53  poll=3.00 read=2.00 write=1.00 clock_gettime=1.00 pread64=0.54
+RESULT fold-abf14f4876-C-t1-h0-1 ops=50000 instr_u/op=130202 cs/op=1.32 syscalls/op=10.44 before[load=44.26 63.88 81.91] after[load=43.27 62.33 81.01]
+THREAD fold-abf14f4876-C-t1-h0-1 session                  instr_u/op=  129616 cs/op= 1.01 syscalls/op=  0.00  
+THREAD fold-abf14f4876-C-t1-h0-1 concurrency              instr_u/op=     212 cs/op= 0.01 syscalls/op=  0.06  clock_gettime=0.05 futex=0.01
+THREAD fold-abf14f4876-C-t1-h0-1 dwb-flush-block          instr_u/op=     192 cs/op= 0.22 syscalls/op=  2.21  clock_gettime=1.77 futex=0.44
+THREAD fold-abf14f4876-C-t1-h0-1 pgbuf-maintain           instr_u/op=      52 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-abf14f4876-C-t1-h0-1 vacuum-master            instr_u/op=      36 cs/op= 0.02 syscalls/op=  0.24  clock_gettime=0.19 futex=0.05
+THREAD fold-abf14f4876-C-t1-h0-1 dwb-file-sync            instr_u/op=       8 cs/op= 0.02 syscalls/op=  0.24  clock_gettime=0.19 futex=0.05
+THREAD fold-abf14f4876-C-t1-h0-1 cub_broker               instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.02  futex=0.02
+THREAD fold-abf14f4876-C-t1-h0-1 connections              instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-C-t1-h0-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  7.54  poll=3.00 read=2.00 write=1.00 clock_gettime=1.00 pread64=0.55
+THREAD fold-abf14f4876-C-t1-h0-1 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+THREAD fold-abf14f4876-C-t1-h0-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-abf14f4876-C-t1-h0-1 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+RESULT fold-95e1b44083-A-t1-h1-1 ops=20000 instr_u/op=192310 cs/op=7.42 syscalls/op=44.63 before[load=43.41 62.04 80.82] after[load=51.94 60.97 79.26]
+THREAD fold-95e1b44083-A-t1-h1-1 session                  instr_u/op=  174640 cs/op= 2.41 syscalls/op=  0.00  
+THREAD fold-95e1b44083-A-t1-h1-1 log-flush                instr_u/op=    9260 cs/op= 2.29 syscalls/op=  7.36  clock_gettime=4.51 futex=1.70 pwrite64=0.64 fdatasync=0.50
+THREAD fold-95e1b44083-A-t1-h1-1 vacuum                   instr_u/op=    3600 cs/op= 0.00 syscalls/op=  0.02  
+THREAD fold-95e1b44083-A-t1-h1-1 concurrency              instr_u/op=    2030 cs/op= 0.04 syscalls/op=  0.51  clock_gettime=0.43 futex=0.09
+THREAD fold-95e1b44083-A-t1-h1-1 dwb-flush-block          instr_u/op=    1290 cs/op= 1.94 syscalls/op= 18.36  clock_gettime=14.69 futex=3.67
+THREAD fold-95e1b44083-A-t1-h1-1 vacuum-master            instr_u/op=     530 cs/op= 0.22 syscalls/op=  2.12  clock_gettime=1.69 futex=0.43
+THREAD fold-95e1b44083-A-t1-h1-1 pgbuf-maintain           instr_u/op=     510 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.17 futex=0.04
+THREAD fold-95e1b44083-A-t1-h1-1 dwb-file-sync            instr_u/op=      90 cs/op= 0.22 syscalls/op=  2.11  clock_gettime=1.69 futex=0.42
+THREAD fold-95e1b44083-A-t1-h1-1 pgbuf-flush-con          instr_u/op=      80 cs/op= 0.04 syscalls/op=  0.43  clock_gettime=0.34 futex=0.09
+THREAD fold-95e1b44083-A-t1-h1-1 connections              instr_u/op=      20 cs/op= 0.04 syscalls/op=  0.09  epoll_wait=0.03 read=0.03 clock_gettime=0.02
+THREAD fold-95e1b44083-A-t1-h1-1 cub_broker               instr_u/op=      20 cs/op= 0.10 syscalls/op=  0.17  futex=0.14 select=0.02
+THREAD fold-95e1b44083-A-t1-h1-1 deadlock-detect          instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.17 futex=0.04
+THREAD fold-95e1b44083-A-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-A-t1-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 12.85  poll=4.49 read=2.99 futex=1.71 clock_gettime=1.50 write=1.50 pread64=0.66
+THREAD fold-95e1b44083-A-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-95e1b44083-A-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-A-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+RESULT fold-abf14f4876-A-t1-h1-1 ops=20000 instr_u/op=181635 cs/op=8.09 syscalls/op=52.87 before[load=55.69 61.19 78.94] after[load=49.45 58.72 76.65]
+THREAD fold-abf14f4876-A-t1-h1-1 session                  instr_u/op=  161500 cs/op= 2.31 syscalls/op= 12.74  poll=4.50 read=3.00 futex=1.59 write=1.50 clock_gettime=1.48 pread64=0.66
+THREAD fold-abf14f4876-A-t1-h1-1 log-flush                instr_u/op=    9630 cs/op= 2.12 syscalls/op=  7.15  clock_gettime=4.44 futex=1.57 pwrite64=0.64 fdatasync=0.50
+THREAD fold-abf14f4876-A-t1-h1-1 vacuum                   instr_u/op=    3540 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-A-t1-h1-1 concurrency              instr_u/op=    2820 cs/op= 0.06 syscalls/op=  0.69  clock_gettime=0.57 futex=0.12
+THREAD fold-abf14f4876-A-t1-h1-1 dwb-flush-block          instr_u/op=    2030 cs/op= 2.64 syscalls/op= 24.95  clock_gettime=19.96 futex=4.99
+THREAD fold-abf14f4876-A-t1-h1-1 pgbuf-maintain           instr_u/op=     820 cs/op= 0.03 syscalls/op=  0.29  clock_gettime=0.23 futex=0.06
+THREAD fold-abf14f4876-A-t1-h1-1 vacuum-master            instr_u/op=     640 cs/op= 0.30 syscalls/op=  2.79  clock_gettime=2.23 futex=0.56
+THREAD fold-abf14f4876-A-t1-h1-1 dwb-file-sync            instr_u/op=     250 cs/op= 0.30 syscalls/op=  2.82  clock_gettime=2.26 futex=0.56
+THREAD fold-abf14f4876-A-t1-h1-1 pgbuf-flush-con          instr_u/op=      70 cs/op= 0.06 syscalls/op=  0.57  clock_gettime=0.46 futex=0.11
+THREAD fold-abf14f4876-A-t1-h1-1 connections              instr_u/op=      70 cs/op= 0.05 syscalls/op=  0.12  epoll_wait=0.05 read=0.05 clock_gettime=0.03
+THREAD fold-abf14f4876-A-t1-h1-1 deadlock-detect          instr_u/op=      20 cs/op= 0.03 syscalls/op=  0.29  clock_gettime=0.23 futex=0.06
+THREAD fold-abf14f4876-A-t1-h1-1 dblink_2pc_daem          instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-abf14f4876-A-t1-h1-1 cub_broker               instr_u/op=      10 cs/op= 0.13 syscalls/op=  0.23  futex=0.19 select=0.03
+THREAD fold-abf14f4876-A-t1-h1-1 heap-bestspace           instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-abf14f4876-A-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-abf14f4876-A-t1-h1-1 log-clock                instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.14  clock_gettime=0.12 futex=0.03
+RESULT fold-95e1b44083-I-t1-h1-1 ops=20000 instr_u/op=269490 cs/op=6.91 syscalls/op=44.21 before[load=59.46 60.41 76.82] after[load=65.42 62.34 76.56]
+THREAD fold-95e1b44083-I-t1-h1-1 session                  instr_u/op=  230360 cs/op= 1.96 syscalls/op=  0.00  
+THREAD fold-95e1b44083-I-t1-h1-1 vacuum                   instr_u/op=   18340 cs/op= 0.01 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-95e1b44083-I-t1-h1-1 log-flush                instr_u/op=   16100 cs/op= 2.64 syscalls/op= 10.77  clock_gettime=6.73 futex=2.32 pwrite64=0.97 fdatasync=0.75
+THREAD fold-95e1b44083-I-t1-h1-1 concurrency              instr_u/op=    1830 cs/op= 0.04 syscalls/op=  0.44  clock_gettime=0.36 futex=0.07
+THREAD fold-95e1b44083-I-t1-h1-1 dwb-flush-block          instr_u/op=    1310 cs/op= 1.65 syscalls/op= 16.13  clock_gettime=12.90 futex=3.23
+THREAD fold-95e1b44083-I-t1-h1-1 vacuum-master            instr_u/op=     550 cs/op= 0.18 syscalls/op=  1.80  clock_gettime=1.44 futex=0.36
+THREAD fold-95e1b44083-I-t1-h1-1 pgbuf-maintain           instr_u/op=     490 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.15 futex=0.04
+THREAD fold-95e1b44083-I-t1-h1-1 dwb-file-sync            instr_u/op=     160 cs/op= 0.19 syscalls/op=  1.80  clock_gettime=1.44 futex=0.36
+THREAD fold-95e1b44083-I-t1-h1-1 cub_broker               instr_u/op=      30 cs/op= 0.08 syscalls/op=  0.14  futex=0.12 select=0.02
+THREAD fold-95e1b44083-I-t1-h1-1 log-clock                instr_u/op=      20 cs/op= 0.01 syscalls/op=  0.09  clock_gettime=0.07 futex=0.02
+THREAD fold-95e1b44083-I-t1-h1-1 deadlock-detect          instr_u/op=      20 cs/op= 0.02 syscalls/op=  0.18  clock_gettime=0.15 futex=0.04
+THREAD fold-95e1b44083-I-t1-h1-1 pgbuf-flush-con          instr_u/op=      20 cs/op= 0.04 syscalls/op=  0.37  clock_gettime=0.29 futex=0.07
+THREAD fold-95e1b44083-I-t1-h1-1 connections              instr_u/op=      20 cs/op= 0.03 syscalls/op=  0.08  epoll_wait=0.03 read=0.03 clock_gettime=0.02
+THREAD fold-95e1b44083-I-t1-h1-1 adoption-chan            instr_u/op=      10 cs/op= 0.00 syscalls/op= 12.14  poll=3.00 futex=2.33 read=2.00 clock_gettime=2.00 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+THREAD fold-95e1b44083-I-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-95e1b44083-I-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-95e1b44083-I-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+RESULT fold-abf14f4876-I-t1-h1-1 ops=20000 instr_u/op=246762 cs/op=6.18 syscalls/op=42.70 before[load=64.35 62.17 76.43] after[load=81.14 66.32 77.05]
+THREAD fold-abf14f4876-I-t1-h1-1 session                  instr_u/op=  208010 cs/op= 1.75 syscalls/op=  0.00  
+THREAD fold-abf14f4876-I-t1-h1-1 vacuum                   instr_u/op=   18370 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-abf14f4876-I-t1-h1-1 log-flush                instr_u/op=   16130 cs/op= 2.34 syscalls/op= 10.70  clock_gettime=6.73 futex=2.25 pwrite64=0.97 fdatasync=0.75
+THREAD fold-abf14f4876-I-t1-h1-1 concurrency              instr_u/op=    1650 cs/op= 0.03 syscalls/op=  0.40  clock_gettime=0.33 futex=0.07
+THREAD fold-abf14f4876-I-t1-h1-1 dwb-flush-block          instr_u/op=    1360 cs/op= 1.51 syscalls/op= 15.23  clock_gettime=12.19 futex=3.05
+THREAD fold-abf14f4876-I-t1-h1-1 vacuum-master            instr_u/op=     450 cs/op= 0.16 syscalls/op=  1.64  clock_gettime=1.31 futex=0.33
+THREAD fold-abf14f4876-I-t1-h1-1 pgbuf-maintain           instr_u/op=     420 cs/op= 0.02 syscalls/op=  0.17  clock_gettime=0.13 futex=0.03
+THREAD fold-abf14f4876-I-t1-h1-1 dwb-file-sync            instr_u/op=     110 cs/op= 0.16 syscalls/op=  1.64  clock_gettime=1.31 futex=0.33
+THREAD fold-abf14f4876-I-t1-h1-1 connections              instr_u/op=      30 cs/op= 0.03 syscalls/op=  0.07  epoll_wait=0.03 read=0.03 clock_gettime=0.02
+THREAD fold-abf14f4876-I-t1-h1-1 log-clock                instr_u/op=      10 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.07 futex=0.02
+THREAD fold-abf14f4876-I-t1-h1-1 cub_broker               instr_u/op=      10 cs/op= 0.07 syscalls/op=  0.13  futex=0.11 select=0.02
+THREAD fold-abf14f4876-I-t1-h1-1 pgbuf-flush-con          instr_u/op=      10 cs/op= 0.03 syscalls/op=  0.33  clock_gettime=0.26 futex=0.07
+THREAD fold-abf14f4876-I-t1-h1-1 deadlock-detect          instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.17  clock_gettime=0.13 futex=0.03
+THREAD fold-abf14f4876-I-t1-h1-1 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-abf14f4876-I-t1-h1-1 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-abf14f4876-I-t1-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 12.06  poll=3.00 futex=2.25 read=2.00 clock_gettime=2.00 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+THREAD fold-abf14f4876-I-t1-h1-1 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+RESULT fold-95e1b44083-C-t8-h1-1 ops=50000 instr_u/op=149121 cs/op=2.22 syscalls/op=14.91 before[load=83.53 67.06 77.23] after[load=89.99 69.31 77.81]
+THREAD fold-95e1b44083-C-t8-h1-1 session                  instr_u/op=  148732 cs/op= 2.04 syscalls/op=  9.94  poll=4.30 read=2.87 write=1.43 clock_gettime=0.72 pread64=0.39 futex=0.22
+THREAD fold-95e1b44083-C-t8-h1-1 concurrency              instr_u/op=     112 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t8-h1-1 dwb-flush-block          instr_u/op=     108 cs/op= 0.12 syscalls/op=  1.20  clock_gettime=0.96 futex=0.24
+THREAD fold-95e1b44083-C-t8-h1-1 pgbuf-maintain           instr_u/op=      48 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD fold-95e1b44083-C-t8-h1-1 vacuum-master            instr_u/op=      32 cs/op= 0.01 syscalls/op=  0.14  clock_gettime=0.11 futex=0.03
+THREAD fold-95e1b44083-C-t8-h1-1 cub_broker               instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.02  
+THREAD fold-95e1b44083-C-t8-h1-1 dwb-file-sync            instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.13  clock_gettime=0.11 futex=0.03
+THREAD fold-95e1b44083-C-t8-h1-1 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t8-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  clock_gettime=0.01
+THREAD fold-95e1b44083-C-t8-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  3.38  poll=1.46 read=0.97 write=0.49 clock_gettime=0.24 pread64=0.14 futex=0.07
+RESULT fold-abf14f4876-C-t8-h1-1 ops=50000 instr_u/op=136484 cs/op=2.19 syscalls/op=10.58 before[load=89.99 69.31 77.81] after[load=95.41 71.51 78.39]
+THREAD fold-abf14f4876-C-t8-h1-1 session                  instr_u/op=  136168 cs/op= 2.04 syscalls/op=  5.87  poll=2.54 read=1.69 write=0.85 clock_gettime=0.42 pread64=0.24 futex=0.12
+THREAD fold-abf14f4876-C-t8-h1-1 concurrency              instr_u/op=     108 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-abf14f4876-C-t8-h1-1 dwb-flush-block          instr_u/op=      76 cs/op= 0.09 syscalls/op=  0.96  clock_gettime=0.77 futex=0.19
+THREAD fold-abf14f4876-C-t8-h1-1 vacuum-master            instr_u/op=      32 cs/op= 0.01 syscalls/op=  0.12  clock_gettime=0.10 futex=0.02
+THREAD fold-abf14f4876-C-t8-h1-1 pgbuf-maintain           instr_u/op=      28 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-C-t8-h1-1 pgbuf-flush-con          instr_u/op=      12 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-abf14f4876-C-t8-h1-1 dwb-file-sync            instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.12  clock_gettime=0.10 futex=0.02
+THREAD fold-abf14f4876-C-t8-h1-1 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  3.39  poll=1.47 read=0.98 write=0.49 clock_gettime=0.24 pread64=0.13 futex=0.07
+THREAD fold-abf14f4876-C-t8-h1-1 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.01  
+THREAD fold-abf14f4876-C-t8-h1-1 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+RESULT fold-abf14f4876-C-t1-h1-2 ops=50000 instr_u/op=138689 cs/op=2.71 syscalls/op=19.08 before[load=95.41 71.51 78.39] after[load=102.33 75.86 79.59]
+THREAD fold-abf14f4876-C-t1-h1-2 session                  instr_u/op=  137512 cs/op= 2.07 syscalls/op= 13.54  poll=6.00 read=4.00 write=2.00 clock_gettime=1.00 pread64=0.54
+THREAD fold-abf14f4876-C-t1-h1-2 concurrency              instr_u/op=     444 cs/op= 0.01 syscalls/op=  0.12  clock_gettime=0.10 futex=0.02
+THREAD fold-abf14f4876-C-t1-h1-2 dwb-flush-block          instr_u/op=     328 cs/op= 0.44 syscalls/op=  4.15  clock_gettime=3.32 futex=0.83
+THREAD fold-abf14f4876-C-t1-h1-2 pgbuf-maintain           instr_u/op=     132 cs/op= 0.01 syscalls/op=  0.05  clock_gettime=0.04
+THREAD fold-abf14f4876-C-t1-h1-2 vacuum-master            instr_u/op=     120 cs/op= 0.05 syscalls/op=  0.48  clock_gettime=0.38 futex=0.10
+THREAD fold-abf14f4876-C-t1-h1-2 dwb-file-sync            instr_u/op=      32 cs/op= 0.05 syscalls/op=  0.48  clock_gettime=0.39 futex=0.10
+THREAD fold-abf14f4876-C-t1-h1-2 pgbuf-flush-con          instr_u/op=      16 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD fold-abf14f4876-C-t1-h1-2 cub_broker               instr_u/op=       4 cs/op= 0.02 syscalls/op=  0.04  futex=0.03
+THREAD fold-abf14f4876-C-t1-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.05  clock_gettime=0.04
+THREAD fold-abf14f4876-C-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-abf14f4876-C-t1-h1-2 connections              instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.02  
+RESULT fold-95e1b44083-C-t1-h1-2 ops=50000 instr_u/op=150970 cs/op=2.65 syscalls/op=18.22 before[load=102.79 76.39 79.74] after[load=104.21 78.86 80.47]
+THREAD fold-95e1b44083-C-t1-h1-2 session                  instr_u/op=  149988 cs/op= 2.14 syscalls/op= 13.54  poll=6.00 read=4.00 write=2.00 clock_gettime=1.00 pread64=0.54
+THREAD fold-95e1b44083-C-t1-h1-2 concurrency              instr_u/op=     392 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD fold-95e1b44083-C-t1-h1-2 dwb-flush-block          instr_u/op=     280 cs/op= 0.36 syscalls/op=  3.53  clock_gettime=2.82 futex=0.71
+THREAD fold-95e1b44083-C-t1-h1-2 vacuum-master            instr_u/op=     104 cs/op= 0.04 syscalls/op=  0.40  clock_gettime=0.32 futex=0.08
+THREAD fold-95e1b44083-C-t1-h1-2 pgbuf-maintain           instr_u/op=      96 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t1-h1-2 dwb-file-sync            instr_u/op=      28 cs/op= 0.04 syscalls/op=  0.40  clock_gettime=0.32 futex=0.08
+THREAD fold-95e1b44083-C-t1-h1-2 cub_broker               instr_u/op=       4 cs/op= 0.02 syscalls/op=  0.03  futex=0.03
+THREAD fold-95e1b44083-C-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t1-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t1-h1-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.07 futex=0.02
+THREAD fold-95e1b44083-C-t1-h1-2 connections              instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.02  
+RESULT fold-abf14f4876-C-t1-h0-2 ops=50000 instr_u/op=130564 cs/op=1.55 syscalls/op=12.07 before[load=104.75 79.40 80.64] after[load=102.03 81.38 81.27]
+THREAD fold-abf14f4876-C-t1-h0-2 session                  instr_u/op=  129596 cs/op= 1.05 syscalls/op=  7.54  poll=3.00 read=2.00 clock_gettime=1.00 write=1.00 pread64=0.55
+THREAD fold-abf14f4876-C-t1-h0-2 concurrency              instr_u/op=     372 cs/op= 0.01 syscalls/op=  0.10  clock_gettime=0.08 futex=0.02
+THREAD fold-abf14f4876-C-t1-h0-2 dwb-flush-block          instr_u/op=     272 cs/op= 0.35 syscalls/op=  3.40  clock_gettime=2.72 futex=0.68
+THREAD fold-abf14f4876-C-t1-h0-2 pgbuf-maintain           instr_u/op=     108 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-abf14f4876-C-t1-h0-2 vacuum-master            instr_u/op=      76 cs/op= 0.04 syscalls/op=  0.39  clock_gettime=0.31 futex=0.08
+THREAD fold-abf14f4876-C-t1-h0-2 dwb-file-sync            instr_u/op=      32 cs/op= 0.04 syscalls/op=  0.39  clock_gettime=0.31 futex=0.08
+THREAD fold-abf14f4876-C-t1-h0-2 pgbuf-flush-con          instr_u/op=       8 cs/op= 0.01 syscalls/op=  0.08  clock_gettime=0.06 futex=0.02
+THREAD fold-abf14f4876-C-t1-h0-2 cub_broker               instr_u/op=       4 cs/op= 0.02 syscalls/op=  0.03  futex=0.03
+THREAD fold-abf14f4876-C-t1-h0-2 connections              instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.02  
+THREAD fold-abf14f4876-C-t1-h0-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-abf14f4876-C-t1-h0-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+RESULT fold-95e1b44083-C-t1-h0-2 ops=50000 instr_u/op=140644 cs/op=1.49 syscalls/op=10.42 before[load=102.03 81.38 81.27] after[load=84.02 78.64 80.37]
+THREAD fold-95e1b44083-C-t1-h0-2 session                  instr_u/op=  140056 cs/op= 1.17 syscalls/op=  0.00  
+THREAD fold-95e1b44083-C-t1-h0-2 concurrency              instr_u/op=     220 cs/op= 0.01 syscalls/op=  0.06  clock_gettime=0.05 futex=0.01
+THREAD fold-95e1b44083-C-t1-h0-2 dwb-flush-block          instr_u/op=     132 cs/op= 0.22 syscalls/op=  2.18  clock_gettime=1.75 futex=0.44
+THREAD fold-95e1b44083-C-t1-h0-2 pgbuf-maintain           instr_u/op=      64 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t1-h0-2 vacuum-master            instr_u/op=      52 cs/op= 0.03 syscalls/op=  0.24  clock_gettime=0.19 futex=0.05
+THREAD fold-95e1b44083-C-t1-h0-2 dwb-file-sync            instr_u/op=      20 cs/op= 0.02 syscalls/op=  0.24  clock_gettime=0.20 futex=0.05
+THREAD fold-95e1b44083-C-t1-h0-2 connections              instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-C-t1-h0-2 deadlock-detect          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t1-h0-2 cub_broker               instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.02  futex=0.02
+THREAD fold-95e1b44083-C-t1-h0-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op=  7.54  poll=3.00 read=2.00 clock_gettime=1.00 write=1.00 pread64=0.54
+THREAD fold-95e1b44083-C-t1-h0-2 log-clock                instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-C-t1-h0-2 pgbuf-flush-con          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.05  clock_gettime=0.04
+RESULT fold-abf14f4876-A-t1-h1-2 ops=20000 instr_u/op=177481 cs/op=4.98 syscalls/op=33.29 before[load=78.89 77.67 80.05] after[load=49.84 70.52 77.57]
+THREAD fold-abf14f4876-A-t1-h1-2 session                  instr_u/op=  161950 cs/op= 2.00 syscalls/op= 12.66  poll=4.50 read=3.00 write=1.50 clock_gettime=1.50 futex=1.50 pread64=0.67
+THREAD fold-abf14f4876-A-t1-h1-2 log-flush                instr_u/op=    9130 cs/op= 1.56 syscalls/op=  7.11  clock_gettime=4.48 futex=1.50 pwrite64=0.64 fdatasync=0.50
+THREAD fold-abf14f4876-A-t1-h1-2 vacuum                   instr_u/op=    3630 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-A-t1-h1-2 concurrency              instr_u/op=    1090 cs/op= 0.02 syscalls/op=  0.27  clock_gettime=0.22 futex=0.04
+THREAD fold-abf14f4876-A-t1-h1-2 dwb-flush-block          instr_u/op=     730 cs/op= 1.03 syscalls/op= 10.36  clock_gettime=8.29 futex=2.07
+THREAD fold-abf14f4876-A-t1-h1-2 pgbuf-maintain           instr_u/op=     310 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-abf14f4876-A-t1-h1-2 vacuum-master            instr_u/op=     270 cs/op= 0.11 syscalls/op=  1.11  clock_gettime=0.88 futex=0.22
+THREAD fold-abf14f4876-A-t1-h1-2 dwb-file-sync            instr_u/op=      90 cs/op= 0.11 syscalls/op=  1.10  clock_gettime=0.88 futex=0.22
+THREAD fold-abf14f4876-A-t1-h1-2 pgbuf-flush-con          instr_u/op=      20 cs/op= 0.02 syscalls/op=  0.22  clock_gettime=0.18 futex=0.04
+THREAD fold-abf14f4876-A-t1-h1-2 log-clock                instr_u/op=      10 cs/op= 0.01 syscalls/op=  0.06  clock_gettime=0.04 futex=0.01
+THREAD fold-abf14f4876-A-t1-h1-2 cub_broker               instr_u/op=      10 cs/op= 0.05 syscalls/op=  0.09  futex=0.07 select=0.01
+THREAD fold-abf14f4876-A-t1-h1-2 dblink_2pc_daem          instr_u/op=      10 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-A-t1-h1-2 connections              instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.05  epoll_wait=0.02 read=0.02 clock_gettime=0.01
+THREAD fold-abf14f4876-A-t1-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-abf14f4876-A-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-A-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+RESULT fold-95e1b44083-A-t1-h1-2 ops=20000 instr_u/op=189676 cs/op=4.93 syscalls/op=32.83 before[load=47.05 69.60 77.23] after[load=34.96 64.47 75.28]
+THREAD fold-95e1b44083-A-t1-h1-2 session                  instr_u/op=  174050 cs/op= 2.00 syscalls/op=  0.00  
+THREAD fold-95e1b44083-A-t1-h1-2 log-flush                instr_u/op=    9270 cs/op= 1.57 syscalls/op=  7.18  clock_gettime=4.52 futex=1.51 pwrite64=0.64 fdatasync=0.50
+THREAD fold-95e1b44083-A-t1-h1-2 vacuum                   instr_u/op=    3620 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-A-t1-h1-2 concurrency              instr_u/op=    1020 cs/op= 0.02 syscalls/op=  0.26  clock_gettime=0.21 futex=0.04
+THREAD fold-95e1b44083-A-t1-h1-2 dwb-flush-block          instr_u/op=     890 cs/op= 0.99 syscalls/op=  9.97  clock_gettime=7.97 futex=1.99
+THREAD fold-95e1b44083-A-t1-h1-2 pgbuf-maintain           instr_u/op=     300 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-95e1b44083-A-t1-h1-2 vacuum-master            instr_u/op=     220 cs/op= 0.10 syscalls/op=  1.06  clock_gettime=0.85 futex=0.21
+THREAD fold-95e1b44083-A-t1-h1-2 dwb-file-sync            instr_u/op=      80 cs/op= 0.10 syscalls/op=  1.06  clock_gettime=0.84 futex=0.21
+THREAD fold-95e1b44083-A-t1-h1-2 connections              instr_u/op=      20 cs/op= 0.02 syscalls/op=  0.04  epoll_wait=0.02 read=0.02 clock_gettime=0.01
+THREAD fold-95e1b44083-A-t1-h1-2 cub_broker               instr_u/op=      10 cs/op= 0.05 syscalls/op=  0.09  futex=0.07 select=0.01
+THREAD fold-95e1b44083-A-t1-h1-2 pgbuf-flush-con          instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.21  clock_gettime=0.17 futex=0.04
+THREAD fold-95e1b44083-A-t1-h1-2 log-clock                instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.05  clock_gettime=0.04 futex=0.01
+THREAD fold-95e1b44083-A-t1-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-95e1b44083-A-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-A-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-A-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-95e1b44083-A-t1-h1-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 12.65  poll=4.49 read=2.99 futex=1.51 clock_gettime=1.50 write=1.49 pread64=0.66
+RESULT fold-abf14f4876-I-t1-h1-2 ops=20000 instr_u/op=251440 cs/op=8.43 syscalls/op=64.13 before[load=33.36 63.65 74.95] after[load=23.60 53.20 70.29]
+THREAD fold-abf14f4876-I-t1-h1-2 session                  instr_u/op=  208690 cs/op= 1.76 syscalls/op=  0.00  
+THREAD fold-abf14f4876-I-t1-h1-2 vacuum                   instr_u/op=   18380 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-abf14f4876-I-t1-h1-2 log-flush                instr_u/op=   16070 cs/op= 2.37 syscalls/op= 10.71  clock_gettime=6.74 futex=2.25 pwrite64=0.97 fdatasync=0.75
+THREAD fold-abf14f4876-I-t1-h1-2 concurrency              instr_u/op=    3250 cs/op= 0.07 syscalls/op=  0.81  clock_gettime=0.68 futex=0.14
+THREAD fold-abf14f4876-I-t1-h1-2 dwb-flush-block          instr_u/op=    2630 cs/op= 3.17 syscalls/op= 31.72  clock_gettime=25.38 futex=6.35
+THREAD fold-abf14f4876-I-t1-h1-2 vacuum-master            instr_u/op=     980 cs/op= 0.34 syscalls/op=  3.38  clock_gettime=2.70 futex=0.68
+THREAD fold-abf14f4876-I-t1-h1-2 pgbuf-maintain           instr_u/op=     770 cs/op= 0.03 syscalls/op=  0.34  clock_gettime=0.27 futex=0.07
+THREAD fold-abf14f4876-I-t1-h1-2 dwb-file-sync            instr_u/op=     230 cs/op= 0.34 syscalls/op=  3.37  clock_gettime=2.69 futex=0.67
+THREAD fold-abf14f4876-I-t1-h1-2 cub_broker               instr_u/op=      60 cs/op= 0.15 syscalls/op=  0.27  futex=0.23 select=0.03
+THREAD fold-abf14f4876-I-t1-h1-2 connections              instr_u/op=      40 cs/op= 0.05 syscalls/op=  0.14  epoll_wait=0.05 read=0.05 clock_gettime=0.03
+THREAD fold-abf14f4876-I-t1-h1-2 pgbuf-flush-con          instr_u/op=      40 cs/op= 0.07 syscalls/op=  0.68  clock_gettime=0.54 futex=0.14
+THREAD fold-abf14f4876-I-t1-h1-2 heap-bestspace           instr_u/op=      30 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-abf14f4876-I-t1-h1-2 dblink_2pc_daem          instr_u/op=      20 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-abf14f4876-I-t1-h1-2 deadlock-detect          instr_u/op=      10 cs/op= 0.03 syscalls/op=  0.34  clock_gettime=0.27 futex=0.07
+THREAD fold-abf14f4876-I-t1-h1-2 log-clock                instr_u/op=      10 cs/op= 0.02 syscalls/op=  0.17  clock_gettime=0.14 futex=0.03
+THREAD fold-abf14f4876-I-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.03
+THREAD fold-abf14f4876-I-t1-h1-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 12.07  poll=3.00 futex=2.25 read=2.00 clock_gettime=2.00 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+RESULT fold-95e1b44083-I-t1-h1-2 ops=20000 instr_u/op=275328 cs/op=9.16 syscalls/op=70.34 before[load=24.86 51.55 69.38] after[load=26.18 41.58 63.12]
+THREAD fold-95e1b44083-I-t1-h1-2 session                  instr_u/op=  231100 cs/op= 1.79 syscalls/op=  0.00  
+THREAD fold-95e1b44083-I-t1-h1-2 vacuum                   instr_u/op=   18340 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-95e1b44083-I-t1-h1-2 log-flush                instr_u/op=   16510 cs/op= 2.40 syscalls/op= 10.71  clock_gettime=6.74 futex=2.25 pwrite64=0.97 fdatasync=0.75
+THREAD fold-95e1b44083-I-t1-h1-2 concurrency              instr_u/op=    3690 cs/op= 0.08 syscalls/op=  0.94  clock_gettime=0.79 futex=0.16
+THREAD fold-95e1b44083-I-t1-h1-2 dwb-flush-block          instr_u/op=    2860 cs/op= 3.65 syscalls/op= 36.41  clock_gettime=29.13 futex=7.28
+THREAD fold-95e1b44083-I-t1-h1-2 vacuum-master            instr_u/op=    1010 cs/op= 0.39 syscalls/op=  3.91  clock_gettime=3.12 futex=0.78
+THREAD fold-95e1b44083-I-t1-h1-2 pgbuf-maintain           instr_u/op=    1010 cs/op= 0.04 syscalls/op=  0.39  clock_gettime=0.31 futex=0.08
+THREAD fold-95e1b44083-I-t1-h1-2 dwb-file-sync            instr_u/op=     320 cs/op= 0.39 syscalls/op=  3.90  clock_gettime=3.12 futex=0.78
+THREAD fold-95e1b44083-I-t1-h1-2 connections              instr_u/op=      80 cs/op= 0.06 syscalls/op=  0.17  epoll_wait=0.06 read=0.06 clock_gettime=0.04
+THREAD fold-95e1b44083-I-t1-h1-2 cub_broker               instr_u/op=      80 cs/op= 0.18 syscalls/op=  0.31  futex=0.26 select=0.04
+THREAD fold-95e1b44083-I-t1-h1-2 pgbuf-flush-con          instr_u/op=      60 cs/op= 0.08 syscalls/op=  0.78  clock_gettime=0.63 futex=0.16
+THREAD fold-95e1b44083-I-t1-h1-2 log-clock                instr_u/op=      30 cs/op= 0.02 syscalls/op=  0.20  clock_gettime=0.16 futex=0.04
+THREAD fold-95e1b44083-I-t1-h1-2 deadlock-detect          instr_u/op=      20 cs/op= 0.04 syscalls/op=  0.39  clock_gettime=0.31 futex=0.08
+THREAD fold-95e1b44083-I-t1-h1-2 heap-bestspace           instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-I-t1-h1-2 pgbuf-page-flus          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-I-t1-h1-2 dblink_2pc_daem          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-I-t1-h1-2 adoption-chan            instr_u/op=       0 cs/op= 0.00 syscalls/op= 12.07  poll=3.00 futex=2.26 read=2.00 clock_gettime=2.00 write=1.50 lseek=0.50 access=0.50 pwrite64=0.25
+RESULT fold-abf14f4876-C-t8-h1-2 ops=50000 instr_u/op=136334 cs/op=2.20 syscalls/op=14.98 before[load=27.29 41.56 63.00] after[load=39.36 43.44 63.27]
+THREAD fold-abf14f4876-C-t8-h1-2 session                  instr_u/op=  136032 cs/op= 2.06 syscalls/op=  6.82  poll=2.92 read=1.94 write=0.97 clock_gettime=0.49 pread64=0.26 futex=0.23
+THREAD fold-abf14f4876-C-t8-h1-2 concurrency              instr_u/op=      88 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-abf14f4876-C-t8-h1-2 dwb-flush-block          instr_u/op=      56 cs/op= 0.09 syscalls/op=  0.96  clock_gettime=0.77 futex=0.19
+THREAD fold-abf14f4876-C-t8-h1-2 vacuum-master            instr_u/op=      32 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-abf14f4876-C-t8-h1-2 pgbuf-maintain           instr_u/op=      24 cs/op= 0.00 syscalls/op=  0.01  
+THREAD fold-abf14f4876-C-t8-h1-2 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.02
+THREAD fold-abf14f4876-C-t8-h1-2 adoption-chan            instr_u/op=       4 cs/op= 0.00 syscalls/op=  6.88  poll=2.94 read=1.96 write=0.98 clock_gettime=0.49 pread64=0.27 futex=0.23
+THREAD fold-abf14f4876-C-t8-h1-2 dwb-file-sync            instr_u/op=       4 cs/op= 0.01 syscalls/op=  0.11  clock_gettime=0.09 futex=0.02
+THREAD fold-abf14f4876-C-t8-h1-2 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.01  
+THREAD fold-abf14f4876-C-t8-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.01  
+RESULT fold-95e1b44083-C-t8-h1-2 ops=50000 instr_u/op=149437 cs/op=2.22 syscalls/op=13.97 before[load=39.36 43.44 63.27] after[load=57.54 47.31 64.11]
+THREAD fold-95e1b44083-C-t8-h1-2 session                  instr_u/op=  149012 cs/op= 2.03 syscalls/op= 12.27  poll=5.38 read=3.58 write=1.79 clock_gettime=0.90 pread64=0.49 futex=0.12
+THREAD fold-95e1b44083-C-t8-h1-2 concurrency              instr_u/op=     132 cs/op= 0.00 syscalls/op=  0.04  clock_gettime=0.03
+THREAD fold-95e1b44083-C-t8-h1-2 dwb-flush-block          instr_u/op=      92 cs/op= 0.12 syscalls/op=  1.26  clock_gettime=1.01 futex=0.25
+THREAD fold-95e1b44083-C-t8-h1-2 pgbuf-maintain           instr_u/op=      44 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-95e1b44083-C-t8-h1-2 vacuum-master            instr_u/op=      28 cs/op= 0.02 syscalls/op=  0.15  clock_gettime=0.12 futex=0.03
+THREAD fold-95e1b44083-C-t8-h1-2 dwb-file-sync            instr_u/op=      12 cs/op= 0.01 syscalls/op=  0.14  clock_gettime=0.12 futex=0.03
+THREAD fold-95e1b44083-C-t8-h1-2 pgbuf-flush-con          instr_u/op=       4 cs/op= 0.00 syscalls/op=  0.03  clock_gettime=0.02
+THREAD fold-95e1b44083-C-t8-h1-2 deadlock-detect          instr_u/op=       0 cs/op= 0.00 syscalls/op=  0.02  clock_gettime=0.01
+THREAD fold-95e1b44083-C-t8-h1-2 cub_broker               instr_u/op=       0 cs/op= 0.01 syscalls/op=  0.02  futex=0.01
+# --- end 2026-12-14 18:04:04 ---
