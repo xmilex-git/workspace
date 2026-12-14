@@ -437,3 +437,17 @@ its provisional status is carried into what it decides.
   `cubrid_log.c` so the 93 `-lcubridcs` link lines kept working. The user first asked what `libcubridcs` had been
   (the CS-mode client library: cub_cas used its client half, brokers and master only its base and connection
   parts, which U4 moved into the static `libcubridcommon`), then chose "새 이름 라이브러리" (`libcubridcdc`).
+
+## A performance issue of ours is compared with other engines before it is filed
+
+- **Rule:** before a CBRD issue is filed for a cost our engine pays (a measured slowdown of our own feature), the
+  same situation is checked in PostgreSQL (source and a run) and in Oracle (its binary read with
+  `reverse-engineer-anything`, findings kept under `.git_ignored_dir/`): whether they avoid the cost or pay it too.
+  The issue is filed when ours is the expensive one, and its title names the general condition and the result
+  ("a few outer rows per run still pay the batch setup"); a benchmark query (TPC-H Q2) is the measured example in
+  the body, not the title. Recommend this order.
+- **Case (2026-12-14):** perf-q2-batch measured the batched nested-loop join on develop e0cedd8243 (perf-node0,
+  TPC-H Q2 warm 108.0 vs 97.7 ms with batching off, 10/10 rounds) and proposed a title naming Q2. The user: "TPCH
+  Q2는 이슈 안쪽에 언급하고, 바깥 행수가 적은데 배치 준비 비용을 내는 문제가 있다고 적어야하는데, pg나 oracle은
+  저 비용이 없는지 (oracle은 rea 직접읽어서 분석) 분석해보고 … 분석 먼저 해보고 이슈 만들다".
+
