@@ -21,17 +21,32 @@ Measured (`tools/fold-v2/harness/r675/i3-probe.sh`, one broker MIN=MAX_NUM_APPL_
 | ISO2: A stopped, broker restarted, B's first connect | 0.47 s | 10.2 s |
 | ACL: `[broker] ACCESS_CONTROL=ON`, file `[%B1] i3a675:*:<10.9.9.9>`, connect from 192.168.6.35 | A and B -10018 | A and B connect |
 
-Decisions: open (grill round 1 sent 2026-12-14: Q1 lanes and the claims C1/C2 with their environment assumption,
-Q2 the receiver's parallel dial, Q3 RESYNC per database, Q4 the per-database bound `JOB_QUEUE_SIZE`, Q5 no rate
-limit and no new count parameter, Q6 ACL back to the broker conf keys, Q7 group nodes left to I12).
+Decisions (orchestrator, grill round 1 answers 2026-12-14):
+
+- Q1 yes: one dispatch lane per database (a thread made at the database's first connection, kept for the broker's
+  life); claims C1 and C2 with C2's environment assumption as written below.
+- Q2 yes: with no channel, the receiver dials every listening server at once and acks as soon as one that takes the
+  broker's type answers (`recv_serial` and `recv_all` are the rejected shapes).
+- Q3 yes: RESYNC per database: a lane re-syncs only its own server and waits for no other; B4 C1 now names the
+  server not yet re-synced (`resync_all` is the rejected shape).
+- Q4 yes: the per-database bound is the existing `JOB_QUEUE_SIZE` over the lane's queue plus that database's seat
+  wait; a connection over it is refused with `CAS_ER_FREE_SERVER` after the ack (one #662 spec-change line); the
+  broker-wide job-queue check stays. An SSL driver that named its database (#674) is past `SRV_CON_SSL_DBNAME_REQUEST`
+  there and reads the refusal behind `SRV_CON_SSL_ERROR_FOLLOWS` (`reject_client`).
+- Q7 yes: the role is already sent by ADMISSION; telling a broker of group nodes belongs to I12 (#680).
+- Q5 (no rate limit, no new count parameter) and Q6 (ACL back to the broker conf keys) are with the user.
+
+The lane is keyed by the database the connection is routed to: an SSL health check (#674, fork `c5bfd9b0c5`,
+`ssl_health_check_db`) is resolved to its route before it enters a lane, as a plain connection's name is read by the
+peek thread before `park_complete`.
 
 ## Claim and sources
 
 | Claim | Property | Kind | Sentence | Source |
 |---|---|---|---|---|
-| C1 | `NoCrossWait` | safety | A broker thread that waits on a server (its channel's dial, RESYNC, a HANDOFF's reply) holds and has queued only connections of that server's database. | #675 resolution 1 ("한 DB 가 … 한계에 닿아도 같은 브로커의 다른 DB 는 접속을 받는다"); design 7장 "한 DB의 서버가 내려가 있을 때 … 다른 DB의 접속은 영향받지 않는다"; round 1 Q1 (open) |
-| C2 | `BAnswered` (Dispatch.live) | liveness | Every connection of database B gets its answer (handed, refused, or lost to a timed-out handoff) whatever the server of A does. Environment: B's server answers every request within `connection_timeout` (weak fairness on its replies); A's server and the timeouts get no fairness; the drivers connect and the broker's threads run (weak fairness). | the same; round 1 Q1, Q2 (open; the environment assumption is put to the user) |
-| C3 | `Bound`, `NoCrossReject` | safety | The broker holds at most `JOB_QUEUE_SIZE` connections of one database, and refuses a connection for that bound only when its own database holds that many. | round 1 Q4 (open); develop's per-broker job queue (`broker.c` receiver, `JOB_QUEUE_SIZE`) |
+| C1 | `NoCrossWait` | safety | A broker thread that waits on a server (its channel's dial, RESYNC, a HANDOFF's reply) holds and has queued only connections of that server's database. | #675 resolution 1 ("한 DB 가 … 한계에 닿아도 같은 브로커의 다른 DB 는 접속을 받는다"); design 7장 "한 DB의 서버가 내려가 있을 때 … 다른 DB의 접속은 영향받지 않는다"; round 1 Q1 (yes, 2026-12-14) |
+| C2 | `BAnswered` (Dispatch.live) | liveness | Every connection of database B gets its answer (handed, refused, or lost to a timed-out handoff) whatever the server of A does. Environment: B's server answers every request within `connection_timeout` (weak fairness on its replies); A's server and the timeouts get no fairness; the drivers connect and the broker's threads run (weak fairness). | the same; round 1 Q1, Q2 (yes, 2026-12-14, with the environment assumption) |
+| C3 | `Bound`, `NoCrossReject` | safety | The broker holds at most `JOB_QUEUE_SIZE` connections of one database, and refuses a connection for that bound only when its own database holds that many. | round 1 Q4 (yes, 2026-12-14); develop's per-broker job queue (`broker.c` receiver, `JOB_QUEUE_SIZE`) |
 
 Well-formedness (IndInv conjuncts, not claims): `OneAnswer` (a connection is held by one lane until its answer; a
 channel carries one HANDOFF at a time, `channel_request`'s `request_mutex`, `broker_direct.cpp:701`), `LaneShape`,
@@ -42,7 +57,7 @@ timed out leaves its connection with the server, #696), `NotRefusedPreAck` (with
 type the receiver refuses before the ack).
 
 Not claimed: the order in which one database's connections are handed (the seat wait order is `CBRD-27430-seats`
-C6b); the token table (B4 C1, with round 1 Q3's widening); access control (Q6 moves where its settings come from,
+C6b); the token table (B4 C1, widened by round 1 Q3 to a server not yet re-synced); access control (Q6 moves where its settings come from,
 not the load and check that `CBRD-27430-B2` `AclTable` verified); a connection of A eventually answered (#696:
 `connection_timeout` ends its wait).
 

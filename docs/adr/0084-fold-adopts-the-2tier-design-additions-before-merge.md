@@ -13,7 +13,7 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 뒤집히는 앞선 결정:
 
 1. **ADR 0060 결정 3(세션 스레드를 재사용하지 않는다)**: 붙어 있는(세션 스레드를 쥔) 세션의 수를 서버의 `max_clients` 하나로 정한다. 자리를 양보하고 쉬는 보관 세션은 develop 처럼 그 수에 들지 않고, 그 수에 따로 상한도 두지 않는다(사용자 2026-12-14 "보관 세션은 자리 안 쥠"; 설계안 9장의 "쉬는 접속도 센다"를 대체. 근거 실측: 브로커 둘에 `MAX_NUM_APPL_SERVER=4`, `max_clients=10`, 접속 풀 8개 × 2 이면 develop 은 16개가 모두 붙는다, `tools/fold-v2/harness/r672/pool-probe.sh`). 자리가 차면 서버가 쉬는 세션을 양보시켜 자리를 만든다. 동시 실행 수와 미리 만들어 두는 스레드 수의 설정은 두지 않는다(사용자 2026-12-14 "이거 왜만듬? … max clients 로 하면 되는거아냐?", [I4 티켓](https://github.com/xmilex-git/workspace/issues/672); 설계안 가칭 `max_concurrent_connections`·`min_concurrent_connections` 를 대체). 실행 중인 서버 요청의 수는 `max_request_concurrency` 가 따로 묶는다(ADR 0087). 세션 스레드는 필요할 때 만들고, 세션이 끝난 스레드는 풀에 남아 다음 접속을 맡으므로 스레드를 재사용한다. 풀의 스레드 수는 접속 자리의 수를 넘지 않는다. 브로커의 `MAX_NUM_APPL_SERVER` 가 슬롯 상한이던 것이 바뀐다: 브로커마다 붙는 수를 묶던 그 값 대신, 서버의 `max_clients` 가 모든 브로커의 세션을 합쳐 묶는다.
-2. **ADR 0064(세션 토큰은 커널 스레드 id)**: 토큰은 추측할 수 없는 값이다. 취소·상태 요청이 클라이언트 포트와 세션 id 를 서버까지 가져가 다시 비교하는 것은 그대로 둔다. 값은 브로커가 뽑는다(사용자 2026-12-14, #673): 브로커는 자기 토큰 표(모든 DB)에 없는 1..2^31-1 의 무작위 값을 HANDOFF 에 싣고(프로토콜 4), 서버는 자기 세션이 이미 가진 값이면 TOKEN_TAKEN 으로 거절해 브로커가 다시 뽑게 한다. 브로커를 거치지 않는 직접 접속의 값은 서버가 자기 세션에 없는 것으로 뽑는다. 서버가 모두 뽑는 안은 두 DB 의 살아 있는 세션끼리 겹칠 수 있어서, 서버 registry 를 (브로커, 토큰)으로 찾는 안은 registry 를 토큰으로 찾는 함수를 모두 바꿔야 해서 버렸다. 두 DB 의 세션이 같은 토큰을 갖는 것은 브로커가 채널을 포기했다가 다시 받아들인 경우뿐이다(`docs/tla/CBRD-27430-B4` C1·C5).
+2. **ADR 0064(세션 토큰은 커널 스레드 id)**: 토큰은 추측할 수 없는 값이다. 취소·상태 요청이 클라이언트 포트와 세션 id 를 서버까지 가져가 다시 비교하는 것은 그대로 둔다. 값은 브로커가 뽑는다(사용자 2026-12-14, #673): 브로커는 자기 토큰 표(모든 DB)에 없는 1..2^31-1 의 무작위 값을 HANDOFF 에 싣고(프로토콜 4), 서버는 자기 세션이 이미 가진 값이면 TOKEN_TAKEN 으로 거절해 브로커가 다시 뽑게 한다. 브로커를 거치지 않는 직접 접속의 값은 서버가 자기 세션에 없는 것으로 뽑는다. 서버가 모두 뽑는 안은 두 DB 의 살아 있는 세션끼리 겹칠 수 있어서, 서버 registry 를 (브로커, 토큰)으로 찾는 안은 registry 를 토큰으로 찾는 함수를 모두 바꿔야 해서 버렸다. 두 DB 의 세션이 같은 토큰을 갖는 것은 브로커가 채널을 포기했다가 다시 받아들인 경우와, 브로커가 다시 시작한 뒤 아직 RESYNC 하지 않은 서버의 보관 세션 경우뿐이다(`docs/tla/CBRD-27430-B4` C1·C5; 뒤의 경우는 I3 의 DB 별 RESYNC, #675).
 3. **ADR 0075 결정 3(SSL 브로커에 `DIRECT_HANDOFF_SSL_DB` 가 없으면 기동 오류)**: SSL 접속도 여러 DB 로 간다. 드라이버가 암호화 전에 DB 이름을 알리고, 그렇게 하지 않는 드라이버의 SSL 접속만 설정된 기본 DB 로 간다.
 
 새로 들어가는 것: DB 끼리의 격리(DB 별 접속 수·초당 접속 수·접근 제어), 관리자 접속용 예약 자리, 메모리 상한과 예약분·세션 메모리 회수, SQL 로그의 사용자·접속 주소·세션 단위 제어와 서버가 죽기 직전의 SQL 기록, 같은 문장이 서버를 거듭 죽일 때의 차단, 상태 조회 유틸리티와 `SHOW SESSION STATUS` 의 칸, 서버 발신 장애 알림과 주소 안내, 구 버전 CUBRID 로의 DBLINK 불허. 항목별 코드 자리와 선후는 대조 문서 8장(I3–I14).
@@ -73,3 +73,15 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 - **드라이버 변경은 #662 까지 fork 에만 둔다**(사용자 "#662까지 fork에만"). JDBC·CCI 의 diff 는 `xmilex-git/cubrid-jdbc`·`xmilex-git/cubrid-cci` 의 브랜치에 두고 폴드의 submodule 이 그것을 가리킨다. APIS 이슈와 CUBRID 저장소의 PR 두 개는 #662 때 만든다.
 - 동시성에 닿지 않는다(GLOSSARY 동시성에 닿는 변경): 이름을 읽는 일은 평문 db_info 와 같은 peek 스레드 경로를 쓰고, 공유 상태와 스레드 사이 전이가 새로 생기지 않는다. TLA+ 는 쓰지 않았다(ADR 0082).
 - 검증: `tools/fold-v2/harness/r674/ssl-probe.sh`(develop·폴드, 옛·새 JDBC, 바이트 에뮬레이터 `hdr.py`), `unit_tests/fold/test_fold_ssl_databases.cpp`. 착지: fork `cas-fold-v2` `c5bfd9b0c5`, 드라이버 fork `cas-fold-v2` JDBC `1175ff5`·CCI `50764d7`([해결](https://github.com/xmilex-git/workspace/issues/674#issuecomment-7698077966)).
+
+## I3 — DB 끼리의 격리 (2026-12-14, [I3 티켓](https://github.com/xmilex-git/workspace/issues/675))
+
+폴드 브로커는 dispatch 스레드가 하나이고, 그 스레드가 서버의 HANDOFF 응답과 채널 dial·RESYNC 를 `connection_timeout`(5초)까지 기다린다. 그래서 한 DB 의 서버가 멈추면 다른 DB 의 접속도 밀린다. 실측(`tools/fold-v2/harness/r675/i3-probe.sh`, 서버 A 를 SIGSTOP): B 접속이 develop 0.33초 / 폴드 4.63초(A 접속 1개가 막힘), 6.0초 / 19.6초(3개), 브로커 재시작 뒤 0.47초 / 10.2초. 오케스트레이터 1차 답(2026-12-14)으로 정했다.
+
+- **DB 마다 접속 줄(dispatch lane)을 둔다.** 줄의 스레드는 그 DB 의 첫 접속에 생기고 브로커가 끝날 때까지 남는다. 서버를 기다리는 스레드는 그 서버 DB 의 접속만 쥐고 있다(C1). B 의 접속은 A 의 서버가 무엇을 하든 답을 받는다(C2). C2 의 환경 가정은 B 의 서버가 `connection_timeout` 안에 답한다는 것이고, A 의 서버와 timeout 에는 공정성이 없다.
+- **채널이 하나도 없으면 수신 스레드가 listen 중인 서버를 한꺼번에 dial 한다.** 브로커의 종류를 받는 서버 하나가 답하면 바로 ack 한다.
+- **RESYNC 는 DB 별로 한다.** 줄은 자기 서버만 다시 동기화하고 다른 서버를 기다리지 않는다. 그래서 위 결정 2 의 같은 토큰 경우가 하나 는다.
+- **DB 별 대기 한도는 기존 `JOB_QUEUE_SIZE` 다.** 줄의 대기열과 입장 대기(I4)를 합쳐 센다. 넘는 접속은 ack 뒤 `CAS_ER_FREE_SERVER` 로 거절하고(#662 스펙 변화), 브로커 전체의 잡큐 검사는 그대로 둔다. 새 설정은 두지 않는다.
+- **서버의 역할은 이미 ADMISSION 이 브로커에 보낸다.** 그룹 노드를 브로커에 알리는 일은 I12(#680)로 넘긴다.
+- **미결(사용자에게 올림):** DB 별 접속 수·초당 접속 수 한도를 둘지(권고: 두지 않고 서버의 `max_clients` 로 — 위 "새로 들어가는 것"의 문구를 고침). 접근 제어의 설정 자리(권고: develop 의 브로커 conf `ACCESS_CONTROL`·`ACCESS_CONTROL_FILE`·`ACCESS_CONTROL_DEFAULT_POLICY` 로 되돌리고, ADR 0061 결정 1 의 서버 파라미터 `cas_access_control*` 를 없앰). 지금 폴드는 develop conf 의 `ACCESS_CONTROL=ON` 을 읽지 않아, 허용 목록 밖 IP 도 붙는다.
+- 검증: `docs/tla/CBRD-27430-isolation`(Dispatch, 주장 C1–C3; 지금 코드의 모양인 dispatch 스레드 하나·전역 dial 잠금·전 서버 RESYNC·수신 스레드의 직렬 dial 은 mutant 로 위반된다).
