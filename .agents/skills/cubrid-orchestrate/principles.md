@@ -221,6 +221,13 @@ its provisional status is carried into what it decides.
   CBRD-28459 for shpark ("아니 이슈에 댓글 ㄱ"). The "read-ahead has no effect" split issue → not filed after the
   on/off measurement showed hints halve the cold time.
 
+- **A locked design line that breaks a develop configuration is re-asked with the measurement:** when a session's
+  develop measurement shows that a locked ADR line would turn a configuration that works on develop into refused
+  connections, the line is brought back to the user with the measured example before code is written on it.
+- **Case (2026-12-14):** #672 I4, ADR 0084 decision 1 ("양보하고 쉬는 세션도 max_clients 자리를 쥔다"): two AUTO
+  brokers with MAX_NUM_APPL_SERVER=4, max_clients=10 and pools of 8×2 attach all 16 on develop; the locked line
+  would refuse from the 11th (-669). The user chose "보관 세션은 자리 안 쥠" (develop's counting).
+
 - **How "develop's behavior" is measured for a permission:** the whole develop path a request took counts: the
   tool's own login (`util_restart_as_dba` and the user `db_restart_ex` gets), the client-side checks, and the server's
   request table. The fold moved the tool into the server, so a check develop made on the client side has to be made
