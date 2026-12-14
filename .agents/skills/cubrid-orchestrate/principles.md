@@ -402,3 +402,15 @@ its provisional status is carried into what it decides.
   decision 6(b) already accepted (external `dbi.h` `db_*` programs) breaks. Recommend moving.
 - **Cases:** 2026-12-14 #670 U4: CUBRID Manager's `libcmdep` DB tasks (`cm_dep_tasks.c` `db_login`/`db_restart`) →
   "CCI로 옮김"; the CDC API (`cubrid_log.h`, `api/cubrid_log.c`, `NET_SERVER_CDC_*`) → "폴드 세션으로 옮김".
+
+## A moved feature keeps develop's reach; a develop permission bypass is not carried
+
+- **Rule:** when a feature is moved onto a fold path (see "moved, not dropped"), the path that keeps what develop
+  could reach is chosen over the smaller one: a tool that reached the local server without a broker keeps doing so
+  (the fold's local direct connect), even at a few hundred lines more. What develop granted by switching the
+  permission check off (`AU_SAVE_AND_DISABLE` in a client-side task) is not carried: the moved task gets the
+  server's SQL permission checks, a DBA login's output stays develop's, and the narrowing goes to #662's spec-change
+  list with the measured example. Recommend both.
+- **Cases (2026-12-14, #718 cmdep):** brokerless local direct connect inside cmdep over CCI through a running RW broker
+  → "cmdep 안에 로컬 직결"; develop let a non-DBA CM login list every grant and move another user between groups
+  (SQL refuses the same as non-owner) → "서버 권한을 따름".
