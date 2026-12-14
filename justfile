@@ -205,6 +205,27 @@ install-locale dest=env_var_or_default("CUBRID", ""):
     if [ -f "$so" ]; then cp -f "$so" "$dest/lib/" && echo "locale: libcubrid_all_locales.so -> $dest/lib/"; else echo "locale: $so missing (skipped)"; fi
     if [ -f "$sh" ]; then cp -f "$sh" "$dest/bin/" && echo "locale: make_locale.sh -> $dest/bin/";          else echo "locale: $sh missing (skipped)"; fi
 
+# A copy of an install that runs its own code (cubrid-build P4): every ELF that carries an RPATH gets <dst>/lib, because a
+# plain `cp -a` keeps DT_RPATH=<src>/lib, which wins over LD_LIBRARY_PATH and loads whatever <src> holds at run time.
+# Refuses an existing dst; ends with the ldd check and the libcubrid fingerprint (P3).
+[doc("Copy an install to DST so that it loads DST/lib (patchelf RPATH), checked with ldd")]
+install-copy src dst:
+    #!/usr/bin/env bash
+    set -eu
+    src="{{src}}"; dst="{{dst}}"
+    [ -x "$src/bin/cub_server" ] || { echo "ERROR: $src is not an install." >&2; exit 1; }
+    [ ! -e "$dst" ] || { echo "ERROR: $dst exists." >&2; exit 1; }
+    command -v patchelf > /dev/null || { echo "ERROR: patchelf missing (nix-env -iA nixpkgs.patchelf)." >&2; exit 1; }
+    cp -a "$src" "$dst"
+    n=0
+    while IFS= read -r f; do
+        readelf -d "$f" 2> /dev/null | grep -q '(RPATH)' || continue
+        patchelf --remove-rpath "$f" && patchelf --force-rpath --set-rpath "$dst/lib" "$f"; n=$((n + 1))
+    done < <(find "$dst/bin" "$dst/lib" "$dst/cci/lib" -type f 2> /dev/null)
+    lib=$(LD_LIBRARY_PATH= ldd "$dst/bin/cub_server" | awk '$1 ~ /^libcubrid\.so/ {print $3}')
+    [ "$lib" = "$dst/lib/libcubrid.so.11.5" ] || { echo "ERROR: $dst/bin/cub_server loads '$lib'." >&2; exit 1; }
+    echo "install-copy: $src -> $dst (RPATH set on $n files; cub_server loads $lib; libcubrid sha256 $(sha256sum "$dst/lib/libcubrid.so.11.5" | cut -c1-12))"
+
 # Install a cubrid.conf into $CUBRID/conf/cubrid.conf.
 #
 # THE CONTRACT (workspace#157): the installed conf is a DERIVED file, never a

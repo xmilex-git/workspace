@@ -98,7 +98,7 @@ Reporting rules:
 A comparison is made only after `env -i` isolation, a warmup and a median of N runs (for example warmup 2 + median 5), with both sides on the same conf and the same build type (confirmed in `CMakeCache.txt`) and parameter fairness confirmed with `cubrid paramdump` (for example the effective `sort_buffer_size`); a run that stopped on an error has no time to report. (P1)
 
 - Cold cache, a config-load error from the previous run and a polluted `PATH` each look like a structural difference.
-- Each variant is a release build in its own `INSTALL_PREFIX` (the `cubrid-build` skill), never a `cp -a` copy of another install (MEAS-14); the measurement itself is delegated to the runtime worker.
+- Each variant is a release build in its own `INSTALL_PREFIX` (the `cubrid-build` skill), or a copy made with `just install-copy` (RPATH set to the copy, `ldd` checked), never a bare `cp -a` copy of another install (MEAS-14); the measurement itself is delegated to the runtime worker.
 - A `just build` never runs beside a measurement or parity run on the same install (cubrid-build P4/P6).
 
 ## MEAS-10 — Attribute a regression by profile and counter-experiment, never by assumption
@@ -126,7 +126,7 @@ A benchmark runs on the shared host even under load: SMT stays on, cpusets are n
 
 Each of these once cost a lane rerun; check them before trusting a number: (P6)
 
-- An install copy runs the original prefix's libraries (`DT_RPATH`) — cubrid-build P4; two builds whose per-row code differs but give equal exact counts (±0.05 %) are the same binary.
+- A bare `cp -a` install copy runs the original prefix's libraries (`DT_RPATH`) as they are when it runs — cubrid-build P4, `just install-copy`; two builds whose per-row code differs but give equal exact counts (±0.05 %) are the same binary.
 - `perf stat -p` is never attached to `cub_server` inside a timing run: the attach walks hundreds of threads, overlaps the first measured executions of short cells (0.65 → 0.18 ms drift) and misses threads created afterwards. Count PMU in `csql -S` under `perf stat` from process start: run the variant 1× and N×, one execution = (N − 1) delta; with six events and the NMI watchdog on, multiplexing is about 66 %, so the values are estimates.
 - Instruction sampling is throttled (`kernel.perf_event_max_sample_rate` 25000): `-c 100003` on a busy thread drops samples non-reproducibly; use `-c 1000003`, compare builds only inside one run, take absolute counts from `perf stat`.
 - Exact per-function cost per execution comes from callgrind (`valgrind --vgdb=no --tool=callgrind`, R=1 and R=N, `callgrind_annotate --auto=no`, ((bN − b1) − (dN − d1)) / (N − 1)); at `-c 2000000` a ±20-sample difference is noise.
