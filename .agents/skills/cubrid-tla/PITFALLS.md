@@ -495,6 +495,7 @@ line under "Folded" at the end.
 - Rule: A corrupted run that reorders events gives them new `seq` numbers in their new order: `tools/tla/trace2tla` orders a log by `seq`, so swapped lines go back into the recorded order and the reject cfg consumes the real run.
 - Applies at: TRACE.md
 - Case (2026-11-24, PR #8663 `SpillFoldTrace`): `reject-link-before-split` swapped the `SplitLeft` line with the first `Link` line and kept their `seq` values; `trace2tla` put them back in order, and the reject cfg ended `violation TraceNotDone` (the real run accepted, 2955 states) instead of a pass. With `seq` renumbered after the swap it refused the run at depth 1608.
+- Case (2026-12-14, PR #9157 r2 `PxDptrHashJoinTrace`): `reject-attach-before-build` and `reject-retire-before-merge` were rebuilt by moving lines of `ok2.log` without touching `seq`; both cfgs accepted the real run (483313 states, the same as `witness-trace-ok`). Swapping the event payloads between the `seq` slots made them refuse at depth 6 and 306.
 
 ### P86 — a recorded run is not named after an action
 - Rule: A recorded run's name on the `tools/tla/trace2tla` command line (`<Name>=<log>`) is never the name of an operator of the spec: the data module defines each run as an operator `<Name>`, and a run called after an action makes TLC refuse the cfg's `TraceLog <- <Name>` substitution.
