@@ -43,6 +43,8 @@ pool re-entry plus an optdebug check of the TLS block.
 | C10 | `CacheOwnHeap` (SessionPool) | safety | A thread's server-side TLS caches belong to the private heap of the thread entry it holds. | D11; AGENTS.md "per-thread mspaces" |
 | C11 | `NoStuckHandoff` (SessionPool.live) | liveness | A handed-off connection eventually runs or is refused. | B1a liveness carried over |
 | C12 | `AllEnd` (SessionPool.live) | liveness | After the server's stop, every session thread ends, idle pool threads included. | B1a stop claims; D7 |
+| C13 | `DbaNotBlocked` (ReserveWait), witness `NotDbaIn` | safety + witness | A DBA is never kept out of a full server because waiting non-DBAs hold every reserve seat (a seat held by a connection still in its login frees at that login, as on #671); a DBA gets in. | orchestrator 2026-12-14 (Q14: "대가 2 를 없애는 설계"); #671 |
+| C14 | `DevelopParity` (ReserveWait) | safety | A cleartext non-DBA is never refused where develop's job queue would have let it wait: its login on a full server sends it back to the broker's wait list of its database, marked to be admitted only to a normal seat. | Q14 (3), the user 2026-12-14 ("(3) 브로커로 되돌림") |
 
 Not claimed: which idle session the server yields (any idle AUTO session of the server, as B1b's YIELD_TRY took any);
 the DBA reserve moves (`CBRD-27430-reserve` verified them; its counters sit beside the normal seats unchanged); the
@@ -138,6 +140,14 @@ broker's reader, none on `Stop` or on new handoffs.
 | SessionPool `entry_per_session` | the reused thread claims an entry per session (the D7 before D11) | C10 `CacheOwnHeap` |
 | SessionPool `wake_lost` | the pool hands a thread over without setting its flag | C11 `NoStuckHandoff` |
 | SessionPool `stop_skips_idle` | the stop leaves idle pool threads waiting | C12 `AllEnd` |
+| ReserveWait `hold` | a non-DBA waits in its reserve seat after its login (Q14 (a) as first proposed) | C13 `DbaNotBlocked` |
+| ReserveWait `cap` (`mutant-opt-cap`) | waiting non-DBAs hold at most R-1 reserve seats, the next non-DBA gets -669 (option (1)) | C14 `DevelopParity` |
+
+Q14 options (comparison cfgs, ReserveWait): `mutant-opt-cap-dba` and `mutant-opt-evict-dba` show options (1) and (2)
+keep C13; `mutant-opt-cap` and `mutant-opt-evict` show both break C14 — (1) refuses the non-DBA that lands in the last
+reserve seat while R-1 wait, (2) refuses a non-DBA let in over the reserve and cuts the longest waiting one for a
+DBA. `mutant-opt-return-ssl` is the chosen design's one difference: SSL non-DBAs follow (1) (#662 spec-change line);
+`ReserveWait.ssl` shows C13 holds for them.
 
 The model of the decisions before their corrections (kept sessions holding seats, the pin of a cleartext resume, the
 unseated SSL admission) is in this directory's history at workspace `6c529fd9`.
@@ -151,9 +161,14 @@ unseated SSL admission) is in this directory's history at workspace `6c529fd9`.
 | Seats `NotTimedOut` | a waiting handoff reaches its deadline while every seat is held by a busy session |
 | Seats `NotResumed` | a kept session is resumed |
 | SessionPool `NotReused` | a thread runs a second session |
+| ReserveWait `NotDbaIn` | a DBA gets into a full server |
 
 ## Dead expressions
 
+- ReserveWait.tla:75, ReserveWait.tla:109, ReserveWait.tla:110, ReserveWait.tla:111, ReserveWait.tla:113, ReserveWait.tla:114, ReserveWait.tla:115 — the login over the reserve and its outcomes: Mode "evict" only (a comparison option), exercised by `mutant-opt-evict*`.
+- ReserveWait.tla:82, ReserveWait.tla:100 — Refuse: in the chosen Mode "return" only an SSL non-DBA beyond the cap is refused (`ReserveWait.ssl`, `mutant-opt-return-ssl`); a cleartext run refuses nobody (C14). TLC counts the operator's body at its call sites.
+- ReserveWait.tla:95, ReserveWait.tla:96, ReserveWait.tla:120, ReserveWait.tla:121, ReserveWait.tla:122 — a non-DBA waiting in a reserve seat and its move to a normal seat: modes "hold", "cap", "evict" and SSL connections only; no cleartext connection waits in the reserve under "return".
+- ReserveWait.tla:98, ReserveWait.tla:99 — the return to the broker: Mode "return" and a cleartext connection only (dead in the SSL and comparison cfgs).
 - Seats.tla:132, Seats.tla:133, Seats.tla:134 — Deadline's refusal without a last try: the `deadline_no_try` mutant only.
 - Seats.tla:200 — Detach's kept seat: the `detach_keeps_seat` mutant only.
 - SessionPool.tla:91 — Handoff's per-session entry claim: the `entry_per_session` mutant only.
