@@ -28,6 +28,7 @@ prints is new since the last tick.
 | type | what it is | send? |
 |---|---|---|
 | `ci_finished` | gha-ci finished on my engine PR | always: `CI 실패` (name `failed_checks`, run URL) or `CI green` |
+| `approval_wait` | my ready engine PR, gha-ci green, has had no reviewer's decision for `APPROVAL_WAIT_DAYS` (2) weekdays since it left draft | always: `승인 대기` (with `weekdays`, `reviewers`) |
 | `review_request` | I was asked to review | always: `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
 | `jira_assigned` | an issue newly mine in `Confirmed`, or mine before triage and `Confirmed` now | always: `새 배정` (with `status`) |
 | `jira_assigned_unconfirmed` | an issue newly mine in a status other than `Confirmed` | always: `미확정 배정` (with `status`) |
@@ -41,6 +42,8 @@ The bot TC PR of my own engine PR is `kind: tc` even when I left a review on it:
 A push to a PR I review is not sent, and `collect.py` raises no event for it: a new head asks nothing of me, and the incremental review starts only when the author asks for it — a re-request or a comment saying the findings were addressed, sent as 증분 리뷰 요청. (P7)
 
 On a PR I review (`kind: review`), an author's comment whose event carries `approved_at_head: true` — my latest decision is an APPROVED review of the current head — is skipped when it reports what the author did outside the code (the JIRA body, the PR body, a split issue) and asks nothing: no code changed since my approval, so there is nothing to review again. It is 확인 필요 when it asks me a question; a re-request is still 증분 리뷰 요청. (P9)
+
+A ready engine PR of mine whose gha-ci is green (`test_sql_by_cci` aside) and that no reviewer has approved or asked changes of two weekdays after it left draft raises `approval_wait` once per ready-for-review, sent as `승인 대기` with the weekdays and the requested reviewers: a reviewer who does nothing leaves no review and no comment, so no other event ever says the approval is stalled. (P11)
 
 Judging a comment or review — pick exactly one label:
 

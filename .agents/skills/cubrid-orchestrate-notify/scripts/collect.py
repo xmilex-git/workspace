@@ -27,9 +27,14 @@ BODY_MAX = 700
 IGNORED_CHECKS = {"Check TC PRs", "Greptile Review"}
 # JIRA status a triaged issue reaches; an issue becomes work only in it (P5).
 CONFIRMED = "Confirmed"
+# Weekdays my ready, green engine PR may wait with no reviewer's decision before the orchestrator hears of it (P11).
+APPROVAL_WAIT_DAYS = 2
+# gha-ci contexts outside the required checks (user 2026-12-09: sql_by_cci is not required).
+NOT_REQUIRED_GHA = {"gha-ci: test_sql_by_cci"}
 
 PR_FIELDS = """
-  number title url headRefOid updatedAt
+  number title url headRefOid updatedAt isDraft createdAt
+  timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT], last: 1) { nodes { ... on ReadyForReviewEvent { createdAt } } }
   author { login }
   repository { nameWithOwner }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 80) { nodes {
@@ -159,7 +164,13 @@ def ci_of(pr):
     return gha, other_failed
 
 
-def pr_events(pr, kind, prev, me, baseline, events):
+def weekdays_between(a, b):
+    """Weekdays after date a up to and including date b."""
+    # shortcut: Korean public holidays count as weekdays; add a holiday list if a holiday wakes the user for nothing
+    return sum((a + timedelta(days=i)).weekday() < 5 for i in range(1, (b - a).days + 1))
+
+
+def pr_events(pr, kind, prev, me, baseline, events, now):
     repo, num = pr["repository"]["nameWithOwner"], pr["number"]
     base = {"route": route_of(pr["title"], repo, num), "pr": f"{repo}#{num}", "url": pr["url"], "title": pr["title"], "kind": kind}
     items = items_of(pr)
@@ -183,6 +194,20 @@ def pr_events(pr, kind, prev, me, baseline, events):
                                "failed_checks": failed, "other_failed_checks": other_failed,
                                "runs": sorted({u for _, _, u in gha if u}), "head": pr["headRefOid"][:10]})
             rec["ci_sig"] = sig
+        # ready, green, and no reviewer has approved or asked for changes: once per ready-for-review (P11)
+        ready = ([n["createdAt"] for n in pr["timelineItems"]["nodes"] if n] or [pr["createdAt"]])[-1]
+        decided = any(r["state"] in ("APPROVED", "CHANGES_REQUESTED") and is_human(r["author"], me)
+                      for r in pr["reviews"]["nodes"])
+        green = bool(gha) and all(s == "SUCCESS" for c, s, _ in gha if c not in NOT_REQUIRED_GHA)
+        rec["wait_sent"] = prev.get("wait_sent")
+        if not pr["isDraft"] and green and not decided and prev.get("wait_sent") != ready:
+            since = datetime.fromisoformat(ready.replace("Z", "+00:00")).astimezone(KST)
+            days = weekdays_between(since.date(), now.date())
+            if days >= APPROVAL_WAIT_DAYS and not baseline:
+                events.append({**base, "type": "approval_wait", "ready_since": since.isoformat(timespec="minutes"),
+                               "weekdays": days, "reviewers": sorted(
+                                   (n["requestedReviewer"] or {}).get("login", "") for n in pr["reviewRequests"]["nodes"])})
+                rec["wait_sent"] = ready
     if baseline:
         return rec
     if kind == "review":
@@ -257,7 +282,7 @@ def diff():
             for light in group:
                 key = key_of(light)
                 if key in full:
-                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events)
+                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now)
                 else:  # nothing moved on it since the last tick
                     prs[key] = prev["prs"][key]
         mine, review, tc = (g for _, g in groups)
