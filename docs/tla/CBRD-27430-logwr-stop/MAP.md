@@ -3,7 +3,7 @@
 Map ticket [서버 stop이 LOGWR 대기 중인 adoption 세션 스레드를 깨우지 못해 shutdown이 멈춤](https://github.com/xmilex-git/workspace/issues/716),
 part of [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues/618); it stands before the
 [final gate](https://github.com/xmilex-git/workspace/issues/662). Found by #710: with the HA test cluster's two nodes
-stopped at once (fork `f267454ef4`), one node's `cub_server` stayed up about 60 s until cub_master killed it. Its main
+stopped at once (fork `438af79cf2`), one node's `cub_server` stayed up about 60 s until cub_master killed it. Its main
 thread waited in `cubconn::adoption::stop` for the registry to empty, and the session of the peer's log receiver was
 parked in `xlogwr_get_log_pages` → `thread_suspend_with_other_mutex (INF_WAIT, THREAD_LOGWR_SUSPENDED)`.
 
@@ -220,7 +220,7 @@ step: the build logs only the watch's sight of it.
   `SlaveServerDiesAndComesBack` failed on the change (passed on `cc37cbb57c`; the change without D2 passed, with D2
   and without B failed, an interrupt plus a direct wake failed). The copy log held the row (`after-restart` in
   `hadb_lgat`) with its header's `eof_lsa` at 205|11176 behind it. Fixed at the fold request boundary
-  (`enter_server`'s outermost request sets `THREAD_RESUME_NONE`, fork `ab0b1fc21d`); the three items pass. The model
+  (`enter_server`'s outermost request sets `THREAD_RESUME_NONE`, fork `7c443280d4`); the three items pass. The model
   has one session per run and does not model the entry's reuse; the HA items are its check.
 
 ## Bounds
@@ -260,8 +260,12 @@ record), so no hangup watch masks D3. A stuttering lasso's end is left when the 
 TLAPS 요청 없음. Spec sha256: `LogwrStop.tla` 825e61021eb3…, `LogwrStopTrace.tla` 30ba4b29fae2…,
 `LogwrStopTraceData.tla` 40aa3cf4f082….
 
-Code: fork `cas-fold-v2` (to land) `560e361be3` fix, `ef8e4d0c54` step sites, `740a5425d0` path tests,
-`ab0b1fc21d` request-boundary resume status. Trace build: that head plus `tools/fold-v2/harness/r716/instrumented.diff`
+Code: recorded on `560e361be3` fix, `ef8e4d0c54` step sites, `740a5425d0` path tests, `ab0b1fc21d`
+request-boundary resume status (on `cc37cbb57c`); landed on fork `cas-fold-v2` as `62771feb1f`, `8fb11be3a9`,
+`872be539c0` (the path test binary keeps its own `CUBRID_TMP`), `7c443280d4`, after `438af79cf2` (the HA cluster
+stops both nodes' heartbeat at once), on `35069aa1cd`. At `7c443280d4`: unit-build optdebug and release exit 0,
+mutant-paths LogwrStop 9/9 and B1a HandoffPaths 9/9 KILLED with no spec's patch STALE, fold+tla `-j 8` 1986/1986
+(1388.75 s, 1-minute load 57–143). Trace build: `ab0b1fc21d` plus `tools/fold-v2/harness/r716/instrumented.diff`
 and `instrumented-driver.diff`, optdebug unit install, libcubrid `51dab32fa773bbe3`.
 
 Path tests (`unit_tests/tla_paths/test_logwr_stop_paths.cpp`, 15 paths × `_mc`): 17/17 items pass on optdebug;

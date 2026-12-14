@@ -40,7 +40,7 @@ develop의 서버 stop은 요청 워커를 두 단계로 멈춘다(`css_init`).
 
 `docs/tla/CBRD-27430-logwr-stop`: claim C1~C4, `RESULT: OK`(2026-12-13, run `CBRD-27430-logwr-stop-20261213-234051-3984624`), mutant 9개, 계측 빌드의 실행 7개 trace validation. 경로 테스트는 `unit_tests/tla_paths/test_logwr_stop_paths.cpp`이고 mutant-paths 9/9 KILLED다.
 
-| 측정 | 수정 전 (`cc37cbb57c`) | 수정 후 (`ab0b1fc21d`) |
+| 측정 | 수정 전 (`cc37cbb57c`) | 수정 후 (`ab0b1fc21d`, fork 착지 `7c443280d4`) |
 |---|---|---|
 | HA 두 노드 병렬 stop 400회 중 멈춤(>40 s) | 2 (83.7 s, 80.3 s) | 0 (최장 29.6 s) |
 | `FoldHa.ReceiverStopsAndStarts` 등 수신기 재시작 3항목 | 통과 | 5 없이 실패, 5와 함께 통과 |
