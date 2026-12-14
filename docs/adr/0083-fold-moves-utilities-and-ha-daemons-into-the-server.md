@@ -13,8 +13,8 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 2. **한 PR, 단계 커밋, 최종 게이트는 맨 뒤.** 지도 #618 안의 단계 티켓(U0 공통 틀과 조회형 → U1 서버 작업형 → U2 `loaddb`·`unloaddb`·`compactdb` → U3 HA 데몬 → U4 라이브러리·`CS_MODE` 삭제)으로 `cas-fold-v2` 위에 쌓고 PR은 7837 하나다(ADR 0025). 최종 게이트는 U4 뒤의 최종 head에서 한 번 돈다.
 3. **얇은 도구는 thin csql과 같은 길로 서버에 닿는다.** 폴드 세션을 열고, 유틸리티별 요청을 보내 서버가 실행한 결과 텍스트를 받으며, 파일 바이트는 스트림 세션(CBRD-26961)으로 싣는다. legacy RPC 위에 "유틸리티 실행" 요청을 얹지 않는다.
 4. **SA 쪽은 그대로다.** `libcubridsa`, `SA_MODE` 빌드, SA 전용 유틸리티, 겸용 유틸리티의 `-S`, `csql -S`는 남는다. 서버 없이 돌아야 하는 `createdb`·`restoredb`가 있기 때문이다.
-5. **마스터와 브로커는 바이너리로 남는다.** `cub_master`, `cub_commdb`, 브로커 계열, `cmdep`/`cmstat`은 client 절반이 없는 작은 공용 라이브러리(기존 base·connection 소스를 묶은 CMake 타깃)로 링크한다.
-6. **유틸리티 채널 결정을 대체하고 외부 단절을 받아들인다.** (a) #126 D7/D8의 유틸리티 채널은 PR 7837 안에서 폐기한다. (b) `dbi.h`의 `db_*` API를 `libcubridcs`로 링크하던 외부 C 프로그램은 CS 모드로 접속하지 못한다(SA는 `libcubridsa`, 원격은 CCI). 호환 라이브러리는 만들지 않는다. (c) `cub_cas` 전용으로 남은 소스는 U4에서 지우고, 게이트웨이(`cub_gateway`, `cub_cas_cgw`)는 재링크만 한다.
+5. **마스터와 브로커는 바이너리로 남는다.** `cub_master`, `cub_commdb`, 브로커 계열, `cmdep`/`cmstat`은 client 절반이 없는 작은 공용 라이브러리(기존 base·connection 소스를 묶은 CMake 타깃)로 링크한다. `cmdep`의 DB 작업 10개(`cm_ts_*`)는 CCI로 옮긴다([#718](https://github.com/xmilex-git/workspace/issues/718), 사용자 2026-12-14 Q2 (b)): 그때까지 fork에서 그 작업들은 #718을 가리키는 오류(`ERR_WITH_MSG`)로 끝나고, `cmdep`은 `libcubridcommon`만 링크해 SA boot를 하지 않는다.
+6. **유틸리티 채널 결정을 대체하고 외부 단절을 받아들인다.** (a) #126 D7/D8의 유틸리티 채널은 PR 7837 안에서 폐기한다. (b) `dbi.h`의 `db_*` API를 `libcubridcs`로 링크하던 외부 C 프로그램은 CS 모드로 접속하지 못한다(SA는 `libcubridsa`, 원격은 CCI). 호환 라이브러리는 만들지 않는다. CDC API(`cubrid_log_*`, `src/api/cubrid_log.c`)는 폴드 세션 위로 옮긴다([#719](https://github.com/xmilex-git/workspace/issues/719), 사용자 2026-12-14 Q3 (b)): 그때까지 이 API는 빌드에서 빠지고(`cubrid_log.c`의 `CS_MODE` 2줄이 소스에 남은 유일한 `CS_MODE`), 서버의 `NET_SERVER_CDC_*` 핸들러와 그것이 닿는 `scdc_*`는 남는다. (c) `cub_cas` 전용으로 남은 소스는 U4에서 지우고, 게이트웨이(`cub_gateway`, `cub_cas_cgw`)는 재링크만 한다.
 
 7. **원격 지정(`db@host`)은 남는다.** develop에서 되는 명령이므로, 얇은 명령어 도구는 그 호스트의 `cub_master`로 붙고 마스터가 소켓을 서버에 넘겨 서버가 폴드 세션으로 입양한다. 수락 조건은 develop과 같고(이 호스트 또는 HA 노드에서 온 연결) 로그인은 비밀번호 검사를 거친다. 브로커를 거치지 않는다. (오케스트레이터가 규칙으로 답함: develop에서 도는 문장은 계속 돈다)
 8. **출력과 종료 코드는 옮기기 전과 같다.** stdout·stderr·종료 코드를 옮기기 전 빌드와 줄 단위로 비교하고, 다른 줄은 전부 나열해 사유를 적은 것만 허용한다. 진행 출력은 서버가 만드는 대로 내려보내고, Ctrl-C는 thin csql의 취소 경로(ADR 0079)로 서버 작업을 멈추며, 도구가 죽으면 서버는 그 작업을 중단하고 롤백한다. (같은 규칙)
@@ -137,6 +137,14 @@ develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작�
 71. **다시 읽는 것은 HA client 파라미터와, 서버 전용이라 develop 프로세스가 기본값과 환경을 쓰던 파라미터 중 그 프로세스의 일을 하는 코드가 읽는 것이다.** 사용자(오케스트레이터 경유 2026-12-13, grill 2라운드 Q7). 프로세스의 일을 하는 코드는 수신기에서는 스레드 전체(서버 절반이 없다), 적용기와 `applyinfo`에서는 client 절반(`db_on_server == 0`)이다. 같은 스레드의 서버 절반은 서버 값을 본다(결정 69와 같은 선). 양쪽 일반 파라미터는 같은 파일을 읽으므로 다시 읽지 않는다(서버 boot 뒤 파일을 고친 경우만 다르다). 목록은 임시 계측 빌드로 HA 항목 21개를 돌려 스레드, 절반, 값 출처를 기록해 정했다(#713 본문 표). 서버 코드가 읽는 서버 전용 파라미터(`css_free_conn`의 `connection_logging`)는 client 절반에서 불려도 서버 값이다.
 72. **`applyinfo -i`의 반복은 반복마다 실행 시점의 파일 값을 쓴다.** 도구가 반복마다 새로 접속하므로(`applyinfo_thin`) 첫 값을 세션에 둘 수 없다. develop은 시작 때 한 번 읽었다. 새 프레임 필드로 첫 값을 실어 보내는 안은 기각(사용자, Q8). 스펙 변화 목록에 넣는다.
 
+## U4에서 정한 것 (2026-12-14, [U4 libcubridcs·CS_MODE 삭제](https://github.com/xmilex-git/workspace/issues/670))
+
+73. **결정 5의 공용 라이브러리는 정적 archive `libcubridcommon`이다(`common/CMakeLists.txt`, 옛 `cs/`).** base·connection 소스를 모드 매크로 없이 컴파일하고 `--exclude-libs,libcubridcommon.a:libstdc++.a`로 링크한다(그것을 링크하는 공유 라이브러리 `cmdep`이 정적 libstdc++의 심볼을 내보내지 않게; develop의 `libcmdep`도 내보내지 않았다). 공유 라이브러리로 두지 않은 이유: csql `-S`는 `libcubridsa`를 dlopen하는데, 같은 이름의 base 함수가 실행 파일 쪽 공유 라이브러리에 있으면 그쪽으로 묶여(심볼 interposition) SA 엔진이 엔진 아닌 프로세스의 함수를 부른다. 사용자(오케스트레이터 경유 2026-12-14): 받아들임.
+74. **`!defined (SERVER_MODE) && !defined (SA_MODE)`는 "데이터베이스 엔진이 아닌 프로세스"다.** 사용자(오케스트레이터 경유 2026-12-14, Q6). base·connection 파일의 `CS_MODE` 분기 중 그런 프로세스(`cub_master`, `cub_commdb`, thin csql, 파서 없는 브로커 도구)에도 맞는 것은 이 조건으로 바꾸고(에러 로그 파일 이름, 서버 전용 파라미터를 건너뛰는 conf 로드, 시간대 검사, `CHECK_SERVER_IS_ALIVE` 등; 목록은 #670 완료 코멘트), client DB 전용인 것은 지운다. 그런 프로세스의 `db_private_alloc`은 `malloc`이다.
+75. **SQL 파서가 필요한 바이너리는 `libcubridsa`를 링크하고 DB는 boot하지 않는다.** 사용자(오케스트레이터 경유 2026-12-14, Q1·Q4: 원칙 "CAS fold는 develop 동작을 지킨다"). 브로커의 치환 규칙은 develop처럼 규칙을 읽을 때 DDL인지 판정하고(`query_replace.c` 1646–1690의 `parser_create_parser`, `parser_parse_string`, `pt_is_ddl_statement`; nm으로 본 미해결 심볼이 파서 쪽), `query_replace.c`를 넣는 브로커 계열(`cub_broker`, `broker_monitor`, `broker_changer`, `cubrid_broker`, `broker_tester`, `broker_log_top`, `brokeradmin`, `cub_proxy`, `cas_common_lib`)과 게이트웨이(`cub_gateway`, `cub_cas_cgw`, `gateway_monitor`, `cubrid_gateway`, `cas_cgw_lib`)가 여기에 든다. `libcubridsa`는 SA 모드 때문에 어차피 남으므로 새로 생기는 것이 없다. 게이트웨이는 범위 밖이라 다시 링크만 하고, 폴드 서버와 공유하는 CAS 공용 소스는 깎지 않는다. `cmstat`은 `brokeradmin`을 거쳐 같은 쪽이다(Windows에서는 `libcubridcommon`도). `broker_log_converter`, `broker_log_runner`, `cubrid_replay`, `cub_master`, `cub_commdb`는 `libcubridcommon`만 링크한다.
+76. **thin csql의 본체는 `csql` 실행 파일 안에 있다(`CSQL_THIN`).** `-S`만 `libcubridsa`를 열어 그 안의 `csql ()`을 부른다. 서버의 명령(`;schema`, `;trace`, `;plan` 등)은 이미 wire로 서버에 가므로 실행 파일에는 client 절반이 없다. 결정 14의 도구 코드(thin 명령 도구)는 `libcubridsa`에 그대로 둔다. 사용자(오케스트레이터 경유 2026-12-14): 받아들임.
+77. **legacy 요청 dispatch와 그것만 닿는 서버 핸들러를 지운다.** 사용자(오케스트레이터 경유 2026-12-14, Q5). 이 릴리스의 어떤 클라이언트도 요청을 wire로 보내지 않는다(client 절반은 폴드 세션에서 `enter_server ()` → `x*` → `exit_server ()`). `net_Requests[]`에 남는 것: 폴드 경계의 DBA 검사가 읽는 `CHECK_AUTHORIZATION` 표시 15개, CDC 핸들러 7개(#719까지, 결정 6), `NET_SERVER_PING_WITH_HANDSHAKE`. 이전 릴리스의 CS 클라이언트는 handshake에서 `ER_NET_DIFFERENT_RELEASE`(-547)로 거절한다. 거절 응답은 이전 릴리스의 응답 형식(릴리스 문자열, 비트 플랫폼, 호스트)에 오류를 실어 보낸다: 오류만 보내면 develop 클라이언트가 응답을 기다리며 멈춘다(실측, develop 19d436cc48 csql). 스펙 변화 목록에 넣는다.
+
 ## 고려한 선택지
 
 - **PR 7837 머지 뒤 새 지도에서 정리** — 기각(사용자). 이 작업이 머지의 전제다.
@@ -153,5 +161,6 @@ develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작�
 - 스펙 변화 목록에 원격 파일 처리가 더하는 것: 원격 지정 `unloaddb`의 해시 파일이 명령을 실행한 호스트가 아니라 서버의 임시 영역에 생기는 것(결정 63).
 - 스펙 변화 목록에 접속 제한 시간이 더하는 것: `cub_master`가 응답하지 않아도 같은 호스트의 csql·명령 도구는 접속한다(결정 65).
 - 스펙 변화 목록에 conf 다시 읽기가 더하는 것: 실행 중인 `applyinfo -i`는 conf를 고친 다음 반복부터 새 값을 보인다(결정 72).
+- 스펙 변화 목록에 U4가 더하는 것: 이전 릴리스의 CS 클라이언트(csql, 명령 도구, `db_*` 응용)가 이 릴리스의 서버에 붙으면 -547로 거절된다(결정 77).
 - `applylogdb`를 서버 안으로 옮기는 U3이 가장 큰 조각이고 동시성에 닿는 변경이다(ADR 0082): 결정 11·12 위에서 TLA+ 모델로 시작한다.
 - 작성자의 추정(사용자의 이유가 아님): 폴드가 client 소스를 서버 라이브러리에도 넣어 같은 코드가 server·sa·cs로 세 번 컴파일되는 상태가 이 결정으로 두 번(server·sa)이 된다.
