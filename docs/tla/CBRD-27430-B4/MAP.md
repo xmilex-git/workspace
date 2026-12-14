@@ -475,7 +475,7 @@ them, `tools/tla/tla-check --only 'TokenTable' docs/tla/CBRD-27430-B4`, run dir
 | 2 `witness-trace-*-mutant` cfgs (`noscan`, `nosid`) | accepted as the mutant, ending in its violation | 12, 28 states | — |
 | 6 `reject-*` cfgs (`taken-as-ok` new) | refused | 1 … 26 states | — |
 
-Spec sha256: `TokenTable.tla` 826deeb1a62a893b…, `TokenTableTrace.tla` db4bc707820fa912…, `TokenTableTraceData.tla`
+Landed on fork `cas-fold-v2` as `29d7f767cc` (the commit `0a58908f34` rebased on `abf14f4876`, which changes no mapped file; optdebug libcubrid `732f9785713e…`, release `0487a41589d4…`). Spec sha256: `TokenTable.tla` 826deeb1a62a893b…, `TokenTableTrace.tla` db4bc707820fa912…, `TokenTableTraceData.tla`
 75da1c552feea468…. TLAPS: not requested. The traces were recorded on the #673 head plus the token instrumentation
 (install `~/optdebug/CUBRID-cas-fold-v2-673-tla`; see Trace validation). Comparison runs of the two options of #673 Q1'
 (the server draws / the broker draws; `.git_ignored_dir/scratch/ws673/tla-q1`, claims' invariants only): with the server
