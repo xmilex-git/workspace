@@ -1,6 +1,8 @@
 --------------------------- MODULE TokenTableTrace ---------------------------
 (* Trace validation of TokenTable. events_token.py merges the TLATRACE lines of cub_broker, the two servers and
-   the run script (kill -9, SIGSTOP/SIGCONT) by CLOCK_MONOTONIC and renames them (MAP.md "Trace validation").
+   the run script (kill -9, SIGSTOP/SIGCONT) by CLOCK_MONOTONIC and renames them (MAP.md "Trace validation"). The
+   broker traced is CUBRID_TLA_B4_BROKER's; the sessions another broker or a DIRECT_CONNECT starts on a server are
+   OStart and OEnd.
    No hidden step: a step the build takes without a line of its own is written by the converter from the lines
    around it. *)
 EXTENDS TokenTable, TokenTableTraceData, Sequences
@@ -31,6 +33,9 @@ Logged ==
      \/ Ev.a = "DWait" /\ DWait
      \/ Ev.a = "DGiveUp" /\ DGiveUp
      \/ Ev.a = "DSendOk" /\ DSendOk(Ev.t, Ev.sid)
+     \/ Ev.a = "DTaken" /\ DTaken(Ev.t)
+     \/ Ev.a = "OStart" /\ OStart(Ev.e, Ev.t)
+     \/ Ev.a = "OEnd" /\ OEnd(Ev.e, Ev.t)
      \/ Ev.a = "DSendNo" /\ DSendNo
      \/ Ev.a = "DSendDead" /\ DSendDead
      \/ Ev.a = "SEnd" /\ SEnd(Ev.e, Ev.t)

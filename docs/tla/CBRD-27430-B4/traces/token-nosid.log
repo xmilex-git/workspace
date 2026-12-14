@@ -15,8 +15,8 @@ TLATRACE seq=13 a=DStart p=0 d=1 port=3 scan=0
 TLATRACE seq=14 a=DDial p=0 res=live
 TLATRACE seq=15 a=SEnd p=0 e=1 t=1
 TLATRACE seq=16 a=DWait p=0
-TLATRACE seq=17 a=SEnd p=0 e=2 t=2
-TLATRACE seq=18 a=DSendOk p=0 t=1 sid=1
+TLATRACE seq=17 a=DSendOk p=0 t=1 sid=1
+TLATRACE seq=18 a=SEnd p=0 e=2 t=2
 TLATRACE seq=19 a=SEnd p=0 e=1 t=1
 TLATRACE seq=20 a=DStart p=0 d=1 port=1 scan=0
 TLATRACE seq=21 a=DDial p=0 res=live

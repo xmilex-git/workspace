@@ -1,0 +1,23 @@
+TLATRACE seq=0 a=OStart p=0 e=1 t=1
+TLATRACE seq=1 a=OStart p=0 e=1 t=2
+TLATRACE seq=2 a=OStart p=0 e=1 t=3
+TLATRACE seq=3 a=DStart p=0 d=1 port=1 scan=1
+TLATRACE seq=4 a=DScan p=0 e=2 res=ok
+TLATRACE seq=5 a=DScan p=0 e=1 res=ok
+TLATRACE seq=6 a=DScanEnd p=0
+TLATRACE seq=7 a=DDial p=0 res=live
+TLATRACE seq=8 a=DWait p=0
+TLATRACE seq=9 a=DTaken p=0 t=1
+TLATRACE seq=10 a=DTaken p=0 t=2
+TLATRACE seq=11 a=DSendOk p=0 t=4 sid=1
+TLATRACE seq=12 a=CnLook p=0 t=4 q=0 s=1 refused=0
+TLATRACE seq=13 a=CnSend p=0 hit=1
+TLATRACE seq=14 a=SEnd p=0 e=1 t=4
+TLATRACE seq=15 a=OEnd p=0 e=1 t=3
+TLATRACE seq=16 a=OEnd p=0 e=1 t=2
+TLATRACE seq=17 a=OEnd p=0 e=1 t=1
+TLATRACE seq=18 a=DStart p=0 d=2 port=1 scan=0
+TLATRACE seq=19 a=DDial p=0 res=live
+TLATRACE seq=20 a=DWait p=0
+TLATRACE seq=21 a=DSendOk p=0 t=1 sid=1
+TLATRACE seq=22 a=SEnd p=0 e=2 t=1

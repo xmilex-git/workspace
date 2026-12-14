@@ -1,9 +1,9 @@
 ------------------------------ MODULE TokenTable ------------------------------
 (* CBRD-27430 B4: one broker in front of several databases.
 
-   A session's token is the kernel thread id of its thread. No two live threads of the host share one, but an
-   id is free again when its thread ends, so a session of another server may get it while the broker still
-   holds the first session's entry (its SESSION_END unread, or its server gone and the channel's death not
+   A session's token is drawn at random by its server until none of its live sessions has it (ADR 0084; ADR 0064's
+   thread id before). Servers draw apart, so a session of another server may get a token a live session has, or one
+   the broker still holds for an ended session (its SESSION_END unread, or its server gone and the channel's death not
    seen yet), and so may a later session of the same server. The model lets a server give a new session any
    token none of its live sessions has, which makes equal tokens the common case instead of the rare one. The broker keeps one token table and one slot count
    (MAX_NUM_APPL_SERVER) for all databases; an entry belongs to the channel that admitted it. A database's SESSION_END, its channel's death and
@@ -23,11 +23,12 @@
      NSid         session ids a server gives (0 = a driver below PROTOCOL_V13: no id is asked of it)
      MaxSlots     MAX_NUM_APPL_SERVER
      Max*         bounds of the environment
+     MaxOther     sessions other brokers and DIRECT_CONNECT clients start on the servers
      Mutant       "none" | "no_scan" | "map_overwrite" | "end_any_db" | "drop_all" | "cancel_first"
-                  | "no_sid_check" | "no_port_check" *)
+                  | "no_sid_check" | "no_port_check" | "no_taken_check" *)
 EXTENDS Integers, FiniteSets
 
-CONSTANTS ND, NT, NP, NSid, MaxSlots, MaxConn, MaxCrash, MaxBR, MaxKill, MaxHang, MaxCancel, Mutant
+CONSTANTS ND, NT, NP, NSid, MaxSlots, MaxConn, MaxCrash, MaxBR, MaxKill, MaxHang, MaxCancel, MaxOther, Mutant
 
 \* apalache-type: ND Int
 \* apalache-type: NT Int
@@ -40,12 +41,14 @@ CONSTANTS ND, NT, NP, NSid, MaxSlots, MaxConn, MaxCrash, MaxBR, MaxKill, MaxHang
 \* apalache-type: MaxKill Int
 \* apalache-type: MaxHang Int
 \* apalache-type: MaxCancel Int
+\* apalache-type: MaxOther Int
 \* apalache-type: Mutant Str
 \* apalache-type: sport Int -> (Int -> Int)
 \* apalache-type: ssid Int -> (Int -> Int)
 \* apalache-type: up Int -> Bool
 \* apalache-type: ans Int -> Bool
 \* apalache-type: sinc Int -> Int
+\* apalache-type: oth Int -> (Int -> Bool)
 \* apalache-type: ch Int -> Bool
 \* apalache-type: chinc Int -> Int
 \* apalache-type: chgen Int -> Int
@@ -69,18 +72,22 @@ CONSTANTS ND, NT, NP, NSid, MaxSlots, MaxConn, MaxCrash, MaxBR, MaxKill, MaxHang
 \* apalache-type: refused Bool
 \* apalache-type: hit Bool
 \* apalache-type: ambPick Bool
+\* apalache-type: taken Bool
+\* apalache-type: dupReg Bool
 \* apalache-type: nconn Int
 \* apalache-type: ncr Int
 \* apalache-type: nbr Int
 \* apalache-type: nk Int
 \* apalache-type: nh Int
 \* apalache-type: ncan Int
+\* apalache-type: nother Int
 
 \* servers
 \*   sport[d][t]  client port of the live session with token t of database d's server, 0 when none
 \*   ssid[d][t]   its session id (0: a driver that is asked for none)
 \*   up[d]        the server listens on its adoption socket;  ans[d]: it answers a HELLO
 \*   sinc[d]      the server's incarnation
+\*   oth[d][t]    a session of another broker, or of a DIRECT_CONNECT client, has token t on d's server
 \* broker
 \*   ch[d]        a channel to database d is in the map (not dead)
 \*   chinc[d]     the server incarnation it was dialed to;  chgen[d]: its generation;  gen: the last generation
@@ -93,18 +100,20 @@ CONSTANTS ND, NT, NP, NSid, MaxSlots, MaxConn, MaxCrash, MaxBR, MaxKill, MaxHang
 \*   cpc ...      the cancel helper: "idle" | "look", and the entry it looked up (database, token, generation)
 \*                with the port and session id of the request
 \* ghosts: wrongCancel, overCap, refused (an ambiguous cancel was refused), hit (a cancel interrupted a session),
-\*         ambPick (a cancel was sent on one of several entries its request matched)
-VARIABLES sport, ssid, up, ans, sinc, ch, chinc, chgen, gen, tb, slots, pending, lost, todo, dpc, ddb, dport,
-          cpc, ctd, ctok, cgen, cport, csid, wrongCancel, overCap, refused, hit, ambPick, nconn, ncr, nbr, nk, nh, ncan
+\*         ambPick (a cancel was sent on one of several entries its request matched), taken (a server refused a
+\*         HANDOFF's token as TOKEN_TAKEN), dupReg (two sessions of one server had one token)
+VARIABLES sport, ssid, up, ans, sinc, oth, ch, chinc, chgen, gen, tb, slots, pending, lost, todo, dpc, ddb, dport,
+          cpc, ctd, ctok, cgen, cport, csid, wrongCancel, overCap, refused, hit, ambPick, taken, dupReg, nconn, ncr,
+          nbr, nk, nh, ncan, nother
 
-srv == <<sport, ssid, up, ans, sinc>>
+srv == <<sport, ssid, up, ans, sinc, oth>>
 chn == <<ch, chinc, chgen, gen>>
 dsp == <<dpc, ddb, dport>>
 can == <<cpc, ctd, ctok, cgen, cport, csid>>
-\* @type: <<Bool, Bool, Bool, Bool, Bool>>;
-gho == <<wrongCancel, overCap, refused, hit, ambPick>>
-\* @type: <<Int, Int, Int, Int, Int, Int>>;
-cnt == <<nconn, ncr, nbr, nk, nh, ncan>>
+\* @type: <<Bool, Bool, Bool, Bool, Bool, Bool, Bool>>;
+gho == <<wrongCancel, overCap, refused, hit, ambPick, taken, dupReg>>
+\* @type: <<Int, Int, Int, Int, Int, Int, Int>>;
+cnt == <<nconn, ncr, nbr, nk, nh, ncan, nother>>
 vars == <<srv, chn, tb, slots, pending, lost, todo, dsp, can, gho, cnt>>
 
 D == 1..ND
@@ -121,12 +130,14 @@ TrueCnt == Cardinality({x \in D \X T : ~lost[x[1]] /\ sport[x[1]][x[2]] # 0})
 Init ==
   /\ sport = [d \in D |-> Zero] /\ ssid = [d \in D |-> Zero]
   /\ up = [d \in D |-> TRUE] /\ ans = [d \in D |-> TRUE] /\ sinc = [d \in D |-> 0]
+  /\ oth = [d \in D |-> [t \in T |-> FALSE]]
   /\ ch = [d \in D |-> FALSE] /\ chinc = [d \in D |-> 0] /\ chgen = [d \in D |-> 0] /\ gen = 0
   /\ tb = [d \in D |-> Zero] /\ slots = 0 /\ pending = TRUE /\ lost = [d \in D |-> FALSE] /\ todo = {}
   /\ dpc = "idle" /\ ddb = 1 /\ dport = 1
   /\ cpc = "idle" /\ ctd = 1 /\ ctok = 1 /\ cgen = 0 /\ cport = 0 /\ csid = 0
   /\ wrongCancel = FALSE /\ overCap = FALSE /\ refused = FALSE /\ hit = FALSE /\ ambPick = FALSE
-  /\ nconn = 0 /\ ncr = 0 /\ nbr = 0 /\ nk = 0 /\ nh = 0 /\ ncan = 0
+  /\ taken = FALSE /\ dupReg = FALSE
+  /\ nconn = 0 /\ ncr = 0 /\ nbr = 0 /\ nk = 0 /\ nh = 0 /\ ncan = 0 /\ nother = 0
 
 \* tokens_admit of every entry of a RESYNC_REPLY (e's table is empty: its last channel's death dropped it).
 \* mutant map_overwrite: a map keyed by the token alone, an equal token of another database is replaced
@@ -165,7 +176,7 @@ DStart(d, p) ==
   /\ IF pending /\ Mutant # "no_scan"
        THEN dpc' = "scan" /\ todo' = D /\ pending' = FALSE
        ELSE dpc' = "dial" /\ UNCHANGED <<todo, pending>>
-  /\ UNCHANGED <<srv, chn, tb, slots, lost, can, gho, ncr, nbr, nk, nh, ncan>>
+  /\ UNCHANGED <<srv, chn, tb, slots, lost, can, gho, ncr, nbr, nk, nh, ncan, nother>>
 
 \* the scan of the adoption sockets: one database per step
 DScan(e) ==
@@ -199,17 +210,29 @@ DGiveUp ==
   /\ dpc' = "idle"
   /\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, ddb, dport, can, gho, cnt>>
 
-\* HANDOFF; the server registers the session under its thread's id (any token no live session of this server
-\* has) and the reader admits the ACK
+\* HANDOFF with a token the broker drew, one no entry of its table has (whatever the database); the server
+\* registers the session under it when none of its sessions has it, and the reader admits the ACK.
+\* mutant no_taken_check: the server takes a token another broker's or a DIRECT_CONNECT's session has
 DSendOk(t, sid) ==
   /\ dpc = "send" /\ InSync(ddb) /\ sport[ddb][t] = 0
+  /\ \A f \in D : tb[f][t] = 0
+  /\ (~oth[ddb][t] \/ Mutant = "no_taken_check")
+  /\ dupReg' = (dupReg \/ oth[ddb][t])
   /\ sport' = [sport EXCEPT ![ddb][t] = dport] /\ ssid' = [ssid EXCEPT ![ddb][t] = sid]
   /\ tb' = [d \in D |-> [u \in T |-> IF d = ddb /\ u = t THEN dport
                                      ELSE IF Mutant = "map_overwrite" /\ u = t THEN 0 ELSE tb[d][u]]]
   /\ slots' = slots + 1
   /\ overCap' = (overCap \/ TrueCnt >= MaxSlots)
   /\ dpc' = "idle"
-  /\ UNCHANGED <<up, ans, sinc, chn, pending, lost, todo, ddb, dport, can, wrongCancel, refused, hit, ambPick, cnt>>
+  /\ UNCHANGED <<up, ans, sinc, oth, chn, pending, lost, todo, ddb, dport, can, wrongCancel, refused, hit, ambPick, taken, cnt>>
+
+\* the server has a session of another broker, or of a DIRECT_CONNECT, with the drawn token: TOKEN_TAKEN, and the
+\* broker sends the HANDOFF again with another token
+DTaken(t) ==
+  /\ dpc = "send" /\ InSync(ddb) /\ (\A f \in D : tb[f][t] = 0) /\ oth[ddb][t] /\ Mutant # "no_taken_check"
+  /\ taken' = TRUE
+  /\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, can, wrongCancel, overCap, refused, hit, ambPick, dupReg,
+                 cnt>>
 
 \* the server refuses (capacity, shutdown), or the channel died since the dial
 DSendNo ==
@@ -237,25 +260,43 @@ SEnd(e, t) ==
               ELSE IF tb[e][t] # 0 THEN tb' = [tb EXCEPT ![e][t] = 0] /\ slots' = slots - 1
                    ELSE UNCHANGED tb /\ UNCHANGED slots
        ELSE UNCHANGED tb /\ UNCHANGED slots
-  /\ UNCHANGED <<up, ans, sinc, chn, pending, lost, todo, dsp, can, gho, cnt>>
+  /\ UNCHANGED <<up, ans, sinc, oth, chn, pending, lost, todo, dsp, can, gho, cnt>>
 
 SCrash(e) ==
   /\ up[e] /\ ncr < MaxCrash
   /\ sport' = [sport EXCEPT ![e] = Zero] /\ ssid' = [ssid EXCEPT ![e] = Zero]
+  /\ oth' = [oth EXCEPT ![e] = [t \in T |-> FALSE]]
   /\ up' = [up EXCEPT ![e] = FALSE] /\ ncr' = ncr + 1
-  /\ UNCHANGED <<ans, sinc, chn, tb, slots, pending, lost, todo, dsp, can, gho, nconn, nbr, nk, nh, ncan>>
+  /\ UNCHANGED <<ans, sinc, chn, tb, slots, pending, lost, todo, dsp, can, gho, nconn, nbr, nk, nh, ncan, nother>>
 
 SRestart(e) ==
   /\ ~up[e]
   /\ up' = [up EXCEPT ![e] = TRUE] /\ ans' = [ans EXCEPT ![e] = TRUE]
   /\ sinc' = [sinc EXCEPT ![e] = sinc[e] + 1]
-  /\ UNCHANGED <<sport, ssid, chn, tb, slots, pending, lost, todo, dsp, can, gho, cnt>>
+  /\ UNCHANGED <<sport, ssid, oth, chn, tb, slots, pending, lost, todo, dsp, can, gho, cnt>>
 
 \* a server stops answering, or answers again
 Hang(e) ==
   /\ up[e] /\ nh < MaxHang
   /\ ans' = [ans EXCEPT ![e] = ~ans[e]] /\ nh' = nh + 1
-  /\ UNCHANGED <<sport, ssid, up, sinc, chn, tb, slots, pending, lost, todo, dsp, can, gho, nconn, ncr, nbr, nk, ncan>>
+  /\ UNCHANGED <<sport, ssid, up, sinc, oth, chn, tb, slots, pending, lost, todo, dsp, can, gho, nconn, ncr, nbr, nk, ncan,
+                 nother>>
+
+\* another broker hands a session over to e's server, or a client connects to it directly (DIRECT_CONNECT): the server
+\* registers it under a token none of its sessions has (the other broker's draw, past the server's TOKEN_TAKEN check,
+\* or the server's own draw).  mutant no_taken_check: the server takes the other broker's token unchecked
+OStart(e, t) ==
+  /\ up[e] /\ nother < MaxOther /\ ~oth[e][t]
+  /\ (sport[e][t] = 0 \/ Mutant = "no_taken_check")
+  /\ oth' = [oth EXCEPT ![e][t] = TRUE] /\ nother' = nother + 1
+  /\ dupReg' = (dupReg \/ sport[e][t] # 0)
+  /\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lost, todo, dsp, can, wrongCancel, overCap, refused,
+                 hit, ambPick, taken, nconn, ncr, nbr, nk, nh, ncan>>
+
+OEnd(e, t) ==
+  /\ oth[e][t]
+  /\ oth' = [oth EXCEPT ![e][t] = FALSE]
+  /\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lost, todo, dsp, can, gho, cnt>>
 
 (* ---- the broker's channels ---- *)
 
@@ -269,7 +310,7 @@ RDie(e) ==
 Kill(e) ==
   /\ ch[e] /\ nk < MaxKill
   /\ Death(e) /\ lost' = [lost EXCEPT ![e] = up[e]] /\ nk' = nk + 1
-  /\ UNCHANGED <<srv, todo, dsp, can, gho, nconn, ncr, nbr, nh, ncan>>
+  /\ UNCHANGED <<srv, todo, dsp, can, gho, nconn, ncr, nbr, nh, ncan, nother>>
 
 \* the broker process restarts: its table is gone, the sessions stay
 BRestart ==
@@ -277,7 +318,7 @@ BRestart ==
   /\ ch' = [d \in D |-> FALSE] /\ tb' = [d \in D |-> Zero] /\ slots' = 0
   /\ pending' = TRUE /\ lost' = [d \in D |-> FALSE] /\ todo' = {}
   /\ dpc' = "idle" /\ cpc' = "idle" /\ nbr' = nbr + 1
-  /\ UNCHANGED <<srv, chinc, chgen, gen, ddb, dport, ctd, ctok, cgen, cport, csid, gho, nconn, ncr, nk, nh, ncan>>
+  /\ UNCHANGED <<srv, chinc, chgen, gen, ddb, dport, ctd, ctok, cgen, cport, csid, gho, nconn, ncr, nk, nh, ncan, nother>>
 
 (* ---- query cancel ---- *)
 
@@ -295,7 +336,8 @@ CnLook(t, q, s) ==
           /\ refused' = TRUE
           /\ UNCHANGED can /\ UNCHANGED ambPick
   /\ ncan' = ncan + 1
-  /\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, wrongCancel, overCap, hit, nconn, ncr, nbr, nk, nh>>
+  /\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, wrongCancel, overCap, hit, taken, dupReg, nconn, ncr, nbr, nk,
+                 nh, nother>>
 
 CnHits ==
   /\ ch[ctd] /\ chgen[ctd] = cgen /\ InSync(ctd) /\ sport[ctd][ctok] # 0
@@ -311,13 +353,16 @@ CnSend ==
        THEN /\ hit' = TRUE
             /\ wrongCancel' = (wrongCancel \/ ~((cport = 0 \/ sport[ctd][ctok] = cport) /\ ssid[ctd][ctok] = csid))
        ELSE UNCHANGED hit /\ UNCHANGED wrongCancel
-  /\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, ctd, ctok, cgen, cport, csid, overCap, refused, ambPick, cnt>>
+  /\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, ctd, ctok, cgen, cport, csid, overCap, refused, ambPick, taken,
+                 dupReg, cnt>>
 
 Next ==
   \/ \E d \in D, p \in P : DStart(d, p)
   \/ \E e \in D : DScan(e)
   \/ DScanEnd \/ DDial \/ DWait \/ DGiveUp \/ DSendNo \/ DSendDead
   \/ \E t \in T, sid \in 0..NSid : DSendOk(t, sid)
+  \/ \E t \in T : DTaken(t)
+  \/ \E e \in D, t \in T : OStart(e, t) \/ OEnd(e, t)
   \/ \E e \in D, t \in T : SEnd(e, t)
   \/ \E e \in D : SCrash(e) \/ SRestart(e) \/ Hang(e) \/ RDie(e) \/ Kill(e)
   \/ BRestart
@@ -328,14 +373,15 @@ Spec == Init /\ [][Next]_vars
 
 TypeOK ==
   /\ sport \in [D -> [T -> 0..NP]] /\ ssid \in [D -> [T -> 0..NSid]]
-  /\ up \in [D -> BOOLEAN] /\ ans \in [D -> BOOLEAN] /\ sinc \in [D -> Nat]
+  /\ up \in [D -> BOOLEAN] /\ ans \in [D -> BOOLEAN] /\ sinc \in [D -> Nat] /\ oth \in [D -> [T -> BOOLEAN]]
   /\ ch \in [D -> BOOLEAN] /\ chinc \in [D -> Nat] /\ chgen \in [D -> Nat] /\ gen \in Nat
   /\ tb \in [D -> [T -> 0..NP]] /\ slots \in Int /\ pending \in BOOLEAN /\ lost \in [D -> BOOLEAN]
   /\ todo \in SUBSET D
   /\ dpc \in {"idle", "scan", "dial", "wait", "send"} /\ ddb \in D /\ dport \in P
   /\ cpc \in {"idle", "look"} /\ ctd \in D /\ ctok \in T /\ cgen \in Nat /\ cport \in 0..NP /\ csid \in 0..NSid
   /\ wrongCancel \in BOOLEAN /\ overCap \in BOOLEAN /\ refused \in BOOLEAN /\ hit \in BOOLEAN /\ ambPick \in BOOLEAN
-  /\ nconn \in Nat /\ ncr \in Nat /\ nbr \in Nat /\ nk \in Nat /\ nh \in Nat /\ ncan \in Nat
+  /\ taken \in BOOLEAN /\ dupReg \in BOOLEAN
+  /\ nconn \in Nat /\ ncr \in Nat /\ nbr \in Nat /\ nk \in Nat /\ nh \in Nat /\ ncan \in Nat /\ nother \in Nat
 
 \* C1: slots_used is the size of the token table
 SlotsMatch == slots = Cardinality({x \in D \X T : tb[x[1]][x[2]] # 0})
@@ -351,6 +397,9 @@ CancelIsolation == ~wrongCancel
 
 \* C1: a cancel whose request matches the entries of several sessions is sent to none of them
 NoAmbiguousPick == ~ambPick
+
+\* C5: no two sessions of one server have one token, whichever broker handed them over, or none
+ServerUnique == ~dupReg
 
 \* C2: a HANDOFF goes out only while the broker's sessions, over every database it has not given up, leave a slot
 NoOverCap == ~overCap
@@ -379,7 +428,7 @@ DispWf ==
 \* the entry a cancel looked up is of a generation the broker gave
 LookWf == cpc = "look" => cgen <= gen
 
-Ghosts == ~wrongCancel /\ ~overCap /\ ~ambPick
+Ghosts == ~wrongCancel /\ ~overCap /\ ~ambPick /\ ~dupReg
 
 IndInv ==
   /\ TypeOK
@@ -396,14 +445,16 @@ IndInv ==
   /\ CancelIsolation
   /\ NoAmbiguousPick
   /\ NoOverCap
+  /\ ServerUnique
 
 CInit ==
   /\ ND = 2 /\ NT = 2 /\ NP = 2 /\ NSid = 2 /\ MaxSlots = 2 /\ MaxConn = 3 /\ MaxCrash = 1 /\ MaxBR = 1
-  /\ MaxKill = 1 /\ MaxHang = 1 /\ MaxCancel = 2 /\ Mutant = "none"
+  /\ MaxKill = 1 /\ MaxHang = 1 /\ MaxCancel = 2 /\ MaxOther = 1 /\ Mutant = "none"
 
 \* witnesses
 NotCollide == ~(\E t \in T : tb[1][t] # 0 /\ tb[2][t] # 0)
 NotRefused == ~refused
+NotTaken == ~taken
 NotHit == ~hit
 NotScanSynced == ~(dpc = "dial" /\ nbr > 0 /\ \E e \in D : e # ddb /\ ch[e] /\ tb[e] # Zero)
 NotHeldByOther == ~(dpc = "wait" /\ slots >= MaxSlots /\ tb[ddb] = Zero)

@@ -1,6 +1,6 @@
 TLATRACE seq=0 a=DStart p=0 d=1 port=1 scan=1
-TLATRACE seq=1 a=DScan p=0 e=1 res=ok
-TLATRACE seq=2 a=DScan p=0 e=2 res=ok
+TLATRACE seq=1 a=DScan p=0 e=2 res=ok
+TLATRACE seq=2 a=DScan p=0 e=1 res=ok
 TLATRACE seq=3 a=DScanEnd p=0
 TLATRACE seq=4 a=DDial p=0 res=live
 TLATRACE seq=5 a=DWait p=0
