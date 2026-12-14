@@ -144,6 +144,8 @@ TC PRs and reruns the gate). What a skill will do next is told to the user only 
 
 A PR is brought to the user as mergeable only when `gh pr view <N> -R CUBRID/cubrid --json isDraft` shows it out of draft and it has at least one APPROVED review, on top of the green checks; a session is never told that its next step after CI is 머지 준비 완료 while its PR is a draft or unreviewed — the step is "CI green, 승인 대기". (P13)
 
+A merge `완료` is checked on the JIRA side too: `cubrid-jira attachment --list <KEY>` lists `design.md` and `test.md`, and the body draft under `.git_ignored_dir/jira/<KEY>/` is posted. When either is missing, the session is sent back, without asking the user, to bring the drafts up to the merged head, update the body and attach both, and report the attachment ids; the merge was the user's approval of the issue's completion, and company policy requires both files at completion. (P32)
+
 A notifier line `승인 대기` goes to the user with the PR, the weekdays it waited and the requested reviewers, asking whether to remind the reviewer; nothing is posted or messaged to a reviewer without their yes, and no session is opened for it. P6 closes the session of a PR that waits for approval because the approval has no date; this line is that date. The bot TC PRs of my engine PR stay draft until `cubrid-pr-merge` makes them ready (cubrid-tc-author open mode) and the `Check TC PRs` gate stays red until they merge: neither is why an engine PR waits. (P30)
 
 ## Closing a work session

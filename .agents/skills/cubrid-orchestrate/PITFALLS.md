@@ -198,3 +198,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Handoff step 3, Channels (P17)
 - Case (2026-12-14, ws-671): the pane read 4 s after the handoff block showed an empty input box and status `idle`; the orchestrator took the block as lost and sent it again. The session had already started on the first copy (its transcript showed the block and its first steps a few seconds later), so the second copy queued behind it and the session had to be told to ignore it.
 - Source: the orchestrator
+
+### P32 — a merged issue was left without design.md/test.md and the orchestrator asked the user whether to post them
+- Rule: A merge `완료` is checked on the JIRA side too: `cubrid-jira attachment --list <KEY>` lists `design.md` and `test.md`, and the body draft under `.git_ignored_dir/jira/<KEY>/` is posted. When either is missing, the session is sent back, without asking the user, to bring the drafts up to the merged head, update the body and attach both, and report the attachment ids; the merge was the user's approval of the issue's completion, and company policy requires both files at completion.
+- Applies at: Merge, Closing a work session
+- Case (2026-12-14, cbrd-28805): after `/cubrid-pr-merge 9121` the session reported `완료` with CBRD-28805 Resolved and "남긴 것: .git_ignored_dir/jira/CBRD-28805/ (올리지 않은 본문과 design.md·test.md 초안)"; JIRA had no attachments and the 6091-byte body was not the 7103-byte draft. The orchestrator asked the user whether to refresh and post them. The user: "갱신 후 첨부 본문이고 왜 이걸 물어보고하지? 자기개선해". PR 9088 / CBRD-28774 had gotten both at its merge; `cubrid-pr-merge` had no step for it.
+- Source: the user, to the orchestrator session
