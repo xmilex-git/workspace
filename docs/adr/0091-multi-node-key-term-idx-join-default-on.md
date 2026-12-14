@@ -13,7 +13,7 @@ develop에서는 값이 한 테이블에서 오면(`c.p_id = u.id OR c.user_id =
 규칙:
 
 1. **대상**: 인덱스 key range가 되는 조건만. 인덱스를 못 쓰는 세 테이블 조건은 develop과 같은 계획으로 둔다. OR 전용이 아니라 같은 모양(`=`, `IN`, `BETWEEN`, 산술식 값)이면 대상이다.
-2. **INNER JOIN의 partition**: X를 뺀 테이블들이 이미 두 테이블 조인 조건으로 한 partition일 때만 X를 그 partition에 합친다. 예: `FROM p, c, u WHERE u.id = p.a OR u.id = c.b` 처럼 p와 c 사이에 조건이 없으면 develop 계획 그대로다. 합친 partition이 옵티마이저가 계획하는 최대 크기(64비트 27개)를 넘으면 합치지 않는다: 넘기면 cost 기반 최적화를 건너뛰는데 develop은 두 partition을 따로 계획했다(2026-12-11 tc-author 코드 읽기에서 찾고 실측, 27개 테이블 + u).
+2. **INNER JOIN의 partition**: X를 뺀 테이블들이 이미 두 테이블 조인 조건으로 한 partition일 때만 X를 그 partition에 합친다. 예: `FROM p, c, u WHERE u.id = p.a OR u.id = c.b` 처럼 p와 c 사이에 조건이 없으면 develop 계획 그대로다. 합친 partition이 옵티마이저가 계획하는 최대 크기(64비트 27개)를 넘으면 합치지 않는다: 넘기면 cost 기반 최적화를 건너뛰는데 develop은 두 partition을 따로 계획했다(2026-12-11 tc-author 코드 읽기에서 찾고 실측, 27개 테이블 + u). X가 다른 테이블과 두 테이블 조인 조건으로 이어져 있으면(X의 partition에 X 말고도 테이블이 있으면) 합치지 않는다(2026-12-14 결정, PR #9188 리뷰 jihyekim-0): 옵티마이저는 partition 안에서 cross join을 만들지 않으므로, 합치면 develop이 X의 partition을 따로 계획해 cross join하던 계획이 후보에서 빠진다. 예: `FROM p JOIN c ON p.id = c.p_id JOIN u ON u.id BETWEEN p.owner AND c.user_id JOIN g ON g.tagger = u.id WHERE g.id = 12` 는 develop의 `(p⋈c) × (g → u idx)` 0.088초가 합친 partition에서 11.4초가 됐다. 대신 X가 다른 테이블과 이어진 질의는 이득도 없다(같은 질의에서 `WHERE g.id = 12` 를 빼면 합칠 때 0.10~0.13초, 합치지 않으면 develop과 같은 1.5초). 합칠지를 cost로 고르는 것(두 partition 구성을 모두 계획)은 이 티켓 범위 밖이다.
 3. **방향**: 그 조건은 X가 마지막으로 붙을 때만(나머지 테이블을 모두 방문한 뒤) 조인 간선으로 쓴다. u와 c 뒤에 p를 붙이는 순서의 간선으로는 쓰지 않는다.
 4. **게이트 없음**: 저장소 규칙("A new engine path is env-gated default OFF unless a ticket records a feature-specific exception")의 예외다. 계획 선택 개선이라 기본 OFF면 이슈가 고쳐지지 않고, CTP는 기본 설정으로 돌아 꺼 둔 경로를 검증하지 않는다(전례 ADR 0038, 0043, 0066). 되돌리기 수단은 PR이다.
 
