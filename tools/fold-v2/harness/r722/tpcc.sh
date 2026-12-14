@@ -6,7 +6,7 @@
 # the run's lines are counted by request name (track_client_requests) (that run is for the split only).
 #   tpcc.sh gen                        generate the data of 10 warehouses once (load_data/*.txt)
 #   tpcc.sh load <side>                createdb (4K pages) + schema + loaddb + indexes with the side's install
-#   [DBSIDE=<side>] tpcc.sh run <side> <round> [track]
+#   [DBSIDE=<side>] [PERF=1] tpcc.sh run <side> <round> [track]
 #                                      one run (track: with track_client_requests=yes; DBSIDE: that side's database,
 #                                      same disk format); no keying or think time (waitScale=0)
 # Sides and installs as measure.sh (meas/inst-<side>); ports of claim r722 (1700, broker 20010). Not beside measure.sh.
@@ -64,10 +64,16 @@ run)
     'newOrderWeight=45' 'paymentWeight=43' 'orderStatusWeight=4' 'deliveryWeight=4' 'stockLevelWeight=4' > $O/$TG.props
   errlog_from=$(ls $CUBRID/log/server/tpcdb_*.err 2> /dev/null | tail -1); errlines=$( [ -n "$errlog_from" ] && wc -l < "$errlog_from" || echo 0)
   cubrid statdump -i 1 -c tpcdb > $O/$TG.statdump 2>&1 & SD=$!
+  PF=; if [ -n "${PERF:-}" ]; then  # PERF=1: instructions:u of cub_server over the run (perf stat exact, perf record split)
+    SPID=$(ps -u $USER -o pid=,args= | awk '$2 ~ /cub_server$/ && $3 == "tpcdb" {print $1}')
+    perf stat -e instructions:u -p $SPID -o $O/$TG.pstat > /dev/null 2>&1 & PS=$!
+    perf record ${PERFG:+-g} -e instructions:u -c 200000 -p $SPID -o $O/$TG.perf.data > $O/$TG.precord 2>&1 & PR=$!; PF=1
+  fi
   sleep 2
   (cd $B/run && java -cp .:$CUBRID/jdbc/cubrid_jdbc.jar:../lib/commons-dbcp-1.4-p2.jar:../lib/commons-pool-1.6.jar:../lib/log4j-1.2.17.jar:../lib/apache-log4j-extras-1.1.jar:../dist/BenchmarkSQL-4.1.jar \
     -Dprop=$O/$TG.props jTPCC > $O/$TG.jtpcc 2>&1)
   sleep 2; kill $SD; wait $SD 2> /dev/null
+  [ -n "$PF" ] && { kill -INT $PS $PR; wait $PS $PR 2> /dev/null; }
   errlog=$(ls $CUBRID/log/server/tpcdb_*.err 2> /dev/null | tail -1)
   down $TG; after="load=$(cut -d' ' -f1-3 /proc/loadavg)"
   reqs=$(/usr/bin/grep -E '^ *Num_network_requests' $O/$TG.statdump | tail -1 | /usr/bin/grep -oE '[0-9]+$')

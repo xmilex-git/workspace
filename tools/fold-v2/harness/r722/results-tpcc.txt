@@ -15,3 +15,5 @@ TPCC fold-95e1b44083-1-track txns=? net_requests=325076 per_txn=? before[load=11
 # TPCC txns = 8 terminals x 500 (the 18:0x lines' txns=? was a parse miss, fixed in tpcc.sh)
 TPCC dev-1 txns=4000 net_requests=136810 per_txn=34.20
 TPCC fold-95e1b44083-1 txns=4000 net_requests=328492 per_txn=82.12 (fold counts in-process server entries: LOG_SET_INTERRUPT 28.3/txn, QM_QUERY_END 23.4/txn)
+TPCC fold-abf14f4876-1 txns=4000 net_requests=328754 per_txn=82.19 before[load=318.20 217.98 133.39] after[load=294.14 224.56 139.19]
+TPCC fold-abf14f4876-2 txns=4000 net_requests=321785 per_txn=80.45 before[load=282.63 226.47 141.64] after[load=277.86 234.27 149.17]
