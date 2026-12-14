@@ -204,3 +204,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Merge, Closing a work session
 - Case (2026-12-14, cbrd-28805): after `/cubrid-pr-merge 9121` the session reported `완료` with CBRD-28805 Resolved and "남긴 것: .git_ignored_dir/jira/CBRD-28805/ (올리지 않은 본문과 design.md·test.md 초안)"; JIRA had no attachments and the 6091-byte body was not the 7103-byte draft. The orchestrator asked the user whether to refresh and post them. The user: "갱신 후 첨부 본문이고 왜 이걸 물어보고하지? 자기개선해". PR 9088 / CBRD-28774 had gotten both at its merge; `cubrid-pr-merge` had no step for it.
 - Source: the user, to the orchestrator session
+
+### P33 — work-session.md forbade the subagents a skill's standing request allows
+- Rule: A work session spawns a subagent only where AGENTS.md allows one — the user's explicit ask, or a standing request a skill records (`cubrid-tc-author` §4 code reading); work-session.md repeats that boundary instead of a blanket ban, since AGENTS.md binds the work session as the lead.
+- Applies at: work-session.md (opening paragraph)
+- Case (2026-12-14, ws-721): `cubrid-tc-author` §4 asks for its parallel code reading as the user's standing request, which AGENTS.md "Division of labor" names as allowed; work-session.md said "spawn no subagents". ws-721 followed work-session.md, built the #721 coverage from #662's measured spec list instead, and asked which rule wins.
+- Source: ws-721, to the orchestrator

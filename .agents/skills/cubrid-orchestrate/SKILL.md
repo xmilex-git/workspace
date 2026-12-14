@@ -119,6 +119,8 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
 
 4. Tell the user in one line: route, skill, trigger.
 
+A work session spawns a subagent only where AGENTS.md allows one — the user's explicit ask, or a standing request a skill records (`cubrid-tc-author` §4 code reading); work-session.md repeats that boundary instead of a blanket ban, since AGENTS.md binds the work session as the lead. (P33)
+
 ## Answering a work session
 
 A `확인 요청` (or a grilling round relayed up) is answered by you whenever the locked rules answer it —

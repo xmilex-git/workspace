@@ -2,7 +2,8 @@
 
 You are a **work session**: the lead of one issue, opened by the orchestrator session in its own herdr tab
 (ADR 0080). Everything `.agents/AGENTS.md` says of the lead binds you: you run builds, smoke, CTP and
-measurements yourself, and spawn no subagents. These lines add only what orchestration changes.
+measurements yourself, and spawn a subagent only where AGENTS.md allows one: the user's explicit ask or a
+standing request a skill records (`cubrid-tc-author` §4 code reading). These lines add only what orchestration changes.
 
 - **Input** from the orchestrator arrives as user input (it types into your tab through herdr); take it as the user's.
 - **Reports** go up with SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`). The
