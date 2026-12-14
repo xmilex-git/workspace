@@ -519,3 +519,14 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-14):** asked when TC PRs get a reviewer now that they never leave draft by our hand (options: with
   the engine PR's ready, at the first TC push, CODEOWNERS only, wait for TC approval). The user: "응 그렇게 하자"
   (with the engine PR's ready).
+
+## A transition rule is deleted the moment the new mode is seen
+
+- **Rule:** when an outside change (gha-ci, a bot) makes a skill carry two rule sets — the old one until the switch
+  and the new one after — the old set and its switch condition are deleted from every skill, PITFALLS case kept,
+  as soon as the new mode is first observed, so the skills hold only the rules in force. For CUBRIDQA-1741 the
+  sign is a gha-ci check description reading `merged develop <commit>`; for CUBRIDQA-1742 it is PR CUBRID/cubrid#9130
+  merged or a TC PR merged by the tc-sync-bot. A session that sees the sign reports it, and the orchestrator has the
+  old rules removed at once without asking.
+- **Case (2026-12-14):** while the skills were being rewritten for gha-ci merged runs with state-keyed
+  transition rules, the user: "merged develop << 이걸 발견하는 순간, 예전 원칙들은 지우고 skill을 깔끔하게 유지하라".
