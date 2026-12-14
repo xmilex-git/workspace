@@ -505,6 +505,10 @@ its provisional status is carried into what it decides.
   sync 후에 수정넣어서 run all 혹은 run rerun".
   Then: "temp 제외할때 sync 맞추고 run all/ run rerun 하고 엔진 머지 전에 그 커밋 빼야해" — the TEMP commit
   goes on after the sync and is reverted before the engine merge (ADR 0076 as before).
+  Then (Q3, after the bot merges TC PRs): a TC PR that conflicts with TC develop at the merge gate after the green
+  run gets the three-repo sync and a new `/run all`, not a TC-only 'Update branch' that keeps the engine green —
+  the user: "b로 해." Only after the engine merge, when the bot's TC merge stops on a conflict, is TC develop merged
+  into `tc/pr-<N>` alone (the engine is already in develop).
 
 ## Our TC PRs get their reviewer when the engine PR leaves draft
 
