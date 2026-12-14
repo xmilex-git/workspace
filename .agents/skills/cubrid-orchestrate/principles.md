@@ -228,6 +228,14 @@ its provisional status is carried into what it decides.
   brokers with MAX_NUM_APPL_SERVER=4, max_clients=10 and pools of 8×2 attach all 16 on develop; the locked line
   would refuse from the 11th (-669). The user chose "보관 세션은 자리 안 쥠" (develop's counting).
 
+- **Old drivers are out of scope:** "keeps develop's behavior" is measured with the drivers of the same release.
+  A driver of an earlier release connecting to a fold server is not supported: no compatibility code is written
+  for it, however small, and #662 says so in one line. Recommend dropping old-driver handling.
+- **Case (2026-12-14):** #674 I7, an old JDBC over SSL reached a second database on develop, which the fold cannot
+  do without the broker terminating TLS. The user: "옛드라이버로 새 버전서버에 접속할일은 없다고 생각하고 진행. 너무
+  큰 변경이라 호환안됨." Asked whether that meant only large changes, the user chose "옛 드라이버 호환 전부 안 함";
+  #725 (a different error code for pre-9.1 drivers, a small fix) was closed as not planned.
+
 - **How "develop's behavior" is measured for a permission:** the whole develop path a request took counts: the
   tool's own login (`util_restart_as_dba` and the user `db_restart_ex` gets), the client-side checks, and the server's
   request table. The fold moved the tool into the server, so a check develop made on the client side has to be made
