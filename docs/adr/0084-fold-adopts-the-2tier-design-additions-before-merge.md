@@ -72,4 +72,4 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 - **옛 드라이버는 지원하지 않는다**(사용자 2026-12-14 "옛드라이버로 새 버전서버에 접속할일은 없다고 생각하고 진행. 너무 큰 변경이라 호환안됨.", 원칙으로 "옛 드라이버 호환 전부 안 함"). 위의 기본 DB 와 -10103 밖에 옛 드라이버만을 위한 처리(databases.txt 에 DB 가 하나면 그것을 기본 DB 로 삼기, 다른 DB 를 적은 옛 드라이버에게 원인 문구)는 두지 않는다. #662 스펙 변화에 한 줄로 적는다.
 - **드라이버 변경은 #662 까지 fork 에만 둔다**(사용자 "#662까지 fork에만"). JDBC·CCI 의 diff 는 `xmilex-git/cubrid-jdbc`·`xmilex-git/cubrid-cci` 의 브랜치에 두고 폴드의 submodule 이 그것을 가리킨다. APIS 이슈와 CUBRID 저장소의 PR 두 개는 #662 때 만든다.
 - 동시성에 닿지 않는다(GLOSSARY 동시성에 닿는 변경): 이름을 읽는 일은 평문 db_info 와 같은 peek 스레드 경로를 쓰고, 공유 상태와 스레드 사이 전이가 새로 생기지 않는다. TLA+ 는 쓰지 않았다(ADR 0082).
-- 검증: `tools/fold-v2/harness/r674/ssl-probe.sh`(develop·폴드, 옛·새 JDBC, 바이트 에뮬레이터 `hdr.py`), `unit_tests/fold/test_fold_ssl_databases.cpp`.
+- 검증: `tools/fold-v2/harness/r674/ssl-probe.sh`(develop·폴드, 옛·새 JDBC, 바이트 에뮬레이터 `hdr.py`), `unit_tests/fold/test_fold_ssl_databases.cpp`. 착지: fork `cas-fold-v2` `c5bfd9b0c5`, 드라이버 fork `cas-fold-v2` JDBC `1175ff5`·CCI `50764d7`([해결](https://github.com/xmilex-git/workspace/issues/674#issuecomment-7698077966)).

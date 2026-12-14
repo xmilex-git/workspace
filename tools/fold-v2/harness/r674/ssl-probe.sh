@@ -1,9 +1,10 @@
 #!/bin/bash
 # ssl-probe.sh <install> <tag> [SSL_DB]: two databases (ssl_a, ssl_b) behind one cleartext and one SSL broker.
 # Prints, per case, what a driver gets.  #674 (SSL to several databases): develop vs the fold, old JDBC (the install's
-# jar) and the raw bytes of hdr.py: a header bit alone (C6, C7), a driver that names its database before TLS (N1-N4).  SSL_DB fills DIRECT_HANDOFF_SSL_DB
-# (fold); "-" leaves it out.  Needs the port claim ws674 (cubrid_port_id 1702, brokers 20201/20202, shm 20290-20292);
-# restores the install's confs and certificate.
+# jar) and the raw bytes of hdr.py: a header bit alone (C6, C7), a driver that names its database before TLS (N1-N4).
+# SSL_DB fills DIRECT_HANDOFF_SSL_DB (fold); "-" leaves it out.  Needs the port claim ws674 (cubrid_port_id 1702, brokers 20201/20202, shm 20290-20292);
+# restores the install's confs and certificate.  SESSCONF: the session conf (default ws674.conf; the memory check adds
+# use_system_malloc=yes and runs with MALLOC_CHECK_=3 MALLOC_PERTURB_=165 in the environment).
 set -u
 INST=${1:?install}; TAG=${2:?tag}; SSLDB=${3:--}
 WS=/home/cubrid/dev/workspace; HERE=$WS/tools/fold-v2/harness/r674
@@ -23,7 +24,7 @@ cleanup() {
 trap cleanup EXIT
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=r674" -keyout "$OUT/ssl.key" -out "$OUT/ssl.crt" > "$OUT/openssl.out" 2>&1 || { echo "ABORT: openssl"; exit 2; }
 cp "$OUT/ssl.crt" "$INST/conf/cas_ssl_cert.crt"; cp "$OUT/ssl.key" "$INST/conf/cas_ssl_cert.key"; chmod 600 "$INST/conf/cas_ssl_cert.key"
-(cd $WS && CONF=$WS/.git_ignored_dir/conf/ws674.conf CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
+(cd $WS && CONF=${SESSCONF:-$WS/.git_ignored_dir/conf/ws674.conf} CUBRID=$INST just conf > "$OUT/conf.out" 2>&1) || { echo "ABORT: conf"; exit 2; }
 SSLLINE=""; [ "$SSLDB" != "-" ] && SSLLINE="DIRECT_HANDOFF_SSL_DB   =$SSLDB"
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
