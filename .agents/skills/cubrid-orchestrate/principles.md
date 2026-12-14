@@ -386,6 +386,18 @@ its provisional status is carried into what it decides.
   the fold merges. Recommend not filing.
 - **Cases:** 2026-12-12 #707, unloaddb log NULL fprintf (develop unload_object.c:2802): "내지 않음". 2026-12-13
   #716, LOGWR wake without flush_start_mutex (develop server_support.c:2991, net_server_wakeup_workers): "내지 않음".
+- **When it does get a CBRD (user 2026-12-14):** a develop defect found in fold work is filed as a CBRD only
+  when it is visible to users and grave for operating the server (the server dies with a segfault, the database
+  cannot be recovered), likely to happen, and reachable from a workload users run often. An error message, or a
+  helper or CAS process that dies and works when run again, is not grave. The assignee follows "Who gets a new CBRD
+  issue". Recommend by this; a filing the user asks for directly is done as asked.
+- **Case (2026-12-14):** #718, CUBRID Manager's SA helpers (`cub_jobsa`, `cub_sainfo`) die with SIGPIPE when run back
+  to back on a stopped DB (`close (2)` hands fd 2 to the PL server socket). The orchestrator first answered
+  "no CBRD" by the rule above; the user asked to file it with `cubrid-jira-issue-write` (fold fix kept), assignee
+  "cubrid todo", and when asked for the criterion: "사용자에게 보이고, 서버 운영에 지대한 결함일때 (뭐 오류 발생
+  이런거 말고, cas 죽는거는 다시키면되니(develop에선) 상관없고, 서버가 segfault로 죽거나, 복구가 안되거나 하는
+  운영에 지대한 결함이고 발생할 확률이 높고 사용자들이 자주쓰는 워크로드에서 발생 가능한거면 보고)". This case
+  itself falls short of the criterion and was filed on the direct request.
 - **A develop feature that never worked is revived, not matched:** when develop's feature is broken outright
   (it never produces its output), the fold fixes it and implements it the intended way; the golden is written by
   develop plus the one-line fix, and the defect goes to #662 without a CBRD. Recommend reviving.
