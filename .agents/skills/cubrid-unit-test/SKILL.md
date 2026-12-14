@@ -135,6 +135,7 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
   source in the worktree (keep the test), rebuild the unit tree incrementally, run the item, restore. The report
   names the item, both results and the commit.
 - The revert of a fix keeps what the fix's test calls (a `bridge_*`, a hook, a new declaration): the fix's logic is reverted inside the functions, never by reverting its whole source diff, which leaves the test unable to build. (P20)
+- A mutant or a revert made by hand is undone with a command that gives the restored file a new modification time (`git apply -R`, `git checkout -- <file>`, or a `cp` without `-p` followed by `touch`), and the unit tree is rebuilt before any item runs: ninja rebuilds by time, so a source restored with `cp -p` keeps its older time, the mutant object stays newer than it, and every later run of that tree, a full gate run included, tests the mutant. (P49)
 - The memory check runs the change's items once more as their `_mc` twins (or `MEMCHECK=1 just unit-test`); it
   adds to the smoke's memory check (AGENTS.md), never replaces it.
 

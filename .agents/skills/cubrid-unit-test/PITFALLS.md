@@ -479,3 +479,15 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   the tool stopped with `TaskStop` for a rebase left `reset_no_close.patch` applied (`git status`: three
   `src/broker/cas_*.c` modified); `git apply -R` of it cleaned the tree before the rebase.
 - Source: ws-720
+
+### P49 — a mutant left in the tree by a restore that kept the old time
+- Rule: A mutant or a revert made by hand is undone with a command that gives the restored file a new modification time (`git apply -R`, `git checkout -- <file>`, or a `cp` without `-p` followed by `touch`), and the unit tree is rebuilt before any item runs: ninja rebuilds by time, so a source restored with `cp -p` keeps its older time, the mutant object stays newer than it, and every later run of that tree, a full gate run included, tests the mutant. (P49)
+- Applies at: Proof of a fix
+- Case (2026-12-14, #722): ws-722 proved candidate 3 (`netval_to_dbval`, one collation lookup per string bind)
+  with a hand mutant: `cp -p` of `src/broker/cas_execute.c` to scratch, `sed` to `LANG_SYS_COLLATION`, rebuild, the
+  four `test_fold_string_bind` items failed, then `cp -p` back. The file was restored but kept its older time, so the
+  next `just unit-build optdebug` left the mutant `cas_execute.c.o` in place. The full fold+tla run of the committed
+  head failed the same four items, with the mutant's output (the bind's collation `utf8_bin` after `SET NAMES utf8
+  COLLATE utf8_en_ci`, then an iso88591 value with a utf8 collation that took the server down, -20004). The release
+  unit tree, built afresh from the source, was not affected.
+- Source: ws-722
