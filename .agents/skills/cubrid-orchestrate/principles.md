@@ -392,3 +392,13 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-14):** #717, broker SQL_LOG2: develop's cas_sql_log2.c:58-64 prefixes the SQL log directory to an
   absolute path since 2009 (f14525914c), so no plan log file was ever created. The orchestrator recommended
   matching develop (no file); the user chose "경로를 고쳐 살림".
+
+## A develop feature that only the deleted client library reached is moved, not dropped
+
+- **Rule:** when a CAS fold stage deletes the CS client library (`libcubridcs`) and a develop feature reaches the
+  server only through it — a public API or a shipped tool's DB work — the feature is moved onto a supported path
+  (the fold session, or CCI for a tool outside the engine) in a map ticket of its own that blocks #662; until that
+  ticket lands, the feature may fail on the fork, and the server-side handlers it needs stay. Only what ADR 0083
+  decision 6(b) already accepted (external `dbi.h` `db_*` programs) breaks. Recommend moving.
+- **Cases:** 2026-12-14 #670 U4: CUBRID Manager's `libcmdep` DB tasks (`cm_dep_tasks.c` `db_login`/`db_restart`) →
+  "CCI로 옮김"; the CDC API (`cubrid_log.h`, `api/cubrid_log.c`, `NET_SERVER_CDC_*`) → "폴드 세션으로 옮김".
