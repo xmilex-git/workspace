@@ -12,7 +12,7 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 
 뒤집히는 앞선 결정:
 
-1. **ADR 0060 결정 3(세션 스레드를 재사용하지 않는다)**: 접속의 총수는 서버의 `max_clients` 하나로 정하고, 자리를 양보하고 쉬는 세션도 그 수에 든다. 붙어 있는(세션 스레드를 쥔) 세션의 상한도 `max_clients` 이고, 동시 실행 수와 미리 만들어 두는 스레드 수의 설정은 두지 않는다(사용자 2026-12-14 "이거 왜만듬? … max clients 로 하면 되는거아냐?", [I4 티켓](https://github.com/xmilex-git/workspace/issues/672); 설계안 가칭 `max_concurrent_connections`·`min_concurrent_connections` 를 대체). 실행 중인 서버 요청의 수는 `max_request_concurrency` 가 따로 묶는다(ADR 0087). 세션 스레드는 필요할 때 만들고, 세션이 끝난 스레드는 풀에 남아 다음 접속을 맡으므로 스레드를 재사용한다. 풀의 스레드 수는 접속 자리의 수를 넘지 않는다. 브로커의 `MAX_NUM_APPL_SERVER` 가 슬롯 상한이던 것과, 보관 세션이 `max_clients` 밖이던 것이 함께 바뀐다.
+1. **ADR 0060 결정 3(세션 스레드를 재사용하지 않는다)**: 붙어 있는(세션 스레드를 쥔) 세션의 수를 서버의 `max_clients` 하나로 정한다. 자리를 양보하고 쉬는 보관 세션은 develop 처럼 그 수에 들지 않고, 그 수에 따로 상한도 두지 않는다(사용자 2026-12-14 "보관 세션은 자리 안 쥠"; 설계안 9장의 "쉬는 접속도 센다"를 대체. 근거 실측: 브로커 둘에 `MAX_NUM_APPL_SERVER=4`, `max_clients=10`, 접속 풀 8개 × 2 이면 develop 은 16개가 모두 붙는다, `tools/fold-v2/harness/r672/pool-probe.sh`). 자리가 차면 서버가 쉬는 세션을 양보시켜 자리를 만든다. 동시 실행 수와 미리 만들어 두는 스레드 수의 설정은 두지 않는다(사용자 2026-12-14 "이거 왜만듬? … max clients 로 하면 되는거아냐?", [I4 티켓](https://github.com/xmilex-git/workspace/issues/672); 설계안 가칭 `max_concurrent_connections`·`min_concurrent_connections` 를 대체). 실행 중인 서버 요청의 수는 `max_request_concurrency` 가 따로 묶는다(ADR 0087). 세션 스레드는 필요할 때 만들고, 세션이 끝난 스레드는 풀에 남아 다음 접속을 맡으므로 스레드를 재사용한다. 풀의 스레드 수는 접속 자리의 수를 넘지 않는다. 브로커의 `MAX_NUM_APPL_SERVER` 가 슬롯 상한이던 것이 바뀐다: 브로커마다 붙는 수를 묶던 그 값 대신, 서버의 `max_clients` 가 모든 브로커의 세션을 합쳐 묶는다.
 2. **ADR 0064(세션 토큰은 커널 스레드 id)**: 토큰은 추측할 수 없는 값이다. 취소·상태 요청이 클라이언트 포트와 세션 id 를 서버까지 가져가 다시 비교하는 것은 그대로 둔다.
 3. **ADR 0075 결정 3(SSL 브로커에 `DIRECT_HANDOFF_SSL_DB` 가 없으면 기동 오류)**: SSL 접속도 여러 DB 로 간다. 드라이버가 암호화 전에 DB 이름을 알리고, 그렇게 하지 않는 드라이버의 SSL 접속만 설정된 기본 DB 로 간다.
 
@@ -35,7 +35,7 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 ## Consequences
 
 - 지도 [CAS 폴드 v2](https://github.com/xmilex-git/workspace/issues/618)의 [최종 게이트](https://github.com/xmilex-git/workspace/issues/662) 앞에 I3–I14 의 단계 티켓이 선다.
-- develop 에서 되던 것이 달라진다: 접속 풀의 합계가 `max_clients` 를 넘으면 넘는 접속이 거절된다(지금은 `MAX_NUM_APPL_SERVER` 보다 큰 풀이 번갈아 실행된다). `broker status` 의 PID 칸은 프로세스도 스레드도 가리키지 않는다.
+- develop 에서 되던 것이 달라진다: develop 에서 브로커마다 `MAX_NUM_APPL_SERVER` 가 묶던 붙는 수를, 폴드는 서버의 `max_clients` 가 모든 브로커를 합쳐 묶는다. 접속 풀이 그보다 크면 develop 처럼 쉬는 세션의 양보로 번갈아 실행된다. `broker status` 의 PID 칸은 프로세스도 스레드도 가리키지 않는다.
 - SSL 로 여러 DB 를 쓰려면 JDBC·CCI 가 바뀌어야 하고, 장애 알림도 드라이버가 읽어야 한다.
 - 슬롯·양보·토큰 표를 다룬 모델(`docs/tla/CBRD-27430-B1a`, `-B1b`, `-B4`)은 다시 세운다(ADR 0082: 동시성에 닿는 변경).
 - 설계안이 미결로 남긴 것(관리자를 가려내는 방법, DB 이름을 싣는 자리, 알림의 형식, 메모리 파라미터, 반복 크래시 차단의 설계 등)은 각 단계의 구현 전에 사용자와 정한다.
