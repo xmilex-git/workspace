@@ -19,7 +19,7 @@ Model files: the rulebook's three ("Model TCs" in `sql/rules/test-perspectives.m
   with the change, which pre and fix are.
 - **`recompile`**: on every query a `show trace` reads (rule 10), which is the rulebook's "needs a
   stable plan"; the PR body's 설계 section says so in one line. Twins and result-only queries carry none.
-- **Empty draft TC PR**: kept open (pr-and-jira.md §1); the rulebook closes it and reruns `Check TC PRs`.
+- **Empty TC PR**: left to the bot, which closes it after the engine merge (pr-and-jira.md §1).
 - **Identifiers**: no digits at all (rule 8), stricter than the rulebook's "differ in letters".
 
 This file is the **form** of a case file. Everything learned the hard way — what the server really

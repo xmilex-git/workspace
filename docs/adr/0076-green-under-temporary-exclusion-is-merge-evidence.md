@@ -14,3 +14,7 @@ An engine PR's `test_sql` / `test_medium` / `test_shell` can fail on cases the P
 
 - A case is excluded only with recorded evidence of one of the three verdicts; an unproven failure counts as engine-caused and stops the merge.
 - Invoking the skill is the user's approval for every step (TEMP commits, reruns, TC PR close/merge, resolving review threads, the squash merge, Jira reassignment and transitions); it is user-invoked only (`disable-model-invocation`).
+
+## Update (2026-12-14, ADR 0093)
+
+The decision stands: a green under temporary exclusion is merge evidence, and the TEMP commits are reverted right before the merge with no CI after them. What changed is the order around it: once gha-ci tests every `/run` merged with develop (CUBRIDQA-1741), the three-repo sync is no longer the rejected alternative above but a step before the exclusion — the TEMP commit goes onto `tc/pr-<N>` after `cubrid-pr-sync`, followed by `/run rerun <id>` when the sync left the engine head where it was and `/run all` when it moved it. Once the bot merges TC PRs (CUBRIDQA-1742), `cubrid-pr-merge` no longer closes or merges TC PRs: the invocation approves TEMP commits and reverts, syncs and `/run` comments, resolving review threads, the squash merge of the engine PR, and the Jira steps.

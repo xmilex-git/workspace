@@ -142,9 +142,10 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user, to the orchestrator session
 
 ### P23 — the orchestrator told the user a merge reruns CI after the TEMP reverts
-- Rule: What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and only the `Check TC PRs` gate is re-run after the TC PRs merge.
+- Rule: What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and the bot merges the TC PRs after the engine PR.
 - Applies at: Merge
 - Case (2026-12-09): asking "PR 9039 머지할까요?" and again after typing `/cubrid-pr-merge 9039`, the orchestrator wrote that the excluded cases (the flake `bug_bts_14565` and others) could fail again "in the rerun after the reverts" and that the notifier would report it. `cubrid-pr-merge` step 2 runs no test after the reverts. The session followed the skill and posted no `/run`; only the report was wrong. The user: "임시제외를 되돌린뒤에 재실행하면 안되는데 무슨말하는거야??"
+- Case (2026-12-14, ADR 0093): from CUBRIDQA-1742 on the bot merges the TC PRs after the engine PR, and `cubrid-pr-merge` neither merges them nor re-runs the gate; the rule's last clause now says so.
 - Source: the user, to the orchestrator session
 
 ### P24 — an issue with an open PR was still Confirmed in JIRA
@@ -188,9 +189,10 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the orchestrator, from the work sessions' reports
 
 ### P30 — the user asked why the ready PRs were not moving; nothing watched the approval wait
-- Rule: A notifier line `승인 대기` goes to the user with the PR, the weekdays it waited and the requested reviewers, asking whether to remind the reviewer; nothing is posted or messaged to a reviewer without their yes, and no session is opened for it. P6 closes the session of a PR that waits for approval because the approval has no date; this line is that date. The bot TC PRs of my engine PR stay draft until `cubrid-pr-merge` makes them ready (cubrid-tc-author open mode) and the `Check TC PRs` gate stays red until they merge: neither is why an engine PR waits.
+- Rule: A notifier line `승인 대기` goes to the user with the PR, the weekdays it waited and the requested reviewers, asking whether to remind the reviewer; nothing is posted or messaged to a reviewer without their yes, and no session is opened for it. P6 closes the session of a PR that waits for approval because the approval has no date; this line is that date. The bot TC PRs of my engine PR are merged by the bot after the engine PR and get their reviewer with the engine PR's ready (ci-test-result-handle P16): an unreviewed TC PR is not why an engine PR waits.
 - Applies at: Routing a notification (table), Merge
 - Case (2026-12-14): the user: "그 내가 진행중인 pr중에 draft인것들 왜 진행 안되고있어?" and "notifier가 전달 못한탓인가?". The drafts were the six bot TC PRs (testcases #4937/#5000/#5012, private-ex #5682/#5747/#5762), draft by design, and PR 7837, held for #662 by the user's 12-13 decision. The three engine PRs (9121, 9177, 9188) were ready with all required gha-ci green and `shparkcubrid` requested since 12-11/12-12 KST, and nobody had reviewed them; the notifier had delivered everything there was (cubrid-orchestrate-notify P11). Their sessions had been closed under P6, so the wait went unnoticed over a weekend.
+- Case (2026-12-14, ADR 0093): from CUBRIDQA-1742 on TC PRs open ready, get `shparkcubrid` with the engine PR's ready and are merged by the bot, so the rule's last sentence names that instead of the drafts.
 - Source: the user, to the orchestrator session
 
 ### P31 — a handoff block was sent twice because the read-back came too early
@@ -217,3 +219,8 @@ Incidents behind this skill's rules (ADR 0033).
 - Case (2026-12-14, cbrd-28866 and cbrd-28685): after the handoff block, each review session began the review from the block itself (reading the PR, building, running CTP) and stayed `working`; the orchestrator's until-idle loop before `/cubrid-pr-review` ran past its 10-minute timeout for cbrd-28866 and, for cbrd-28685, was stopped by the user: "리뷰커맨드 너무 장기대기하길래 껐어".
 - Source: the user, to the orchestrator session
 
+### P35 — the bot's TC merge, the gate's real blocks and a new gha-ci mode had no route
+- Rule: A `확인 필요` line on TC Merge Gate 막힘 goes to the PR's session, which syncs the three branches and posts `/run all` (ci-test-result-handle P20); one on 봇 TC 머지 실패 goes to the PR's session (a new one reads the merged PR's state), which merges TC develop into `tc/pr-<N>` alone when the bot's comment names a conflict and only reports when it names another error (cubrid-pr-merge P22). A session's `진행: 새 gha-ci 모드 관측` has every skill's Transition section for that switch deleted at once, without asking (principles.md, "A transition rule is deleted the moment the new mode is seen").
+- Applies at: Routing a notification
+- Case (2026-12-14, ADR 0093): the notifier gained `CI 충돌` and two 확인 필요 events (cubrid-orchestrate-notify P12) for gha-ci's merged runs (CUBRIDQA-1741) and the bot's TC merge (CUBRIDQA-1742); the user decided the three-repo sync and `/run all` for a TC conflict before the engine merge and a TC-only merge of TC develop after it ("b로 해."), and that old rules go the moment the new mode is seen ("merged develop << 이걸 발견하는 순간, 예전 원칙들은 지우고 skill을 깔끔하게 유지하라").
+- Source: the user, to the orchestrator session

@@ -73,11 +73,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 ## The bot branch (Step 5)
 
 ### P6 — push to `tc/pr-<N>` only after the bot's chore commit
-- Rule: Push to `tc/pr-<N>` only once its head is the bot's "chore: Initialize TC branch" commit (or the draft TC PR exists); fetch it with `+refs/heads/tc/pr-N:refs/remotes/origin/tc/pr-N`; after an engine PR close/reopen the branches are recreated without the TC commits, so cherry-pick the old commit onto the new branch and copy the old PR's title, body and inline comments; when the bot's private-ex job times out (branch == develop, no chore commit), push the TC commits first and then `gh run rerun <run> -R CUBRID/cubrid --failed`.
+- Rule: Push to `tc/pr-<N>` only once its head is the bot's "chore: Initialize TC branch" commit (or the TC PR exists); fetch it with `+refs/heads/tc/pr-N:refs/remotes/origin/tc/pr-N`; after an engine PR close/reopen the branches are recreated without the TC commits, so cherry-pick the old commit onto the new branch and copy the old PR's title, body and inline comments; when the bot's private-ex job times out (branch == develop, no chore commit), push the TC commits first and then `gh run rerun <run> -R CUBRID/cubrid --failed`.
 - Applies at: Step 5
 - Case (2026-10-07, #8120): the bot creates the branch by API and pushes its chore commit about a minute later with `--force-with-lease`; a TC commit pushed as soon as `git ls-remote` saw the branch made the bot's push fail ("stale info"), the private-ex job failed and no draft TC PR appeared. Recovery: `gh run rerun --failed` skips creation and creates the draft PR (#4334).
 - Case (2026-10-12, #8138): closing the engine PR made "TC Branch Finalize" close both TC PRs and delete both branches; reopening recreated them from the current develop (#3699 → #3733, #4376 → #4402) without the TC commits.
 - Case (2026-10-26, #8274): the private-ex job's `git clone` ran past the 10-min job limit ("TC Branch Sync Failed"); `gh run rerun --failed` then failed with "No commits between develop and tc/pr-<N>" until the TC commits were pushed first.
+- Case (2026-12-14, CUBRIDQA-1742): the bot opens TC PRs ready, without `Draft:` in the title, so the rule names the TC PR, not the draft.
 - Source: memory:tc-pr-branch-is-bot-created-upstream
 
 ### P14 — the PR body lists every file and every changed answer line
@@ -87,6 +88,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 
 ## Readers and probes (Steps 2-3)
 
+
+### P21 — the bot merges `tc/pr-<N>` as it stands, deletions included
+- Rule: `tc/pr-<N>` is never deleted or renamed, and a TC change is dropped with a commit that reverts it on `tc/pr-<N>`: the bot squash-merges the TC PR onto TC develop after the engine PR as the branch stands, so a file deleted there is deleted on TC develop too, and a TC PR of ours is never merged, closed or set to draft by hand.
+- Applies at: Step 5
+- Case (2026-12-14, CUBRIDQA-1742, CUBRID/cubrid#9130): TC Pin squash-merges the TC PR right after the engine PR and deletes the branch; TC develop's ruleset refuses a person's merge of a `tc/pr-*` TC PR ("Do not merge by hand"), TC Pin reopens one a person closed, and Finalize deletes `tc/pr-<N>` when the engine PR is closed. QA: "TC 변경을 빼려면 revert commit push — tc/pr-N 에서 지운 파일은 TC develop 에서도 지워짐."
+- Source: QA notice of 2026-12-14 and the orchestrator's spec for this revision
 ### P8 — a reader's suspected defect is run before it is listed
 - Rule: A §4 reader row that names a suspected defect of the fix itself (wrong rows, an assert, an internal error) is run on the pre and fix builds before the coverage list is written; one that reproduces is an engine regression, fixed and gated on the engine branch first and then pinned by a case with its twin.
 - Applies at: Step 2 — judge (§4 merge)

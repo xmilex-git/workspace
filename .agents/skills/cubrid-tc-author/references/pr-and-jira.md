@@ -32,17 +32,19 @@ while the issue is being fixed (SKILL.md Step 0): new cases and changes to exist
    do steps 1-3 and `git cherry-pick` those commits onto the `tc/pr-<PR>` worktree instead of writing again.
 1. Wait until `git ls-remote origin refs/heads/tc/pr-<PR>` exists **and** its head is the bot's
    "chore: Initialize TC branch" commit (the bot creates the branch by API first and force-pushes the
-   commit about a minute later; pushing before that rejects the bot's push and no draft PR is made —
+   commit about a minute later; pushing before that rejects the bot's push and no TC PR is made —
    2026-10-07 #8120; recovery: `gh run rerun <run> -R CUBRID/cubrid --failed`).
 2. `git fetch origin +refs/heads/tc/pr-<PR>:refs/remotes/origin/tc/pr-<PR>` then
    `git worktree add ../tc-pr-<PR> origin/tc/pr-<PR>`; write, verify, commit as above;
    `git push origin HEAD:tc/pr-<PR>` (pushing to this upstream branch is the one allowed exception
    to the fork-only rule — it already exists and belongs to the engine PR).
-3. The TC PR already exists as the bot's draft (`[CBRD-x] Draft: TC changes for PR CUBRID/cubrid#<PR>`)
+3. The TC PR already exists, opened ready by the bot (`[CBRD-x] TC changes for PR CUBRID/cubrid#<PR>`),
    in each of the two TC repos: `gh pr list -R CUBRID/<cubrid-testcases|cubrid-testcases-private-ex> --head tc/pr-<PR> --json number,url`.
    Edit the title and body (§2–§3) of each one that received commits with
    `gh pr edit <n> -R <repo> --title ... --body-file ...`; a repo with no TC change keeps the bot's empty
-   draft (both rulebooks close it and rerun `Check TC PRs`; we keep it — user, 2026-10-30). The body explains every added and every changed file. Leave draft status to the engine PR owner.
+   TC PR, which the bot closes after the engine merge. The body explains every added and every changed file. The TC PR is
+   never merged, closed or set to draft by hand, and `tc/pr-<PR>` is never deleted: the bot merges it after the engine PR
+   (SKILL.md P21). Before CUBRIDQA-1742, SKILL.md Transition.
 
 ## §2 Title
 
@@ -132,7 +134,7 @@ gh pr view <tc-pr> -R CUBRID/<repo> --json reviewRequests
 ```
 
 Record `reviewer: shparkcubrid` in `<rundir>/reviewer.md`. Open mode and review mode skip this section; an
-open-mode TC PR gets the same request from `cubrid-pr-merge` when it leaves draft.
+open-mode TC PR gets the same request from `ci-test-result-handle` when the engine PR leaves draft (its P16).
 
 ## §5 JIRA comment — three kinds only
 

@@ -19,6 +19,8 @@ prints is new since the last tick.
 
 `collect.py` reads GitHub in one GraphQL call for all three repositories (aliases: `viewer`, the three searches with light fields, the two bot TC PRs of each engine PR of mine, my own PRs in full) and reads a PR in full, in one more call, only when it is new or its `updatedAt` moved since the last tick; the rate-limit cost follows the requested page sizes, not the rows returned, so full fields are never put inside a search, and REST conditional requests (ETag) are not used because the search endpoint returns no ETag and GraphQL is a POST. (P10)
 
+My merged engine PR stays in view (`kind: landed`) while a bot TC PR of it is open, because the bot merges the TC PR only after the engine PR: TC Pin's comment that it could not merge one (`<!-- tc-pin stopped`) is `tc_bot_merge_stopped`, and from the bot merge on a failed `Check TC PRs` on my open engine PR (TC Merge Gate — Merge Blocked) is `tc_gate_blocked`, both sent as 확인 필요; a run stopped on a merge conflict is `ci_finished` with `result: conflict`, sent as `CI 충돌`. The bot's merge-guard statuses on TC PRs ("Do not merge by hand", "OK to merge.") and its reopen comments raise no event. (P12)
+
 - `{"error": ..., "repeat": false}` → send `[notify] 수집 실패: <error>` and stop (no commit). `"repeat": true` → stop silently.
 - `"baseline": true` → send `[notify] 감시 시작: 내 PR <mine>, 리뷰 중 <review>, 봇 TC PR <tc>, 내 JIRA <jira_assigned>`, then `$C commit --sent 1`, stop.
 - `"events": []` → `$C commit --sent 0`, stop.
@@ -27,7 +29,9 @@ prints is new since the last tick.
 
 | type | what it is | send? |
 |---|---|---|
-| `ci_finished` | gha-ci finished on my engine PR | always: `CI 실패` (name `failed_checks`, run URL) or `CI green` |
+| `ci_finished` | gha-ci finished on my engine PR | always: `CI 충돌` when `result` is `conflict` (quote `conflict`), else `CI 실패` (name `failed_checks`, run URL) or `CI green` |
+| `tc_gate_blocked` | TC Merge Gate blocks my engine PR: a TC PR of it conflicts with TC develop (P12) | always: `확인 필요` ("TC Merge Gate 막힘", gate run URL) |
+| `tc_bot_merge_stopped` | after my engine PR merged, the bot could not merge its TC PR (P12) | always: `확인 필요` ("봇 TC 머지 실패", the reason line of the comment) |
 | `approval_wait` | my ready engine PR, gha-ci green, has had no reviewer's decision for `APPROVAL_WAIT_DAYS` (2) weekdays since it left draft | always: `승인 대기` (with `weekdays`, `reviewers`) |
 | `review_request` | I was asked to review | always: `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
 | `jira_assigned` | an issue newly mine in `Confirmed`, or mine before triage and `Confirmed` now | always: `새 배정` (with `status`) |
@@ -81,3 +85,7 @@ when the request is in them. Nothing to send after judging → `$C commit --sent
 After the SendMessage call returns without error, run `$C commit --sent <n>`. When the send failed (no session
 named `orchestrator`, a delivery error), stop without committing: the next tick diffs from the same state and
 sends these events again.
+
+## Transition (temporary)
+
+`collect.py` raises `tc_gate_blocked` only once CUBRID/cubrid#9130 has merged (`BOT_MERGE_PR`, the `bot` alias of the first query): before it the gate stays red until the TC PRs merge (ADR 0093). When the orchestrator has the skills' Transition sections deleted, this section, that alias, `BOT_MERGE_PR` and the `bot_stage` condition go with them.

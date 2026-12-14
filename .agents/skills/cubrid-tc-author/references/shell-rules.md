@@ -29,7 +29,7 @@ no `-type f` (rule 12). CTP's own guide: `~/cubrid-testtools/doc/shell_guide.md`
   the check-removed copies run on release pre too, so the body says which checks separate on release:
   CBRD-28243 (2026-12-07, soheejung-cs on private-ex #5510) — release pre passed check 4 (the hash list
   scan jump asserts only on optdebug) and went NOK by the hangs of checks 2 and 5; release fix OK 3/3.
-- **Empty draft TC PR**: kept open (pr-and-jira.md §1); the rulebook closes it and reruns `Check TC PRs`.
+- **Empty TC PR**: left to the bot, which closes it after the engine merge (pr-and-jira.md §1).
 - **`kill -INT`**: allowed only on a pid the TC saved with `$!` from its own `timeout -s INT … &`, with a
   comment saying why (rule 10); `xkill_pid` is `kill -9`, which loses the output `cubrid statdump -i`
   prints when it stops.

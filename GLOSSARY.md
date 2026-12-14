@@ -17,7 +17,7 @@ CUBRID 엔진 PR 브랜치와 그 PR에 연결된 공개·비공개 TC 브랜치
 _Avoid_: TC 최신화, PR rebase
 
 **TC PR**:
-엔진 PR N마다 봇이 두 TC 저장소(cubrid-testcases, cubrid-testcases-private-ex)에 하나씩 여는 `tc/pr-N` 브랜치의 PR로, 그 엔진 PR의 TC 변경이 담기는 유일한 자리다. 변경이 없는 쪽은 빈 draft로 남고, 봇이 PR을 만들지 못하면 브랜치만 있다.
+엔진 PR N마다 봇이 두 TC 저장소(cubrid-testcases, cubrid-testcases-private-ex)에 하나씩 여는 `tc/pr-N` 브랜치의 PR로, 그 엔진 PR의 TC 변경이 담기는 유일한 자리다. 봇이 처음부터 ready로 열고, 엔진 PR이 머지되면 봇(TC Pin)이 변경 있는 쪽을 squash 머지하고 빈 쪽은 닫는다. 사람은 머지하거나 닫지 않는다(ADR 0093). 봇이 PR을 만들지 못하면 브랜치만 있다.
 _Avoid_: TC 브랜치(fork 브랜치와 혼동), 테스트 PR
 
 **후속 TC PR**:
@@ -679,11 +679,11 @@ _Avoid_: 거짓 NOK
 _Avoid_: 거짓 NOK(러너 환경·설치본이 만드는 NOK), 플레이크(간헐 실패), always-false
 
 **동기화 불일치 (sync mismatch)**:
-엔진 PR head 가 올라선 develop 과 봇 브랜치가 담은 TC develop 의 시점이 달라서 나는 CI 실패. 다른 PR 의 TC 가 그 엔진 변경보다 먼저 TC develop 에 들어온 경우가 대표적이다.
+합친 run 이 시험한 엔진(head + E)과 TC(`tc/pr-N` + E 의 TC pin 표 줄)의 짝이 맞지 않아서 나는 CI 실패. 봇이 TC PR 을 엔진 PR 뒤에 머지하게 된 뒤로는, `tc/pr-*` 가 아닌 TC PR(QA·fork)이 그 엔진 변경보다 먼저 TC develop 에 들어가 `tc/pr-N` 이 그것을 품은 경우로 좁아졌다(ADR 0093).
 _Avoid_: sync 실패(3-repo sync 스크립트의 실패와 혼동), 플레이크
 
 **임시 제외 (temporary exclusion)**:
-엔진 탓이 아닌 실패 케이스를 봇 브랜치에서 지우는 커밋을 올려 CI 를 통과시키고, 머지 전에 그 커밋을 revert 하는 것. 제외한 케이스와 이유는 엔진 PR 에 남긴다.
+엔진 탓이 아닌 실패 케이스를 3-repo PR 동기화 뒤의 봇 브랜치에서 지우는 커밋을 올려 CI 를 통과시키고, 엔진 머지 전에 그 커밋을 revert 하는 것. 봇의 squash 머지는 봇 브랜치를 그대로 TC develop 에 옮기므로, revert 를 빠뜨리면 그 케이스가 TC develop 에서 지워진다. 제외한 케이스와 이유는 엔진 PR 에 남긴다.
 _Avoid_: skip, exclude list(CTP 의 `EXCLUDE` 파일과 혼동)
 
 **정지된 샤드 (stopped shard)**:
@@ -712,8 +712,16 @@ ftp.cubrid.org 의 공식 릴리스를 `~/release/CUBRID-<stamp>` 에 푼 것. "
 _Avoid_: fast-sa(스크립트 이름), 컨테이너(podman 의 CTP 샤드와 혼동)
 
 **봇 브랜치 (bot branch)**:
-엔진 PR N 이 열릴 때 app/cubrid-tc-sync-bot 이 두 TC 저장소에 만드는 `tc/pr-N`. 봇의 "chore: Initialize" 커밋이 올라온 뒤에만 push 한다.
+엔진 PR N 이 열릴 때 app/cubrid-tc-sync-bot 이 두 TC 저장소에 만드는 `tc/pr-N`. 봇의 "chore: Initialize" 커밋이 올라온 뒤에만 push 한다. 지우거나 이름을 바꾸지 않는다: 엔진 PR 이 머지되면 봇이 이 브랜치의 TC PR 을 squash 머지하고 브랜치를 지운다. TC 변경을 빼려면 revert 커밋을 push 한다(ADR 0093).
 _Avoid_: TC 브랜치
+
+**합친 run (merged run)**:
+gha-ci `/run` 이 시작할 때 잡은 base 끝 commit E 를 엔진 PR head 에, E 의 TC pin 표 줄 TC commit 을 `tc/pr-N` 에 runner 안에서 합쳐 시험한 run. 체크 설명에 `merged develop <E>` 가 붙고, 합치다 충돌하면 빌드 없이 멈춘다. `/run rerun` 은 원래 run 의 E·TC pin·CTP 를 그대로 쓰고 PR 쪽만 지금 끝을 쓴다(ADR 0093).
+_Avoid_: head run(`/run <suite> head`, 합치지 않고 브랜치 그대로 시험한 run)
+
+**TC pin 표 (TC pin table)**:
+엔진 develop commit 마다 그 commit 을 시험할 TC commit 을 적은 표. pin workflow 가 `tc-pin` 브랜치의 `develop/<VERSION>.tsv` 에 쓰고 CTP 와 gha-ci 가 읽는다. 봇이 TC PR 을 머지하지 못하면 그 엔진 commit 부터 줄이 멈춘다.
+_Avoid_: TC 고정(브랜치 pin 과 혼동)
 
 **TC 룰북 (TC rulebook)**:
 QA 가 cubrid-agent 에 정본을 두고 TC 저장소에 배포한 TC 작성 규칙. cubrid-testcases 에는 sql·medium 룰북(`AGENTS.md`, `sql/AGENTS.md`, `medium/AGENTS.md`, `<category>/rules/{test-perspectives,writing-rules}.md`), private-ex 에는 shell 룰북(`AGENTS.md`, `shell/AGENTS.md`, `shell/rules/…`)이 있다. TC 를 쓰거나 고치거나 리뷰할 때의 기준이며, cubrid-tc-author 의 규칙 파일은 룰북에 없는 CUBRID 내부 판정법과 룰북과 다르게 하기로 정한 점만 담는다.
@@ -1802,7 +1810,7 @@ _Avoid_: 재리뷰 요청(GitHub의 재요청 버튼만 뜻하는 것으로 읽�
 _Avoid_: 새 댓글(전부 알리는 것으로 읽힘)
 
 **머지 준비 완료 (ready to merge)**:
-엔진 PR의 required gha-ci 검사가 모두 green이고 APPROVED 리뷰가 하나 이상 있는 상태다. temporary exclusion 아래의 green도 해당한다(ADR 0076). `Check TC PRs`는 머지 절차 안에서 TC PR을 머지한 뒤에야 통과하므로 조건에 넣지 않는다.
+엔진 PR의 required gha-ci 검사가 모두 green이고 APPROVED 리뷰가 하나 이상 있는 상태다. temporary exclusion 아래의 green도 해당한다(ADR 0076). `Check TC PRs`도 required 검사이며, TC PR이 TC develop과 충돌할 때만 막는다(ADR 0093).
 _Avoid_: CI 통과(승인 조건이 빠짐), 머지 가능(GitHub의 mergeable 상태와 혼동)
 
 **동시성에 닿는 변경 (concurrency-touching change)**:

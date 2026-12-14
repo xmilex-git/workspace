@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Notifier collector: snapshot my open CUBRID PRs, the PRs I review, their bot TC PRs and my JIRA issues,
-and diff the snapshot against the state file.
+"""Notifier collector: snapshot my open CUBRID PRs, the PRs I review, their bot TC PRs, my merged engine PRs whose
+bot TC PRs are still open, and my JIRA issues, and diff the snapshot against the state file.
 
   collect.py diff              print {"baseline", "counts", "events"} (or {"error", "repeat"}), write state.next.json
   collect.py commit [--sent N] promote state.next.json to state.json, append one line to ticks.log
@@ -23,8 +23,16 @@ LAST_ERROR, TICKS = STATE_DIR / "last_error.txt", STATE_DIR / "ticks.log"
 KST = ZoneInfo("Asia/Seoul")
 ORG = "org:CUBRID"
 BODY_MAX = 700
-# Checks whose state says nothing about the PR's tests: the TC gate stays red until the TC PRs merge.
+# Checks whose state says nothing about the PR's tests; the TC gate's failure is its own event (tc_gate_blocked).
 IGNORED_CHECKS = {"Check TC PRs", "Greptile Review"}
+TC_GATE = "Check TC PRs"
+# A merged run that could not merge its base branch stops before the build with this status description (ADR 0093).
+CONFLICT_PREFIX = "conflict with "
+# TC Pin's comment on a merged engine PR whose TC PR it could not merge (CUBRID/cubrid#9130).
+BOT_STOP_MARK = "<!-- tc-pin stopped "
+# Transition (ADR 0093): the TC gate blocks only on a real TC conflict once this PR (CUBRIDQA-1742) has merged; before
+# it the gate stays red until we merge the TC PRs. Delete with the skills' Transition sections: then always on.
+BOT_MERGE_PR = 9130
 # JIRA status a triaged issue reaches; an issue becomes work only in it (P5).
 CONFIRMED = "Confirmed"
 # Weekdays my ready, green engine PR may wait with no reviewer's decision before the orchestrator hears of it (P11).
@@ -33,14 +41,14 @@ APPROVAL_WAIT_DAYS = 2
 NOT_REQUIRED_GHA = {"gha-ci: test_sql_by_cci"}
 
 PR_FIELDS = """
-  number title url headRefOid updatedAt isDraft createdAt
+  number title url headRefOid updatedAt isDraft createdAt state
   timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT], last: 1) { nodes { ... on ReadyForReviewEvent { createdAt } } }
   author { login }
   repository { nameWithOwner }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 80) { nodes {
     __typename
     ... on CheckRun { name conclusion status detailsUrl }
-    ... on StatusContext { context state targetUrl }
+    ... on StatusContext { context state targetUrl description }
   } } } } } }
   reviews(last: 30) { nodes { id author { __typename login } state body submittedAt commit { oid } } }
   comments(last: 30) { nodes { id author { __typename login } createdAt body } }
@@ -105,9 +113,10 @@ def collect_github(prev_prs):
     # shortcut: first 50 PRs per search and the last 30 comments/reviews per PR; paginate when a search returns 50
     searches = {"mine": f"is:pr is:open {ORG} author:@me", "req": f"is:pr is:open {ORG} review-requested:@me",
                 "rev": f"is:pr is:open {ORG} reviewed-by:@me -author:@me"}
-    prev_mine = [k for k, v in prev_prs.items() if v.get("kind") == "mine"]
+    # a merged engine PR of mine stays in view while its bot TC PR is open: the bot merges it after the engine PR (P12)
+    prev_mine = [k for k, v in prev_prs.items() if v.get("kind") in ("mine", "landed")]
     prev_engine = [int(k.split("#")[1]) for k in prev_mine if k.startswith("CUBRID/cubrid#")]
-    parts = ["viewer { login }"]
+    parts = ["viewer { login }", f'bot: repository(owner: "CUBRID", name: "cubrid") {{ pullRequest(number: {BOT_MERGE_PR}) {{ mergedAt }} }}']
     parts += [f'{a}: search(query: "{q}", type: ISSUE, first: 50) {{ nodes {{ ... on PullRequest {{ {LIGHT} }} }} }}'
               for a, q in searches.items()]
     data = graphql("query {" + "\n".join(parts + tc_aliases(prev_engine) + full_aliases(prev_mine)) + "}\n" + PR_FRAGMENT)
@@ -116,18 +125,28 @@ def collect_github(prev_prs):
     review = {p["url"]: p for a in ("req", "rev") for p in data[a]["nodes"] if p}
     engine = [p["number"] for p in mine if p["repository"]["nameWithOwner"] == "CUBRID/cubrid"]
     tc = tc_nodes(data, [n for n in engine if n in prev_engine])
+    landed = []
+    for k in prev_mine:
+        n = int(k.split("#")[1]) if k.startswith("CUBRID/cubrid#") else None
+        if n is None or n in engine or (full.get(k) or {}).get("state") != "MERGED":
+            continue
+        open_tc = tc_nodes(data, [n])
+        if open_tc:
+            landed.append(full[k])
+            tc += open_tc
     new_engine = [n for n in engine if n not in prev_engine]
     if new_engine:
         tc += tc_nodes(graphql("query {" + "\n".join(tc_aliases(new_engine)) + "}"), new_engine)
     for p in tc:  # my engine PR's bot TC PR stays `tc` even after I left a review on it (P1)
         review.pop(p["url"], None)
-    groups = (("mine", mine), ("review", list(review.values())), ("tc", tc))
+    groups = (("mine", mine), ("review", list(review.values())), ("tc", tc), ("landed", landed))
     need = [key_of(p) for kind, group in groups for p in group
             if key_of(p) not in full and (prev_prs.get(key_of(p), {}).get("kind") != kind
                                           or prev_prs[key_of(p)].get("updated") != p["updatedAt"])]
     if need:
         full.update(full_nodes(graphql("query {" + "\n".join(full_aliases(need)) + "}\n" + PR_FRAGMENT), need))
-    return data["viewer"]["login"], groups, full
+    bot_stage = bool(((data.get("bot") or {}).get("pullRequest") or {}).get("mergedAt"))
+    return data["viewer"]["login"], groups, full, bot_stage
 
 
 def route_of(title, repo, number):
@@ -156,12 +175,14 @@ def ci_of(pr):
     nodes = pr["commits"]["nodes"]
     rollup = nodes[0]["commit"]["statusCheckRollup"] if nodes else None
     ctx = rollup["contexts"]["nodes"] if rollup else []
-    gha = sorted((c["context"], c["state"], c["targetUrl"] or "") for c in ctx
-                 if c["__typename"] == "StatusContext" and c["context"].startswith("gha-ci:"))
-    other_failed = sorted({c["name"] for c in ctx if c["__typename"] == "CheckRun"
-                           and c["conclusion"] in ("FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE")
-                           and c["name"] not in IGNORED_CHECKS})
-    return gha, other_failed
+    statuses = [c for c in ctx if c["__typename"] == "StatusContext" and c["context"].startswith("gha-ci:")]
+    gha = sorted((c["context"], c["state"], c["targetUrl"] or "") for c in statuses)
+    conflict = sorted({c["description"] for c in statuses if (c.get("description") or "").startswith(CONFLICT_PREFIX)})
+    failed_runs = [c for c in ctx if c["__typename"] == "CheckRun"
+                   and c["conclusion"] in ("FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE")]
+    other_failed = sorted({c["name"] for c in failed_runs if c["name"] not in IGNORED_CHECKS})
+    gate_failed = sorted({c["detailsUrl"] or "" for c in failed_runs if c["name"] == TC_GATE})
+    return gha, other_failed, conflict, gate_failed
 
 
 def weekdays_between(a, b):
@@ -170,7 +191,7 @@ def weekdays_between(a, b):
     return sum((a + timedelta(days=i)).weekday() < 5 for i in range(1, (b - a).days + 1))
 
 
-def pr_events(pr, kind, prev, me, baseline, events, now):
+def pr_events(pr, kind, prev, me, baseline, events, now, bot_stage=False):
     repo, num = pr["repository"]["nameWithOwner"], pr["number"]
     base = {"route": route_of(pr["title"], repo, num), "pr": f"{repo}#{num}", "url": pr["url"], "title": pr["title"], "kind": kind}
     items = items_of(pr)
@@ -181,19 +202,25 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
             and (decided[-1]["commit"] or {}).get("oid") == pr["headRefOid"]
     requested = any((n["requestedReviewer"] or {}).get("login") == me for n in pr["reviewRequests"]["nodes"])
     rec = {"kind": kind, "head": pr["headRefOid"], "seen": sorted(i[0] for i in items), "requested": requested,
-           "ci_sig": prev.get("ci_sig"), "updated": pr["updatedAt"]}
+           "ci_sig": prev.get("ci_sig"), "updated": pr["updatedAt"], "gate_sig": prev.get("gate_sig")}
     fresh = not prev
     if kind == "mine" and repo == "CUBRID/cubrid":
-        gha, other_failed = ci_of(pr)
+        gha, other_failed, conflict, gate_failed = ci_of(pr)
         pending = any(s in ("PENDING", "EXPECTED") for _, s, _ in gha)
         if gha and not pending:
             sig = json.dumps(gha)
             if sig != prev.get("ci_sig") and not baseline:
                 failed = [c for c, s, _ in gha if s != "SUCCESS"]
-                events.append({**base, "type": "ci_finished", "result": "failed" if failed else "green",
+                result = "conflict" if conflict else "failed" if failed else "green"  # a conflict stop built nothing
+                events.append({**base, "type": "ci_finished", "result": result, "conflict": conflict,
                                "failed_checks": failed, "other_failed_checks": other_failed,
                                "runs": sorted({u for _, _, u in gha if u}), "head": pr["headRefOid"][:10]})
             rec["ci_sig"] = sig
+        # from the bot merge on, the TC gate fails only when the bot could not merge a TC PR after this one (P12)
+        gate_sig = json.dumps(gate_failed) if bot_stage and gate_failed else None
+        if gate_sig and gate_sig != prev.get("gate_sig") and not baseline:
+            events.append({**base, "type": "tc_gate_blocked", "runs": gate_failed, "head": pr["headRefOid"][:10]})
+        rec["gate_sig"] = gate_sig
         # ready, green, and no reviewer has approved or asked for changes: once per ready-for-review (P11)
         ready = ([n["createdAt"] for n in pr["timelineItems"]["nodes"] if n] or [pr["createdAt"]])[-1]
         decided = any(r["state"] in ("APPROVED", "CHANGES_REQUESTED") and is_human(r["author"], me)
@@ -218,7 +245,12 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
         return rec  # a PR newly in view brings its whole history; only what comes after is news
     seen = set(prev.get("seen", []))
     for iid, ikind, author, created, body, extra in items:
-        if iid in seen or not is_human(author, me):
+        if iid in seen:
+            continue
+        if ikind == "comment" and BOT_STOP_MARK in (body or ""):  # TC Pin could not merge a TC PR after this one (P12)
+            events.append({**base, "type": "tc_bot_merge_stopped", "created": created, "body": (body or "")[:BODY_MAX]})
+            continue
+        if not is_human(author, me):
             continue
         events.append({**base, "type": ikind, "author": author["login"], "created": created,
                        "by_pr_author": author["login"] == (pr.get("author") or {}).get("login"),  # P3
@@ -276,16 +308,16 @@ def diff():
     now = datetime.now(KST)
     events = []
     try:
-        me, groups, full = collect_github(prev["prs"])
+        me, groups, full, bot_stage = collect_github(prev["prs"])
         prs = {}
         for kind, group in groups:
             for light in group:
                 key = key_of(light)
                 if key in full:
-                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now)
+                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now, bot_stage)
                 else:  # nothing moved on it since the last tick
                     prs[key] = prev["prs"][key]
-        mine, review, tc = (g for _, g in groups)
+        mine, review, tc, landed = (g for _, g in groups)
         jira = jira_events(prev["jira"], now, baseline, events)
     except (RuntimeError, subprocess.TimeoutExpired, KeyError, ValueError) as e:
         msg = str(e)[:400]
@@ -294,7 +326,7 @@ def diff():
         print(json.dumps({"error": msg, "repeat": repeat}, ensure_ascii=False))
         return 2
     LAST_ERROR.unlink(missing_ok=True)
-    counts = {"mine": len(mine), "review": len(review), "tc": len(tc), "jira_assigned": len(jira["assigned"])}
+    counts = {"mine": len(mine), "review": len(review), "tc": len(tc), "landed": len(landed), "jira_assigned": len(jira["assigned"])}
     by_type = {}
     for e in events:
         by_type[e["type"]] = by_type.get(e["type"], 0) + 1

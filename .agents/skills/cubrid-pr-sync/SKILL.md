@@ -15,15 +15,19 @@ Terms: **sync** = this three-repo merge of each develop into the PR's three bran
 
 ## Run
 
-Develop content reaches a PR only through this three-repo sync — never `git merge origin/develop` into one of the three branches alone; a single-repo merge that already exists is dropped (stash, reset to the remote tip, sync, fast-forward, pop), and before the sync the engine side is checked with `git merge-tree --write-tree HEAD origin/develop`, knowing that a clean merge-tree does not prove the merged head builds. (P1)
+A gha-ci switch is under way: until the sign in [Transition](#transition-temporary) is seen, read that section first; it overrides the rules it names.
 
-A PR whose `/run all` or `/run rerun` passed is left as it is and gets no develop sync; when the engine head and a `tc/pr-<N>` branch disagree (the TC branch carries a newer develop's testcases than the engine head), the TC branch is moved back to the develop line the engine head was built on instead of merging develop into all three. (P5)
+Every `/run all` follows a three-repo sync (`cubrid-pr-sync`) right before it, and so does every push that follows a failed run: an engine fix is committed on the synced engine branch and pushed with the sync, then `/run all`; a TC-side fix (our TC's answer, a TEMP exclusion) goes onto the synced `tc/pr-<N>` after the sync, then `/run rerun <run id>` when the sync left the engine head where it was and `/run all` when it moved it. (P10) gha-ci merges develop into the three branches for every `/run` anyway (a merged run, ADR 0093); the sync is still done, never skipped on that ground.
+
+Develop content reaches a PR only through this three-repo sync — never `git merge origin/develop` into one of the three branches alone; a single-repo merge that already exists is dropped (stash, reset to the remote tip, sync, fast-forward, pop), and before the sync the engine side is checked with `git merge-tree --write-tree HEAD origin/develop`, knowing that a clean merge-tree does not prove the merged head builds. (P1) The one exception is after the engine merge: a TC PR the bot could not merge for a conflict gets TC develop merged into its `tc/pr-<N>` alone (`cubrid-pr-merge` P22).
+
+A PR whose `/run all` or `/run rerun` passed gets no develop sync until something must be pushed to it (a review fix, a TC conflict at the merge gate). (P5)
 
 After a sync that moved only the TC branches (engine head unchanged), post `/run rerun <failed run id>`, not `/run all`: the rerun runs only the failed cases and reads the latest `tc/pr-<N>` branches; a changed engine head needs `/run all`. (P6)
 
 Before `/run all` or `/run rerun` follows a sync, the cases the sync brought onto `tc/pr-<N>` (`git diff --stat <old tip>..<new tip> -- sql medium shell`) are grepped for the constructs the PR's behavior changes name (the 동작 변화 list of its body: a stored function in a parallel index scan, a plan line, an error code); a case from TC develop that relies on the changed behavior is revised on `tc/pr-<N>`, proven on the develop build and the PR head, and pushed with the sync, and the PR body names it beside the other changed TCs. (P8)
 
-A finished CI run after a sync — failures, reruns, a temporary exclusion on `tc/pr-<N>`, a case that fails only in a one-shard rerun — is handled by `ci-test-result-handle`; a failure another PR's TC caused never gets a three-repo develop sync.
+A finished CI run after a sync — failures, reruns, a temporary exclusion on `tc/pr-<N>`, a case that fails only in a one-shard rerun — is handled by `ci-test-result-handle`.
 
 When the user supplies a PR number or `https://github.com/CUBRID/cubrid/pull/<number>`, run immediately without asking for repository paths or confirmation:
 
@@ -39,7 +43,7 @@ Report the script's per-repository `MERGED` or `SKIPPED` result and final verifi
 
 If a run partially succeeds, fix the reported conflict or permission problem and rerun the same input. Already-current branches are skipped.
 
-An engine PR at `mergeStateStatus: BLOCKED` with an approved review and a `Check TC PRs` FAILURE titled "TC changes are not on TC develop yet" is the TC Merge Gate's 15-minute `resweep` posting into another check suite on the same head — a later gate success lands elsewhere and never clears it; the fix is moving the head (any push, for example this sync's merge), and after an engine PR close/reopen the recreated empty draft TC PRs block the gate until they are closed and the failed gate job is re-run. (P4)
+A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync and a new `/run all` — never by 'Update branch' on the TC PR alone while the engine green stands. (P11)
 
 ## Local checkouts and CI
 
@@ -57,3 +61,10 @@ Merge locally against the develop tips the `STOPPED` line prints, and push only 
 4. An OVERLAP is handled with the local merges, conflict resolution, the intent check, `-fsyntax-only` of the changed TUs (optdebug and release compile commands) and, when the merge touched engine code, an optdebug build with a `just ctp` subset of the overlapping files' test directories — then confirm the develop tips are unchanged, push all three, rerun the script (SKIPPED/VERIFIED), post `/run all`, and read the CI run: a PR's whole-suite gate is its CI run, never a local whole-suite CTP (ADR 0081). A subset runs with `TC_REF=<local public-tc merge sha>` for sql and medium and the local private-ex merge sha for shell (per the `cubrid-build` and `ctp-run` skills). (P2)
 5. Push all three, check that the develop tips still equal the ones the script printed, and rerun the script: every repository must show `SKIPPED` and `VERIFIED`. If develop moved, the rerun would merge the new commits unbuilt; redo the local merges instead.
 6. When the engine merge conflicts or the engine branch carries unpushed local commits, all three merges are done locally against develop tips pinned once (engine conflicts by hand; each TC repo's develop into its local `tc/pr-<N>`), the gate runs with `TC_REF=<local merge sha>` (the runner resolves local commits), all three are pushed, and the script runs only to verify (every repo SKIPPED/VERIFIED); if develop moved after the pin, the local merges are redone rather than letting the script merge new commits unbuilt. (P3)
+
+## Transition (temporary)
+
+The bot merges TC PRs from CUBRIDQA-1742 on (ADR 0093). Sign: `gh pr view 9130 -R CUBRID/cubrid --json mergedAt` is not empty, or a TC PR was merged by `cubrid-tc-sync-bot`. Until it is seen, the TC Merge Gate blocks while any TC PR with changes is open, so P11 does not apply and the two rules below do; a session that sees the sign reports `[<route>] 진행: 새 gha-ci 모드 관측` and this section is deleted from every skill at once (`cubrid-orchestrate/principles.md`, "A transition rule is deleted the moment the new mode is seen"), each PITFALLS `- Rule:` only it carries becoming `- Retired rule (ADR 0093):`, case kept.
+
+- When the engine head and a `tc/pr-<N>` branch disagree (the TC branch carries a newer develop's testcases than the engine head), the TC branch is moved back to the develop line the engine head was built on instead of merging develop into all three. (P5, before the switch)
+- An engine PR at `mergeStateStatus: BLOCKED` with an approved review and a `Check TC PRs` FAILURE titled "TC changes are not on TC develop yet" is the TC Merge Gate's 15-minute `resweep` posting into another check suite on the same head — a later gate success lands elsewhere and never clears it; the fix is moving the head (any push, for example this sync's merge), and after an engine PR close/reopen the recreated empty draft TC PRs block the gate until they are closed and the failed gate job is re-run. (P4)

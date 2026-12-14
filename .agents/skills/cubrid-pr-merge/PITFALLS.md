@@ -36,9 +36,10 @@ Incidents behind this skill's rules (ADR 0033).
 - Moved to: ci-test-result-handle P7 (2026-12-06)
 
 ### P10 — a TC PR merged with a reviewer's inline suggestion neither applied nor answered
-- Rule: Before a TC PR with changed files is merged, every inline comment a human reviewer left on it has a commit that applies it or a reply that says why not (`gh api --paginate repos/CUBRID/<tc-repo>/pulls/<n>/comments`): an approval on the engine PR does not answer them, and QA reads an unanswered one as a review finding left open.
+- Rule: Before the engine merge, every inline comment a human reviewer left on a TC PR with changed files has a commit that applies it or a reply that says why not (`gh api --paginate repos/CUBRID/<tc-repo>/pulls/<n>/comments`): the bot merges the TC PR right after the engine PR, an approval on the engine PR does not answer them, and QA reads an unanswered one as a review finding left open.
 - Applies at: section 2 step 3 (TC PRs, changed files)
 - Case (2026-12-04, found 2026-12-07): the merge of PR #8912 (CBRD-28243) squash-merged cubrid-testcases-private-ex#5391 while shparkcubrid's inline suggestion 4794177360 ("print serial.log when the serial check fails") had no reply and no commit. The QA review of CBRD-28243 (comment 4780455) listed it as "reviewer finding, not applied", and a follow-up TC PR had to carry it.
+- Case (2026-12-14, ADR 0093): the bot merges TC PRs right after the engine PR (CUBRIDQA-1742), so the answer is owed before the engine merge; the user kept the rule (`cubrid-orchestrate/principles.md`, "every human inline comment on a TC PR is answered before it").
 - Source: work session cbrd-28243, answering that QA review
 
 ### P11 — a gate rerun reads queued with 0 jobs before its job is created
@@ -72,8 +73,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user, to the orchestrator session
 
 ### P16 — the merge path had no step for a PR that came without a TC
-- Rule: **No TC in the change set** (both TC PRs have 0 changed files): before closing them, run `cubrid-tc-author` for the issue. When it judges sql or shell, its TC PR joins the change set once its new cases pass in every one of three containerized CTP runs on the PR head's build — neither flaky nor always failing — and is merged like any TC PR with changed files; no `/run all` follows the added TC, the engine checks keep their green. When it judges the change out of scope, close both as below.
+- Rule: **No TC in the change set** (both TC PRs have 0 changed files): before the merge, run `cubrid-tc-author` for the issue. When it judges sql or shell, its TC goes onto `tc/pr-<N>` once its new cases pass in every one of three containerized CTP runs on the PR head's build — neither flaky nor always failing — its TC PR gets `shparkcubrid` requested, and the bot merges it after the engine PR like any TC PR with changed files; no `/run all` follows the added TC, the engine checks keep their green. When it judges the change out of scope, both stay as they are: the bot closes TC PRs with no change.
 - Applies at: §2 step 3 (TC PRs)
+- Case (2026-12-14, ADR 0093): the bot merges TC PRs with changes after the engine PR and closes the empty ones (CUBRIDQA-1742), so the added TC is left to it and the out-of-scope case closes nothing by hand; the TC PR that gained a case after the green gets the reviewer request ci-test-result-handle P16 gives TC PRs with changes.
 - Case (2026-12-08): approving the merge of PR #9011 (CBRD-28684, TC PR cubrid-testcases#4797 approved), the user set the rule for every merge: "TC 포함, TC 없으면 tc author로 추가한다음 flaky하거나 always false 한지 보고 머지 진행, TC 추가 후 run all은 안함, 이 사항들 스킬 자기개선해". Until then step 3 closed two empty TC PRs with `No TC changes needed`, whether or not the change could carry a case.
 - Source: the user, to the orchestrator session
 
@@ -94,3 +96,21 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: step 7 (Jira)
 - Case (2026-12-14, CBRD-28805, PR #9121 merged as eaa0264588): step 7 ran only `jira-resolve.sh`; the body revision (7103 bytes, written 12-10 against 195b8de21f) and design.md/test.md stayed under `.git_ignored_dir/jira/CBRD-28805/` because the work session's state said "JIRA body/attachments only on ask" (cubrid-jira-issue-write P1), and the merge report listed them as kept drafts. The user: "갱신 후 첨부 본문이고 왜 이걸 물어보고하지? 자기개선해". Corrected for the review comment 1889d682e3 and TC check 9, the body went up at 7537 bytes (read back equal) and design.md / test.md as attachments 1022984 / 1022985 (6263 / 8119 bytes, cmp equal).
 - Source: the user, via the orchestrator session
+
+### P20 — a TC conflict at the merge gate is synced and run again
+- Rule: A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync and a new `/run all` — never by 'Update branch' on the TC PR alone while the engine green stands.
+- Applies at: §1 step 0
+- Case (2026-12-14, CUBRIDQA-1742): from the bot merge on, TC Merge Gate blocks only when the bot could not merge a TC PR after the engine PR (a conflict with TC develop that came after the green run). The user chose the three-repo sync and a new `/run all` over a TC-only 'Update branch' that keeps the engine green: "b로 해." (`cubrid-orchestrate/principles.md`, ADR 0093; the same rule is ci-test-result-handle P20).
+- Source: the user, to the orchestrator session
+
+### P21 — the bot's squash merge carries every deletion on `tc/pr-<N>` to TC develop
+- Rule: Right before the merge, after the TEMP reverts are pushed, `git diff --name-status origin/develop...origin/tc/pr-<N>` in each TC repository (after `git fetch origin develop +refs/heads/tc/pr-<N>:refs/remotes/origin/tc/pr-<N>`) lists only this PR's TC files, and each `D` line is a deletion the PR means: the bot's squash merge applies the branch to TC develop as it is, deletions included; any other line stops the merge.
+- Applies at: §2 step 3 (TC PRs)
+- Case (2026-12-14, CUBRIDQA-1742, CUBRID/cubrid#9130): "TC 변경을 빼려면 revert commit push — tc/pr-N 에서 지운 파일은 TC develop 에서도 지워짐." Until then we merged the TC PRs ourselves and saw their diff in the merge; a TEMP exclusion whose revert failed to push would now delete those cases from TC develop with no person looking at the TC PR.
+- Source: QA notice of 2026-12-14 and the orchestrator's spec for this revision
+
+### P22 — the merge ends before the bot has merged the TC PRs
+- Rule: After the Jira step, `gh pr view <n> -R CUBRID/<tc-repo> --json state,mergedAt,mergedBy` for each TC PR: one with changed files is MERGED by the bot, one without is CLOSED (TC Pin runs seconds after the develop push and retries every 5 minutes). One still OPEN goes into the final report as such and is left to the notifier, which routes the bot's comment on the engine PR; when that comment says the TC PR conflicts, TC develop is merged into `tc/pr-<N>` alone, the one single-repo merge there is, because the engine is already in develop.
+- Applies at: §2 step 8 (the bot's TC merge)
+- Case (2026-12-14, CUBRIDQA-1742, CUBRID/cubrid#9130): when TC Pin cannot merge a TC PR it stops the pin table before the engine commit, sets the TC PR back to "Do not merge by hand", and comments on the engine PR once per head and kind, mentioning its author (`<!-- tc-pin stopped ... -->`); a conflict asks for TC develop merged into `tc/pr-<N>`, any other error needs nothing on the branch. The user: "엔진이 이미 머지된 뒤 봇 TC 머지가 충돌로 멈추면 그때만 tc/pr-N 에 TC develop 을 단독 merge" (`cubrid-orchestrate/principles.md`).
+- Source: QA notice of 2026-12-14 and the orchestrator's spec for this revision

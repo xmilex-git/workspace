@@ -117,8 +117,9 @@ expectation column matches the rule in verify.md §5 for every row. A **latest-d
 
 Follow [references/pr-and-jira.md](references/pr-and-jira.md) §1–§3 (branch and push per mode,
 title, body template, inline design comments).
-Push to `tc/pr-<N>` only once its head is the bot's "chore: Initialize TC branch" commit (or the draft TC PR exists); fetch it with `+refs/heads/tc/pr-N:refs/remotes/origin/tc/pr-N`; after an engine PR close/reopen the branches are recreated without the TC commits, so cherry-pick the old commit onto the new branch and copy the old PR's title, body and inline comments; when the bot's private-ex job times out (branch == develop, no chore commit), push the TC commits first and then `gh run rerun <run> -R CUBRID/cubrid --failed`. (P6)
+Push to `tc/pr-<N>` only once its head is the bot's "chore: Initialize TC branch" commit (or the TC PR exists); fetch it with `+refs/heads/tc/pr-N:refs/remotes/origin/tc/pr-N`; after an engine PR close/reopen the branches are recreated without the TC commits, so cherry-pick the old commit onto the new branch and copy the old PR's title, body and inline comments; when the bot's private-ex job times out (branch == develop, no chore commit), push the TC commits first and then `gh run rerun <run> -R CUBRID/cubrid --failed`. (P6)
 A TC PR body names every file the PR adds or changes, and for every changed answer file its changed lines and the reason, as a per-file table generated from the PR's diff against its base; a commit that adds or changes a file after the body was written rewrites the body before the PR is marked ready, and a verdict a change drops or redefines is named with the engine feature it went with. (P14)
+`tc/pr-<N>` is never deleted or renamed, and a TC change is dropped with a commit that reverts it on `tc/pr-<N>`: the bot squash-merges the TC PR onto TC develop after the engine PR as the branch stands, so a file deleted there is deleted on TC develop too, and a TC PR of ours is never merged, closed or set to draft by hand. (P21)
 
 Done when the PR URL is in `<rundir>/results.md` and the inline review is posted.
 
@@ -128,8 +129,8 @@ Every PR of ours that leaves draft — the engine PR and each TC PR in either TC
 
 `mode: merged` (the engine PR is already in develop, the TC PR is opened ready) → request `shparkcubrid` as
 above and write `reviewer: shparkcubrid` in `<rundir>/reviewer.md`. Open mode (the TC rides the engine PR's
-bot branch and stays draft until `cubrid-pr-merge`, which requests him when it makes the PR ready) and review
-mode get no request here: write "no reviewer: <open mode|review mode>" in `<rundir>/reviewer.md`.
+bot branch; the bot opens its TC PR ready and merges it after the engine PR, and `ci-test-result-handle` requests
+`shparkcubrid` on it in the step that takes the engine PR out of draft) and review mode get no request here: write "no reviewer: <open mode|review mode>" in `<rundir>/reviewer.md`.
 
 Done when `reviewer.md` holds the skip line (open or review mode), or `gh pr view <tc-pr> --json
 reviewRequests` lists `shparkcubrid` (merged mode). The QA logins CODEOWNERS requests at
@@ -161,3 +162,10 @@ the user in Korean, and post only after the user agrees.
 Print: verdict + rule, TC path(s), the three-build table, PR URL, reviewer, JIRA comment URL or
 "none", and anything left undone with the reason. Delete extracted archive installs under
 `~/optdebug/CUBRID-cbrd<N>-*` only after the table is written.
+
+## Transition (temporary)
+
+The bot merges TC PRs from CUBRIDQA-1742 on (ADR 0093). Sign: `gh pr view 9130 -R CUBRID/cubrid --json mergedAt` is not empty, or a TC PR was merged by `cubrid-tc-sync-bot`. Until it is seen, these replace the open-mode rules they name (Step 5, Step 6, references/pr-and-jira.md §1 and §4, the "Empty TC PR" lines of sql-rules.md and shell-rules.md); a session that sees the sign reports `[<route>] 진행: 새 gha-ci 모드 관측` and this section is deleted from every skill at once (`cubrid-orchestrate/principles.md`, "A transition rule is deleted the moment the new mode is seen").
+
+- The bot opens the TC PR as a draft titled `[CBRD-x] Draft: TC changes for PR CUBRID/cubrid#<PR>`; the draft status is left to the engine PR owner, and `cubrid-pr-merge` makes it ready, requests `shparkcubrid` and merges it before the engine PR.
+- A repo with no TC change keeps the bot's empty draft (both rulebooks close it and rerun `Check TC PRs`; we keep it — user, 2026-10-30); `cubrid-pr-merge` closes it at the merge.

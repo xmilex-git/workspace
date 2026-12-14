@@ -74,6 +74,7 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 | notify label | action |
 |---|---|
 | CI 실패, CI green | the PR's session: `/ci-test-result-handle <N>` |
+| CI 충돌 | the PR's session: `/cubrid-pr-sync <N>`, whose Overlap path is followed by `/run all` (ci-test-result-handle P17) |
 | 첫 리뷰 요청 | new session: `/cubrid-pr-review <PR URL>` |
 | 증분 리뷰 요청 | the review's session (a new one reads the previous round in `.claude/review/PR-<N>/`): `/cubrid-pr-review <PR URL>` |
 | 리뷰, 확인 필요 on a PR or issue with work | its session, to answer under its skill |
@@ -82,6 +83,8 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 | 미확정 배정 | new session for analysis only (`/jira <KEY>`), never the starting skill: see P9 below |
 | 승인 대기 | tell the user and ask whether to remind the reviewer (P30) |
 | 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`) |
+
+A `확인 필요` line on TC Merge Gate 막힘 goes to the PR's session, which syncs the three branches and posts `/run all` (ci-test-result-handle P20); one on 봇 TC 머지 실패 goes to the PR's session (a new one reads the merged PR's state), which merges TC develop into `tc/pr-<N>` alone when the bot's comment names a conflict and only reports when it names another error (cubrid-pr-merge P22). A session's `진행: 새 gha-ci 모드 관측` has every skill's Transition section for that switch deleted at once, without asking (principles.md, "A transition rule is deleted the moment the new mode is seen"). (P35)
 
 The orchestrator never watches the CI of a PR I only review, and a review session's request to be told when such a run ends is answered with "post without it": CI results are routed only for my own PRs, from the notifier. (P7)
 
@@ -141,14 +144,14 @@ A JIRA issue assigned to someone else stays as it is until that assignee confirm
 On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubrid --required` shows the gha-ci checks
 green (a green under temporary exclusion counts, ADR 0076) and the PR has an APPROVED review. Then ask the user
 "PR <N> 머지할까요?" with the evidence. On yes: `herdr agent prompt <route> "/cubrid-pr-merge <N>"` (the PR URL for a standalone TC PR), a prompt of that one line — the user's
-yes is the approval that skill's invocation stands for. `Check TC PRs` is settled inside that skill (it merges the
-TC PRs and reruns the gate). What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and only the `Check TC PRs` gate is re-run after the TC PRs merge. (P23)
+yes is the approval that skill's invocation stands for. `Check TC PRs` is one of the required checks: the engine
+PR merges first and the bot merges its TC PRs (ADR 0093). What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and the bot merges the TC PRs after the engine PR. (P23)
 
 A PR is brought to the user as mergeable only when `gh pr view <N> -R CUBRID/cubrid --json isDraft` shows it out of draft and it has at least one APPROVED review, on top of the green checks; a session is never told that its next step after CI is 머지 준비 완료 while its PR is a draft or unreviewed — the step is "CI green, 승인 대기". (P13)
 
 A merge `완료` is checked on the JIRA side too: `cubrid-jira attachment --list <KEY>` lists `design.md` and `test.md`, and the body draft under `.git_ignored_dir/jira/<KEY>/` is posted. When either is missing, the session is sent back, without asking the user, to bring the drafts up to the merged head, update the body and attach both, and report the attachment ids; the merge was the user's approval of the issue's completion, and company policy requires both files at completion. (P32)
 
-A notifier line `승인 대기` goes to the user with the PR, the weekdays it waited and the requested reviewers, asking whether to remind the reviewer; nothing is posted or messaged to a reviewer without their yes, and no session is opened for it. P6 closes the session of a PR that waits for approval because the approval has no date; this line is that date. The bot TC PRs of my engine PR stay draft until `cubrid-pr-merge` makes them ready (cubrid-tc-author open mode) and the `Check TC PRs` gate stays red until they merge: neither is why an engine PR waits. (P30)
+A notifier line `승인 대기` goes to the user with the PR, the weekdays it waited and the requested reviewers, asking whether to remind the reviewer; nothing is posted or messaged to a reviewer without their yes, and no session is opened for it. P6 closes the session of a PR that waits for approval because the approval has no date; this line is that date. The bot TC PRs of my engine PR are merged by the bot after the engine PR and get their reviewer with the engine PR's ready (ci-test-result-handle P16): an unreviewed TC PR is not why an engine PR waits. (P30)
 
 ## Closing a work session
 
@@ -173,3 +176,11 @@ notifier's tab and leave the work sessions unless told otherwise.
 
 When this session's context runs full, the user clears it and types `/cubrid-orchestrate` again; Start and
 resume brings everything back, and nothing has to be saved before the clear.
+
+## Transition (temporary)
+
+The bot merges TC PRs from CUBRIDQA-1742 on (ADR 0093). Sign: `gh pr view 9130 -R CUBRID/cubrid --json mergedAt` is not empty, or a TC PR was merged by `cubrid-tc-sync-bot`; a session that sees it (or the CUBRIDQA-1741 sign, a check description `merged develop <commit>`) reports `진행: 새 gha-ci 모드 관측`, and P35 has the Transition sections deleted. Until then:
+
+- In Merge, `Check TC PRs` is settled inside `cubrid-pr-merge` (it merges the TC PRs and reruns the gate), and P23 reads: What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and only the `Check TC PRs` gate is re-run after the TC PRs merge.
+- In P30: The bot TC PRs of my engine PR stay draft until `cubrid-pr-merge` makes them ready (cubrid-tc-author open mode) and the `Check TC PRs` gate stays red until they merge: neither is why an engine PR waits.
+- Right after the switch, a `tc_gate_blocked` whose TC Merge Gate comment still reads "TC changes for this PR are not on TC develop yet" is a block of the old gate, which only a re-run of the gate clears (QA re-runs them; a gate run older than 30 days needs a push): the session re-runs the failed gate job rather than syncing.
