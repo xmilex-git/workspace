@@ -26,9 +26,8 @@ DialAs(e, res) ==
 Logged ==
   /\ i < Len(TraceLog)
   /\ i' = i + 1
-  /\ \/ Ev.a = "DStart" /\ DStart(Ev.d, Ev.port) /\ B(dpc' = "scan") = Ev.scan
-     \/ Ev.a = "DScan" /\ DialAs(Ev.e, Ev.res) /\ DScan(Ev.e)
-     \/ Ev.a = "DScanEnd" /\ DScanEnd
+  /\ \/ Ev.a = "DStart" /\ DStart(Ev.d, Ev.port)
+     \/ Ev.a = "XDial" /\ DialAs(Ev.e, Ev.res) /\ XDial(Ev.e)
      \/ Ev.a = "DDial" /\ DialAs(ddb, Ev.res) /\ DDial
      \/ Ev.a = "DWait" /\ DWait
      \/ Ev.a = "DGiveUp" /\ DGiveUp

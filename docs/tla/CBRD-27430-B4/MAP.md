@@ -31,7 +31,7 @@ not ported again.
 | # | Claim | Source |
 |---|---|---|
 | C1 | The broker draws a session's token from the values no entry of its table has, whatever the database; the sessions of two databases behind one broker still hold equal tokens after the broker gave a server's channel up (or restarted) and drew, meanwhile, a token a session of that server kept; a database's SESSION_END and its channel's death change that database's entries only, `slots_used` is the size of the table, and a query cancel interrupts no session but one whose port (when the request carries one) and session id (when the request carries one, or the session's driver always sends one) are the request's — also when the token went to another session of that server between the broker's lookup and the server's interrupt. A cancel whose request matches the entries of several sessions is sent to none. | ticket C1; old `516d7d6be7` (token multimap), `f6374a89b9` F3 (never an arbitrary session); develop CBRD-27389 (`bc1a91769`, `broker.c` receiver: session id of a QC/X1 cancel and of an ST probe); user decision 2026-11-18 (a session's token is its thread's kernel id, ADR 0064), superseded 2026-12-07 by ADR 0084 decision 2 (a token no client can guess; the port and session id checks stay; #673); user decision 2026-12-14 (#673 Q1': the broker draws the token from its whole table) |
-| C2 | A HANDOFF never carries a token a session of a server the broker has not given up already holds — also after the broker restarted, or a channel died, and no client asked for that database since: the dispatcher dials every listening server and re-syncs it before it draws (#672: the broker holds no slot count; the seats are each server's `max_clients`, CBRD-27430-seats). | ticket C2; #117 D7 (a re-sync restores the table after a broker restart); #673 (the broker draws the token); #672 D3 |
+| C2 | A HANDOFF never carries a token a session already holds on a server the broker has a channel to, dialed to that server process (re-synced): a server is dialed and re-synced by the first connection of its own database after the broker started or its channel died (#675: a lane per database; no scan of every server before a handoff), so the sessions a server not yet re-synced kept may hold the drawn token — the case of C1's equal tokens. | ticket C2; #117 D7 (a re-sync restores the table); #673 (the broker draws the token); #672 D3; #675 round 1 Q3 (orchestrator 2026-12-14: RESYNC per database) and the narrowing of C2 (orchestrator 2026-12-15) |
 | C3 | A session ends with its driver connection: its open transaction is rolled back (a prepared one stays for its coordinator), its server session and its workspace are gone when its thread is. A kept session (KEEP_CONNECTION=AUTO) is the exception until it is resumed or expires. | ticket C3; old `dc0876dff7` (cas.c's end of a connection); B1b C1–C8 (kept sessions) |
 | C5 | No two live sessions of one server have one token, whichever broker handed them over, or none (DIRECT_CONNECT): the server refuses a HANDOFF whose token one of its sessions has (TOKEN_TAKEN) and the broker draws again; the server draws a DIRECT_CONNECT's token from the values its registry does not have. | user decision 2026-12-14 (#673: "한서버에 브로커가 2개이상 붙어있으면?", answered by the server's TOKEN_TAKEN check and the broker's redraw) |
 | C4 | No node of the process's domain lists holds a workspace MOP: a domain that refers to a class MOP is cached in lists of the session whose workspace has the MOP, found there again by that session only, one node per domain, and freed after the workspace. | ticket C4; A1 handover (domain interning of bracket threads); old `bb690ac042`, `f6374a89b9` F1; develop's sub-client lists (`object_domain.c` `tp_Sub_client_domains`, CS mode with MULTI_CONN_TO_A_SERVER) |
@@ -49,10 +49,9 @@ premise of C4 (a workspace is freed while the server runs) with the mutant that 
 
 | Model | Code | One step because |
 |---|---|---|
-| `DStart(d, p)` | `bd:brd_dispatch_job` takes the job; `resync_pending.exchange (false)` | the single dispatch thread; one atomic exchange |
-| `DScan(e)` | `bd:dial_listening_servers` → `channel_get_or_dial` of one adoption socket: an existing channel, a dial with HELLO and RESYNC (the reader admits the snapshot, `tokens_admit`), a refused connect, or no answer; also the receiver thread's `bd:no_server_admits` (`brd_park_client`: a client that no channel admits) dials every listening server before the job: those dials are the DScan steps of the next scan, which finds the channels live (#673 traces) | `dial_mutex`; the admissions under `tokens_mutex` (B1a `DGetCh` … `DResync` in one step: abstraction of this model) |
-| `DScanEnd` | the directory is read to its end | dispatch thread |
-| `DDial` | `brd_dispatch_job` → `channel_get_or_dial (job's database)`; NULL → `reject_client_no_server` | as `DScan` |
+| `DStart(d, p)` | `bd:lane_run` → `brd_dispatch_job` takes the job in the lane of its database (#675; `brd_route_job` put it there) | the lane; a lane is one thread: its steps are this model's one dispatcher (two lanes at once: Bounds) |
+| `XDial(e)` | a dial outside a job: `bd:no_server_admits` (the receiver, no live channel: every listening server at once, a thread each) and `bd:dial_listening_servers` of `control_broadcast` / `control_status` (broker_changer, broker reset, broker status) → `channel_get_or_dial`: a dial with HELLO and RESYNC (the reader admits the snapshot, `tokens_admit`), a refused connect, or no answer; a dial that finds the channel live is no step | the database's `dial_mutexes` entry; the admissions under `tokens_mutex` (B1a `DGetCh` … `DResync` in one step) |
+| `DDial` | `brd_dispatch_job` → `channel_get_or_dial (job's database)`; NULL → `reject_client_no_server` | as `XDial` |
 | `DWait`, `DGiveUp` | `bd:brd_wait_for_slot`: `slots_used < max_slots` under `slots_mutex`, or the admission budget ends | under `slots_mutex` |
 | `DSendOk(t, sid)` | `bd:tokens_draw` (a random token no entry of the table has, under `tokens_mutex`), `channel_request (HANDOFF)` with it; `ad:handle_handoff` makes the session's thread (`session_thread_run`), registers the session under `t` when `ad:handoff_token_taken` finds no session of the server with it (under `registry_mutex`), and writes HANDOFF_ACK, then lets the thread run; the reader's `tokens_admit` | B1a `DSend`, `SHReg`, `SHAck`, `RRecv` in one step (abstraction); `sid` is what `ad:registry_set_tran_index` records at the session's login |
 | `DTaken(t)` | `ad:handle_handoff`: `ad:handoff_token_taken` finds a session (another broker's, a DIRECT_CONNECT's) with the HANDOFF's token: HANDOFF_REJECT TOKEN_TAKEN; `bd:brd_dispatch_job` draws again (`brd.disp.taken`) | the server's check under `registry_mutex`; the dispatch thread's reply wait |
@@ -61,15 +60,15 @@ premise of C4 (a workspace is freed while the server runs) with the mutant that 
 | `DSendDead` | the request fails on a channel whose server is gone: `channel_kill`, the reader's `tokens_drop_for_channel` | B1a `DWait` timeout/dead and `RDrop` in one step |
 | `SEnd(e, t)` | `ad:registry_session_finished` writes SESSION_END; `bd:tokens_end` erases the entry of this token **and this channel's generation** | under `tokens_mutex`; the END reaches the broker in the step that sends it (abstraction) |
 | `SCrash(e)`, `SRestart(e)`, `Hang(e)` | the server process dies, starts, stops answering (SIGSTOP) | process boundary |
-| `RDie(e)` | `bd:channel_reader_run`'s `recv` fails: `tokens_drop_for_channel`, `resync_pending.store (true)` when the channel was in the map (a dial that got no answer leaves the flag alone) | under `tokens_mutex`; the flag after the drop (a dispatch that reads it earlier finds the channel in the map or dials) |
+| `RDie(e)` | `bd:channel_reader_run`'s `recv` fails: `tokens_drop_for_channel`; the database's waits are woken (`seat_wake`), its server is dialed again by its next connection (a dial that got no answer leaves the flag alone) | under `tokens_mutex`; the flag after the drop (a dispatch that reads it earlier finds the channel in the map or dials) |
 | `Kill(e)` | `bd:channel_kill` after a reply timeout, or the server closes the channel; the same drop, the server's sessions go on | as `RDie` |
-| `BRestart` | the broker process ends and starts: `bd:brd_init` (`resync_pending` starts true) | process boundary |
+| `BRestart` | the broker process ends and starts: `bd:brd_init` (no channel: the first connection makes the receiver dial every listening server) | process boundary |
 | `CnLook(t, q, s)` | `bd:brd_token_channel`: the entries of the token whose ip and port match; two matches → NULL | under `tokens_mutex` |
 | `CnSend` | `bd:channel_of_token` (the admitting generation's live channel), `channel_send (CANCEL, session_ref_body)`; `ad:handle_cancel` → `binding_is_named_by` (port and session id against the binding the token has now), `logtb_set_tran_index_interrupt` | `channels_mutex`, `send_mutex`; the server's check under the binding's mutex with the pin (B1a `SCancel`) |
 
 Callers of the entry points (code-index `callers`): `brd_dispatch_job` ← `broker.c:dispatch_thr_f`;
-`dial_listening_servers` ← `brd_dispatch_job`, `control_broadcast` (the broker's control thread: the dials it adds
-are `DScan` steps of a database before the dispatcher's own, which then finds the channel live);
+`dial_listening_servers` ← `control_broadcast`, `control_status` (the broker's control thread: `XDial` steps);
+`no_server_admits` ← `brd_park_client` (the receiver: `XDial` steps);
 `brd_cancel`/`brd_status` ← `brd_cancel_reply_async`/`brd_status_reply_async` ← `broker.c:receiver_thr_f`;
 `registry_set_tran_index` ← `driver_session_run`; `handle_cancel`, `handle_status` ← `channel_thread_run`.
 
@@ -138,7 +137,7 @@ again at once after the session that had it ended.
 
 | Mutant | cfg | Re-enables | Expected | Claim |
 |---|---|---|---|---|
-| `no_scan` | `TokenTable.mutant-no-scan` | the dispatcher dials only the job's database (the code before B4) | `NoDrawTaken` | C2 |
+| `no_resync` | `TokenTable.mutant-no-resync` | a dial publishes the channel without the RESYNC (`channel_get_or_dial` skips it): its server's sessions are in no table | `NoDrawTaken` | C2 |
 | `map_overwrite` | `TokenTable.mutant-map-overwrite` | a table keyed by the token alone (old code before `516d7d6be7`) | `SlotsMatch` | C1 |
 | `end_any_db` | `TokenTable.mutant-end-any-db` | SESSION_END erases an entry with the token whatever channel admitted it (the planted patch takes another channel's entry when there is one: the order of equal keys in the table, newest first in libstdc++, would otherwise decide; #673) | `TableExact` | C1 |
 | `drop_all` | `TokenTable.mutant-drop-all` | a channel's death drops every entry | `TableExact` | C1 |
@@ -174,7 +173,7 @@ nothing) stays.
 | `TokenTable.witness-refused` | an ambiguous cancel refused (MaxConn = 3, the same way) |
 | `TokenTable.witness-taken` | a server refuses a HANDOFF's token as TOKEN_TAKEN (ND = 1, another broker's session) |
 | `TokenTable.witness-hit` | a cancel interrupts a session |
-| `TokenTable.witness-scan-synced` | after a broker restart the scan re-admitted another database's survivors before the job's dial |
+| `TokenTable.witness-unsynced-collide` | after a broker restart a session of a server not yet re-synced and one of the other database hold one token (C2's excluded case) |
 | `TokenTable.witness-given-up` | a server given up while it runs sessions |
 | `DomainCache.witness-second-own` | a slot's second session has its own node |
 | `DomainCache.witness-both` | two sessions each with a node of one class |
@@ -200,18 +199,19 @@ The lines TLC never evaluated in the pass cfgs (`DomainCache`, `DomainCache.scal
 | `DomainCache.tla:196` (`/\ ws' = [ws EXCEPT ![s] = "none"] /\ maddr' = [maddr EXCEPT ![s] = Ze`) | mutant-only step (`Gc`: `gc_teardown`) |
 | `DomainCache.tla:197` (`/\ srefs' = [srefs EXCEPT ![s] = {}] /\ tran' = [tran EXCEPT ![s] = "n`) | mutant-only step (`Gc`: `gc_teardown`) |
 | `DomainCache.tla:198` (`/\ UNCHANGED <<st, inc, sfreed, pm, po, uaf, foreign, wrongDom, reused`) | mutant-only step (`Gc`: `gc_teardown`) |
-| `TokenTable.tla:256` (`THEN \/ \E f \in D : tb[f][t] # 0 /\ tb' = [tb EXCEPT ![f][t] = 0] /\ `) | mutant-only branch of `SEnd` (`end_any_db`) |
-| `TokenTable.tla:257` (`\/ (\A f \in D : tb[f][t] = 0) /\ UNCHANGED tb /\ UNCHANGED slots`) | mutant-only branch of `SEnd` (`end_any_db`) |
-| `TokenTable.tla:259` (`ELSE UNCHANGED tb /\ UNCHANGED slots`) | unreachable by `TableExact`: `SEnd` needs a live session (`sport[e][t] # 0`) and an in-sync channel's table is its server's sessions (`tb[e] = sport[e]`), so the entry is there. The code keeps the branch as `bd:tokens_end`'s fall-through (the "token unknown" debug line); dead at `scale-sid2` and `two-brokers` too |
-| `TokenTable.tla:231` (`/\ taken' = TRUE`) | `DTaken` needs a session of another broker or of a DIRECT_CONNECT (`oth`): none at `MaxOther = 0` (`TokenTable`, `scale-sid2`); reached in `two-brokers` and `witness-taken` |
-| `TokenTable.tla:232` (`/\ UNCHANGED <<srv, chn, tb, slots, pending, lost, todo, dsp, can, wro`) | as line 231 |
-| `TokenTable.tla:289` (`/\ oth' = [oth EXCEPT ![e][t] = TRUE] /\ nother' = nother + 1`) | `OStart`: `MaxOther = 0` in `TokenTable` and `scale-sid2`; reached in `two-brokers`, `witness-taken`, `mutant-no-taken-check` |
-| `TokenTable.tla:290` (`/\ dupReg' = (dupReg \/ sport[e][t] # 0)`) | as line 289 |
-| `TokenTable.tla:291` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lo`) | as line 289 |
-| `TokenTable.tla:296` (`/\ oth' = [oth EXCEPT ![e][t] = FALSE]`) | `OEnd`: as line 289 |
-| `TokenTable.tla:297` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, pending, lo`) | as line 296 |
-| `TokenTable.tla:334` (`/\ refused' = TRUE`) | the refusal of an ambiguous cancel: at `MaxConn = 2` the broker's draws leave no token twice in its table (a refusal needs a give-up, a draw and a re-admission); reached in `witness-refused` (`MaxConn = 3`) |
-| `TokenTable.tla:335` (`/\ UNCHANGED can /\ UNCHANGED ambPick`) | as line 334 |
+| `TokenTable.tla:146` (`/\ IF Mutant = "no_resync" THEN UNCHANGED <<tb, slots>>`) | mutant-only branch (`no_resync`, `mutant-no-resync`) |
+| `TokenTable.tla:245` (`THEN \/ \E f \in D : tb[f][t] # 0 /\ tb' = [tb EXCEPT ![f][t] = 0] /\ `) | mutant-only branch of `SEnd` (`end_any_db`) |
+| `TokenTable.tla:246` (`\/ (\A f \in D : tb[f][t] = 0) /\ UNCHANGED tb /\ UNCHANGED slots`) | mutant-only branch of `SEnd` (`end_any_db`) |
+| `TokenTable.tla:248` (`ELSE UNCHANGED tb /\ UNCHANGED slots`) | unreachable by `TableExact`: `SEnd` needs a live session (`sport[e][t] # 0`) and an in-sync channel's table is its server's sessions (`tb[e] = sport[e]`), so the entry is there. The code keeps the branch as `bd:tokens_end`'s fall-through (the "token unknown" debug line); dead at `scale-sid2` and `two-brokers` too |
+| `TokenTable.tla:220` (`/\ taken' = TRUE`) | `DTaken` needs a session of another broker or of a DIRECT_CONNECT (`oth`): none at `MaxOther = 0` (`TokenTable`, `scale-sid2`); reached in `two-brokers` and `witness-taken` |
+| `TokenTable.tla:221` (`/\ UNCHANGED <<srv, chn, tb, slots, lost, dsp, can, wrongCancel, drawT`) | as line 220 |
+| `TokenTable.tla:278` (`/\ oth' = [oth EXCEPT ![e][t] = TRUE] /\ nother' = nother + 1`) | `OStart`: `MaxOther = 0` in `TokenTable` and `scale-sid2`; reached in `two-brokers`, `witness-taken`, `mutant-no-taken-check` |
+| `TokenTable.tla:279` (`/\ dupReg' = (dupReg \/ sport[e][t] # 0)`) | as line 278 |
+| `TokenTable.tla:280` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, lost, dsp, `) | as line 278 |
+| `TokenTable.tla:285` (`/\ oth' = [oth EXCEPT ![e][t] = FALSE]`) | `OEnd`: as line 278 |
+| `TokenTable.tla:286` (`/\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, lost, dsp, `) | as line 285 |
+| `TokenTable.tla:323` (`/\ refused' = TRUE`) | the refusal of an ambiguous cancel: at `MaxConn = 2` the broker's draws leave no token twice in its table (a refusal needs a give-up, a draw and a re-admission); reached in `witness-refused` (`MaxConn = 3`) |
+| `TokenTable.tla:324` (`/\ UNCHANGED can /\ UNCHANGED ambPick`) | as line 323 |
 
 ## Bounds
 
@@ -221,9 +221,13 @@ The lines TLC never evaluated in the pass cfgs (`DomainCache`, `DomainCache.scal
   refusal needs a give-up, a draw and a re-admission: MaxConn = 3, `witness-refused`). Apalache checks `IndInv` for every value of the
   integer constants at `CInit`'s role-set sizes.
 - DomainCache main: NS = 2, NC = 2, NA = 2, MaxInc = 2; scale: NS = 3, NA = 3.
-- Not in `NoDrawTaken`: the sessions of a server that listens and did not answer the broker's last dial, or whose
-  channel the broker gave up, until a dial reaches it (`lost`). The scan runs once after a channel's death; a
-  server that answers again later is dialed by the next client of its database or after the next death.
+- Not in `NoDrawTaken`: the sessions of a server the broker has no channel to, dialed to that server process — after
+  the broker started, or the server's channel died or was given up (`lost`), until a connection of its own database
+  (or the receiver's dial when no channel at all is live, or broker_changer / reset / status) dials it again (#675).
+- Two lanes at once (#675): the model has one dispatcher. Two lanes' draws are disjoint (`drawing`, under
+  `tokens_mutex`, holds a drawn token until its HANDOFF is answered), each lane's dial and handoff touch only its own
+  database's entries and channel, and another lane's dial is an `XDial` step here; the trace runs hand off one
+  connection at a time (`events_token.py` refuses two jobs at once).
 - A request without a port from a driver that sends no session id (below PROTOCOL_V13) names its session by
   the token and the client address alone, as it did a CAS by its pid.
 
@@ -249,8 +253,17 @@ broker's or a DIRECT_CONNECT's session is `OStart`/`OEnd`; a dial outside a job 
 the two tokens they have (`DTaken` twice) and a third; reject `taken-as-ok`: the handoff after the TOKEN_TAKEN logged
 with the token another session has.
 
+#675 (2026-12-15, a lane per database, no scan) recorded the token runs again on `e4090f09fe` with the instrumentation
+`tools/fold-v2/harness/r675/trace/instrumented.diff` (the token lines of the #673 diff ported, a thread id on every
+broker line), install `~/optdebug/CUBRID-cas-fold-v2-675-tla`, runs by `tools/fold-v2/harness/r675/trace/run.sh <name>
+<scenario>` (multi, restart, faults, brokers, nosid), converted by `tools/fold-v2/harness/r675/events_token.py` (a dial
+on a thread that is not the job's lane is `XDial`; two jobs at once are refused: the runs hand off one connection at a
+time), cfgs by `tools/fold-v2/harness/r675/trace/mk.py`. Reject `survivor-uncounted`: the dial that re-syncs the
+survivor's server after the restart dropped. The `noscan` run and its cfgs are gone with the scan.
+
 Knobs that restore the behavior before this change (to record the holes, not the code under test):
-`CUBRID_TLA_B4_NO_SCAN` (the dispatcher never asks the other servers again), `CUBRID_TLA_B4_NO_SID` (a cancel is
+`CUBRID_TLA_B4_NO_SCAN` (the dispatcher never asks the other servers again; gone with the scan in #675),
+`CUBRID_TLA_B4_NO_SID` (a cancel is
 not asked for its session id), `CUBRID_TLA_B4_OLD_DOMAIN` (a domain that holds a MOP goes to the process lists).
 The run script's own lines (`XHang`, `XUnhang`, `XCrash`) mark the SIGSTOP, SIGCONT and `kill -9` it sends.
 
@@ -264,17 +277,16 @@ no hidden step.
 
 | Run | Model | Covers |
 |---|---|---|
-| `multi` | TokenTable | two databases, equal tokens in both tables; `DStart`, `DScan`, `DScanEnd`, `DDial`, `DWait`, `DSendOk`, `SEnd`; `CnLook`, `CnSend`: a cancel that interrupts its session, a cancel with another session id and a cancel without one that interrupt none |
-| `restart` | TokenTable | `BRestart` with a session of the other database open: the scan re-admits it and the next client waits for its slot (MAX = 1) |
+| `multi` | TokenTable | two databases, equal tokens in both tables; `DStart`, `XDial` (before #675 `DScan`, `DScanEnd`), `DDial`, `DWait`, `DSendOk`, `SEnd`; `CnLook`, `CnSend`: a cancel that interrupts its session, a cancel with another session id and a cancel without one that interrupt none |
+| `restart` | TokenTable | `BRestart` with a session of the other database open: the receiver's dial (before #675 the scan) re-admits it and the next client waits for its slot (MAX = 1) |
 | `faults` | TokenTable | `Hang` (SIGSTOP: a dial without an answer), `Kill`, `RDie`, `SCrash` (`kill -9`), `SRestart`, `DSendNo`, the scans after each |
 | `sessions` | DomainCache | `Begin`, `Mop`, `ResolveSess` (insert and found), `FindOid`, `EndRollback`, `WsFinal`, `FreeLists` of two sessions at once; `Yield`, `Resume` |
 | `kept-expire` (scenario `expire`) | DomainCache | `Expire`: a kept session whose client stays silent 150 s (`session_state_timeout` = 60) is retired by the session-state daemon, `WsFinal` before `FreeLists` on that thread |
-| `noscan` (knob) | TokenTable | a recorded run of the planted build; its model witness left with the slot count (#672) |
 | `nosid` (knob) | TokenTable | accepted only as `Mutant = "no_sid_check"`, ending with `wrongCancel` |
 | `olddomain` (knob) | DomainCache | accepted only as `Mutant = "process_list"`, ending with `uaf` (`ResolveProc`; 2 `FindOid` walks read a node of an ended workspace) |
 
-Rejected runs: `noscan-as-correct`, `nosid-as-correct`, `olddomain-as-correct` (the knob runs under
-`Mutant = "none"`), `survivor-uncounted` (the scan's dial of the survivor's database dropped), `end-other-db` (a
+Rejected runs: `nosid-as-correct`, `olddomain-as-correct` (the knob runs under
+`Mutant = "none"`), `survivor-uncounted` (the dial that re-syncs the survivor's database dropped), `end-other-db` (a
 SESSION_END of one database logged as the other's), `wrong-sid-hit` (a cancel with another session id logged as
 an interrupt), `lists-before-ws` (the lists freed before the workspace), `second-node` (a resolve of a cached
 domain logged as an insert).
@@ -301,6 +313,11 @@ the SSL client path of B4 are in no smoke either.
 | H2 | A domain that holds a class MOP is cached in the process lists: the node outlives the session's workspace, a later lookup of any thread reads the freed MOP (`WS_OID (dom->class_mop)`), and a session whose MOP gets the freed address is handed the dead node | `DomainCache.mutant-process-list*` | the session's lists (develop's sub-client lists under SERVER_MODE, owned by `client_session_context`) | no crash and no wrong answer in 6 sessions on the pre-change build (the freed MOP is read, not written); shown structurally: the instrumented build with `CUBRID_TLA_B4_OLD_DOMAIN=1` logs the process-list insert of a session's MOP node and, after that session's `ws_final`, `tp_domain_find_object` walks reading it (`traces/domain-olddomain.log`, `walked_dead` in `## Trace validation`) |
 | H4 | A token is reused (a thread id, before #673; a value drawn again, after): between the broker's lookup (which compares the request's port) and the server's interrupt the session may end and another session of that server get the token; the server interrupted whatever session had the token | `TokenTable.mutant-no-port-check` (`CancelIsolation`), found when the model's tokens were made reusable to fit the recorded runs | the request's port goes to the server (`session_ref_body.client_port`) and `binding_is_named_by` compares it under the binding's mutex | not reproduced: it needs a thread id reused within the cancel's round trip. The same window exists on develop between `broker.c`'s port check and `kill (pid)` |
 | H3 | The fold dropped the session id of a QC/X1 cancel and of an ST probe (develop CBRD-27389 checks it in `broker.c` for a CAS): any client of the same address interrupts a session by its token | `TokenTable.mutant-no-sid-check` (`CancelIsolation`) | `session_ref_body` carries the id to the server, `ad:binding_is_named_by` | instrumented build with `CUBRID_TLA_B4_NO_SID=1`: a hand-written cancel with another session id interrupts the statement (`traces/token-nosid.log`, accepted only as the mutant); without the knob the statement runs to its end (smoke case 5) |
+
+#675 (2026-12-15): the scan that fixed H1 is gone. Every dial of a database's server, the receiver's
+(`no_server_admits`, one thread per listening database) and the lane's, sends its RESYNC, and a server not yet
+re-synced is no longer in C2 (`InSync`); `TokenTable.mutant-no-resync` (`NoDrawTaken`) is H1's mutant now, the slot
+cap having left the model with #672. The runtime row above is the pre-change build's and stands.
 
 Not model findings, found by the port's smoke: a broker's rejection after the header's ack was a bare code a
 cleartext driver read as a length (JDBC -21112; now the connect reply's frame, -677 for a server that is down);
@@ -368,6 +385,18 @@ proven there: SslAck 3/3, ConfigPush 7/7, MasterAdopt 6/6 killed; DirectConnectF
 `old_transfer_before_reg` survive, and survive the same way on the base `95e1b44083` with their old patches (the
 stop's wait for finishers does not reach `adopt.stop.finished` at step 10): not of #673.
 
+#675 (2026-12-15, engine `wip/cas-fold-v2-675`): no scan and no re-sync flag. `DStart` ends at `brd.disp.start`;
+`XDial` (a dial that is not the job's lane: the receiver's) runs `bridge_brd_dial` on an actor `xd` of its own; the
+re-sync flag is no longer compared; `OStart` is refused by the stub when one of its sessions has the token (the
+server's own check, which `no_taken_check` removes in the model). Items: the 7 witnesses (`witness-unsynced-collide`
+in place of `witness-scan-synced`), the trace witnesses `multi`, `faults`, `restart`, `brokers`, the 8 mutant paths
+(`no-resync` in place of `no-scan`) and the rejects `end-other-db` (`--flip e=2` of event 17), `survivor-uncounted`
+(event 7 `XDial` dropped), `wrong-sid-hit` (`--flip hit=1` of event 25), `taken-as-ok` (event 11), `nosid-as-correct`,
+each with its `_mc` twin: 46 items pass. `mutant-paths` (engine `2917335825`): 8 of 8 killed (`no_resync.patch`
+deletes the RESYNC request of a dial). The patches of other specs the #675 code moved were made again on it
+(`CBRD-27430-admission` `any_refuse`, `no_dial`; `CBRD-27430-B2` `snap_unlocked`, `ack_before_reply`;
+`CBRD-27430-B1a` `no_pin`) and proven there (see `## Result`).
+
 ### DomainCache
 
 `test_domain_cache_paths.cpp` boots the server in the test's process on a database of its own (`dcpdb`) and makes
@@ -415,6 +444,18 @@ plant alone it leaves the path at step 5 `ResolveProc`, no MOP node in the proce
 `process-list-foreign` and `process-list-uaf` by the fault of the planted build at the mutant's step.
 
 ## Result
+
+2026-12-15, after #675 (no scan: `XDial`, C2 narrowed to `InSync` servers, `no_resync`, `witness-unsynced-collide`),
+`tools/tla/tla-check docs/tla/CBRD-27430-B4`, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B4-20261215-125801-988568`:
+49 of 50 cfgs PASS, `TokenTable.scale-sid2` stopped at its 3600 s timeout (the host's load; the same spec and cfg
+passed in 2383 s, 217,173,150 / 50,813,748 states, depth 23, in run `CBRD-27430-B4-20261215-112850-547511`). Its
+timeout is now 7200 s and `--only 'TokenTable.scale-sid2'` ran again: PASS, 217,173,150 / 50,813,748 states, depth 23, 2970 s, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B4-20261215-145507-2103369` (0 failed). `TokenTable` 100,697,446 / 24,134,060
+states, depth 24 (1380 s); `two-brokers` 10,974,044 / 2,510,051, depth 24; `DomainCache` 686,113 / 73,476, depth 27;
+`DomainCache.scale-3` 331,355,773 / 24,866,244, depth 39; 16 mutants and 11 witnesses as expected; 8 trace witnesses
+accepted (the 4 TokenTable runs recorded again on the #675 build, see Trace validation) and 8 rejects refused; both
+Apalache cfgs pass (14 s, 7 s). TLAPS 요청 없음. sha256: `TokenTable.tla` d38476428b55…, `TokenTableTrace.tla`
+16aeeb1a39ea…, `TokenTableTraceData.tla` 6932d6ff9a1b…, `DomainCache.tla` 405ade3b35ee…; engine `2917335825` (fork
+`cas-fold-v2`), trace build `e4090f09fe` + `tools/fold-v2/harness/r675/trace/instrumented.diff`.
 
 2026-12-14, after #672 (`drawTaken`/`NoDrawTaken`; the broker's slot count left the model with the broker's cap),
 `tools/tla/tla-check docs/tla/CBRD-27430-B4`: **`RESULT: OK`**, 51 cfgs PASS, run dir
