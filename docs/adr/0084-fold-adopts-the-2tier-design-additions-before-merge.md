@@ -85,3 +85,15 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 - **서버의 역할은 이미 ADMISSION 이 브로커에 보낸다.** 그룹 노드를 브로커에 알리는 일은 I12(#680)로 넘긴다.
 - **미결(사용자에게 올림):** DB 별 접속 수·초당 접속 수 한도를 둘지(권고: 두지 않고 서버의 `max_clients` 로 — 위 "새로 들어가는 것"의 문구를 고침). 접근 제어의 설정 자리(권고: develop 의 브로커 conf `ACCESS_CONTROL`·`ACCESS_CONTROL_FILE`·`ACCESS_CONTROL_DEFAULT_POLICY` 로 되돌리고, ADR 0061 결정 1 의 서버 파라미터 `cas_access_control*` 를 없앰). 지금 폴드는 develop conf 의 `ACCESS_CONTROL=ON` 을 읽지 않아, 허용 목록 밖 IP 도 붙는다.
 - 검증: `docs/tla/CBRD-27430-isolation`(Dispatch, 주장 C1–C3; 지금 코드의 모양인 dispatch 스레드 하나·전역 dial 잠금·전 서버 RESYNC·수신 스레드의 직렬 dial 은 mutant 로 위반된다).
+
+## I8 — 메모리 상한·예약분·세션 메모리 회수 (2026-12-15, [I8 티켓](https://github.com/xmilex-git/workspace/issues/676))
+
+설계안 10장(원칙 6·7)의 영역별 상한·새 할당 영역·예약분은 사용자가 2026-12-15 grill 1회차(Q1–Q7, 모두 권고대로)에서 줄였다. develop 에 없던 장치는 기존 파라미터나 같은 티켓의 결정이 목적을 채우면 두지 않는다.
+
+- **범위는 서버 전체 상한, 세션 상한 두 개, 세션 메모리 회수, `broker status` 의 PSIZE 칸이다.** 쿼리·공유 캐시·통신 버퍼의 새 상한, 요청 단위·프리페어 단위의 새 할당 영역, 반납 시 검산은 두지 않는다. 쿼리 실행 메모리와 캐시는 develop 의 파라미터(`sort_buffer_size`, `max_hash_list_scan_size`, 캐시 항목 수 등)가 묶고, 요청 단위 메모리의 몫은 요청 끝의 private heap 비우기(ADR 0089 1항)가 한다. 위 "새로 들어가는 것"의 "메모리 상한과 예약분·세션 메모리 회수"는 이 범위를 뜻한다.
+- **세션 메모리는 세션이 쥔 영역의 합이다**: 작업영역 heap, 그 세션 파서들의 블록, 문장 캐시, 통신 버퍼. 세션 스레드의 모든 malloc 을 세지 않는다. HA applier 의 `ha_apply_max_mem_size` 와 같은 잣대이고(#669), 이 값(KB)이 PSIZE 다.
+- **세션 상한은 develop 브로커 conf 의 `APPL_SERVER_MAX_SIZE`(소프트)와 `APPL_SERVER_MAX_SIZE_HARD_LIMIT`(하드, 기본 1G)를 그 브로커의 세션에 적용한다.** 새 서버 파라미터는 없고 `broker_changer` 로 바꾼 값도 따른다. `APPL_SERVER_MAX_SIZE=0`(develop Linux 기본: 기동 때 크기의 10배)은 폴드에서 소프트 상한 없음이다(#662 스펙 변화). 80% 를 넘으면 문장 캐시에 새 문장을 넣지 않는 develop 동작은 같은 값으로 되살린다.
+- **넘었을 때**: 소프트는 develop 이 CAS 를 재시작하던 자리(트랜잭션 밖, holdable 결과·KEEP 모드 없음)에서 세션의 client 절반 메모리를 돌려준다. 하드는 실행 중인 문장을 오류로 끝내고 트랜잭션을 롤백한다(develop 은 CAS 를 죽여 연결이 끊긴다; #662 스펙 변화). 소프트 회수의 방식은 2회차에서 정한다.
+- **서버 전체 상한은 새 서버 파라미터 하나다**(기존 파라미터가 정하지 못하는 한계; 이름은 2회차). 기본 0 은 상한 없음, 측정은 `cub_server` 의 VmRSS+VmSwap(develop 이 CAS 크기에 쓰던 잣대)을 1초마다 읽는다. 0 이 아닌데 `data_buffer_size + log_buffer_size` 보다 작으면 서버를 띄우지 않는다.
+- **상한에 닿으면 DBA 그룹 밖 세션의 새 접속과 새 문장(prepare, execute, execute batch)만 거절한다.** 커밋·롤백·fetch·핸들 닫기·접속 종료, DBA 그룹 세션, 관리 유틸리티 자리, HA 는 거절하지 않는다. 예약분은 파라미터가 아니라 이 거절하지 않는 일들이 상한 위에서 쓰는 몫이며, 운영자가 상한을 실제 메모리보다 낮게 잡아 남긴다.
+- **세션이 양보해 보관 세션이 될 때 client 절반 메모리를 돌려준다.** 서버 전체 상한에서 서버가 보관 세션을 스스로 지우지는 않는다(관리자의 `killtran`, `session_state_timeout`). develop 의 CHANGE CLIENT 뒤에도 작업영역은 남지 않았다.
