@@ -1,20 +1,15 @@
 #!/bin/bash
-# usage: open-session.sh <name> [claude args...] — open a herdr tab labelled <name>, start claude in it as session
-# <name> (herdr agent name and Claude session name both <name>), wait until it is ready, print its pane id
+# usage: open-session.sh <name> [claude args...] — start claude as session <name> in an hc terminal of the same name
+# (the name is its address and its Claude session name), a child of this one that outlives it; wait until it is
+# ready and print its address
 set -euo pipefail
 name="${1:?usage: open-session.sh <name> [claude args...]}"; shift
-test "${HERDR_ENV:-}" = 1 || { echo "open-session: not inside herdr" >&2; exit 2; }
-if pane=$(herdr agent get "$name" 2>/dev/null | jq -er .result.agent.pane_id); then
-  echo "open-session: $name already lives in $pane" >&2; echo "$pane"; exit 0
+test -n "${HC_TERMINAL_ID:-}" || { echo "open-session: not inside hc" >&2; exit 2; }
+if t=$(hc get "$name" 2>/dev/null | jq -er 'select(.state == "live") | .address'); then
+  echo "open-session: $name already lives in $t" >&2; echo "$t"; exit 0
 fi
 root=$(cd "$(dirname "$0")/../../../.." && pwd)
-pane=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$root" --label "$name" --no-focus | jq -er .result.root_pane.pane_id)
-# herdr agent start refuses a zsh-nix pane ("not an available shell", P1): run claude as a command, then name the agent
-herdr pane run "$pane" "claude --dangerously-skip-permissions -n $name $*" >/dev/null
-for _ in $(seq 90); do
-  herdr agent get "$pane" >/dev/null 2>&1 && break
-  sleep 1
-done
-herdr agent rename "$pane" "$name" >/dev/null
-herdr agent wait "$name" --timeout 60000 >/dev/null
-echo "$pane"
+t=$(hc run --bg --outlive-parent --label orch=session --name "$name" --cwd "$root" \
+  claude --dangerously-skip-permissions -n "$name" "$@" | jq -er .address)
+hc wait "$t" --timeout 90 >/dev/null
+echo "$t"

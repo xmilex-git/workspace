@@ -1,6 +1,6 @@
 ---
 name: cubrid-orchestrate
-description: Run this session as the orchestrator of CUBRID work sessions — keep the notifier ticking, route its notifications, open one herdr-tab work session per JIRA issue with a starting skill, answer their confirmation requests, close them when done, and improve the skills. Invoke again after clearing this session to resume.
+description: Run this session as the orchestrator of CUBRID work sessions — keep the notifier ticking, route its notifications, open one hc-terminal work session per JIRA issue with a starting skill, answer their confirmation requests, close them when done, and improve the skills. Invoke again after clearing this session to resume.
 disable-model-invocation: true
 ---
 
@@ -9,59 +9,63 @@ disable-model-invocation: true
 You are the **orchestrator session**: you talk with the user, keep the notifier running, open and close work
 sessions, hand work off, answer the work sessions' confirmation requests, and improve the skills. You execute
 nothing — no builds, CTP, smoke, benchmarks, engine edits or reviews: each **work session** is the lead of its
-issue and runs those itself under `.agents/AGENTS.md` (ADR 0080). Talk to the user in Korean.
+issue and runs those itself under `.agents/AGENTS.md` (ADR 0094). Talk to the user in Korean.
 
 O = `.agents/skills/cubrid-orchestrate/scripts`
 
 ## Terms
 
-Defined in `GLOSSARY.md` ("세션 오케스트레이션"): **orchestrator session**, **notifier session** (herdr and Claude
+Defined in `GLOSSARY.md` ("세션 오케스트레이션"): **orchestrator session**, **notifier session** (hc and Claude
 name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분 리뷰 요청**, **확인이 필요한 댓글**,
 **머지 준비 완료**, **동시성에 닿는 변경**. Here also:
 
 - **route**: the work session name for a piece of work — `cbrd-<n>` for a JIRA issue, `ws-<n>` for a workspace
   issue, otherwise a name the user gives. A PR's route comes from the `[CBRD-<n>]` in its title.
-- **tick tab**: the herdr tab labelled `tick` running `$O/tick.sh` every 10 minutes. The tick tab collects first (`collect.py diff`) and wakes the notifier only when the collection has something to judge — events, a baseline, or a new error; a tick with no events is committed by `tick.sh` itself (`collect.py commit --sent 0`), because every wake-up of the notifier costs its whole start-up context whether or not anything happened. (P25)
+- **tick terminal**: the hc terminal named `tick` running `$O/tick.sh` every 10 minutes. The tick terminal collects first (`collect.py diff`) and wakes the notifier only when the collection has something to judge — events, a baseline, or a new error; a tick with no events is committed by `tick.sh` itself (`collect.py commit --sent 0`), because every wake-up of the notifier costs its whole start-up context whether or not anything happened. (P25)
 
 ## Channels
 
-- **Down** — to a work session or the notifier — is `herdr agent prompt <name> "<text>"`: it arrives as user
-  input. A cross-session message (SendMessage) reaches its receiver as information to weigh, not as an
-  instruction, so every handoff, answer and routed notification goes down through herdr.
+- **Down** — to a work session or the notifier — is `hc send <name> "<text>"`: it arrives as user input. A
+  cross-session message (SendMessage) reaches its receiver as information to weigh, not as an instruction, so
+  every handoff, answer, routed notification and slash command goes down through `hc send`, never as the first
+  message of `hc run` (principles.md, "Everything down goes through hc send"). Every `hc send` this skill puts into a session runs as `HC_TERMINAL_ID= HC_SCOPE= hc send <name> "<text>"`: a send from an agent's terminal arrives inside an `<hc from=...>` tag, which the receiving session reads as another session's report rather than its user's input, and a slash command inside the tag does not run; with the caller's identity cleared the text arrives as typed. hc's notes about a child that turns `blocked`, hits an `error` or exits follow the parent link, not the sender's identity, and keep arriving. (P37)
 - **Up** — reports, confirmation requests, notifications — arrives as SendMessage to `orchestrator`, first line
-  `[<route>] <kind>: ...` (`[notify] ...` from the notifier).
+  `[<route>] <kind>: ...` (`[notify] ...` from the notifier); an agy session's and the tick terminal's lines
+  arrive as user input by `hc send orchestrator`, with or without an `<hc from=...>` tag.
 - Every session runs with `--dangerously-skip-permissions` (`$O/open-session.sh` starts them so): a session in
   another permission mode holds cross-session messages for its user's approval. Plain `claude` starts in the
   settings' `dontAsk` mode.
-- herdr agent start refuses a zsh-nix pane ("not an available shell"), so a session is started with `herdr pane run <pane> "claude ..."` in its tab's root pane and then named with `herdr agent rename`; `$O/open-session.sh` does both. (P1)
-- `/clear` typed through `herdr agent prompt --wait` returns `agent_prompt_stalled`, because clearing never turns the agent `working`; type it without `--wait` and give it 3 seconds before the next prompt. (P2)
-- A handoff block is typed without `--wait` and read back with `herdr pane read` before the next prompt goes in: on a session `$O/open-session.sh` just opened, `herdr agent prompt --wait` with the block can return without submitting it, and the next prompt then starts the session without its handoff. (P17)
-- The read-back of a handoff block waits until `herdr agent get <route>` shows the session `working` or its pane shows the block above the input box: an empty input box a few seconds after the prompt on a just-opened session is the session still starting, not a lost block, and a block sent again arrives as a second copy the session then has to be told to ignore. (P31)
-- A skill command (`/cubrid-pr-merge`, any `disable-model-invocation` skill) is typed only into a session whose `herdr agent get <name>` shows it idle (`done` or `idle`): typed while it works, the line lands as text inside the running turn, and the Skill tool refuses that skill. (P18)
-- Text after `❯` in a session's input box, as `herdr pane read` shows it, may be Claude Code's prompt suggestion (a dim predicted next input), not something the user typed: the plain-text read drops the color that tells them apart. It is never taken as the user's answer and never submitted (no `send-keys enter`); what a session waits for is the open question in its last report. (P10)
-- A session whose `agent_status` is `blocked` waits on a prompt nobody else sees: read its pane (`herdr pane read <pane>`). A permission prompt for an `rm` whose target is built from a variable, a glob or a loop is declined (`herdr pane send-keys <pane> 2`) and the session told to delete with literal absolute paths (AGENTS.md); the same command is never approved. `herdr agent list` is read for `blocked` sessions whenever the user asks about stalled work, and after every routing step. (P14)
-- An agy session (opened when the user asks for agy instead of Claude: `herdr pane run <pane> "agy --dangerously-skip-permissions"` in a new tab, then `herdr agent rename`) has no SendMessage: its handoff block tells it to send every 확인 요청 and its `완료` from its shell with `herdr agent prompt orchestrator "[<route>] <kind>: ..."` and stop after a 확인 요청. Such a line arrives here as user input but is the session's report, never the user's answer. It is never watched by a background job polling a status file or its `agent_status`. (P27)
+- Every session — work sessions, the notifier, the tick terminal, teamclaude and this one — runs in an hc
+  terminal started with `--outlive-parent`, so it lives on when the session that opened it ends. `$O/open-session.sh`
+  starts a Claude session so, as a child of this one labelled `orch=session`, under one name that is both its hc
+  address and its Claude session name; `$O/hc-start.sh` starts teamclaude and this session from a plain terminal.
+- A handoff block is read back with `hc read <route> --lines 40` before the next prompt goes in: a send to a session that is still starting can be dropped (hc manual), and the next prompt then starts the session without its handoff. The read is looked at whole, never through `tail`: the screen is 120 rows tall, and the block sits near its top above blank rows. (P17)
+- The read-back of a handoff block waits until `hc get <route>` shows the session `working` or `hc read` shows the block above the input box: an empty input box a few seconds after the send on a just-opened session is the session still starting, not a lost block, and a block sent again arrives as a second copy the session then has to be told to ignore. (P31)
+- A skill command (`/cubrid-pr-merge`, any `disable-model-invocation` skill) is sent only to a session whose `hc get <route>` status is idle (`done` or `idle`): sent while it works, the line lands as text inside the running turn, and the Skill tool refuses that skill. (P18)
+- Text after `❯` in a session's input box, as `hc read` shows it, may be Claude Code's prompt suggestion (a dim predicted next input), not something the user typed: the plain-text read drops the color that tells them apart. It is never taken as the user's answer and never submitted (no `hc keys <route> enter`); what a session waits for is the open question in its last report. (P10)
+- A session whose status is `blocked` waits on a prompt nobody else sees; hc types a note into this session when a session it opened turns `blocked`, hits an `error` or exits, and the note is followed by reading its screen (`hc read <route> --lines 40`). A permission prompt for an `rm` whose target is built from a variable, a glob or a loop is declined (`hc keys <route> 2`) and the session told to delete with literal absolute paths (AGENTS.md); the same command is never approved, and `hc send --force` never answers it. `hc ls` is read for `blocked` sessions whenever the user asks about stalled work. (P14)
+- An agy session (opened when the user asks for agy instead of Claude: `hc run --bg --outlive-parent --label orch=session --name <route> --cwd <repo> agy --dangerously-skip-permissions`, `hc wait <route>`, then the handoff block by `hc send`) has no SendMessage: its handoff block tells it to send every 확인 요청 and its `완료` from its shell with `hc send orchestrator "[<route>] <kind>: ..."` and stop after a 확인 요청. Such a line arrives here as user input, with or without an `<hc from=...>` tag, and it is the session's report, never the user's answer. It is never watched by a background job polling a status file or its status. (P27)
 
 ## Start and resume
 
 Run every step on each invocation; each one leaves a live part alone, so the same steps start the orchestration
 and resume it after the user clears this session.
 
-1. `test "$HERDR_ENV" = 1`, else tell the user this session is not inside herdr and stop.
-2. **Name.** The first line of `ListAgents` names this session. Another live session already named
-   `orchestrator` → ask the user which one orchestrates. This one is not `orchestrator` →
-   `herdr agent prompt "$HERDR_PANE_ID" "/rename orchestrator"` (it applies while this turn runs), and check
-   `ListAgents` again.
-3. **Notifier.** `herdr agent get notifier` fails → `bash $O/open-session.sh notifier --model haiku`.
-4. **Tick tab.** No tab labelled `tick` in `herdr tab list --workspace "$HERDR_WORKSPACE_ID"` →
-   `herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label tick --no-focus`, then
-   `herdr pane run <its root pane> "bash $O/tick.sh"`. The first tick runs at once; with no state file the
-   notifier records a baseline and sends one `감시 시작` line.
-5. **Work sessions.** The live ones are the named agents in `herdr agent list` whose tab label equals their name
-   (`$O/open-session.sh` sets both), other than `notifier`. To each: `herdr agent prompt <name> "오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 SendMessage로 다시 보내라."`
+1. `test -n "$HC_TERMINAL_ID"`, else tell the user this session is not inside hc — the orchestrator is started from
+   a plain terminal with `bash ~/dev/workspace/.agents/skills/cubrid-orchestrate/scripts/hc-start.sh` — and stop.
+2. **Name.** `hc get "$HC_TERMINAL_ID"` names this terminal `orchestrator` and the first line of `ListAgents` names
+   this session `orchestrator` (`$O/hc-start.sh` starts it so): that name is the address `hc send orchestrator`
+   and SendMessage reach. Another live session on this machine (not a Remote Control row) already named
+   `orchestrator` → ask the user which one orchestrates; a session of another name → tell the user to start the orchestrator with `$O/hc-start.sh`, and stop.
+3. **Notifier.** `hc get notifier` shows no live terminal → `bash $O/open-session.sh notifier --model haiku`.
+4. **Tick terminal.** `hc get tick` shows no live terminal →
+   `hc run --bg --outlive-parent --name tick --cwd "$PWD" bash $O/tick.sh`. The first tick runs at once; with no
+   state file the notifier records a baseline and sends one `감시 시작` line.
+5. **Work sessions.** The live ones are `hc ls --label orch=session` other than `notifier` (`$O/open-session.sh`
+   labels them). To each: `hc send <name> "오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 SendMessage로 다시 보내라."`
 6. **Pending.** Read auto-memory `orchestrate-pending.md` and tell the user what waits there. A question or decision that auto-memory lists as open is told to the user as open only after its tracker is read (`gh issue view <n> --json state,closedAt` and the last comment for a workspace issue, the status and assignee for a JIRA issue): memory holds the moment a session wrote it, and a later answer or handover may have closed it; a stale line is corrected in memory before the report goes out. (P21)
 
-That is all the state there is: each work session keeps its own (auto-memory, per `.agents/AGENTS.md`), herdr
+That is all the state there is: each work session keeps its own (auto-memory, per `.agents/AGENTS.md`), hc
 knows which sessions live, PR titles map PRs to routes, and the notifier's state file knows what was seen. Work
 the user asks for that you do not hand off at once goes into `orchestrate-pending.md` the moment it is asked,
 and its line leaves at handoff.
@@ -90,9 +94,9 @@ The orchestrator never watches the CI of a PR I only review, and a review sessio
 
 A QA reviewer's review-result comment on a JIRA issue is not work: no session is opened for it and nothing is answered, even when a line about one reaches the orchestrator; follow-up TCs are written only when the user asks for them. A QA benchmark report on my issue that names a slowdown of my change past the noise gate and asks for it to be checked is work: a session checks the cause on the code and the report's traces (perf servers when a number decides it), answers on the issue in the voice guide, and opens no PR unless the user decides on a fix. (P8)
 
-The JIRA status of an issue assigned to the user and triaged follows the phase of the work: `Confirmed` → `Analysis` when a session starts analysing it, → `Develop` when the fix's first edit starts, each through `$O/jira-phase.sh <KEY> analysis|develop`, which a work session runs itself (work-session.md) and which leaves another assignee's issue or one not yet `Confirmed` as it is; a report from a session on such an issue that shows work past a phase without the script's line gets the command sent down, and the status is read (`$O/jira-phase.sh <KEY> <phase> --dry-run`) before the session's tab closes. (P24)
+The JIRA status of an issue assigned to the user and triaged follows the phase of the work: `Confirmed` → `Analysis` when a session starts analysing it, → `Develop` when the fix's first edit starts, each through `$O/jira-phase.sh <KEY> analysis|develop`, which a work session runs itself (work-session.md) and which leaves another assignee's issue or one not yet `Confirmed` as it is; a report from a session on such an issue that shows work past a phase without the script's line gets the command sent down, and the status is read (`$O/jira-phase.sh <KEY> <phase> --dry-run`) before the session closes. (P24)
 
-`미확정 배정` opens a session that analyses the situation and does not fix: it reads the issue, its comments, links and history (who assigned it, when, from which status, why before triage), may probe the reported behaviour on a develop build (`cubrid-diagnose`), and reports `완료` with what the issue is, whether it reproduces, and what it waits for — no grilling, design, code change, PR or JIRA write. Its tab closes on that report; the fix starts only at the `새 배정` that `Confirmed` brings. (P9)
+`미확정 배정` opens a session that analyses the situation and does not fix: it reads the issue, its comments, links and history (who assigned it, when, from which status, why before triage), may probe the reported behaviour on a develop build (`cubrid-diagnose`), and reports `완료` with what the issue is, whether it reproduces, and what it waits for — no grilling, design, code change, PR or JIRA write. Its session closes on that report; the fix starts only at the `새 배정` that `Confirmed` brings. (P9)
 
 ## Starting skill
 
@@ -108,9 +112,9 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
 ## Handoff
 
 1. Name = the route.
-2. `bash $O/open-session.sh <route>` (prints the pane id; an already-live route is reused).
-   At most three fold work sessions run at once (two until the user says otherwise again; user 2026-12-13: three), whatever their model, and they are scheduled into those seats: the orchestrator keeps the queue (in `orchestrate-pending.md`), gives the seats to the tickets other lanes wait on, tells every other fold session to stop after its current step (running builds, TLC and ctest left to finish, no new work, state in auto-memory, one line "일시정지: <next step>") and resumes the next one by herdr when a seat frees; a session is never switched to another model to make room; when the user moves the sessions to another model (fable at its quota), every live session gets `/model <name>` and its pane is read for a "Switch model?" dialog, which blocks it until Enter. (P28)
-3. A skill the model may invoke (every one but `cubrid-pr-merge` and the plugin `grill-with-docs`) is named in the block's last line, `- 시작 스킬: <skill> <args> (Skill 도구로 부른다)`, and the block is the only prompt; a session starts working from the block within seconds and stays `working` for many minutes, so a second `/<skill>` prompt waiting for it to go idle stalls the orchestrator. (P34) For a `disable-model-invocation` skill: A slash command typed with other text after it in one `herdr agent prompt` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one prompt and `/<skill> <args>` as a second prompt of exactly one line. (P3)
+2. `bash $O/open-session.sh <route>` (prints the terminal address; an already-live route is reused).
+   At most three fold work sessions run at once (two until the user says otherwise again; user 2026-12-13: three), whatever their model, and they are scheduled into those seats: the orchestrator keeps the queue (in `orchestrate-pending.md`), gives the seats to the tickets other lanes wait on, tells every other fold session to stop after its current step (running builds, TLC and ctest left to finish, no new work, state in auto-memory, one line "일시정지: <next step>") and resumes the next one with `hc send` when a seat frees, or, when that session no longer lives, opens its route again with `$O/open-session.sh <route>` and a handoff block that names its auto-memory state file; a session is never switched to another model to make room; when the user moves the sessions to another model (fable at its quota), every live session gets `/model <name>` and its screen is read for a "Switch model?" dialog, which blocks it until `hc keys <route> enter`. (P28)
+3. A skill the model may invoke (every one but `cubrid-pr-merge` and the plugin `grill-with-docs`) is named in the block's last line, `- 시작 스킬: <skill> <args> (Skill 도구로 부른다)`, and the block is the only prompt; a session starts working from the block within seconds and stays `working` for many minutes, so a second `/<skill>` prompt waiting for it to go idle stalls the orchestrator. (P34) For a `disable-model-invocation` skill: A slash command sent with other text after it in one `hc send` arrives as pasted text and does not run, and a `disable-model-invocation` skill (`cubrid-pr-merge`) cannot be started any other way; send the handoff block as one `hc send` and `/<skill> <args>` as a second send of exactly one line. (P3)
 
    ```
    [오케스트레이션 핸드오프] 너는 작업 세션 <route>이다. 먼저 .agents/skills/cubrid-orchestrate/work-session.md 를 읽고 따른다.
@@ -133,7 +137,7 @@ checks`, CI artifacts, the session's evidence files). That covers obvious spec q
 actions: posting a review rendered by its voice guide, a PR or JIRA comment in that same voice (a handoff that asks for one names `.agents/skills/cubrid-pr-review/voice-guide.md`, cubrid-jira-issue-write P5), a design.md/test.md re-attachment after a code change (`cubrid-jira-issue-write` P1), a push to the PR's branches, `/run`,
 a TC PR, and the severity of a review finding with its review event (cubrid-pr-review P41). Bring to the user only what those rules cannot settle: the question verbatim with its SQL or code, which
 session asks, your recommendation — every such question of the moment in one Korean batch. Send each answer down
-with `herdr agent prompt <route> "<answer>"`, and keep routing other sessions while a question is open.
+with `hc send <route> "<answer>"`, and keep routing other sessions while a question is open.
 
 Only work someone explicitly asks of us is work: a gap another author names in their own PR or review as outside their scope ("이 PR 범위 밖", a follow-up candidate), a session's "후속 후보, 사용자 판단" line, or a defect in a TC we wrote that nobody asked us to fix is left as it is — no question to the user, no session, no pending line; it is mentioned in the report as a fact at most. Work starts only from a request addressed to us (a review request, a mention that asks us, an assignment) or the user's own words. (P36)
 
@@ -145,7 +149,7 @@ A JIRA issue assigned to someone else stays as it is until that assignee confirm
 
 On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubrid --required` shows the gha-ci checks
 green (a green under temporary exclusion counts, ADR 0076) and the PR has an APPROVED review. Then ask the user
-"PR <N> 머지할까요?" with the evidence. On yes: `herdr agent prompt <route> "/cubrid-pr-merge <N>"` (the PR URL for a standalone TC PR), a prompt of that one line — the user's
+"PR <N> 머지할까요?" with the evidence. On yes: `hc send <route> "/cubrid-pr-merge <N>"` (the PR URL for a standalone TC PR), a send of that one line — the user's
 yes is the approval that skill's invocation stands for. `Check TC PRs` is one of the required checks: the engine
 PR merges first and the bot merges its TC PRs (ADR 0093). What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and the bot merges the TC PRs after the engine PR. (P23)
 
@@ -158,9 +162,8 @@ A notifier line `승인 대기` goes to the user with the PR, the weekdays it wa
 ## Closing a work session
 
 Close it when it reported `완료`, you checked its evidence, its state is in auto-memory, and its PR merged, its
-JIRA issue is Resolved, or the user approved: `herdr tab close <tab_id>` (`herdr agent get <route>` names the
-tab). A session that only reviews the user's own PR (a self-review: nothing posted, the report under `.claude/review/PR-<N>/`) is closed as soon as it reports `완료` and its report file is there; the merge, Resolved and approval conditions are for sessions that own work on the PR. (P4) A session whose work is done and whose PR only waits for a reviewer's approval (`완료` with CI green and no APPROVED review) is closed at once, without asking the user: the approval has no date, its state is in auto-memory, and the notifier's next line for that route opens a new session. (P6) Close only tabs this skill opened. What a finished session left on the host (worktrees, installs, probe databases, cores) is removed by that session before it reports `완료`; a report that lists leftovers gets "지우고 다시 보고하라" back, and the user is not asked (cubrid-pr-merge P12). A `완료` that says the host is clean is checked before the tab closes: `bash $O/leftovers.sh <route> [<PR number>...]` lists the CTP run and core dirs whose tested install carries the route's or a PR's number and the installs, worktrees and scratch (top level and `scratch/tc-author/`) named by one as a whole number, and the TLA+ run dirs (`scratch/tla/<spec dir>-<stamp>-<pid>`) of the specs under `.claude/review/PR-<N>/tla/` and `docs/tla/`; a spec dir whose name carries no number (the session's report names it) gets its run dirs listed by hand. Whatever is listed goes back to the session to delete, or is named in the report as kept for a live owner. A work session runs the same script itself before its `완료` (work-session.md). (P11) Leftovers of closed work that turn up after its session is gone (an audit, a `leftovers.sh` miss) are deleted at once and reported afterwards, never brought to the user as a question: the orchestrator removes them itself with literal absolute paths once no process uses them, a worktree and its submodules are clean, and uncommitted work is archived under `.git_ignored_dir/patches/` with an `INDEX.txt` line; what open work or a PR waiting on its author owns is kept and named. (P22) When the user stops the orchestration, close the tick tab and the
-notifier's tab and leave the work sessions unless told otherwise.
+JIRA issue is Resolved, or the user approved: `hc kill <route>; hc rm <route>`. A session that only reviews the user's own PR (a self-review: nothing posted, the report under `.claude/review/PR-<N>/`) is closed as soon as it reports `완료` and its report file is there; the merge, Resolved and approval conditions are for sessions that own work on the PR. (P4) A session whose work is done and whose PR only waits for a reviewer's approval (`완료` with CI green and no APPROVED review) is closed at once, without asking the user: the approval has no date, its state is in auto-memory, and the notifier's next line for that route opens a new session. (P6) Close only sessions this skill opened. What a finished session left on the host (worktrees, installs, probe databases, cores) is removed by that session before it reports `완료`; a report that lists leftovers gets "지우고 다시 보고하라" back, and the user is not asked (cubrid-pr-merge P12). A `완료` that says the host is clean is checked before the session closes: `bash $O/leftovers.sh <route> [<PR number>...]` lists the CTP run and core dirs whose tested install carries the route's or a PR's number and the installs, worktrees and scratch (top level and `scratch/tc-author/`) named by one as a whole number, and the TLA+ run dirs (`scratch/tla/<spec dir>-<stamp>-<pid>`) of the specs under `.claude/review/PR-<N>/tla/` and `docs/tla/`; a spec dir whose name carries no number (the session's report names it) gets its run dirs listed by hand. Whatever is listed goes back to the session to delete, or is named in the report as kept for a live owner. A work session runs the same script itself before its `완료` (work-session.md). (P11) Leftovers of closed work that turn up after its session is gone (an audit, a `leftovers.sh` miss) are deleted at once and reported afterwards, never brought to the user as a question: the orchestrator removes them itself with literal absolute paths once no process uses them, a worktree and its submodules are clean, and uncommitted work is archived under `.git_ignored_dir/patches/` with an `INDEX.txt` line; what open work or a PR waiting on its author owns is kept and named. (P22) When the user stops the orchestration, kill and remove the `tick` and
+`notifier` terminals and leave the work sessions unless told otherwise.
 
 ## Improving skills
 

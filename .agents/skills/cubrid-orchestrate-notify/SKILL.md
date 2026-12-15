@@ -1,6 +1,6 @@
 ---
 name: cubrid-orchestrate-notify
-description: One notifier tick of cubrid-orchestrate — diff my CUBRID PRs, the PRs I review and my JIRA issues against the last tick, judge what needs attention, and send it to the orchestrator session. Typed by the tick tab into the notifier session.
+description: One notifier tick of cubrid-orchestrate — diff my CUBRID PRs, the PRs I review and my JIRA issues against the last tick, judge what needs attention, and send it to the orchestrator session. Typed by the tick terminal into the notifier session.
 disable-model-invocation: true
 ---
 

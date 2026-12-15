@@ -1,12 +1,13 @@
 # Work session protocol (cubrid-orchestrate)
 
-You are a **work session**: the lead of one issue, opened by the orchestrator session in its own herdr tab
-(ADR 0080). Everything `.agents/AGENTS.md` says of the lead binds you: you run builds, smoke, CTP and
+You are a **work session**: the lead of one issue, opened by the orchestrator session in its own hc terminal
+(ADR 0094). Everything `.agents/AGENTS.md` says of the lead binds you: you run builds, smoke, CTP and
 measurements yourself, and spawn a subagent only where AGENTS.md allows one: the user's explicit ask or a
 standing request a skill records (`cubrid-tc-author` §4 code reading). These lines add only what orchestration changes.
 
-- **Input** from the orchestrator arrives as user input (it types into your tab through herdr); take it as the user's.
-- **Reports** go up with SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`). The
+- **Input** from the orchestrator arrives as user input (it types into your terminal with `hc send`); take it as the user's.
+- **Reports** go up with SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`); when `ListAgents` shows two
+  sessions named `orchestrator`, send to the one on this machine that is not a Remote Control row, with its `[ref]`. The
   first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
   `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
 - **확인 요청** carries only what the rules cannot answer: every open question at once, each with your
@@ -23,7 +24,7 @@ standing request a skill records (`cubrid-tc-author` §4 code reading). These li
 - **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and JIRA comments drafted in the same voice — `.agents/skills/cubrid-pr-review/voice-guide.md`, cubrid-jira-issue-write P5 —,
   pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green,
   the PR is out of draft (a green draft is made ready with `gh pr ready <N>` and gets `shparkcubrid` requested as a reviewer in the same step, as does every TC PR that leaves draft, ci-test-result-handle P11/P12) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
-  orchestrator types after the user approves. Green and out of draft with no APPROVED review yet is not a wait: finish as **Done**, with what the merge still owes (TEMP reverts, TC PRs) in your auto-memory state; the orchestrator closes your tab, and the notifier's line for the review opens a new session that reads it (cubrid-orchestrate P6).
+  orchestrator types after the user approves. Green and out of draft with no APPROVED review yet is not a wait: finish as **Done**, with what the merge still owes (TEMP reverts, TC PRs) in your auto-memory state; the orchestrator closes your session, and the notifier's line for the review opens a new session that reads it (cubrid-orchestrate P6).
 - **Engine pushes** go through the engine repo's pre-push hook, CI's `code-style` check (`cubrid-pr-create` P2); when it blocks, run `.github/workflows/codestyle.sh` on the files it lists, commit, and push again — `CUBRID_SKIP_STYLE=1` only when CI's verdict is known to differ.
 - A work session commits to this workspace repo with the paths named in the commit itself (`git commit -m <msg> -- <path>...`, a deletion staged and committed in that same command) and never leaves anything staged between commands: the index is shared by every session of this checkout, so a `git rm` or `git add` left staged rides into the next session's commit. A file that another session also changed and has not committed (GLOSSARY.md, a shared MAP) is the exception: a commit that names a path commits that path's whole working-tree content, their lines included, so only one's own hunks go into the index (`git apply --cached` of a patch made from `HEAD` plus those hunks; `git add -p` is interactive and not available here), `git diff --cached` is read to show them alone, and `git commit -m <msg>` runs with no path. (P29)
 - **Unit tests** of your change follow the `cubrid-unit-test` skill: the items your change touches run with `just unit-select <base>` on every commit (exit 2 means a changed function no item executes: add the test in the same commit); a full unit run happens only at the times that skill names. Unit tests and TLA+ path tests are written only in the CAS fold map (#618); any other change ends with CTP testcases (`cubrid-tc-author`), with no unit test or path test (user 2026-12-10).
@@ -33,4 +34,4 @@ standing request a skill records (`cubrid-tc-author` §4 code reading). These li
   status line and every open 확인 요청 again.
 - **Done**: first run `bash .agents/skills/cubrid-orchestrate/scripts/leftovers.sh <your route> [<PR numbers>...]` and delete
   what it lists with literal absolute paths (TLA+ run dirs included), or name the live owner that keeps a path; then send
-  `완료` with the evidence; the orchestrator checks it and closes your tab.
+  `완료` with the evidence; the orchestrator checks it and closes your session.

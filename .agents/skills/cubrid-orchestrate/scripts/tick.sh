@@ -1,14 +1,14 @@
 #!/bin/bash
-# usage: tick.sh [seconds] — runs in the tick tab: every <seconds> (default 600) collect once here, and only when the
-# collection has something to judge (events, a baseline, a new error) clear the notifier session and type one notify
-# tick into it; a notifier that is busy, blocked or gone for 3 ticks raises a herdr notification
+# usage: tick.sh [seconds] — runs in the tick terminal: every <seconds> (default 600) collect once here, and only when
+# the collection has something to judge (events, a baseline, a new error) clear the notifier session and type one
+# notify tick into it; a notifier that is busy, blocked or gone for 3 ticks is reported to the orchestrator
 set -uo pipefail
 every="${1:-600}"; misses=0
 here="$(cd "$(dirname "$0")" && pwd)"
 C="python3 $here/../../cubrid-orchestrate-notify/scripts/collect.py"
 state_dir="${ORCH_STATE_DIR:-$here/../../../../.git_ignored_dir/scratch/orchestrate}"
 while true; do
-  st=$(herdr agent get notifier 2>/dev/null | jq -r '.result.agent.agent_status // "missing"')
+  st=$(hc get notifier 2>/dev/null | jq -r 'if .state == "live" then (.status.state // "starting") else "missing" end')
   [ -n "$st" ] || st=missing
   note=""
   case "$st" in
@@ -22,17 +22,16 @@ while true; do
       else
         # the notifier collects again itself: a first error must reach it as new, not as a repeat of this run's
         [ "$rc" -ne 0 ] && rm -f "$state_dir/last_error.txt"
-        # /clear never turns the agent "working", so --wait would report agent_prompt_stalled (P2)
-        herdr agent prompt notifier "/clear" >/dev/null 2>&1
-        sleep 3
-        herdr agent prompt notifier "/cubrid-orchestrate-notify" >/dev/null 2>&1 && misses=0 || misses=$((misses + 1))
+        # a send that carries this terminal's identity arrives tagged and the slash command does not run (P37)
+        HC_TERMINAL_ID= HC_SCOPE= hc send notifier "/clear" >/dev/null 2>&1
+        HC_TERMINAL_ID= HC_SCOPE= hc send notifier "/cubrid-orchestrate-notify" >/dev/null 2>&1 && misses=0 || misses=$((misses + 1))
         note=" notifier woken"
       fi ;;
     *) misses=$((misses + 1)) ;;
   esac
   echo "$(date '+%F %T') notifier=$st misses=$misses$note"
   if [ "$misses" -ge 3 ]; then
-    herdr notification show "cubrid-orchestrate: notifier stuck" --body "notifier is $st for $misses ticks" --sound request >/dev/null 2>&1
+    hc send orchestrator "[tick] notifier stuck: notifier is $st for $misses ticks" >/dev/null 2>&1
   fi
   sleep "$every"
 done

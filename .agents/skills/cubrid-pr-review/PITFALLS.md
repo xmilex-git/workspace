@@ -217,7 +217,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: session 2026-10-30 PR 8318 review
 
 ### P35 — paginate PR comments and deduplicate local peer-session handovers
-- Rule: Fetch PR comments with gh api --paginate so reviews past page 1 are never truncated; when routing findings to a local peer session (such as herdr agent prompt) instead of GitHub, inspect the peer's worktree read-only (git -C <peer> log, status -s, diff) and re-check paginated PR comments first so already-fixed, in-flight or externally-reported items are not duplicated.
+- Rule: Fetch PR comments with gh api --paginate so reviews past page 1 are never truncated; when routing findings to a local peer session (such as hc send) instead of GitHub, inspect the peer's worktree read-only (git -C <peer> log, status -s, diff) and re-check paginated PR comments first so already-fixed, in-flight or externally-reported items are not duplicated.
 - Applies at: Step 2, Step 6
 - Case (2026-11-25, PR #8627, CBRD-28032): unpaginated `pulls/<N>/comments` stopped at 30 items and missed a newer reviewer comment on page 2; during live handover to a peer Claude session editing the PR worktree, checking `git -C <peer> log`/`status`/`diff` and paginated PR comments first avoided duplicating already-fixed or externally-reported items.
 

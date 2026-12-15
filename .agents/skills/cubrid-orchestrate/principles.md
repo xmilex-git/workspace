@@ -586,3 +586,15 @@ its provisional status is carried into what it decides.
   `cubrid-pr-review` session to verify each finding before posting. The user: "야 왜 agy 시켜야지; 그리고 이미
   리뷰 내용 나온거를 왜 다시검증해 걍 올려. 그리고 그 pr에 스펙이 좀 자세히 적혀있는데 매 항목마다 pg,oracle 과의
   차이점 대조해서 올리게 해."
+
+## Everything down goes through hc send
+
+- **Rule:** whatever the orchestrator puts into a session — a handoff block, an answer, a routed notification, a
+  slash command — goes in by `hc send` after the session is up (`hc wait`), never as the first message of
+  `hc run`, even where the hc manual recommends the launch task: one channel down, read back the same way every
+  time (`hc read`). A choice between a tool's recommended shortcut and one uniform channel is answered with the
+  uniform channel.
+- **Case (2026-12-15):** the herdr → hc migration grilling, Q7. The orchestrator recommended putting the handoff
+  block into `hc run` as its task (the manual's advice, since a send to a booting agent can be dropped) and `hc
+  send` for the rest; the user changed it to `hc send` for everything, with `hc run --bg` started without a
+  first message.

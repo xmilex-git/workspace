@@ -16,7 +16,7 @@
   - The lead runs everything itself via the justfile and skills — never delegate builds, smoke, CTP, benchmarks, or analysis to subagent workers.
   - **Smoke** (loop feedback, not gate evidence): `-fsyntax-only`, `cubrid-server-control` on a claimed port, small csql/SA queries, gdb; write output to scratch, stop servers and release ports, rerun smoke on the gated build.
   - **Long runs**: incremental builds, smoke, and targeted CTP run in foreground; fresh builds, whole CTP suites, benchmarks, and large loads run with `run_in_background` (wait via reactive notification, no polling).
-  - Spawn subagents only when the user explicitly requests one (or `cubrid-tc-author` §4 code reading). Outside `cubrid-orchestrate` (ADR 0080), do not use herdr or external multiplexers to host work.
+  - Spawn subagents only when the user explicitly requests one (or `cubrid-tc-author` §4 code reading). Outside `cubrid-orchestrate` (ADR 0094), do not use hc or other multiplexers to host work.
 - **CTP execution (containers only)**: Run every CTP suite or subset via `just ctp <sql|medium|shell|ha_shell> [DIRS...]` or `just ctp-rerun <CI URL>` — never host `ctp.sh` (its teardown `pkill`s every `cub_*` of this user, ADR 0017). Always specify `PR=<n>`, `TC_REF=<ref>`, or `WORKSPACE`; never shard `medium` or `ha_shell`.
 
 ## Working Rules
