@@ -1,0 +1,16 @@
+TLATRACE seq=0 a=Arrive p=0 c=c1
+TLATRACE seq=1 a=Reply p=0 x=B ok=1
+TLATRACE seq=2 a=RecvGo p=0
+TLATRACE seq=3 a=RouteStep p=0 c=c1
+TLATRACE seq=4 a=Take p=0 w=B c=c1
+TLATRACE seq=5 a=Reply p=0 x=B ok=1
+TLATRACE seq=6 a=Resume p=0 w=B
+TLATRACE seq=7 a=Timeout p=0 x=A
+TLATRACE seq=8 a=Arrive p=0 c=c2
+TLATRACE seq=9 a=RouteStep p=0 c=c2
+TLATRACE seq=10 a=Take p=0 w=A c=c2
+TLATRACE seq=11 a=Reply p=0 x=A ok=1
+TLATRACE seq=12 a=Resume p=0 w=A
+TLATRACE seq=13 a=Take p=0 w=A c=c2
+TLATRACE seq=14 a=Reply p=0 x=A ok=1
+TLATRACE seq=15 a=Resume p=0 w=A

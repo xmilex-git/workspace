@@ -7,12 +7,11 @@ Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues
 the broker's shared memory, wrote the `<broker>_<its number>` log files, checked ACCESS_CONTROL, ended TLS, showed
 its counters in `cubrid broker status` and was the thing `broker_changer`, `cubrid broker reset` and a kill acted
 on. In the folded server a session is a thread of `cub_server`, so each of these has an owner and a protection of
-its own. Five models, one per shared state:
+its own. Five models, one per shared state; `AclTable` (C2) was removed on 2026-12-15 ([I3](https://github.com/xmilex-git/workspace/issues/675) Q8, ADR 0061 고침 2026-12-15): a session checks ACCESS_CONTROL against the table its broker loaded into the broker's shared memory with develop's `access_control_check_right` logic under the table's semaphore, so the server keeps no table of its own and no load order is left to model. The AclTable sections below are the record of the model that was retired:
 
 | Module | Shared state | Claims |
 |---|---|---|
 | `ConfigPush` | a broker's conf: its shared memory, the copies in HANDOFF and SESSION_CONFIG, a server's latest, a session's binding and thread | C6, C7 |
-| `AclTable` | the server's access control table and its load | C2 |
 | `LogLease` | the index in a session's log file names | C5 |
 | `StatsKill` | a session's SHOW SESSION STATUS row, its registry entry and its descriptor | C4, C8 |
 | `SslAck` | what the broker and the server send an SSL client before TLS | C1 |
@@ -50,7 +49,6 @@ What this stage took from the old implementation and what it did not:
 | # | Claim | Source |
 |---|---|---|
 | C1 | An SSL client is sent its ack (the four zero bytes it starts TLS on) only once a server holds its connection, and it is sent one answer: the ack or an error code, never an ack and then an error. A cleartext client is acked at once, as before, and may get an error after it. | [B2 구현 계획](https://github.com/xmilex-git/workspace/issues/139) B2-D9; develop `cas_common_main.c:189` (the CAS's ack) and `:215` (`cas_init_ssl` right after it); the driver gives the ServerHello one second after the ack; ticket #633 candidate C1 |
-| C2 | An access check is decided by one table of one load, with that load's failed mark: never a part of two loads. A file that cannot be read in full allows nobody (loopback excepted). Once a reload has returned, a check uses the file as it was at that reload or later. | [#116](https://github.com/xmilex-git/workspace/issues/116) D6; #139 B2-D8; ticket #633 candidate C2; legacy `broker_acl.c` |
 | C4 | A row SHOW SESSION STATUS returns is one whole publication of a registered session, never a session's counters read in the middle of a request. | #116 D10; #139 B2-D10; ticket #633 candidate C4 and its "torn fields" question; user decision 2026-11-17 (row copy at a request boundary under a per-session mutex) |
 | C5 | No two sessions of one broker have the same log index while either has its log files open, whichever servers of the host they run in; an index is free again when its session closed its files, and when its server was killed. | #139 B2-D1, B2-D2 (the allocator they describe is replaced); legacy `<broker>_<as_index + 1>.sql.log`; `flock(2)` (the lock belongs to the open file description; the kernel drops it with the process) |
 | C6 | After broker_changer was told a change is delivered, no session of the broker works with an older conf, except one that has the newer conf waiting for its next request boundary. A session's conf only moves to a later one. Under fair session threads a delivered change is applied by every session that stays. | user decision 2026-11-17 (the broker's conf only, by HANDOFF); legacy: every CAS read the shared memory broker_changer wrote; #116 D9 (superseded: no `cas_*` server parameter) |
@@ -146,7 +144,6 @@ need are B5's.
 | Property | Kind | Claim | Module |
 |---|---|---|---|
 | `AckAfterHandoff`, `OneAnswer`, `AnswerShape` | safety | C1 | `SslAck` |
-| `OneTable`, `Fresh` | safety | C2 | `AclTable` |
 | `RowWhole`, `RowPublished` | safety | C4 | `StatsKill` |
 | `KillRight`, `FdConsistent` | safety | C8 | `StatsKill` |
 | `Exclusive`, `OpenUnderLease`, `LockIsHolder` | safety | C5 | `LogLease` |
@@ -184,8 +181,6 @@ witness `partial` (a push that is answered as not delivered).
 | `ConfigPush.mutant-no-dial-all` | a push goes only to the channels the broker has | `NoStale` | C7 |
 | `ConfigPush.mutant-snap-unlocked` | the seq is taken after the shared memory was read, with no mutex around the two | `NoStale` | C6 |
 | `ConfigPush.mutant-seq-restart` | a restarted broker starts its seq at 0 | `NoStale` | C7 |
-| `AclTable.mutant-load-unserialized` | two loads run at once (no `cas_Acl_load_mutex`) | `Fresh` | C2 |
-| `AclTable.mutant-check-unlocked` | a check reads the mark and the table in two steps | `OneTable` | C2 |
 | `LogLease.mutant-no-lease` | an index excludes only the sessions of the same server | `Exclusive` | C5 |
 | `LogLease.mutant-release-before-close` | the lock file is closed before the logs | `OpenUnderLease` | C5 |
 | `LogLease.mutant-release-shares-file` | the same, read by the claim itself | `Exclusive` | C5 |
@@ -203,7 +198,6 @@ witness `partial` (a push that is answered as not delivered).
 | `ConfigPush.witness-late-older` | a SESSION_CONFIG older than a delivered one is still unhandled |
 | `ConfigPush.witness-survivor-reached` | after a restart a session that outlived it works with the new conf |
 | `ConfigPush.witness-partial` | a push ends with a server that did not answer |
-| `AclTable.witness-fail-closed`, `witness-reloaded` | a check under a failed load; a check that used a later version than the first load |
 | `LogLease.witness-second`, `witness-reused`, `witness-after-crash` | two indexes held at once; an index held again after its session left; after its server was killed |
 | `StatsKill.witness-read`, `witness-killed`, `witness-kill-waited`, `witness-fd-reused` | a row read after a request; a shutdown; a session's drain waiting for a pin; a descriptor number given to a second session |
 | `SslAck.witness-served`, `witness-refused-unacked`, `witness-silent`, `witness-cleartext-ack-then-err` | an SSL client served; refused with no ack before the error; left with no answer (the HANDOFF's reply did not come); a cleartext client acked, then refused |
@@ -215,7 +209,6 @@ witness `partial` (a push that is answered as not delivered).
 | `ConfigPush`: the final state (every session ended) reported as a deadlock | model error: the environment could not end; `Finished` stutters there |
 | `ConfigPush`: `CReply` taken for a server the push was not sent to | model error: the reply is of the request in flight (`cw`); `control_broadcast` asks one target at a time |
 | `ConfigPush`: `NoStale` — a SESSION_CONFIG the broker timed out on is handled after a later one and replaces the later conf | **hole in the design as first written**, fixed before any build was gated (Findings 1) |
-| `AclTable`: `Fresh` — a load that parsed the older file swaps after a load that parsed the newer one | **hole in the design as first written**, fixed (Findings 2) |
 | `StatsKill`: `TypeOK` of `shuts` | model error: the ghost counter's bound; `KPin` is guarded by it |
 | `ConfigPush`: `IndInv` on a reachable state — a session's conf older than `latest` | the invariant was too strong (a HANDOFF raises `latest` and pushes nothing); `Cover` now says what the handler guarantees |
 
@@ -258,11 +251,6 @@ other value of `Ssl`.
 | ConfigPush.tla:326 | the same branch's `UNCHANGED` | mutant-only (`flag_before_write`) |
 | ConfigPush.tla:345 | `TClear` after the read | mutant-only (`read_then_clear`) |
 | ConfigPush.tla:356 | `TRead` before the clear | mutant-only (`read_then_clear`) |
-| AclTable.tla:70 | `LStart` without the load mutex | mutant-only (`load_unserialized`): the `THEN` arm |
-| AclTable.tla:96 | `CCheck`: the table left for a second step | mutant-only (`check_unlocked`) |
-| AclTable.tla:103 | `CCheckTable` | mutant-only (`check_unlocked`) |
-| AclTable.tla:104 | `CCheckTable` | mutant-only (`check_unlocked`) |
-| AclTable.tla:105 | `CCheckTable`'s `UNCHANGED` | mutant-only (`check_unlocked`) |
 | LogLease.tla:64 | `STry`: an index free among the sessions of the same server | mutant-only (`no_lease`) |
 | LogLease.tla:65 | `STry`: the next index, the same mutant | mutant-only (`no_lease`) |
 | StatsKill.tla:177 | `RRow` reading the slot | mutant-only (`read_slot`) |
@@ -295,11 +283,10 @@ other value of `Ssl`.
 | `ConfigPush.scale-v2` | NS = 2, ND = 1, MaxV = 2, MaxRestart = 1 | two changes: a push overtaken by the next. With ND = 2 as well the check passed 30 million distinct states without ending in two hours; the two-server interleavings are the main cfg's |
 | `ConfigPush.live` | NS = 1, ND = 1, MaxV = 1, MaxRestart = 0 | the smallest bound that reaches a delivered change (liveness alone) |
 | `ConfigPush` mutants | NS = 1, ND = 1, the smallest MaxV and MaxRestart that reach the violation | a mutant needs one counterexample |
-| `AclTable` | NL = 2, NC = 2, MaxF = 2; scale NL = 3, MaxF = 3 | two loaders (order), two checkers, two rewrites |
 | `LogLease` | NS = 3, NP = 2, NI = 3; scale NS = 4, NI = 4 | sessions in two servers, more sessions than one server's |
 | `StatsKill` | NS = 2, MaxReq = 2, NF = 1; scale NS = 3, NF = 2 | two sessions on one descriptor number (reuse), two requests |
 | `SslAck` | Ssl = TRUE; scale Ssl = FALSE | the model is one connection; its two input classes |
-| Apalache `CInit` | `ConfigPush` NS = 2, ND = 2, MaxV = 1, MaxRestart = 1; `AclTable` NL = 2, NC = 2, MaxF = 2; `LogLease` NS = 3, NP = 2, NI = 3; `StatsKill` NS = 2, MaxReq = 2, NF = 2; `SslAck` both values of `Ssl` | the constants bound the sets `IndInv` quantifies over; every state of `IndInv` at those sizes is checked, reachable or not |
+| Apalache `CInit` | `ConfigPush` NS = 2, ND = 2, MaxV = 1, MaxRestart = 1; `LogLease` NS = 3, NP = 2, NI = 3; `StatsKill` NS = 2, MaxReq = 2, NF = 2; `SslAck` both values of `Ssl` | the constants bound the sets `IndInv` quantifies over; every state of `IndInv` at those sizes is checked, reachable or not |
 
 ## Trace validation
 
@@ -329,13 +316,11 @@ Steps the converter derives, each bounded by what the model can take:
 |---|---|---|---|
 | `ConfigPushTrace.witness-trace-config` | a session is live when broker_changer changes LONG_QUERY_TIME and takes the change at its next request; a second session is handed the new conf; a second change reaches both | 42 | accepted |
 | `ConfigPushTrace.witness-trace-restart` | the broker restarts under a live session; the change after it is sent to the session's server, which the new broker had no channel to, and the session takes it | 20 | accepted |
-| `AclTableTrace.witness-trace-acl` | checks from an address that is not the loopback; two `cubrid server acl reload` at once; a rewrite and a reload; an unreadable rewrite (the check is refused); a readable one again | 29 | accepted |
 | `LogLeaseTrace.witness-trace-lease` | three sessions at once take indexes 1, 2, 3; the first leaves and the next takes 1; the server is killed with a session holding 3; sessions of the restarted servers take 1 | 37 | accepted |
 | `StatsKillTrace.witness-trace-stats` | two sessions; SHOW SESSION STATUS reads both rows; `cubrid killtran` of one: the pin, the shutdown, that session's cleanup, drain, erase and close | 81 | accepted |
 | `SslAckTrace.witness-trace-tls` | a TLS client through `B2TS`: parked unacked, handed over, acked after HANDOFF_ACK | 7 | accepted |
 | `SslAckTrace.witness-trace-cleartext` | a cleartext client: acked at the park, its db_info peeked, handed over | 8 | accepted |
 | `ConfigPushTrace.reject-write-skipped` | the config run with the first conf write logged as skipped | — | refused at event 12 |
-| `AclTableTrace.reject-stale-check` | the acl run with the last good check logged with the table of the load before | — | refused at event 28 |
 | `LogLeaseTrace.reject-index-twice` | the lease run with a held index logged as taken | — | refused at event 5 |
 | `StatsKillTrace.reject-torn-row` | the stats run with a row's first counter one request ahead | — | refused at event 34 |
 | `SslAckTrace.reject-ack-first` | the tls run with the ack before the server's handling of the HANDOFF | — | refused at event 6 |
@@ -481,6 +466,11 @@ binding is not pinned).
 
 ## Result
 
+2026-12-15 (#675, `AclTable` removed; the other modules unchanged), `tools/tla/tla-check docs/tla/CBRD-27430-B2`:
+**`RESULT: OK`**, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B2-20261215-110625-392440`. The path tests of
+`ConfigPush` and `SslAck` pass on the #675 head, and their mutants are killed there (`snap_unlocked` and
+`ack_before_reply` made again on it; `CBRD-27430-isolation` MAP.md, Result).
+
 2026-12-13 (#706, after the model fixes of "Path tests"), `tools/tla/tla-check docs/tla/CBRD-27430-B2`:
 **`RESULT: OK`**, 64 cfgs PASS, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B2-20261213-093616-2614009`:
 `ConfigPush` 4,119,803 / 1,212,021 (depth 33), `ConfigPush.scale-v2` 3,891,460 / 1,251,182 (44), `ConfigPush.live`
@@ -499,7 +489,6 @@ run's.
 | `ConfigPush` (3 invariants + `IndInv`) | pass | 5,243,295 / 1,375,929 | 33 |
 | `ConfigPush.scale-v2` | pass | 6,360,918 / 1,790,992 | 44 |
 | `ConfigPush.live` (`Applied`, `LiveSpec`) | pass | 2,185 / 869 | 18 |
-| `AclTable`, `AclTable.scale-3` | pass | 50,333 / 14,578 and 2,248,936 / 624,397 | 20, 27 |
 | `LogLease`, `LogLease.scale-4` | pass | 7,398 / 1,681 and 195,167 / 35,229 | 16, 23 |
 | `StatsKill`, `StatsKill.scale-3` | pass | 48,971 / 18,876 and 25,636,919 / 6,704,829 | 35, 49 |
 | `SslAck`, `SslAck.scale-cleartext` | pass | 17 / 15 and 19 / 17 | 9, 10 |

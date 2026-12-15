@@ -4,7 +4,7 @@
 
    The broker's steps that wait for a server — the dial of its channel (connect, HELLO, RESYNC), a HANDOFF's reply —
    are each done by the lane of that server's database: a lane is the broker's dispatch worker of one database
-   (proposed; today one dispatch thread serves every database: Mutant "one_dispatcher").  The receiver, before it
+   (#675; before it one dispatch thread served every database: Mutant "one_dispatcher").  The receiver, before it
    acks a driver's header, asks whether any server takes this broker's type (no_server_admits); with no channel yet it
    has every listening server dialed at once and goes on as soon as one that takes the type answers.
 
@@ -37,7 +37,7 @@ ASSUME Assm == /\ DbA \subseteq Conns /\ Refusing \subseteq {"A", "B"} /\ Slow \
 \* apalache-type: rtried Set(Str)
 \* apalache-type: badReject Bool
 
-VARIABLES st,      \* a connection: new, q (in its lane's queue), work (its lane holds it), handed, rejected, lost
+VARIABLES st,      \* a connection: new, acked (header acked, not routed yet), q (in its lane), work, handed, rejected, lost
   ch,              \* per database: the broker's channel: none, dialing (HELLO/RESYNC out), live
   dialer,          \* per database: who waits for the dial: a lane, "R" (the receiver itself), "bg" (nobody), "none"
   synced,          \* per database: its channel was dialed since the broker started (RESYNC done)
@@ -71,8 +71,8 @@ Init == /\ st = [c \in Conns |-> "new"]
         /\ recv = "idle" /\ recvc = "none" /\ rtried = {}
         /\ badReject = FALSE
 
-(* the connection goes to its lane's queue, or is refused when its lane holds QMax (shared_bound: when all lanes
-   together hold QMax, as the broker's one job queue; no_bound: never) *)
+(* brd_route_job: the connection goes to its lane's queue, or is refused when its lane holds QMax (shared_bound: when
+   all lanes together hold QMax, as the broker's one job queue; no_bound: never) *)
 Route(c) ==
   LET n == IF Mutant = "shared_bound" THEN Cardinality(AllPending) ELSE Cardinality(Pending(Db(c))) IN
   IF n >= QMax /\ Mutant # "no_bound"
@@ -89,7 +89,7 @@ StartDial(x, who) == /\ ch' = [ch EXCEPT ![x] = "dialing"] /\ dialer' = [dialer 
 Arrive(c) ==
   /\ st[c] = "new" /\ recv = "idle"
   /\ IF AdmittingLive
-     THEN /\ Route(c) /\ UNCHANGED <<ch, dialer, recv, recvc, rtried>>
+     THEN /\ st' = [st EXCEPT ![c] = "acked"] /\ UNCHANGED <<ch, dialer, recv, recvc, rtried, badReject>>
      ELSE LET todo == {x \in DBs : ch[x] = "none"} IN
           IF todo = {} /\ \A x \in DBs : ch[x] # "dialing"
           THEN \* every server refuses the type: refused where the driver waits for the ack
@@ -114,7 +114,8 @@ RecvGo ==
      IF Mutant = "recv_serial"
      THEN /\ mine = {}
           /\ IF AdmittingLive
-             THEN /\ Route(c) /\ recv' = "idle" /\ recvc' = "none" /\ rtried' = {} /\ UNCHANGED <<ch, dialer>>
+             THEN /\ st' = [st EXCEPT ![c] = "acked"] /\ recv' = "idle" /\ recvc' = "none" /\ rtried' = {}
+                  /\ UNCHANGED <<ch, dialer, badReject>>
              ELSE LET next == {x \in DBs : ch[x] = "none" /\ x \notin rtried} IN
                   IF next # {}
                   THEN LET x == CHOOSE y \in next : TRUE IN
@@ -123,16 +124,20 @@ RecvGo ==
                        /\ UNCHANGED <<ch, dialer, badReject>>
      ELSE /\ IF Mutant = "recv_all" THEN dialing = {} ELSE (AdmittingLive \/ dialing = {})
           /\ recv' = "idle" /\ recvc' = "none" /\ rtried' = {} /\ UNCHANGED <<ch, dialer>>
-          /\ IF AdmittingLive THEN Route(c)
-             ELSE /\ st' = [st EXCEPT ![c] = "rejected"] /\ UNCHANGED badReject
+          /\ st' = [st EXCEPT ![c] = IF AdmittingLive THEN "acked" ELSE "rejected"] /\ UNCHANGED badReject
   /\ UNCHANGED <<synced, hreq, wk, wcur, wsrv>>
+
+(* the peek thread read the connection's database name, and the dispatch thread routes it (brd_route_job) *)
+RouteStep(c) ==
+  /\ st[c] = "acked"
+  /\ Route(c)
+  /\ UNCHANGED <<ch, dialer, synced, hreq, wk, wcur, wsrv, recv, recvc, rtried>>
 
 (* brd_dispatch_job, in the lane of the connection's database: the HANDOFF on a live channel, else the dial (under
    the global dial_mutex: global_dial; after every listening server's RESYNC: resync_all) *)
-Take(w) ==
+TakeC(w, c) ==
   /\ wk[w] = "idle"
-  /\ \E c \in Conns :
-     /\ st[c] = "q" /\ Lane(Db(c)) = w
+  /\ /\ st[c] = "q" /\ Lane(Db(c)) = w
      /\ LET x == Db(c)
             unsynced == {y \in DBs : ~synced[y] /\ ch[y] = "none"} IN
         /\ st' = [st EXCEPT ![c] = "work"] /\ wcur' = [wcur EXCEPT ![w] = c]
@@ -152,6 +157,8 @@ Take(w) ==
            ELSE \* a dial of x is out already (the receiver's): the lane waits for it
                 /\ wk' = [wk EXCEPT ![w] = "dial"] /\ wsrv' = [wsrv EXCEPT ![w] = x] /\ UNCHANGED <<ch, dialer, hreq>>
   /\ UNCHANGED <<synced, recv, recvc, rtried, badReject>>
+
+Take(w) == \E c \in Conns : TakeC(w, c)
 
 (* the server of x answers the request out on its channel: HELLO_ACK + RESYNC_REPLY, or the HANDOFF's ACK or
    REJECT (ok) *)
@@ -178,6 +185,8 @@ Timeout(x) ==
 
 ServerStep(x) == \/ Reply(x, TRUE) \/ Reply(x, FALSE)
 ServerOps == /\ UNCHANGED <<wk, wcur, wsrv, recv, recvc, rtried, badReject>>
+ServerReply(x) == ServerStep(x) /\ ServerOps
+ServerTimeout(x) == Timeout(x) /\ ServerOps
 
 (* the lane goes on once what it waited for ended: a HANDOFF answered or lost; a dial done or failed (its own
    database's failed dial refuses the connection: no server, reject_client_no_server); the dial_mutex free *)
@@ -198,22 +207,22 @@ Done == /\ \A c \in Conns : st[c] \in Outcomes
         /\ UNCHANGED vars
 
 Next == \/ Done
-        \/ \E c \in Conns : Arrive(c)
+        \/ \E c \in Conns : Arrive(c) \/ RouteStep(c)
         \/ RecvGo
         \/ \E w \in Lanes : Take(w) \/ Resume(w)
-        \/ \E x \in DBs : (ServerStep(x) \/ Timeout(x)) /\ ServerOps
+        \/ \E x \in DBs : ServerReply(x) \/ ServerTimeout(x)
 
 (* fairness: the drivers connect, the broker's threads run, the server of B answers; the server of A and the
    connection_timeout get none *)
-Fair == /\ \A c \in Conns : WF_vars(Arrive(c))
+Fair == /\ \A c \in Conns : WF_vars(Arrive(c)) /\ WF_vars(RouteStep(c))
         /\ WF_vars(RecvGo)
         /\ \A w \in Lanes : WF_vars(Take(w)) /\ WF_vars(Resume(w))
-        /\ WF_vars(ServerStep("B") /\ ServerOps)
+        /\ WF_vars(ServerReply("B"))
 Spec == Init /\ [][Next]_vars
 LiveSpec == Spec /\ Fair
 
 -----------------------------------------------------------------------------
-TypeOK == /\ st \in [Conns -> {"new", "q", "work", "handed", "rejected", "lost"}]
+TypeOK == /\ st \in [Conns -> {"new", "acked", "q", "work", "handed", "rejected", "lost"}]
           /\ ch \in [DBs -> {"none", "dialing", "live"}]
           /\ dialer \in [DBs -> Lanes \cup {"R", "bg", "none"}]
           /\ synced \in [DBs -> BOOLEAN]
@@ -276,4 +285,7 @@ CInit == /\ Conns = {"a1", "a2", "b1"} /\ DbA = {"a1", "a2"} /\ Mutant = "none"
 NotRefusedPreAck == ~\E c \in Conns : st[c] = "rejected" /\ \A x \in DBs : x \in Refusing
 NotBWhileAStuck == ~\E a \in Conns, b \in Conns : Db(a) = "A" /\ Db(b) = "B" /\ st[a] = "work" /\ st[b] = "handed"
 NotLost == ~\E c \in Conns : st[c] = "lost"
+\* the run the liveness cfg asks for, to its end: every connection answered (its path test, witness-finished-live)
+Finished == \A c \in Conns : st[c] \in Outcomes
+NotFinished == ~Finished
 =============================================================================

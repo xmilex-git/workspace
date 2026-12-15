@@ -84,8 +84,9 @@ CAS 폴드(CBRD-27430, PR 7837)의 2티어 thin client 전환 설계안(2026-11-
 - **DB 별 대기 한도는 기존 `JOB_QUEUE_SIZE` 다.** 줄의 대기열과 입장 대기(I4)를 합쳐 센다. 넘는 접속은 ack 뒤 `CAS_ER_FREE_SERVER` 로 거절하고(#662 스펙 변화), 브로커 전체의 잡큐 검사는 그대로 둔다. 새 설정은 두지 않는다.
 - **서버의 역할은 이미 ADMISSION 이 브로커에 보낸다.** 그룹 노드를 브로커에 알리는 일은 I12(#680)로 넘긴다.
 - **DB 별 접속 수·초당 접속 수 한도는 만들지 않는다**(사용자 2026-12-14). DB 별 접속 수는 그 DB 서버의 `max_clients`(I4)가 묶는다. 초당 접속 수에 대응하는 develop 설정은 없다. 위 "새로 들어가는 것"의 문구를 그에 맞게 고쳤다.
-- **접근 제어의 유일한 출처는 develop 의 브로커 conf 다**(사용자 2026-12-14). `[broker]` 의 `ACCESS_CONTROL`·`ACCESS_CONTROL_FILE`·`ACCESS_CONTROL_DEFAULT_POLICY` 를 쓰고, 서버 파라미터 `cas_access_control*`(ADR 0061 결정 1)는 없앤다. 검사는 서버 세션이 로그인 전에 한다. 서버가 그 표를 읽는 방법은 2차 Q8 에서 정한다. 지금 폴드는 develop conf 의 `ACCESS_CONTROL=ON` 을 읽지 않아, 허용 목록 밖 IP 도 붙는다(#662 스펙 변화 아님: 고치는 결함).
-- 검증: `docs/tla/CBRD-27430-isolation`(Dispatch, 주장 C1–C3; 지금 코드의 모양인 dispatch 스레드 하나·전역 dial 잠금·전 서버 RESYNC·수신 스레드의 직렬 dial 은 mutant 로 위반된다).
+- **접근 제어의 유일한 출처는 develop 의 브로커 conf 다**(사용자 2026-12-14). `[broker]` 의 `ACCESS_CONTROL`·`ACCESS_CONTROL_FILE`·`ACCESS_CONTROL_DEFAULT_POLICY` 를 쓰고, 서버 파라미터 `cas_access_control*`(ADR 0061 결정 1)는 없앤다. 검사는 서버 세션이 로그인 전에 한다. 서버는 접속을 넘긴 브로커의 공유 메모리에 그 검사 한 번 동안만 붙어 develop 의 검사 함수로 검사하고 LAST ACCESS TIME 을 적는다(2차 Q8, ADR 0061 고침 2026-12-15). 붙지 못하면 loopback 만 받고, DIRECT_CONNECT 는 develop 처럼 검사하지 않는다. 이 변경 전 폴드는 develop conf 의 `ACCESS_CONTROL=ON` 을 읽지 않아 허용 목록 밖 IP 도 붙었다(#662 스펙 변화 아님: 고친 결함).
+- 검증: `docs/tla/CBRD-27430-isolation`(Dispatch, 주장 C1–C3; 이전 코드의 모양인 dispatch 스레드 하나·전역 dial 잠금·전 서버 RESYNC·수신 스레드의 직렬 dial 은 mutant 로 위반된다) `RESULT: OK`(2026-12-15, run `CBRD-27430-isolation-20261215-114456-620407`; IndInv 귀납성 Apalache; 구현의 계측 빌드로 trace validation 수용 4건·거부 2건). B4 의 C2 는 아직 RESYNC 하지 않은 서버를 빼고 좁혔다(`docs/tla/CBRD-27430-B4`, mutant `no-resync`).
+- 구현(2026-12-15, fork `cas-fold-v2` 위 `wip/cas-fold-v2-675`): 실측 `tools/fold-v2/harness/r675/i3-probe.sh`(서버 A SIGSTOP, develop `2036fefc74a1` / 폴드 optdebug `616015dcf4c5`·release `8ac92029b305`): A 접속 3개가 막힌 동안 B 접속 5.7초 / 0.20초·0.15초, 브로커 재시작 뒤 0.16초 / 0.16초·0.16초, `JOB_QUEUE_SIZE=2` 에서 B 5.1초 / 0.16초, A 의 셋째 접속은 -10017. 접근 제어는 develop 과 줄마다 같다(원격 -10018, LAST ACCESS TIME, reload 뒤 -10018).
 
 ## I8 — 메모리 상한·예약분·세션 메모리 회수 (2026-12-15, [I8 티켓](https://github.com/xmilex-git/workspace/issues/676))
 

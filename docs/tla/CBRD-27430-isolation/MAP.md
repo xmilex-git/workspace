@@ -9,7 +9,6 @@ Code read at fork `cas-fold-v2` `29d7f767cc` (worktree `~/dev/cubrid-worktree/ca
 seat wait of #672 read in its worktree `cas-fold-v2-672` (uncommitted on `704f54c670`). The lane does not exist yet:
 `Dispatch` is the design the code must refine; today's shape is its mutant `one_dispatcher`.
 
-trace-exempt: design before implementation (#675 lands after #672 and #674); trace validation of the implementing build replaces this line when the code lands
 
 Measured (`tools/fold-v2/harness/r675/i3-probe.sh`, one broker MIN=MAX_NUM_APPL_SERVER=3 in front of `i3a675` and
 `i3b675`; develop `7ccb5bc867` optdebug fingerprint `2036fefc74a1`, fold `29d7f767cc` optdebug `333ff6c348c4`):
@@ -62,31 +61,35 @@ timed out leaves its connection with the server, #696), `NotRefusedPreAck` (with
 type the receiver refuses before the ack).
 
 Not claimed: the order in which one database's connections are handed (the seat wait order is `CBRD-27430-seats`
-C6b); the token table (B4 C1, widened by round 1 Q3 to a server not yet re-synced); access control (Q6 moves where its settings come from,
-not the load and check that `CBRD-27430-B2` `AclTable` verified); a connection of A eventually answered (#696:
+C6b); the token table (B4 C1, widened by round 1 Q3 to a server not yet re-synced); access control (Q6, Q8: develop's check against the broker's own table; `CBRD-27430-B2` `AclTable` retired); a connection of A eventually answered (#696:
 `connection_timeout` ends its wait).
 
 ## Refinement map
 
+Code: engine commit `e4090f09fe` on fork `cas-fold-v2` `799d70c342` (worktree `~/dev/cubrid-worktree/cas-fold-v2-675`,
+`src/broker/broker_direct.cpp`, `src/broker/broker.c`).
+
 | Variable | Code | Writers and protection |
 |---|---|---|
-| `st` | the job: `receiver_thr_f` → `brd_park_client` (`broker_direct.cpp:1615`) → peek → `park_complete` → `job_queue` → `brd_dispatch_job` (`:1771`) | receiver thread, peek thread, dispatch thread (proposed: the database's lane) |
-| `ch`, `dialer`, `synced` | `manager.channels` (`:325`), `channel_get_or_dial` (`:890`, HELLO `:960`, RESYNC `:972`), `resync_pending` (`:315`) | `dial_mutex` (`:327`, proposed per database), `channels_mutex` |
-| `hreq` | the HANDOFF out on a channel: `channel_request` (`:692`) holds `request_mutex` until the reply or the timeout (`:812-830`) | `request_mutex` |
-| `wk`, `wcur`, `wsrv` | today the one `dispatch_thr_f` (`broker.c:1304`); proposed: one lane thread per database | the lane alone |
-| `recv`, `recvc`, `rtried` | `receiver_thr_f` → `no_server_admits` (`broker_direct.cpp:1250`), its `dial_listening_servers` (`:1221`) | the receiver thread |
+| `st` | the job: `receiver_thr_f` → `brd_park_client` (ack) → peek thread → `park_complete` → `job_queue` → `dispatch_thr_f` → `brd_route_job` → the lane's queue → `lane_run` → `brd_dispatch_job` | receiver thread, peek thread, dispatch thread (routing only), the database's lane |
+| `ch`, `dialer`, `synced` | `manager.channels`, `channel_get_or_dial` (HELLO, RESYNC, publish), `manager.dial_mutexes` (one per database) | the database's dial mutex, `channels_mutex` |
+| `hreq` | the HANDOFF out on a channel: `channel_request` holds `request_mutex` until the reply or the timeout | `request_mutex` |
+| `wk`, `wcur`, `wsrv` | `lane` (`jobs`, `busy`) and the lane's thread in `brd_dispatch_job` | the lane's mutex; the lane alone |
+| `recv`, `recvc`, `rtried` | `receiver_thr_f` → `no_server_admits`: with no live channel, `listening_databases` and a dial thread each (`dial_race`) | the receiver thread; `dial_race.mutex` |
 | `badReject` | ghost | — |
 
 | Action | Code | One step because |
 |---|---|---|
-| `Arrive(c)` | `brd_park_client`: `no_server_admits`; with no channel the listening servers are dialed (proposed: in their lanes, all at once) | the receiver reads `channels` under `channels_mutex`; the ack follows |
-| `RecvGo` | the receiver goes on once a server that takes the type is live (proposed); today `no_server_admits` returns after `dial_listening_servers` dialed every server in turn | one read of `channels` |
-| `Route(c)` | proposed: the dispatch thread moves the job to its database's lane queue, or refuses it at that database's bound (`JOB_QUEUE_SIZE`, Q4) | the lane queue under its mutex |
-| `Take(w)` | `brd_dispatch_job` in the lane: `channel_get_or_dial`, then `channel_request (HANDOFF)` | the request leaves under `send_mutex`; the wait for the reply is the next step |
-| `Reply(x, ok)` | `channel_reader_run` (`:543`) delivers HELLO_ACK/RESYNC_REPLY or HANDOFF_ACK/REJECT and signals `reply_cv` | one reply under `reply_mutex` |
-| `Timeout(x)` | `reply_cv.wait_for` expired → `channel_kill` (`:678`); the fd of a HANDOFF already went over | `connection_timeout` (`PRM_ID_TCP_CONNECTION_TIMEOUT`, default 5 s) |
-| `Resume(w)` | the lane goes on after the reply, the failed dial (`reject_client_no_server`), or the free `dial_mutex` | the lane's own thread |
+| `Arrive(c)` | `brd_park_client` → `no_server_admits`: a live channel that takes the type acks at once; every live channel refusing refuses before the ack; with no live channel, one dial thread per listening server (`std::thread (dial).detach ()`) | the receiver reads `channels` under `channels_mutex`; the dial threads are started together |
+| `RecvGo` | `race->cv.wait` ends as soon as one dial thread found a server that takes the type, or every dial ended; then the ack or the refusal | one wait under `dial_race.mutex` |
+| `RouteStep(c)` | `brd_route_job`: the lane of the database (made at its first job when its adoption socket exists), the bound `jobs.size () + busy + waits[db].jobs.size () < job_queue_size`, push, or `reject_client (CAS_ER_FREE_SERVER)` | the dispatch thread never waits on a server; the push under the lane's mutex |
+| `TakeC(w, c)` | `lane_dispatch_one` → `brd_dispatch_job`: `channel_get_or_dial` (the database's dial mutex: a dial out by the receiver's thread is waited for), then `channel_request (HANDOFF)` | the request leaves under `send_mutex`; the wait for the reply is the next step |
+| `Reply(x, ok)` | `channel_reader_run` delivers HELLO_ACK/RESYNC_REPLY (the dial publishes the channel) or HANDOFF_ACK/REJECT and signals `reply_cv` | one reply under `reply_mutex` |
+| `Timeout(x)` | `reply_cv.wait_for` expired → `channel_kill`; the fd of a HANDOFF already went over (`fd_transferred`) | `connection_timeout` (`PRM_ID_TCP_CONNECTION_TIMEOUT`, default 5 s) |
+| `Resume(w)` | the lane goes on after the reply, the failed dial (`reject_client_no_server`), or its dial mutex free | the lane's own thread |
 | `Done` | every driver answered | model end |
+
+Callers of the entry points: `brd_route_job` ← `dispatch_thr_f` (direct mode); `lane_dispatch_one` ← `lane_run`, `bridge_brd_lane_run_one` (unit tests); `no_server_admits` ← `brd_park_client`, `bridge_brd_admits`; `channel_get_or_dial` ← `brd_dispatch_job`, the receiver's dial threads, `dial_listening_servers` (`control_broadcast`, `control_status`), `bridge_brd_dial`. Exit paths with no model step: a database with no adoption socket is refused by `brd_route_job` before any lane (`reject_client_no_server`, fault table); a connection put to its database's seat wait leaves this model (`CBRD-27430-seats`).
 
 ## Fault table
 
@@ -123,23 +126,59 @@ Every line below is a branch only a mutant or a non-default constant takes; the 
 
 | Line | Why |
 |---|---|
-| Dispatch.tla:79 | `Route`'s refusal at the call site in `RecvGo`'s `recv_serial` branch (line 117): mutant-only; the call site in `Arrive` fires |
-| Dispatch.tla:80 | the same call site |
-| Dispatch.tla:81 | the same call site |
-| Dispatch.tla:85 | `StartDial` at its `recv_serial` and `resync_all` call sites (lines 101, 121, 141): mutant-only; the call in `Take`'s own dial fires |
+| Dispatch.tla:79 | `Route`'s refusal for the bound: a database holds more connections than `QMax` only in the main cfg (QMax 1, two connections of A), `mutant-no-bound` and `mutant-shared-bound`; `live` and `scale-4` have QMax 2 and two connections per database |
+| Dispatch.tla:80 | the same |
+| Dispatch.tla:85 | `StartDial` at its `recv_serial` and `resync_all` call sites (lines 101, 122, 146): mutant-only; the call in `Take`'s own dial fires |
 | Dispatch.tla:96 | every server refuses the type: `Refusing = {}` in the main cfgs; `witness-refused-pre-ack` takes it |
 | Dispatch.tla:99 | `recv_serial` only |
 | Dispatch.tla:101 | `recv_serial` only |
 | Dispatch.tla:117 | `recv_serial` only |
-| Dispatch.tla:121 | `recv_serial` only |
+| Dispatch.tla:118 | `recv_serial` only |
 | Dispatch.tla:122 | `recv_serial` only |
 | Dispatch.tla:123 | `recv_serial` only |
-| Dispatch.tla:127 | the receiver refuses after its wait when no server took the type: `Refusing = {}`; `witness-refused-pre-ack` takes it |
-| Dispatch.tla:141 | `resync_all` only |
-| Dispatch.tla:142 | `resync_all` only |
-| Dispatch.tla:147 | `global_dial` only |
-| Dispatch.tla:148 | `global_dial` only |
-| Dispatch.tla:192 | `Resume` after a `lock` wait: `global_dial` only |
+| Dispatch.tla:124 | `recv_serial` only |
+| Dispatch.tla:146 | `resync_all` only |
+| Dispatch.tla:147 | `resync_all` only |
+| Dispatch.tla:152 | `global_dial` only |
+| Dispatch.tla:153 | `global_dial` only |
+| Dispatch.tla:201 | `Resume` after a `lock` wait: `global_dial` only |
+
+## Trace validation
+
+Instrumented build of `e4090f09fe` (worktree `~/dev/cubrid-worktree/cas-fold-v2-675-tla`, diff
+`tools/fold-v2/harness/r675/trace/instrumented.diff`: the TokenTable lines of `r673/trace/instrumented.diff` ported, a
+thread id on every broker line, and `IArrive`, `IRDial`, `IRecvGo`, `IRoute`, `IHandoff`, `IReply`, `ITimeout`, `IDone`),
+install `~/optdebug/CUBRID-cas-fold-v2-675-tla`, runs by `tools/fold-v2/harness/r675/trace/run.sh <name> <scenario>`
+(a socket directory of its own: another session's server in the shared one was a third database in a first
+recording), converted by `tools/fold-v2/harness/r675/events_dispatch.py`, cfgs by `tools/fold-v2/harness/r675/trace/mk.py`.
+A connection is named by its client port in order of arrival; a run over a broker restart is checked from the last
+start; a lane's `Resume` is written from the lines around it (before its HANDOFF when it dialed first, at its `IDone`).
+
+| Run | Covers |
+|---|---|
+| `iso` | `Arrive` with the receiver's dials of both servers, `RecvGo`, `RouteStep`, `TakeC` (dial and handoff), `Reply`, `Resume`; a connection of B handed while one of A waits on A's stopped server |
+| `drestart` | the broker restarted while A's server is stopped: the receiver's dial of A times out (`Timeout`) while B's answers and B's connection is handed; A's connection after SIGCONT dials A again |
+| `stall` | a HANDOFF to A's stopped server past `connection_timeout`: `Timeout`, the connection lost (#696), the next connection of A dials again |
+| `full` | `JOB_QUEUE_SIZE=2` with A stopped: A's third connection is refused at `RouteStep`, B's is handed |
+
+Rejected runs: `b-behind-a` (the handoff of B's connection moved after A's reply), `timeout-other-db` (the timeout of
+A's HANDOFF logged as B's). Not reached by a run: `RecvGo`'s refusal (every server refusing the broker's type).
+
+## Path tests
+
+`unit_tests/tla_paths/test_dispatch_paths.cpp` (engine), items `tla_Dispatch*` from
+`unit_tests/tla_paths/CBRD-27430-isolation/*.path`: one per witness and mutant cfg, `witness-finished-live` for the
+liveness cfg (`NotFinished`: every connection answered), the four recorded runs and the two rejects. The broker's code
+runs in the test process; each database's server is a stub on its adoption socket that answers a request only at the
+path's `Reply`, and at `Timeout` closes the channel: the code then takes the branch of a request that failed (the
+same return of `channel_request` as after `connection_timeout`, whose wait the test does not sit out). Actors: the
+receiver `r` (`bridge_brd_admits`, parked at `isl.recv.dialing` once its dial threads started), the dispatch thread
+`rt` (`brd_route_job`), the lanes `lA`, `lB` (`bridge_brd_lane_run_one`: `UNIT_TEST_CHOICE ("isl.route.no_thread")`
+keeps the lane without its own thread; parked at `isl.chan.wait` after a request left, gated by
+`UNIT_TEST_CHOICE ("isl.chan.park")` so no other spec's actors park there, and at `brd.disp.channel` after a dial).
+The receiver's dial threads are the code's own and park nowhere. Compared after every step: the live channels and
+the connections each lane holds (`bridge_brd_lane_held`: its queue and the one it works on), and the receiver's answer.
+Mutant patches: `unit_tests/tla_paths/CBRD-27430-isolation/mutants/<Mutant>.patch`, one per value of `Mutant`.
 
 ## Bounds
 
@@ -149,7 +188,15 @@ lanes that wait on their own servers). IndInv: Apalache over every `QMax` in 1..
 
 ## Result
 
-2026-12-14, on the round-1 design (decisions still open): `tools/tla/tla-check docs/tla/CBRD-27430-isolation` →
+2026-12-15, on the implementation (engine `e4090f09fe` .. `3b6d442655` on fork `cas-fold-v2` `799d70c342`):
+`tools/tla/tla-check docs/tla/CBRD-27430-isolation` → `RESULT: OK`, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-isolation-20261215-114456-620407`. Dispatch 20,043 states (5,598 distinct) depth
+23; scale-4 259,455 (62,043) depth 29; live 8,266 (2,465) depth 23; 8 mutants (4 safety, 3 liveness lassos, the
+one-dispatcher liveness) and 4 witnesses as expected; 4 recorded runs accepted, 2 rejects refused; `apalache-indinv`
+PASS (every `QMax` in 1..3, every `Refusing`, `Slow`). TLAPS 요청 없음. Trace validation on the instrumented build of
+`e4090f09fe` (Trace validation above).
+
+Earlier: 2026-12-14, on the round-1 design (decisions still open): `tools/tla/tla-check docs/tla/CBRD-27430-isolation` →
 `RESULT: OK`, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-isolation-20261214-204128-2893731`. Dispatch 12,990 distinct states (3,746) depth 20; scale-4 167,485
 (41,636) depth 25; live 5,432 (1,686) depth 20; 8 mutants and 3 witnesses as expected; `apalache-indinv` PASS (every
 `QMax` in 1..3, every `Refusing`, `Slow`). TLAPS 요청 없음. trace-exempt (design before implementation).

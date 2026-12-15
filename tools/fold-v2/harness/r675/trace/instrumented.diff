@@ -1,0 +1,427 @@
+diff --git a/src/broker/broker_direct.cpp b/src/broker/broker_direct.cpp
+index 4527876fbd..c1bdc44817 100644
+--- a/src/broker/broker_direct.cpp
++++ b/src/broker/broker_direct.cpp
+@@ -54,6 +54,9 @@
+ #include <cstdarg>
+ #include <cstdio>
+ #include <algorithm>
++#include "tla_trace.h"
++static bool tla_quiet = false;	/* another broker than CUBRID_TLA_B4_BROKER: no trace */
++#define btrace(fmt, ...) do { if (!tla_quiet) tla_trace ("T%d " fmt, TLA_TID, ##__VA_ARGS__); } while (0)
+ #include <cstdlib>
+ #include <cstring>
+ #include <deque>
+@@ -534,6 +537,12 @@ namespace brd
+ 	  }
+ 	else
+ #endif
++	if (tla_knob ("CUBRID_TLA_B4_TOKEN_SEQ"))
++	  {
++	    static std::uint32_t tla_seq = 0;	/* knob: every broker draws 1, 2, 3 ...: they collide on one server */
++	    token = ++tla_seq;
++	  }
++	else
+ 	  {
+ 	    try
+ 	      {
+@@ -595,6 +604,7 @@ namespace brd
+ 	  {
+ 	    m.tokens.erase (it);
+ 	    slots_add (m, -1);
++	    btrace ("End db=%s tok=%u", ch.db_name.c_str (), token);
+ 	    brd_debug ("end db=%s gen=%llu token=%u slots=%d", ch.db_name.c_str (), (unsigned long long) ch.generation,
+ 		       token, m.slots_used.load ());
+ 	    return;
+@@ -951,6 +961,7 @@ namespace brd
+ 	  std::memcpy (ch->reply_body.data (), body.data (), header.length);
+ 	  ch->reply_ready = true;
+ 	}
++	btrace ("IReply db=%s op=%u", ch->db_name.c_str (), header.op);
+ 	ch->reply_cv.notify_one ();
+       }
+ 
+@@ -979,6 +990,8 @@ namespace brd
+     UNIT_TEST_STEP ("brd.reader.erased");
+     tokens_drop_for_channel (*m, *ch);
+     UNIT_TEST_STEP ("brd.reader.dropped");
++    btrace ("RDrop db=%s gen=%llu pub=%d", ch->db_name.c_str (), (unsigned long long) ch->generation,
++	       published ? 1 : 0);
+     if (published)
+       {
+ 	/* the server is dialed and re-synced again by the next connection of its own database */
+@@ -1140,6 +1153,7 @@ namespace brd
+ 	/* a late reply must never satisfy a LATER request on this channel:
+ 	 * kill it — the next use redials (codex F5) */
+ 	lock.unlock ();
++	btrace ("ITimeout db=%s", ch.db_name.c_str ());
+ 	channel_kill (ch);
+ 	return -1;
+       }
+@@ -1212,6 +1226,7 @@ namespace brd
+       auto it = m.channels.find (db_name);
+       if (it != m.channels.end () && !it->second->dead.load ())
+ 	{
++	  btrace ("Dial db=%s res=live", db_name.c_str ());
+ 	  return it->second;
+ 	}
+       std::unique_ptr<std::mutex> &slot = m.dial_mutexes[db_name];
+@@ -1228,6 +1243,7 @@ namespace brd
+       auto it = m.channels.find (db_name);
+       if (it != m.channels.end () && !it->second->dead.load ())
+ 	{
++	  btrace ("Dial db=%s res=live", db_name.c_str ());
+ 	  return it->second;
+ 	}
+     }
+@@ -1249,6 +1265,7 @@ namespace brd
+     if (connect (fd, (struct sockaddr *) &addr, sizeof (addr)) < 0)
+       {
+ 	close (fd);
++	btrace ("Dial db=%s res=refused", db_name.c_str ());
+ 	return NULL;
+       }
+     UNIT_TEST_STEP ("brd.dial.connected");
+@@ -1289,6 +1306,7 @@ namespace brd
+ 	|| reply_header.length != sizeof (hello_ack) || hello_ack.proto_version != adopt::PROTO_VERSION)
+       {
+ 	channel_kill (*ch);
++	btrace ("Dial db=%s res=noans", db_name.c_str ());
+ 	return NULL;
+       }
+ 
+@@ -1302,16 +1320,19 @@ namespace brd
+ 	|| reply_header.length < sizeof (resync))
+       {
+ 	channel_kill (*ch);
++	btrace ("Dial db=%s res=noans", db_name.c_str ());
+ 	return NULL;
+       }
+ 
+     std::lock_guard<std::mutex> guard (m.channels_mutex);
+     if (ch->dead.load ())
+       {
++	btrace ("Dial db=%s res=noans", db_name.c_str ());
+ 	return NULL;	/* died after its reply: the reader already dropped it */
+       }
+     m.channels[db_name] = ch;
+     UNIT_TEST_STEP_UNLOCKED ("brd.dial.published", m.channels_mutex.native_handle ());
++    btrace ("Dial db=%s res=ok gen=%llu", db_name.c_str (), (unsigned long long) ch->generation);
+     return ch;
+   }
+ 
+@@ -1591,6 +1612,7 @@ namespace brd
+ 	}
+     }
+ 
++    btrace ("IRDial n=%d", (int) listening_databases ().size ());
+     struct dial_race
+     {
+       std::mutex mutex;
+@@ -1628,6 +1650,7 @@ namespace brd
+     {
+       return race->admitted || race->left == 0;
+     });
++    btrace ("IRecvGo admitted=%d", race->admitted ? 1 : 0);
+     return !race->admitted;
+   }
+ 
+@@ -1965,6 +1988,8 @@ brd_init (const char *broker_name, T_SHM_APPL_SERVER *shm_appl, int shm_key, con
+ 
+   m->peek_thread = std::thread (peek_thread_run, m);
+   brd_Manager = m;
++  tla_quiet = getenv ("CUBRID_TLA_B4_BROKER") != NULL && strcasecmp (getenv ("CUBRID_TLA_B4_BROKER"), broker_name) != 0;
++  btrace ("BStart broker=%s", broker_name);
+   return 0;
+ }
+ 
+@@ -2009,6 +2034,7 @@ brd_park_client (SOCKET clt_sock_fd, const T_MAX_HEAP_NODE *job)
+    * next altHost: after the ack a JDBC driver ends its connect on any error. */
+   if (no_server_admits (*m))
+     {
++      btrace ("IArrive port=%d res=refused", (int) job->port);
+       __atomic_add_fetch (&m->shm->brd_num_rejected, 1, __ATOMIC_RELAXED);
+       send_error_code_to_driver (clt_sock_fd, CAS_ER_FREE_SERVER, job->driver_info);
+       close (clt_sock_fd);
+@@ -2048,6 +2074,7 @@ brd_park_client (SOCKET clt_sock_fd, const T_MAX_HEAP_NODE *job)
+ 	}
+     }
+ 
++  btrace ("IArrive port=%d res=acked", (int) job->port);
+   reply = htonl (reply);
+   if (send_all (clt_sock_fd, &reply, sizeof (reply)) != 0)
+     {
+@@ -2107,6 +2134,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+   db_name[len] = '\0';
+ 
+   UNIT_TEST_STEP ("brd.disp.start");
++  btrace ("DStart db=%s port=%d", db_name, (int) job->port);
+ 
+   /* only this database's server is dialed and re-synced (its channel's RESYNC): a server of another database
+    * that has not been re-synced since this broker started may hold a session with the token drawn below */
+@@ -2114,9 +2142,11 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+     {
+       std::snprintf (db_name, sizeof (db_name), "%.*s", SRV_CON_DBNAME_SIZE, pj->db_info);
+     }
++  btrace ("DDial db=%s", db_name);
+   std::shared_ptr<channel> ch = channel_get_or_dial (*m, db_name);
+   if (UNIT_TEST_CHOICE ("disp.server_down", m, false) || ch == NULL)
+     {
++      btrace ("IDone db=%s port=%d res=noserver", db_name, (int) job->port);
+       /* server not up: immediate retryable rejection (#117 D5/D7) */
+       reject_client_no_server (*m, job->clt_sock_fd, db_name, job->driver_info);
+       close (job->clt_sock_fd);
+@@ -2145,6 +2175,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+       }
+       if (behind)
+ 	{
++	  btrace ("DGiveUp");
+ 	  seat_wait (*m, db_name, std::move (pj));
+ 	  return;
+ 	}
+@@ -2160,6 +2191,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+     }
+ 
+   UNIT_TEST_STEP ("brd.disp.admitted");
++  btrace ("DWait");
+ 
+   adopt::handoff_body body;
+   std::memset (&body, 0, sizeof (body));
+@@ -2198,6 +2230,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+ 	  return;
+ 	}
+       fd_transferred = false;
++      btrace ("IHandoff db=%s port=%d", db_name, (int) job->port);
+       handoff_result = channel_request (*ch, adopt::msg_op::HANDOFF, &body, sizeof (body), NULL, 0,
+ 				       job->clt_sock_fd, &reply_header, reply_body, sizeof (reply_body),
+ 				       &fd_transferred);
+@@ -2215,10 +2248,13 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+ 	{
+ 	  break;
+ 	}
++      btrace ("DTaken db=%s tok=%u", db_name, body.token);
+       UNIT_TEST_STEP ("brd.disp.taken");
+     }
+   if (handoff_result != 0)
+     {
++      btrace ("DSendFail db=%s", db_name);
++      btrace ("IDone db=%s port=%d res=%s", db_name, (int) job->port, fd_transferred ? "lost" : "rejected");
+       brd_debug ("handoff db=%s: request failed/timeout", db_name);
+       if (!fd_transferred)
+ 	{
+@@ -2242,6 +2278,12 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+ 	  int zero = 0;
+ 	  (void) send_all (job->clt_sock_fd, &zero, sizeof (int));
+ 	}
++      {
++	adopt::resync_token_body tla_ack;
++	std::memcpy (&tla_ack, reply_body, sizeof (tla_ack));
++	btrace ("DSendOk db=%s tok=%u", db_name, tla_ack.token);
++	btrace ("IDone db=%s port=%d res=handed", db_name, (int) job->port);
++      }
+       __atomic_add_fetch (&m->shm->brd_num_handoffs, 1, __ATOMIC_RELAXED);	/* the lanes of every database */
+       close (job->clt_sock_fd);	/* the server owns the connection now */
+       if (pj->waiting)
+@@ -2251,6 +2293,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+       return;
+     }
+ 
++  btrace ("DSendNo db=%s", db_name);
+   /* HANDOFF_REJECT for want of a seat: the connection waits in its database's list until a seat is given back,
+    * or its deadline after its last try */
+   adopt::reject_body reject = { 0, 0 };
+@@ -2261,6 +2304,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+   if (reject.reason == (std::int32_t) adopt::reject_reason::CLIENTS_EXCEEDED && !pj->last)
+     {
+       pj->seen = reject.seat_generation;
++      btrace ("IDone db=%s port=%d res=seatwait", db_name, (int) job->port);
+       seat_wait (*m, db_name, std::move (pj));
+       return;
+     }
+@@ -2268,6 +2312,7 @@ brd_dispatch_job (T_MAX_HEAP_NODE *job)
+   /* shutting down, a malformed handoff, or no seat by the deadline — a negative ACK proves no session was
+    * started, so the driver gets the retryable error */
+   brd_debug ("handoff db=%s: refused op=%u reason=%d last=%d", db_name, reply_header.op, reject.reason, pj->last);
++  btrace ("IDone db=%s port=%d res=rejected", db_name, (int) job->port);
+   reject_client (*m, job->clt_sock_fd, CAS_ER_FREE_SERVER, job->driver_info);
+   close (job->clt_sock_fd);
+ }
+@@ -2341,6 +2386,7 @@ brd_route_job (T_MAX_HEAP_NODE *job)
+ 	    std::lock_guard<std::mutex> guard (m->db_info_mutex);
+ 	    m->db_info_by_job.erase (job->id);
+ 	  }
++	  btrace ("IRoute db=%s port=%d res=nosock", db_name, (int) job->port);
+ 	  reject_client_no_server (*m, job->clt_sock_fd, db_name, job->driver_info);
+ 	  close (job->clt_sock_fd);
+ 	  return;
+@@ -2378,11 +2424,13 @@ brd_route_job (T_MAX_HEAP_NODE *job)
+     if (!counted || ln->jobs.size () + ln->busy + waiting < (std::size_t) m->job_queue_size)
+       {
+ 	ln->jobs.push_back (*job);
++	btrace ("IRoute db=%s port=%d res=q", db_name, (int) job->port);
+ 	ln->cv.notify_one ();
+ 	return;
+       }
+   }
+   UNIT_TEST_STEP ("brd.route.full");
++  btrace ("IRoute db=%s port=%d res=full", db_name, (int) job->port);
+   brd_debug ("route db=%s: %d connections held", db_name, m->job_queue_size);
+   {
+     std::lock_guard<std::mutex> guard (m->db_info_mutex);
+@@ -2402,6 +2450,18 @@ brd_token_channel (manager &m, unsigned int token, const unsigned char *clt_ip,
+   {
+     std::lock_guard<std::mutex> guard (m.tokens_mutex);
+     auto range = m.tokens.equal_range (token);
++    int tla_cands = 0;
++    for (auto tla_it = range.first; tla_it != range.second; ++tla_it)
++      {
++	if ((clt_ip == NULL || std::memcmp (tla_it->second.clt_ip, clt_ip, 4) == 0)
++	    && (clt_port == 0 || tla_it->second.clt_port == clt_port))
++	  {
++	    tla_cands++;
++	    found = tla_it->second;
++	  }
++      }
++    btrace ("CnLook tok=%u port=%d cands=%d db=%s", token, (int) clt_port, tla_cands,
++	       tla_cands == 1 ? found.db_name.c_str () : "-");
+     for (auto it = range.first; it != range.second; ++it)
+       {
+ 	if ((clt_ip == NULL || std::memcmp (it->second.clt_ip, clt_ip, 4) == 0)
+@@ -2438,10 +2498,12 @@ brd_cancel (unsigned int token, const unsigned char *clt_ip, unsigned short clt_
+   UNIT_TEST_STEP ("brd.cancel.looked");
+   if (ch == NULL)
+     {
++      btrace ("CnNone tok=%u", token);
+       return -1;
+     }
+   UNIT_TEST_STEP ("tok.cancel.found");
+   adopt::session_ref_body body = { token, session_id, clt_port, (std::uint8_t) (has_session_id ? 1 : 0), 0 };
++  btrace ("CnSend db=%s tok=%u has=%d sid=%u", ch->db_name.c_str (), token, has_session_id ? 1 : 0, session_id);
+   adopt::msg_header reply_header;
+   adopt::cancel_reply_body reply;
+   if (channel_request (*ch, adopt::msg_op::CANCEL, &body, sizeof (body), NULL, 0, -1,
+diff --git a/src/connection/adoption.cpp b/src/connection/adoption.cpp
+index 699be84db2..c53e1ed7b6 100644
+--- a/src/connection/adoption.cpp
++++ b/src/connection/adoption.cpp
+@@ -29,6 +29,7 @@
+ #if defined (SERVER_MODE)
+ 
+ #include "adoption.hpp"
++#include "tla_trace.h"
+ #include "driver_session.hpp"
+ 
+ #include <fcntl.h>
+@@ -498,6 +499,8 @@ namespace cubconn
+ 	  it->second.binding->tran_index = tran_index;
+ 	  it->second.binding->session_id = session_id;
+ 	  it->second.binding->session_id_required = session_id_required;
++	  tla_trace ("SLogin db=%s tok=%u sid=%u req=%d broker=%s", m->db_name.c_str (), token, session_id,
++		     session_id_required ? 1 : 0, it->second.broker_name);
+ 	}
+     }
+ 
+@@ -507,6 +510,10 @@ namespace cubconn
+     static bool
+     binding_names_locked (const session_binding &binding, const session_ref_body &ref)
+     {
++      if (tla_knob ("CUBRID_TLA_B4_NO_SID"))
++	{
++	  return true;	/* knob: the server before this change */
++	}
+       if (ref.client_port != 0 && ref.client_port != binding.client_port)
+ 	{
+ 	  return false;
+@@ -1277,6 +1284,7 @@ namespace cubconn
+ 	    found = true;
+ 	  }
+       }
++      tla_trace ("SFin db=%s tok=%u broker=%s", m->db_name.c_str (), token, found ? owner_broker : "-");
+       m->registry_cv.notify_all ();
+       UNIT_TEST_STEP ("adopt.finish.erased");
+       if (!found || direct)
+@@ -1820,6 +1828,8 @@ namespace cubconn
+       if (send_message (ch, msg_op::HANDOFF_ACK, &ack, sizeof (ack)) == NO_ERROR)
+ 	{
+ 	  UNIT_TEST_STEP ("adopt.handoff.acked");
++	  tla_trace ("SAck db=%s tok=%u port=%d broker=%s", m.db_name.c_str (), token, (int) ack.client_port,
++		     ch.broker_name);
+ 	  session_start_release (start, &params);
+ 	  return;
+ 	}
+@@ -2036,6 +2046,7 @@ namespace cubconn
+ 	}
+ 
+       session_start_release (start, &params);
++      tla_trace ("SAck db=%s tok=%u port=0 broker=__direct__", m.db_name.c_str (), params.token);
+       UNIT_TEST_STEP ("adopt.direct.committed");
+       return true;
+     }
+@@ -2066,6 +2077,7 @@ namespace cubconn
+ 	      reply.cancelled = 1;
+ 	    }
+ 	}
++      tla_trace ("SCancel db=%s tok=%u hit=%d", m.db_name.c_str (), body.token, reply.cancelled ? 1 : 0);
+       (void) send_message (ch, msg_op::CANCEL_REPLY, &reply, sizeof (reply));
+     }
+ 
+@@ -2718,6 +2730,7 @@ channel_done:
+       manager *m = new manager ();
+       m->db_name = db_name;
+       m->socket_path = get_adoption_domain_path (db_name);
++      tla_trace ("SStart db=%s", db_name);
+ 
+       struct sockaddr_un addr;
+       if (m->socket_path.length () >= sizeof (addr.sun_path))
+diff --git a/src/base/tla_trace.h b/src/base/tla_trace.h
+new file mode 100644
+index 0000000000..d00d206751
+--- /dev/null
++++ b/src/base/tla_trace.h
+@@ -0,0 +1,46 @@
++/* scratch TLATRACE helper (CBRD-27430 B1a trace validation) */
++#ifndef _TLA_TRACE_H_
++#define _TLA_TRACE_H_
++#include <fcntl.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <time.h>
++#include <unistd.h>
++#include <sys/syscall.h>
++#include <string.h>
++static inline long long
++tla_now (void)
++{
++  struct timespec ts;
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  return (long long) ts.tv_sec * 1000000000LL + ts.tv_nsec;
++}
++static inline void
++tla_trace_at (long long ns, const char *fmt, ...)
++{
++  const char *path = getenv ("CUBRID_TLATRACE_OUT");
++  char buf[1024];
++  int n;
++  va_list ap;
++  int fd;
++  if (path == NULL || path[0] == '\0')
++    {
++      return;
++    }
++  n = snprintf (buf, sizeof (buf), "TLATRACE %lld %d ", ns, (int) getpid ());
++  va_start (ap, fmt);
++  n += vsnprintf (buf + n, sizeof (buf) - n - 1, fmt, ap);
++  va_end (ap);
++  buf[n++] = '\n';
++  fd = open (path, O_WRONLY | O_APPEND | O_CREAT, 0644);
++  if (fd >= 0)
++    {
++      (void) write (fd, buf, n);
++      close (fd);
++    }
++}
++#define tla_trace(...) tla_trace_at (tla_now (), __VA_ARGS__)
++#define TLA_TID ((int) syscall (SYS_gettid))
++static inline int tla_knob (const char *name) { const char *v = getenv (name); return v != NULL && v[0] == '1'; }
++#endif
