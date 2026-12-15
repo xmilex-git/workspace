@@ -30,6 +30,11 @@ after develop's CAS restart — this replaces round 1 Q4's "the connection and t
 `Memory.mutant-inplace.cfg`); Q3 the parameter is `max_server_memory_size`; Q4 two new server errors (the server
 limit refusal; the session hard limit stop) and develop's CAS log lines kept in the session's SQL log; Q5 claims
 C1–C10.
+Implementation round (orchestrator 2026-12-15): Q1 the reset happens only at a reclaim and at a yield of a session over its
+soft limit; a seat yield or a broker reset under the limit keeps the client context (round 1 Q7 changed: develop's
+CHANGE CLIENT gave the resuming client a warm CAS, `cas_execute.c:592-617` at develop `0e61c6cdb8`); Q2 a
+KEEP_CONNECTION=ON session takes the same reclaim, and until #689 lands its connection end ends the session (the
+fold's ON rule now) — not modeled apart: it is `Disconnect`.
 
 ## Claim and sources
 
@@ -44,7 +49,7 @@ C1–C10.
 | C7 | `OneOwner` | safety | A kept session's client half is touched by one thread: its reset ends before another connection can resume it. | round 2 Q2, Q5 |
 | C8 | `SoftBack` | liveness | A session at a safe point over its soft limit comes back under it (or ends). | round 1 Q4 (soft); round 2 Q2 |
 | C9 | `HardStops` | liveness | A running statement over the hard limit stops. | round 1 Q4 (hard); round 2 Q1 |
-| C10 | `KeptEmpty` | safety | A kept session whose reset ended holds no client-half memory. | round 1 Q7 |
+| C10 | `KeptBounded`, witness `NotKeptWarm` | safety + witness | A kept session holds no more client-half memory than its soft limit: a reclaimed one holds none once its reset ended, a session yielded under its limit keeps its context warm. | round 1 Q7, **changed by implementation round Q1** (orchestrator 2026-12-15: develop's CHANGE CLIENT left the CAS's workspace warm, so only a reclaim, or a yield over the soft limit, resets) |
 
 C8 and C9 assume only that the session thread's own boundary work proceeds: weak fairness on `Reclaim`, `ResetDone`,
 `Check` and `Fail` (and on `DRead`/`DKill` for the daemon option). Code: the session thread runs them at its request
@@ -67,7 +72,7 @@ Planned code sites at `799d70c342` (the implementation adds the guarded parts).
 | `Fail(s)` | the error reply: `ux_end_tran (CCI_TRAN_ROLLBACK)` then the reply; `hardAfter` makes the reclaim due | session thread only | single owner |
 | `EndTran(s)` | CAS_FC_END_TRAN, no memory guard | session thread only | single owner |
 | `Reclaim(s)` | the boundary where develop's `restart_is_needed` returned 1 (`cas_dispatch.c:895` FN_KEEP_SESS): the yield path of `driver_session.cpp` `retire` (`registry_auto_finish`) | session thread only until the publish | the close and the start of the reset happen before anything is published |
-| `Yield(s)` | #672 yield for a seat or `cubrid broker reset`, same `retire` path | as above | as above |
+| `Yield(s)` | #672 yield for a seat or `cubrid broker reset`, same `retire` path; it resets only when the session is over its soft limit | as above | as above |
 | `reset`, `ResetDone(s)` | in `retire`, before `ux_end_session` keeps the session: `hm_srv_handle_table_final`, statement cache clear, workspace reset (destroy + recreate the session's lea heap); then `session.c:933` publishes `csc_kept` under `session_p->mutex` | the publish is the mutex section at :933 | the reset is the old thread's private work; the publish is one mutex section |
 | `Disconnect(s)` | `retire` without a yield: rollback, `ux_end_session`, `boot_unregister_client` | session thread only | single owner |
 | `dq`, `DRead`, `DKill` | daemon option only (rejected, round 2 Q1): `logtb_set_tran_index_interrupt` on the tran index read earlier | none between the read and the interrupt | two steps: the read and the interrupt are separate sections |
@@ -105,7 +110,8 @@ Planned code sites at `799d70c342` (the implementation adds the guarded parts).
 | `Memory.mutant-publish-before-reset` | C7 | the order reset → publish (`csc_kept` set first) | violation `OneOwner` |
 | `Memory.mutant-inplace` | C8 | option R2-Q2 (b), rejected: the reclaim keeps the connection and what the handles pin | liveness (`SoftBack`; the session's every later statement fails at the hard check) |
 | `Memory.mutant-no-check` | C9 | the self check at `enter_server` | liveness (`HardStops`) |
-| `Memory.mutant-keep-on-yield` | C10 | the reset of the client half | violation `KeptEmpty` |
+| `Memory.mutant-keep-on-yield` | C10 | the reset of the client half after a reclaim | violation `KeptBounded` |
+| `Memory.mutant-yield-keeps-over` | C10 | the reset of a session that yields over its soft limit | violation `KeptBounded` |
 
 ## Witnesses
 
@@ -114,6 +120,7 @@ Planned code sites at `799d70c342` (the implementation adds the guarded parts).
 | `Memory.witness-dbaover` | a DBA session runs a statement while the server is at its limit (C3) |
 | `Memory.witness-hardfail` | a statement fails at the hard limit and its transaction is rolled back |
 | `Memory.witness-softreclaim` | a session over its soft limit reclaims through the yield |
+| `Memory.witness-keptwarm` | a session yielded under its soft limit stays kept with its client half (a warm resume) |
 | `Memory.witness-hard-reclaim-nosoft` | with `APPL_SERVER_MAX_SIZE=0` (no soft limit) a hard-limit failure alone brings the reclaim |
 
 ## Dead expressions
@@ -125,8 +132,8 @@ Sub-expressions the pass cfgs never evaluate:
 | `Memory.tla:171`, `Memory.tla:172` | `Refuse`'s effect | violation ghost: a DBA refusal is enabled only under `Mutant = "refuse_dba"` (`Memory.mutant-refuse-dba.cfg` fires it) |
 | `Memory.tla:198` | `EndTran`'s `tran'` inside `ENABLED EndTran(s)` | not dead: `EndTranOpen` evaluates the action under ENABLED, where TLC reports the primed assignment's nested reference as 0; the action itself fires (coverage of `EndTran` is non-zero) |
 | `Memory.tla:214`, `Memory.tla:215`, `Memory.tla:216` | `Reclaim`'s in-place branch | option-only branch: `SoftAction = "inplace"`, rejected in round 2 Q2 (`Memory.mutant-inplace.cfg` fires it) |
-| `Memory.tla:260`, `Memory.tla:261` | `DRead`'s effect | option-only branch: `HardCheck = "daemon"`, rejected in round 2 Q1 (`Memory.mutant-daemon-*.cfg` fire it) |
-| `Memory.tla:265`, `Memory.tla:267`, `Memory.tla:268`, `Memory.tla:269` | `DKill`'s effect | the same option (`Memory.mutant-daemon-kill.cfg` fires it) |
+| `Memory.tla:261`, `Memory.tla:262` | `DRead`'s effect | option-only branch: `HardCheck = "daemon"`, rejected in round 2 Q1 (`Memory.mutant-daemon-*.cfg` fire it) |
+| `Memory.tla:266`, `Memory.tla:268`, `Memory.tla:269`, `Memory.tla:270` | `DKill`'s effect | the same option (`Memory.mutant-daemon-kill.cfg` fires it) |
 
 ## Bounds
 
@@ -138,42 +145,44 @@ an IndInv conjunct; for `Mutant = "none"` it is the guard of `EndTran` read back
 
 ## Result
 
-2026-12-15, `tools/tla/tla-check docs/tla/CBRD-27430-I8` → `RESULT: OK`; run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I8-20261215-103135-133639`. TLAPS 요청 없음. Trace validation: trace-exempt (design before implementation). Engine sha read: fork `cas-fold-v2` `799d70c342`.
+2026-12-15 (after implementation round Q1), `tools/tla/tla-check docs/tla/CBRD-27430-I8` → `RESULT: OK`; run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I8-20261215-104039-199140` (the earlier `RESULT: OK` run `CBRD-27430-I8-20261215-103135-133639` is superseded: it checked the reset at every yield). TLAPS 요청 없음. Trace validation: trace-exempt (design before implementation). Engine sha read: fork `cas-fold-v2` `799d70c342`.
 
 ```
-Memory expect=[pass] got=[pass] states=38103/7058 depth=18 2s dead-expr-lines=171,172,198,214,215,216,260,261,265,267,268,269
-Memory.live expect=[pass] got=[pass] states=38103/7058 depth=18 3s dead-expr-lines=171,172,214,215,216,260,261,265,267,268,269
-Memory.mutant-daemon-kill expect=[violation KillOwnOnly] got=[violation KillOwnOnly] states=18286/4797 depth=12 2s
-Memory.mutant-daemon-late expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=593/260 depth=7 1s
-Memory.mutant-inplace expect=[liveness] got=[liveness] states=55039/10514 depth=20 3s
-Memory.mutant-keep-on-yield expect=[violation KeptEmpty] got=[violation KeptEmpty] states=1643/624 depth=8 1s
-Memory.mutant-no-check expect=[liveness] got=[liveness] states=19279/3682 depth=16 2s
-Memory.mutant-no-end-check expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=685/287 depth=7 1s
-Memory.mutant-no-refuse-connect expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=246/123 depth=6 1s
-Memory.mutant-no-refuse-stmt expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=224/124 depth=6 2s
-Memory.mutant-publish-before-reset expect=[violation OneOwner] got=[violation OneOwner] states=184/98 depth=6 1s
-Memory.mutant-reclaim-in-tran expect=[violation ReclaimSafe] got=[violation ReclaimSafe] states=526/259 depth=7 1s
-Memory.mutant-refuse-commit expect=[violation EndTranOpen] got=[violation EndTranOpen] states=198/121 depth=6 2s
-Memory.mutant-refuse-dba expect=[violation DbaServed] got=[violation DbaServed] states=112/80 depth=6 1s
-Memory.nosoft expect=[pass] got=[pass] states=36469/7058 depth=18 2s dead-expr-lines=171,172,198,214,215,216,260,261,265,267,268,269
-Memory.scale-3 expect=[pass] got=[pass] states=4069767/624024 depth=29 35s dead-expr-lines=171,172,198,214,215,216,260,261,265,267,268,269
-Memory.witness-dbaover expect=[violation NotDbaOver] got=[violation NotDbaOver] states=239/132 depth=6 2s
-Memory.witness-hard-reclaim-nosoft expect=[violation NotSoftReclaim] got=[violation NotSoftReclaim] states=60/46 depth=5 1s
-Memory.witness-hardfail expect=[violation NotHardFail] got=[violation NotHardFail] states=1224/492 depth=8 1s
-Memory.witness-softreclaim expect=[violation NotSoftReclaim] got=[violation NotSoftReclaim] states=65/51 depth=5 1s
-Memory.apalache-indinv expect=[pass] got=[pass] apalache 7s
+Memory expect=[pass] got=[pass] states=36759/6768 depth=18 2s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
+Memory.live expect=[pass] got=[pass] states=36759/6768 depth=18 3s dead-expr-lines=171,172,214,215,216,261,262,266,268,269,270
+Memory.mutant-daemon-kill expect=[violation KillOwnOnly] got=[violation KillOwnOnly] states=17313/4510 depth=12 2s
+Memory.mutant-daemon-late expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=513/224 depth=7 2s
+Memory.mutant-inplace expect=[liveness] got=[liveness] states=51961/9826 depth=20 3s
+Memory.mutant-keep-on-yield expect=[violation KeptBounded] got=[violation KeptBounded] states=2662/925 depth=9 1s
+Memory.mutant-no-check expect=[liveness] got=[liveness] states=18319/3472 depth=16 2s
+Memory.mutant-no-end-check expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=506/225 depth=7 1s
+Memory.mutant-no-refuse-connect expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=243/122 depth=6 1s
+Memory.mutant-no-refuse-stmt expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=252/129 depth=6 1s
+Memory.mutant-publish-before-reset expect=[violation OneOwner] got=[violation OneOwner] states=2602/823 depth=9 2s
+Memory.mutant-reclaim-in-tran expect=[violation ReclaimSafe] got=[violation ReclaimSafe] states=658/294 depth=7 1s
+Memory.mutant-refuse-commit expect=[violation EndTranOpen] got=[violation EndTranOpen] states=184/109 depth=6 1s
+Memory.mutant-refuse-dba expect=[violation DbaServed] got=[violation DbaServed] states=108/74 depth=5 2s
+Memory.mutant-yield-keeps-over expect=[violation KeptBounded] got=[violation KeptBounded] states=1119/454 depth=8 1s
+Memory.nosoft expect=[pass] got=[pass] states=48735/9488 depth=20 3s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
+Memory.scale-3 expect=[pass] got=[pass] states=3723801/578986 depth=29 38s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
+Memory.witness-dbaover expect=[violation NotDbaOver] got=[violation NotDbaOver] states=273/150 depth=6 1s
+Memory.witness-hard-reclaim-nosoft expect=[violation NotSoftReclaim] got=[violation NotSoftReclaim] states=2270/797 depth=9 2s
+Memory.witness-hardfail expect=[violation NotHardFail] got=[violation NotHardFail] states=1077/434 depth=8 1s
+Memory.witness-keptwarm expect=[violation NotKeptWarm] got=[violation NotKeptWarm] states=714/322 depth=7 2s
+Memory.witness-softreclaim expect=[violation NotSoftReclaim] got=[violation NotSoftReclaim] states=1170/460 depth=8 1s
+Memory.apalache-indinv expect=[pass] got=[pass] apalache 8s
 ```
 
 ```
 spec sha256:
-29f310b76bbd50363c0eb386c23228bf3fd435a2a26dfe9f92601db21f4dd88f  Memory.tla
+3dde43b8801fd43acf2543b6b91de3755ae7468ee32fb93f4941d5fc7d779fb1  Memory.tla
 6bc6417e5e09f57b3b7a50bf8c404c9ba31ac5992361153fa89159db02dbff35  Memory.apalache-indinv.cfg
-2d63369a5035e344d71b213b9df638d0073ca1a8063b42616acddf9486e586d7  Memory.cfg
+afd003d0a11183e7314e19a1e9bdd69a1c493dd51f2b2bf2b00ccf11547d8b12  Memory.cfg
 17bb9523b9042a1df20eb31453337361cddcdc1ecac1b22e5d7fb6225989a8fa  Memory.live.cfg
 dc749956a27d8d26bdf6223f39d6b95edbd7beacb5dd06300fa2f3903ef48282  Memory.mutant-daemon-kill.cfg
 06244ec7bc97e840cc2e3cdf2c0f78393d84f4d996bb3874eb1998e8742049bd  Memory.mutant-daemon-late.cfg
 c4fb435d903789b0ebb071cddde8c26344c2e5f5b2ffa739bc3805e2383f3a01  Memory.mutant-inplace.cfg
-93e5161b14d7ae98dc2645eb9d951fb360edaaf6a4bc755c9fa534b5f2e48afa  Memory.mutant-keep-on-yield.cfg
+d63e13b2cdf8c8a2fca7828603f1f7908c0ecdfb0ad292ac7c2424706b94f205  Memory.mutant-keep-on-yield.cfg
 f955b62e2d7ddf950671e2f7ef49140c82d9419849545e928ff28d2970ac85dc  Memory.mutant-no-check.cfg
 c2a3299f393fbab3a936b830624affcafe805147e8054f49870ad77fd32b250c  Memory.mutant-no-end-check.cfg
 1bc9b0b344ad6d14196abb1a5a05b7f7b4a3942ae03fae760f55f673f8ce6060  Memory.mutant-no-refuse-connect.cfg
@@ -182,11 +191,13 @@ d900ffd8ca89b68308225e5231cb3a716f3c6828da666b1dc19311e6a1d0792d  Memory.mutant-
 6da3869961cd751df913f9fddf2ecc8be3c63a04e9d3ce54e95790c1dc45cb52  Memory.mutant-reclaim-in-tran.cfg
 589d93f070b8111b2f882d3c1116f0612f2bf2d970f5683f8b871a601dd3ab1b  Memory.mutant-refuse-commit.cfg
 1eb1802600755fcb8951fc1e53c732cd4288b8ed687fa52ba9a23d0dbcfd5ee3  Memory.mutant-refuse-dba.cfg
-b077f620137e6fcbb75c6d2dd8e9a1e8ade57296ae56bb8c9d4eaf1068178596  Memory.nosoft.cfg
-1d9c9a5e01944d14f3377a813cf8b75a4300c4fe69b19d6d1e259b45ea5fc048  Memory.scale-3.cfg
+4135577c9457b5188bc14de69ac7f8e9c8472a279ec737eff39757e78f27f465  Memory.mutant-yield-keeps-over.cfg
+3a6e172e6fdc6516df0976e8b1793be5dc500a75400dc555671924f6f8dbc588  Memory.nosoft.cfg
+945b94c0c0124b75a4c8dcf0786beb416e88d78199138eb6a09c697a70257ba0  Memory.scale-3.cfg
 544480248b571aed2b05cd7f496a969266d39ff2b99ce965c7758c15201cb75b  Memory.witness-dbaover.cfg
 b2924a27e3a8a724cca0a4716907ed66331ecfa260895a99cafd59d842156b0e  Memory.witness-hard-reclaim-nosoft.cfg
 14ff8582d8b984b57eb787900320c304bce42dbef3a8623d8b797213bdb5e1be  Memory.witness-hardfail.cfg
+50922d2a0b3432301b3d9de4bf0083c0f87dddb0dbed9d0643054f12ab76f863  Memory.witness-keptwarm.cfg
 14cc12581690727d3f752e3b8cae50b8bef7941c14538b4cef62882ad57dd4da  Memory.witness-softreclaim.cfg
-30479c901b73ca9aa2c2970652f08a449f170372348a019a1f4ef7e3e61f2f0b  MAP.md
+26715a6601e6d603c0861140aa79e5a1677cc76a38b51d640928aa11546195dc  MAP.md
 ```

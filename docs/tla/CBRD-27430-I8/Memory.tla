@@ -216,11 +216,12 @@ Reclaim(s) ==
             /\ UNCHANGED <<st, reset, tidx>>
   /\ UNCHANGED <<stmt, pin, over, dq>>
 
-(* a yield for a seat or a broker reset (#672): the same path ends in a kept session whose client half is reset *)
+(* a yield for a seat or a broker reset (#672): the kept session keeps its client half warm, as develop's CHANGE
+   CLIENT left the CAS's workspace; only a session over its soft limit is reset (implementation round Q1) *)
 Yield(s) ==
   /\ Safe(s)
   /\ st' = [st EXCEPT ![s] = "kept"]
-  /\ reset' = [reset EXCEPT ![s] = TRUE]
+  /\ reset' = [reset EXCEPT ![s] = (Soft > 0 /\ Mem(s) > Soft /\ Mutant # "yield_keeps_over")]
   /\ tidx' = [tidx EXCEPT ![s] = NoT]
   /\ hardAfter' = [hardAfter EXCEPT ![s] = FALSE]
   /\ UNCHANGED <<tran, stmt, pin, loose, done, over, dq, ghost>>
@@ -312,8 +313,8 @@ ReclaimSafe == "unsafeReclaim" \notin ghost
 \* C7: a kept session's client half is touched by one thread: the reset ends before the session can be resumed
 OneOwner == "twoOwners" \notin ghost
 
-\* C10: a kept session whose reset ended holds no client-half memory
-KeptEmpty == \A s \in S : (st[s] = "kept" /\ ~reset[s]) => Mem(s) = 0
+\* C10: a kept session holds no more client-half memory than its soft limit (none once its reset ended after a reclaim)
+KeptBounded == \A s \in S : (st[s] = "kept" /\ ~reset[s] /\ Soft > 0) => Mem(s) <= Soft
 
 \* C8: a session at a safe point over its soft limit comes back under it (or ends)
 SoftBack == \A s \in S : (Safe(s) /\ Soft > 0 /\ Mem(s) > Soft) ~> (Mem(s) <= Soft \/ st[s] = "gone")
@@ -325,6 +326,7 @@ HardStops == \A s \in S : (st[s] = "att" /\ stmt[s] = "run" /\ Mem(s) > Hard) ~>
 NotDbaOver == ~\E s \in Dba : over /\ st[s] = "att" /\ stmt[s] = "run"
 NotHardFail == ~\E s \in S : hardAfter[s]
 NotSoftReclaim == ~\E s \in S : st[s] = "kept" /\ reset[s]
+NotKeptWarm == ~\E s \in S : st[s] = "kept" /\ ~reset[s] /\ Mem(s) > 0
 
 ----------------------------------------------------------------------------
 (* inductive invariant *)
@@ -336,7 +338,7 @@ IndInv ==
   /\ KillOwnOnly
   /\ ReclaimSafe
   /\ OneOwner
-  /\ KeptEmpty
+  /\ KeptBounded
   /\ \A s \in S : Mem(s) <= MaxMem
   /\ \A s \in S : (st[s] = "att") <=> (tidx[s] # NoT)
   /\ \A s, x \in S : (s # x /\ st[s] = "att" /\ st[x] = "att") => tidx[s] # tidx[x]
