@@ -835,6 +835,22 @@ tla-check +DIRS:
 tla-selftest:
     "{{justfile_directory()}}/tools/tla/tla-check" --prove "{{justfile_directory()}}"/.agents/skills/cubrid-tla/examples/*/
 
+# Link tools/hooks/cubrid-code-style-pre-push.sh as pre-push of the engine repo's common git dir, so every
+# worktree of it runs the CI code-style check before a push (bypass: CUBRID_SKIP_STYLE=1).
+[doc("Install the CUBRID code-style pre-push hook into the engine repo's common git dir")]
+install-engine-hooks repo=(env_var("HOME") / "dev/cubrid-worktree/develop"):
+    #!/usr/bin/env bash
+    set -eu
+    gitdir=$(git -C "{{repo}}" rev-parse --path-format=absolute --git-common-dir)
+    [ -z "$(git -C "{{repo}}" config --get core.hooksPath || true)" ] || { echo "ERROR: core.hooksPath is set in {{repo}}; hooks/ is not read" >&2; exit 1; }
+    src="{{justfile_directory()}}/tools/hooks/cubrid-code-style-pre-push.sh"
+    hook="$gitdir/hooks/pre-push"
+    if [ -e "$hook" ] && [ "$(readlink -f "$hook")" != "$src" ]; then
+        echo "ERROR: $hook exists and is not this hook; move it away first" >&2; exit 1
+    fi
+    ln -sfn "$src" "$hook"
+    ls -l "$hook"
+
 # Read-only workspace hygiene check: stray root files, tracked .pyc, skill PITFALLS drift, and .git_ignored_dir usage.
 [doc("Read-only workspace hygiene audit (root clutter, tracked .pyc, skill drift, scratch size)")]
 hygiene-check:
