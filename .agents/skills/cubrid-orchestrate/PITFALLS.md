@@ -224,3 +224,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Routing a notification
 - Case (2026-12-14, ADR 0093): the notifier gained `CI 충돌` and two 확인 필요 events (cubrid-orchestrate-notify P12) for gha-ci's merged runs (CUBRIDQA-1741) and the bot's TC merge (CUBRIDQA-1742); the user decided the three-repo sync and `/run all` for a TC conflict before the engine merge and a TC-only merge of TC develop after it ("b로 해."), and that old rules go the moment the new mode is seen ("merged develop << 이걸 발견하는 순간, 예전 원칙들은 지우고 skill을 깔끔하게 유지하라").
 - Source: the user, to the orchestrator session
+
+### P36 — the orchestrator asked the user whether to take up a gap another author only noted
+- Rule: Only work someone explicitly asks of us is work: a gap another author names in their own PR or review as outside their scope ("이 PR 범위 밖", a follow-up candidate), a session's "후속 후보, 사용자 판단" line, or a defect in a TC we wrote that nobody asked us to fix is left as it is — no question to the user, no session, no pending line; it is mentioned in the report as a fact at most. Work starts only from a request addressed to us (a review request, a mention that asks us, an assignment) or the user's own words.
+- Applies at: Answering a work session
+- Case (2026-12-15, cbrd-27819): reviewing swi0110's shell TC private-ex#5815, the review session reported as a "후속 후보 (사용자 판단)" that our SQL TC sql/_36_guava/cbrd_27819 lacks the ROUND/TRUNC large-negative-scale case, which the PR body listed under "SQL TC 쪽 빈틈 (이 PR 범위 밖)"; the orchestrator asked the user whether to add it. The user: "우리 할 일 아니야. 냅둬. 명시적으로 우리한테 하라 그런것만 해야해. 자기개선해".
+- Source: the user, to the orchestrator session

@@ -360,3 +360,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c
 - Case (2026-12-11, PR #8940 r7, CBRD-28349): the head aa3126f3ab dropped the redo length's 0x40000000 format bit. The review reproduced develop-written logs recovered by the head (200 rows corrupted, optdebug assert at vacuum.c:3099) and the reverse, and posted REQUEST_CHANGES 6294112225 with an inline proposing `disk_compatibility_level` 11.52 before the stop arrived. The user: "야 이런 리뷰좀 올리지마 우린 lockstep 업그레이드만 할거고 심지어 아직 릴리즈 전이란말이야." The inline was deleted, the review withdrawn and an Approve re-posted on the same-build evidence.
 - Source: the user's feedback in the orchestrator session
+
+### P56 — a review listed an out-of-scope gap the author noted as a follow-up for the user
+- Rule: A gap the author names in their own PR as outside its scope, or one in another TC that nobody asked us about, is not a follow-up of the review: it goes in no report line as "후속 후보" or "사용자 판단" and into no question; the review covers what the PR asks to be judged.
+- Applies at: Writing the report (Step 5)
+- Case (2026-12-15, private-ex#5815): the PR body listed "SQL TC 쪽 빈틈 (이 PR 범위 밖)" (ROUND/TRUNC large negative scale missing from sql/_36_guava/cbrd_27819); the review report carried it as "후속 후보 (사용자 판단)", the orchestrator asked the user, and the user answered "우리 할 일 아니야. 냅둬. 명시적으로 우리한테 하라 그런것만 해야해."
+- Source: the user, to the orchestrator session

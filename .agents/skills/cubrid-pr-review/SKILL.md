@@ -180,6 +180,7 @@ Focus on these high-signal categories for CUBRID. One sentence each — the deta
 If the diff touches the SQL parser, broker protocol, or CCI client interface, also check buffer/integer overflow and unchecked input. Skip generic security checklists otherwise.
 
 Rules that past reviews paid for:
+- A gap the author names in their own PR as outside its scope, or one in another TC that nobody asked us about, is not a follow-up of the review: it goes in no report line as "후속 후보" or "사용자 판단" and into no question; the review covers what the PR asks to be judged. (P56)
 - For every new assert in the diff, name its call sites and the state at each; an invariant that cannot be shown from the code is a finding asking the author to drop it or narrow it to the branch where it holds. (P3)
 - In PX reviews, a thread inside a system operation — its own, or one it entered through PL re-entry — runs its query serially, and this is settled; another thread's short system operation (a sibling's temp file) no longer makes a decision serial since PR 8424 (CBRD-27938). A worker-spawning path that skips the gate is a finding; a serial fallback caused only by another thread's system operation is the CBRD-27938 defect, not a principle. (P4)
 - In worker→leader error propagation, the leader adopts a worker's error only after its wait for every worker, in its own thread (the px_scan pattern: the worker moves its message into a holder; the leader swaps it into its thread-local error context afterwards) — a swap from the worker into a running leader is a finding. (P5)
