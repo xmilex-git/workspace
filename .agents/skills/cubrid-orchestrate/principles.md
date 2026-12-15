@@ -550,3 +550,15 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-14):** #675 I3 Q6: ADR 0061 had moved access control to server parameters `cas_access_control*`;
   a probe showed a develop broker conf with ACCESS_CONTROL=ON rejects an unlisted IP (-10018) on develop and lets it
   in on the fold. The user: "develop 브로커 conf로".
+
+## A performance switch follows the reference engine's mechanism, not a tuned heuristic
+
+- **Rule:** when my PR's on/off rule for an optimization regresses a case, and the private comparison's
+  decompile shows how the commercial engine switches the same mechanism, the fix adopts that engine's switching
+  rule (what turns it on, what never turns it off), even when a counter-based hysteresis measures as close; the
+  structural cost that rule leaves on our side is named in the PR. Recommend the reference engine's rule when the
+  decompile shows one.
+- **Case (2026-12-15):** PR 9217 (CBRD-28887), cold +3.1% after the review fix because one accidental all-hit run
+  turned batching off. The decompile: once a join waited for I/O, batching stays on for the statement across
+  re-executions. Offered A (keep the review fix), B (off only after 4 all-hit batches in a row, recommended), C
+  (after one miss, on until the statement ends). The user: "C: 한 번 miss 뒤 문장 끝까지 켬".
