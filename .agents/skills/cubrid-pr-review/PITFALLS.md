@@ -366,3 +366,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Writing the report (Step 5)
 - Case (2026-12-15, private-ex#5815): the PR body listed "SQL TC 쪽 빈틈 (이 PR 범위 밖)" (ROUND/TRUNC large negative scale missing from sql/_36_guava/cbrd_27819); the review report carried it as "후속 후보 (사용자 판단)", the orchestrator asked the user, and the user answered "우리 할 일 아니야. 냅둬. 명시적으로 우리한테 하라 그런것만 해야해."
 - Source: the user, to the orchestrator session
+
+### P57 — three rounds approved a parallelism gate without asking for the recorded order or its cost
+- Rule: A PR that turns parallel execution off (or narrows it) to fix a correctness bug gets two checks before its verdict: whether the engine already records the property the PR infers (a list's own `QFILE_LIST_ID.sort_list` for its row order, a flag the producer sets) so the gate can read the record instead of re-deriving it from the XASL tree, and what the gate costs — wall time with and without it on the shapes that lose parallelism (perf servers, or this host by the measuring rule), beside the cheaper alternative that keeps the parallelism (an order-preserving gather instead of a serial scan). A review that names neither is incomplete.
+- Applies at: Step 3 (reading the change) and the verdict
+- Case (2026-12-15, PR 9212 / CBRD-28710): r1–r3 approved `px_scan_checker.cpp` deciding from the XASL tree (`orderby_list`, `is_scan_order_result`, pass-through inheritance) whether a list scan reads an ordered list, and turning such scans and the hash probe exchange serial; no round asked whether the list's own `sort_list` already says which columns it is sorted by, and no round measured what the serial scans cost. The user: "list id 에 sort list 인가 그거로 어떤 컬럼 기준으로 정렬된 리스트임. 이게 적혀있지 않아? … 그리고 성능 생각했을때 어캐하는게 맞는지 검토하고 리뷰했어?"
+- Source: the user, to the orchestrator session
