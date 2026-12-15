@@ -254,3 +254,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels (Up), Start and resume step 7, `scripts/watch.sh`, work-session.md (Reports)
 - Case (2026-12-15): ws-678 and ws-684, asked to pause after their running jobs, went `done` while the orchestrator waited only on `tail --pid` jobs and SendMessage lines; ws-678's last turn (24/24 I10 ctest failures, cause unknown) reached the orchestrator only as a later SendMessage. The user: "쟤네 멈췄는데, 왜 넌 몰라?? 이제 sendmessage 말고 hc idle대기? 그 기능 쓰게해서 더 잘 오케스트레이션하게 스킬 자기개선해줘". `hc wait <orchestrator> --children any` ends on a child's turn end, block, error or exit; `watch.sh` wraps it, skips the notifier and tick, and remembers each reported (terminal, turn, status) in `watch-seen`.
 - Source: the user, to the orchestrator session
+
+### P43 — sessions were paused just to reopen them through the proxy and sat idle
+- Rule: A live session found outside the teamclaude proxy keeps working: it is reopened through the proxy only when it next ends a turn with no job of its own running and its state written, never paused for it — a paused session holds its seat and does nothing, and killing it kills its running builds and TLC.
+- Applies at: Channels (P41)
+- Case (2026-12-15): after P41 the orchestrator told ws-678 and ws-684 to pause at a step boundary so it could reopen them through teamclaude, and waited with `tail --pid` on their running unit build and tla-check (up to 7000 s); ws-684 sat `done` for over half an hour with its seat held. The user: "684 733은 멈춰있는데 왜 아무것도안함?" ws-684 was unpaused in place.
+- Source: the user, to the orchestrator session
