@@ -582,3 +582,15 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-15):** CBRD-28848 / PR 9229 (soheejung-cs): the agy allocator comparison ended in a private
   report and the orchestrator said a posted review would need a request first. The user: "아냐 내 자신을 리뷰어로
   추가해서 리뷰 올려."
+
+## A research report the user tells us to post is posted as it stands, by the session that wrote it
+
+- **Rule:** when the user tells us to post a review whose findings a research session (agy) already wrote, that
+  same kind of session posts it, rendered in the voice guide, without a second verification round and without
+  moving it to a Claude review session; a comparison the user asks for per spec item goes in the same review. The
+  commercial engine is named "상용 엔진" there, with public documentation as its only cited source (AGENTS.md:
+  no name, function or address in public text). Recommend posting as written.
+- **Case (2026-12-15):** CBRD-28848 / PR 9229: after the agy comparison report, the orchestrator opened a Claude
+  `cubrid-pr-review` session to verify each finding before posting. The user: "야 왜 agy 시켜야지; 그리고 이미
+  리뷰 내용 나온거를 왜 다시검증해 걍 올려. 그리고 그 pr에 스펙이 좀 자세히 적혀있는데 매 항목마다 pg,oracle 과의
+  차이점 대조해서 올리게 해."
