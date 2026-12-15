@@ -242,3 +242,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Closing a work session, work-session.md (CI)
 - Case (2026-12-15): agy session `cbrd-28887` (t1q) reported `CI 대기` for PR 9217 at ae189e0b34 (/run all 7729872180) with its state file updated at 18:21, and sat `done`; the finished `orchestrator` (t17) and `teamclaude` (t16) terminals from `hc-start.sh` were also left. P6 closed only sessions waiting on approval. The user: "야 일 안하는 세션 끄는건 왜 안해? hc로?" The orchestrator closed cbrd-28887 and removed t16/t17.
 - Source: the user, to the orchestrator session
+
+### P41 — work sessions and the notifier ran outside teamclaude
+- Rule: Every Claude session this skill opens runs through the teamclaude proxy — `$O/open-session.sh` and `$O/hc-start.sh` start `teamclaude run -- --dangerously-skip-permissions -n <name> ...`, never plain `claude` — and a session's proxy is checked by its claude process's `HTTPS_PROXY` (`http://127.0.0.1:3456`) and by `teamclaude status` counting it: a plain `claude` uses the host's own login and quota outside the account pool.
+- Applies at: Channels, `scripts/open-session.sh`, `scripts/hc-start.sh`
+- Case (2026-12-15): after the hc cutover, `open-session.sh` started `claude --dangerously-skip-permissions -n <name>` directly; ws-676/678/684 and the notifier had no `HTTPS_PROXY` in their environment while the orchestrator (started by `teamclaude run`) had `HTTPS_PROXY=http://127.0.0.1:3456` and `NODE_EXTRA_CA_CERTS=~/.config/teamclaude-ca.pem`, and `teamclaude status` showed `Sessions 1 active`. The user: "야 저 ws 세션들 teamclaude 에 연결된 클로드 세션인지 한번 체크해봐". The notifier was reopened through the proxy (status then 3 active); ws-678 and ws-684 were paused at a step boundary and reopened.
+- Source: the user, to the orchestrator session

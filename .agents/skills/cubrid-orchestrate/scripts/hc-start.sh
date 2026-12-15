@@ -11,7 +11,7 @@ if ! teamclaude status >/dev/null 2>&1; then
   teamclaude status >/dev/null 2>&1 || { echo "hc-start: teamclaude is not up; hc read teamclaude" >&2; exit 1; }
 fi
 if ! live orchestrator; then
-  hc run --bg --outlive-parent --name orchestrator --cwd "$root" claude --dangerously-skip-permissions -n orchestrator >/dev/null
+  hc run --bg --outlive-parent --name orchestrator --cwd "$root" teamclaude run -- --dangerously-skip-permissions -n orchestrator >/dev/null
   hc wait orchestrator --timeout 90 >/dev/null
   HC_TERMINAL_ID= HC_SCOPE= hc send orchestrator "/cubrid-orchestrate" >/dev/null  # untagged, so the command runs (P37)
 fi
