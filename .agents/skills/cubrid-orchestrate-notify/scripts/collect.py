@@ -151,7 +151,11 @@ def collect_github(prev_prs):
 
 def route_of(title, repo, number):
     m = re.search(r"CBRD-(\d+)", title or "")
-    return f"cbrd-{m.group(1)}" if m else f"pr-{repo.split('/')[1]}-{number}"
+    if m:
+        return f"cbrd-{m.group(1)}"
+    # the route is an hc terminal name: at most 32 characters (cubrid-orchestrate P45)
+    short = {"cubrid": "c", "cubrid-testcases": "tc", "cubrid-testcases-private-ex": "pex"}.get(repo.split("/")[1], repo.split("/")[1])
+    return f"pr-{short}-{number}"[:32]
 
 
 def is_human(author, me):

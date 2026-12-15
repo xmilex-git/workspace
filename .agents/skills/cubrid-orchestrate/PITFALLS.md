@@ -267,3 +267,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Start and resume step 7, `scripts/watch.sh`
 - Case (2026-12-15): ws-735 (t24) ended a 20-minute turn at 19:49 with three 확인 요청 questions while its `just unit-build` ran in the background; `hc get` showed `{"state":"working","msg":"1 shell still running"}`, turn 0, and the watcher's `hc wait t1f --children any` (started 19:45) did not end. ws-678 (done 19:21) and ws-684 (done 19:30) sat the same way. The user: "735가 멈췄는데 왜 안잡히지?"
 - Source: the user, to the orchestrator session
+
+### P45 — a TC PR's route was too long for an hc terminal name
+- Rule: A PR whose title names no CBRD issue gets the route `pr-<repo short>-<number>` (`c` for cubrid, `tc` for cubrid-testcases, `pex` for cubrid-testcases-private-ex), at most 32 characters: the route is also the session's hc terminal name, and hc refuses a name longer than 32.
+- Applies at: Terms (route), `cubrid-orchestrate-notify/scripts/collect.py` `route_of`
+- Case (2026-12-15): the notifier routed the first review request of CUBRID/cubrid-testcases-private-ex#5842 (CUBRIDQA-1686, no CBRD key) as `pr-cubrid-testcases-private-ex-5842` (35 characters); `open-session.sh` failed with hc's `bad name ...: use 1-32 of a-z 0-9 - _ .`. `route_of` now shortens the repository; the session opened as `pr-pex-5842`.
+- Source: the orchestrator

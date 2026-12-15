@@ -20,7 +20,7 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
 **머지 준비 완료**, **동시성에 닿는 변경**. Here also:
 
 - **route**: the work session name for a piece of work — `cbrd-<n>` for a JIRA issue, `ws-<n>` for a workspace
-  issue, otherwise a name the user gives. A PR's route comes from the `[CBRD-<n>]` in its title.
+  issue, otherwise a name the user gives. A PR's route comes from the `[CBRD-<n>]` in its title. A PR whose title names no CBRD issue gets the route `pr-<repo short>-<number>` (`c` for cubrid, `tc` for cubrid-testcases, `pex` for cubrid-testcases-private-ex), at most 32 characters: the route is also the session's hc terminal name, and hc refuses a name longer than 32. (P45)
 - **orchestrator file**: `.git_ignored_dir/scratch/orchestrate/orchestrator`, three lines `session=<Claude session name>`,
   `ref=<ListAgents ref>`, `hc=<hc terminal address>`, written by `$O/claim.sh`. The orchestrator is the session it
   names: whichever session last ran `/cubrid-orchestrate`. Every session that reports up reads it at each send. (P38)
