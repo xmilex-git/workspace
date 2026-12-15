@@ -571,3 +571,14 @@ its provisional status is carried into what it decides.
   (well above the cores the run needs) waits for the perf servers. Recommend measuring here when the load allows.
 - **Case (2026-12-15):** PR 8848 review found +33% / +28% instructions regressions and planned to wait for the
   13:00 perf servers. The user: "여기 부하 괜찮으면 이 환경 3회 반복측정으로 답해도돼".
+
+## A review the user orders on another author's PR is posted, after adding the user as reviewer
+
+- **Rule:** when the user asks for a review or design comparison of another author's PR that never requested
+  them, the orchestrator adds `xmilex-git` as a reviewer (`gh pr edit <N> --add-reviewer xmilex-git`) and hands the
+  PR to a `cubrid-pr-review` session that posts; a research report made first (an agy comparison) is its input,
+  verified finding by finding before anything is posted. "No review request came to us" is not a reason to stop
+  at a private report once the user asked.
+- **Case (2026-12-15):** CBRD-28848 / PR 9229 (soheejung-cs): the agy allocator comparison ended in a private
+  report and the orchestrator said a posted review would need a request first. The user: "아냐 내 자신을 리뷰어로
+  추가해서 리뷰 올려."
