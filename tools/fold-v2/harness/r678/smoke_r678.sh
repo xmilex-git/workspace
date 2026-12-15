@@ -5,7 +5,7 @@
 # scratch directory; its crash block record is <db dir>/r678_crash_block.  The faults are real: gdb stops the first
 # thread that enters a function and sends it to address 0, into abort (), or queues it a user's SIGABRT.
 # Cases: 1 a SIGSEGV of the thread compiling a statement (client half): one line of this build (hash of its bytes);
-#          it still runs; with a second line it is refused at the next boot with -1433, written to the error log once;
+#          it still runs; with a second line it is refused at the next boot with -1435, written to the error log once;
 #          the same statement with a space more and another statement run
 #        2 the thread's own abort () in the client half: one line
 #        3 a SIGSEGV in the server half of a statement (xqmgr_execute_query): no line
@@ -135,10 +135,10 @@ if run 1; then
   e=$(cat "$INST"/log/server/${DB}_*.err 2>/dev/null | /usr/bin/grep -c "(hash $H) is refused: it ended the server 2 times")
   if [ "$l" = 1 ] && [ "${line%% *}" = "$BUILD" ] && [ "$(echo "$line" | cut -d' ' -f2)" = "$H" ] \
      && /usr/bin/grep -q "R: q r678-c1$" "$OUT/c1-after1.out" \
-     && /usr/bin/grep -q "R: ERR -1433 .*hash $H.*$REC" "$OUT/c1-after2.out" \
+     && /usr/bin/grep -q "R: ERR -1435 .*hash $H.*$REC" "$OUT/c1-after2.out" \
      && [ "$(/usr/bin/grep -c 'R: q r678-c1$' "$OUT/c1-after2.out")" = 1 ] && /usr/bin/grep -q "R: q r678-c1-other" "$OUT/c1-after2.out" \
      && [ "$e" -ge 1 ]; then
-    ok 1 "one line ($line), ran after it; second line: -1433, the spaced and the other statement ran, error log $e"
+    ok 1 "one line ($line), ran after it; second line: -1435, the spaced and the other statement ran, error log $e"
   else
     bad 1 "lines=$l line=[$line] build=$BUILD hash=$H errlog=$e after1=[$(tr '\n' ' ' < "$OUT/c1-after1.out")] after2=[$(tr '\n' ' ' < "$OUT/c1-after2.out")]"
   fi
@@ -183,8 +183,8 @@ if run 5; then
   j "q:$S" > "$OUT/c5-own.out" 2>&1
   down; : > "$REC"; up
   j "q:$S" > "$OUT/c5-removed.out" 2>&1
-  a=$(/usr/bin/grep -c 'R: q r678-c5' "$OUT/c5-other.out"); b=$(/usr/bin/grep -c 'R: ERR -1433' "$OUT/c5-own.out"); c=$(/usr/bin/grep -c 'R: q r678-c5' "$OUT/c5-removed.out")
-  [ "$a$b$c" = 111 ] && ok 5 "another build's lines: ran; this build's: -1433; removed: ran" || bad 5 "other=$a own=$b removed=$c"
+  a=$(/usr/bin/grep -c 'R: q r678-c5' "$OUT/c5-other.out"); b=$(/usr/bin/grep -c 'R: ERR -1435' "$OUT/c5-own.out"); c=$(/usr/bin/grep -c 'R: q r678-c5' "$OUT/c5-removed.out")
+  [ "$a$b$c" = 111 ] && ok 5 "another build's lines: ran; this build's: -1435; removed: ran" || bad 5 "other=$a own=$b removed=$c"
 fi
 
 if run 6; then
@@ -195,7 +195,7 @@ if run 6; then
   l=$(lines_of "$B1"); line=$(/usr/bin/grep -F " $B1" "$REC" | head -1)
   printf '%s\n' "$line" >> "$REC"; down; up
   j "batch:$B1;;$B2" "q:SELECT COUNT(*) FROM r678b" "u:$B1" "q:SELECT COUNT(*) FROM r678b" > "$OUT/c6-after.out" 2>&1
-  if [ "$l" = 1 ] && [ "$(echo "$line" | cut -d' ' -f2)" = "$H" ] && /usr/bin/grep -q 'R: ERR -1433' "$OUT/c6-after.out" \
+  if [ "$l" = 1 ] && [ "$(echo "$line" | cut -d' ' -f2)" = "$H" ] && /usr/bin/grep -q 'R: ERR -1435' "$OUT/c6-after.out" \
      && [ "$(/usr/bin/grep '^R: q ' "$OUT/c6-after.out" | tr '\n' ' ')" = "R: q 0 R: q 1 " ]; then
     ok 6 "one line keyed by the request ($H); refused whole, the single INSERT ran"
   else
