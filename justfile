@@ -360,6 +360,7 @@ unit-build mode="optdebug" MODULES="": _submodules
     echo "installed unit $mode ($ws) -> $dest"
 
 [doc("ctest --no-tests=error on build_unit_<mode> with its own install (MEMCHECK=1 for the memory check variant)")]
+[positional-arguments]
 unit-test mode="optdebug" *ARGS:
     #!/usr/bin/env bash
     set -eu
@@ -373,9 +374,10 @@ unit-test mode="optdebug" *ARGS:
         # the server reads CUBRID_<PARAMETER> at every parameter load: no conf edit
         export MALLOC_CHECK_=3 MALLOC_PERTURB_=165 CUBRID_USE_SYSTEM_MALLOC=yes
     fi
-    ctest --test-dir "$ws/build_unit_$mode" --no-tests=error --output-on-failure -j "${UNIT_JOBS:-8}" {{ARGS}}
+    ctest --test-dir "$ws/build_unit_$mode" --no-tests=error --output-on-failure -j "${UNIT_JOBS:-8}" "${@:2}"
 
 [doc("Coverage map of every ctest entry of build_unit_coverage, for unit-select")]
+[positional-arguments]
 unit-map *ARGS:
     #!/usr/bin/env bash
     set -eu
@@ -392,9 +394,9 @@ unit-map *ARGS:
     cmake --build "$ws/build_unit_coverage" -j {{jobs}} --target install > "$ws/build_unit_coverage/unit-map.build.log" 2>&1 \
         || { echo "ERROR: coverage build failed: $ws/build_unit_coverage/unit-map.build.log" >&2; exit 1; }
     # -R <regex>: only those items, a partial map laid over the full one by unit-select (an uncovered function's new test)
-    name="$(git -C "$ws" rev-parse HEAD)"; case " {{ARGS}} " in *" -R "*) name="$name.partial";; esac
+    name="$(git -C "$ws" rev-parse HEAD)"; case " $* " in *" -R "*) name="$name.partial";; esac
     GCOV="$CI_GCC_BIN/gcov" "{{justfile_directory()}}/tools/unit-select/unit-select" map "$ws/build_unit_coverage" \
-        "$out/$name.json" {{ARGS}}
+        "$out/$name.json" "$@"
 
 [doc("Run only the unit-test entries the change BASE..HEAD touches (tools/unit-select)")]
 unit-select BASE mode="optdebug":
