@@ -1,0 +1,40 @@
+# --- run 20261215-163619-249 node 192.168.1.249 2026-12-15 16:36:20 WL=[C A TPCC] ROUNDS=3 ---
+PUSH base /home/cubrid/release/CUBRID-fp684-base sha=e25507f8d3a1 lock_fp_try_grant=0 GCC: GCC: (GNU) 4.4.7 20120313 (Red Hat 4.4.7-23);GCC: (GNU) 8.3.1 20190311 (Red Hat 8.3.1-3);
+PUSH head /home/cubrid/release/CUBRID-fp684 sha=0621548735b5 lock_fp_try_grant=1 GCC: GCC: (GNU) 4.4.7 20120313 (Red Hat 4.4.7-23);GCC: (GNU) 8.3.1 20190311 (Red Hat 8.3.1-3);
+kit ycsb-node.sh local e1d69c904a80 remote e1d69c904a80
+kit tpcc-node.sh local bb1398e82459 remote bb1398e82459
+LOAD [OVERALL], Throughput(ops/sec), 29137.529137529138 [INSERT], Operations, 1000000.0 [INSERT], Return=0, 1000000  rows=1000000
+PRISTINE 6.3G lob ycsb ycsb_keys ycsb_lgar000 ycsb_lgar001 ycsb_lgar002 ycsb_lgar_t ycsb_lgat ycsb_lginf ycsb_vinf 
+LOAD tpcc wh=10 warehouse=000013 customer=000010 orders=000010 order_line=000010 stock=000009
+PRISTINE 6.1G
+RESULT base C round=1 tput=53503.9 read_ops=6422289.0 read_avg_us=1859.3 read_p95_us=8799.0 read_p99_us=34047.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=174 16:44:50
+RESULT head C round=1 tput=56179.9 read_ops=6743331.0 read_avg_us=1771.3 read_p95_us=8215.0 read_p99_us=34943.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=174 16:47:23
+RESULT base A round=1 tput=31826.6 read_ops=1909123.0 read_avg_us=2247.1 read_p95_us=7075.0 read_p99_us=10463.0 upd_ops=1911184.0 upd_avg_us=4015.2 upd_p99_us=11551.0 errors=[] cas=0 server_threads=175 16:50:06
+RESULT head A round=1 tput=31911.2 read_ops=1913791.0 read_avg_us=2231.4 read_p95_us=7071.0 read_p99_us=10679.0 upd_ops=1916888.0 upd_avg_us=4017.0 upd_p99_us=12287.0 errors=[] cas=0 server_threads=175 16:52:40
+RESULT base TPCC round=1 tpmC=2026 tpmTOTAL=2026 txns=2026 failed=1240 errors=0 server_threads=118 16:56:14
+RESULT head TPCC round=1 tpmC=2026 tpmTOTAL=2026 txns=2026 failed=1109 errors=0 server_threads=118 16:59:43
+RESULT head C round=2 tput=54115.9 read_ops=6506682.0 read_avg_us=1835.0 read_p95_us=8239.0 read_p99_us=40607.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=174 17:02:20
+RESULT base C round=2 tput=47785.4 read_ops=5741804.0 read_avg_us=2081.2 read_p95_us=8471.0 read_p99_us=34015.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=174 17:04:54
+RESULT head A round=2 tput=33637.2 read_ops=2019823.0 read_avg_us=1991.9 read_p95_us=6459.0 read_p99_us=9815.0 upd_ops=2017513.0 upd_avg_us=3939.1 upd_p99_us=11031.0 errors=[] cas=0 server_threads=175 17:07:21
+RESULT base A round=2 tput=32128.5 read_ops=1927511.0 read_avg_us=2224.6 read_p95_us=6955.0 read_p99_us=10319.0 upd_ops=1928872.0 upd_avg_us=3983.0 upd_p99_us=11247.0 errors=[] cas=0 server_threads=175 17:09:55
+RESULT head TPCC round=2 tpmC=2026 tpmTOTAL=2026 txns=2026 failed=1259 errors=0 server_threads=119 17:13:25
+RESULT base TPCC round=2 tpmC=2026 tpmTOTAL=2026 txns=2026 failed=1271 errors=0 server_threads=118 17:16:56
+RESULT base C round=3 tput=53457.9 read_ops=6416290.0 read_avg_us=1860.4 read_p95_us=8863.0 read_p99_us=34207.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=174 17:19:26
+RESULT head C round=3 tput=55383.7 read_ops=6647933.0 read_avg_us=1797.5 read_p95_us=8263.0 read_p99_us=35839.0 upd_ops= upd_avg_us= upd_p99_us= errors=[] cas=0 server_threads=174 17:21:53
+RESULT base A round=3 tput=32268.4 read_ops=1933723.0 read_avg_us=2226.2 read_p95_us=6967.0 read_p99_us=10391.0 upd_ops=1939452.0 upd_avg_us=3951.6 upd_p99_us=11319.0 errors=[] cas=0 server_threads=175 17:24:21
+RESULT head A round=3 tput=32303.9 read_ops=1938291.0 read_avg_us=2202.5 read_p95_us=6935.0 read_p99_us=10311.0 upd_ops=1939436.0 upd_avg_us=3970.3 upd_p99_us=11239.0 errors=[] cas=0 server_threads=175 17:26:52
+RESULT base TPCC round=3 tpmC=2026 tpmTOTAL=2026 txns=2026 failed=1261 errors=0 server_threads=119 17:30:18
+RESULT head TPCC round=3 tpmC=2026 tpmTOTAL=2026 txns=2026 failed=1269 errors=0 server_threads=119 17:33:46
+CLEANUP OK
+RELEASED 송일한 | 2026-12-15 16:35 | 2026-12-15 17:33
+# TPC-C tpmC above (2026) is a parse bug (log4j date); recomputed from ~/perf-run-out/20261215-163619-249/out/tpcc-*.jtpcc
+# ("Measured tpmC" / "Measured Number of all transactions"; failed = intended New-Order rollbacks, ~1 %):
+TPCC base round=1 tpmC=50726.0 txns=281312 failed=1240
+TPCC head round=1 tpmC=44476.4 txns=247089 failed=1109
+TPCC head round=2 tpmC=51448.4 txns=285369 failed=1259
+TPCC base round=2 tpmC=50903.6 txns=282029 failed=1271
+TPCC base round=3 tpmC=51297.6 txns=284459 failed=1261
+TPCC head round=3 tpmC=50848.8 txns=282032 failed=1269
+# medians (3 rounds, interleaved, order swapped in round 2): C base 53458 head 55384 (+3.6 %, head > base every round: +5.0/+13.2/+3.6 %);
+# A base 32129 head 32304 (+0.5 %; +0.3/+4.7/+0.1 %); TPC-C base 50904 head 50849 (-0.1 %; head round 1 44476 = -12 % outlier).
+# node0 ran another session's csql workload until 17:44 (shared disk) during this whole run.
