@@ -273,3 +273,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Terms (route), `cubrid-orchestrate-notify/scripts/collect.py` `route_of`
 - Case (2026-12-15): the notifier routed the first review request of CUBRID/cubrid-testcases-private-ex#5842 (CUBRIDQA-1686, no CBRD key) as `pr-cubrid-testcases-private-ex-5842` (35 characters); `open-session.sh` failed with hc's `bad name ...: use 1-32 of a-z 0-9 - _ .`. `route_of` now shortens the repository; the session opened as `pr-pex-5842`.
 - Source: the orchestrator
+
+### P46 — the watcher woke the orchestrator for every turn a session ended to wait on its own job
+- Rule: `$O/watch.sh` reports a turn end only when the session has no background shell of its own left (Claude's Bash tool runs each command as a shell that sources `~/.claude/shell-snapshots/snapshot-*`, found in the session's process tree): a session that ends its turn to wait on its own build, test or TLC run is not stopped, and reporting each such turn end woke the orchestrator for nothing; an exit, `blocked` or `error` is always reported.
+- Applies at: Start and resume step 7, `scripts/watch.sh`
+- Case (2026-12-16 00:00–01:50): ws-680, ws-684 and ws-689, each waiting on its own unit-select, smoke or TLC record run in the background, ended a short turn at every background-task notice; the P44 watcher reported each one (status `done` or `N shells still running`) and the orchestrator re-read a screen with nothing to do about a dozen times. The user: "야 감시알림 진짜 완료를 hc에서 구분할수있는방법없냐". hc's status alone does not tell the two apart; the process tree does.
+- Source: the user, to the orchestrator session
