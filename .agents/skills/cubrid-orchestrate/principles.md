@@ -562,6 +562,9 @@ its provisional status is carried into what it decides.
   turned batching off. The decompile: once a join waited for I/O, batching stays on for the statement across
   re-executions. Offered A (keep the review fix), B (off only after 4 all-hit batches in a row, recommended), C
   (after one miss, on until the statement ends). The user: "C: 한 번 miss 뒤 문장 끝까지 켬".
+  Then C measured +19.5% on a cold-to-long-warm NL (eager copy of every outer row while on); the reference
+  engine copies only on a miss. The user: "miss때만 복사로 고침" — adopt the reference's copy point too, not only
+  its switch.
 
 ## A review's regression check may time on this host when the perf servers are closed
 
