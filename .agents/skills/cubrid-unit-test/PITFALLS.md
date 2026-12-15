@@ -510,3 +510,22 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `RESOURCE_LOCK`, so with one directory per test one item's `remove` took another's socket (Init "the test's server
   could not be set up"): such a test takes `-<pid>`.
 - Source: ws-676
+
+### P51 — a regex of 1648 item names
+- Rule: A list of items handed to ctest is `-I 0,0,0,<test numbers>` of the tree's own `ctest -N` order (the last line `unit-select` prints), never a `-R` alternation of names: ctest compiles `-R` into a cmsys regular expression of at most 32 KB, and about 800 item names overflow it.
+- Applies at: Selective run, miss check
+- Case (2026-12-15, #735): the new `unit-select` chose 1648 tla items for `4b26da6db1` (`model_path.hpp`, which every
+  tla binary includes); `just unit-test optdebug -R '^(…)$'` with the 71 KB regex printed
+  `RegularExpression::compile(): Expression too big.` and `No tests were found!!!`, and ran nothing. The old tool never
+  got there only because such a change ended in exit 3. `-I 0,0,0,3,5,2000` runs exactly those numbers, and ctest adds
+  the fixture items they require (`test_fold_no_leftovers`).
+- Source: ws-735
+
+### P52 — ctest sorts labels
+- Rule: A label is read by its role, never by its place in the list: ctest sorts an item's `LABELS`, so `tla;CBRD-27430-A3` comes back as `CBRD-27430-A3;tla` and `fold;test_fold_ha` as `fold;test_fold_ha`; `unit-select` takes as an item's bundle the label fewest items carry.
+- Applies at: Selective run
+- Case (2026-12-15, #735): the first sample took an item's last label as its bundle; every tla item's last label was
+  `tla`, and the tree of `819da9d09a` showed 46 bundles; read as the label fewest items carry, the tree of
+  `07240c2f7c` has 75 (fold 45 test binaries, tla 30 spec directories).
+- Source: ws-735
+

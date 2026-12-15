@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # usage: tools/unit-select/unit-select map <coverage build dir> <out map.json> [-R <regex>]
-#        tools/unit-select/unit-select select <workspace> <base> <map.json> [<partial map.json>...] [--json]
+#        tools/unit-select/unit-select select <workspace> <base> <unit build dir> <map.json> [<partial map.json>...] [--json]
 #
 # Selective unit-test run (cubrid-unit-test skill, SELECT.md): "this change touched these functions, so these ctest
 # items are the ones to run".
@@ -12,18 +12,29 @@
 #         `cubrid createdb` counts for every item that needs a database. The map belongs to the workspace commit of
 #         the build (HEAD when it ran). With -R it measures only the matching items: a partial map, which `select` lays over the full map for those items (the test a
 #         change adds, measured at the change's commit, resolves the change's uncovered functions).
-# select: compares <base> with the working tree of <workspace> (its HEAD plus uncommitted edits). Per changed file:
-#           - full run (exit 3): CMakeLists.txt, *.cmake, CMakePresets.json, unit_tests/**/scripts/*, a shared test
-#             header (unit_tests/**/*.h|*.hpp), an engine header changed outside a function body;
-#           - a test source under unit_tests/<dir>/: every item that executed a file of that directory;
-#           - an engine source: per changed hunk, the items that executed a line of the function it touches (the
-#             working tree's code-index outline), or a line the hunk removed; a hunk outside any function of a
-#             .c/.cpp file (a macro, a type, a static variable) selects every item that executed the file;
+# select: compares <base> with the working tree of <workspace> (its HEAD plus uncommitted edits) and decides alone, by
+#         case, which items of the unit build's ctest list run (SELECT.md):
+#           - full run (exit 3): a CMakeLists.txt outside a unit_tests module, *.cmake, CMakePresets.json;
+#           - test: a compiled test file (source or header) under unit_tests/: the items whose binary compiles or
+#             includes it (the build tree's compile_commands.json and ninja's recorded dependencies);
+#           - cmake: a hunk of a module's CMakeLists.txt: the items whose add_test call chain (ctest's backtrace)
+#             passes through the changed statement or block, or that it names; nothing found: the module's items;
+#           - data: any other file under unit_tests/ (a path file, golden file, script, java client, spec): the items
+#             whose command or fixture names it, else the items of a label its directories name (the spec directory),
+#             else the items whose binary's sources name it, else the module's items;
+#           - coverage: an engine source, per changed hunk: the items that executed a line of the function it touches
+#             (the working tree's code-index outline) or a line the hunk removed; a hunk outside any function of a
+#             .c/.cpp file selects every item that executed the file; a header hunk outside a function the items
+#             that executed a file compiling the header;
+#           - boot: a coverage hunk that more than BOOT_SHARE of the items executes runs one item per label (the
+#             fastest, not a memory-check twin); the ticket's last commit runs them all;
+#           - unmapped: on an engine change, the items the map has not measured;
 #           - a changed function no item executed, in a file some item executed: uncovered (exit 2, add a test);
 #             a file no item executed (broker, cas): reported only.
 #         Comment-only and blank-space-only hunks are no change. The map's line numbers are carried to <base> and to
 #         the working tree through git diffs, so the map of an ancestor commit still applies.
-#         The last line printed is the ctest -R regex of the selected items (empty when none).
+#         The last line printed is the ctest argument of the selected items, `-I 0,0,0,<test numbers>` of the unit
+#         build's ctest list (empty when none).
 # exit: 0 selected (possibly none), 2 uncovered functions, 3 full run required, 1 error.
 import concurrent.futures
 import json
@@ -217,10 +228,13 @@ def cmd_map(build, out, regex):
 
 
 # ---------------------------------------------------------------- select
-FULL_RUN = [re.compile(p) for p in (r"(^|/)CMakeLists\.txt$", r"\.cmake$", r"^CMakePresets\.json$",
-                                     r"^unit_tests/.*/scripts/", r"^unit_tests/.*\.(h|hpp)$")]
+# a build file outside a unit_tests module changes every item's build
+FULL_RUN = [re.compile(p) for p in (r"^(?!unit_tests/[^/]+/).*CMakeLists\.txt$", r"\.cmake$", r"^CMakePresets\.json$")]
 HEADER = re.compile(r"\.(h|hpp|i)$")
 SOURCE = re.compile(r"\.(c|cpp|cc|h|hpp|i)$")
+# boot path: a changed function (or an engine header, or a file-scope hunk) that more than this share of the build's
+# items executes runs on a sample, one item per label (SELECT.md "Boot path"); the ticket's last commit runs them all
+BOOT_SHARE = 0.3
 
 
 def strip_comments(text):
@@ -346,16 +360,110 @@ def via_call_sites(ws, name, executed_at_head, depth=3):
     return hit
 
 
-def cmd_select(ws, base, map_files, as_json):
+def build_items(ws, build):
+    """the unit tree's ctest items: {name: item}, fixture items left out, and {fixture: [fixture items]}; an item is
+    {"label": its bundle, the label fewest items have (spec directory, test binary; ctest sorts labels), "exe": target, "args", "frames": [(file, line)] of its add_test
+    call chain, "requires": its fixtures}"""
+    data = json.loads(sh(["ctest", "--test-dir", build, "-N", "--show-only=json-v1"]).stdout)
+    g = data.get("backtraceGraph", {})
+    items, fixtures = {}, {}
+    for number, t in enumerate(data.get("tests", []), 1):
+        props = {p["name"]: p["value"] for p in t.get("properties", [])}
+        frames, n = [], t.get("backtrace")
+        while n is not None:
+            node = g["nodes"][n]
+            if "line" in node:
+                frames.append((os.path.relpath(g["files"][node["file"]], ws), node["line"]))
+            n = node.get("parent")
+        cmd = t.get("command") or [""]
+        if os.path.basename(cmd[0]) == "cmake" and cmd[1:3] == ["-E", "env"]:  # cmake -E env VAR=... <program> ...
+            cmd = cmd[3:]
+            while cmd and "=" in cmd[0] and not cmd[0].startswith("-"):
+                cmd = cmd[1:]
+            cmd = cmd or [""]
+        labels = props.get("LABELS", [])
+        it = {"name": t["name"], "number": number, "label": labels or ["-"], "exe": os.path.basename(cmd[0]), "args": cmd[1:],
+              "frames": frames, "requires": props.get("FIXTURES_REQUIRED", [])}
+        if props.get("FIXTURES_SETUP") or props.get("FIXTURES_CLEANUP"):
+            for f in props.get("FIXTURES_SETUP", []) + props.get("FIXTURES_CLEANUP", []):
+                fixtures.setdefault(f, []).append(it)
+        else:
+            items[t["name"]] = it
+    count = {}
+    for it in items.values():
+        for l in it["label"]:
+            count[l] = count.get(l, 0) + 1
+    for it in items.values():
+        it["label"] = min(it["label"], key=lambda l: (count[l], l))
+    return items, fixtures
+
+
+def build_graph(ws, build):
+    """{repo file: {(target, compiled source)}}: every object of the unit tree that compiles or includes the file
+    (compile_commands.json, ninja's recorded dependencies)"""
+    obj = {}
+    for e in json.load(open(os.path.join(build, "compile_commands.json"))):
+        m = re.search(r"CMakeFiles/([^/]+)\.dir/", e.get("output", ""))
+        if m and e["file"].startswith(ws + os.sep):
+            obj[e["output"]] = (m.group(1), os.path.relpath(e["file"], ws))
+    graph, cur = {}, None
+    for line in sh(["ninja", "-C", build, "-t", "deps"]).stdout.splitlines():
+        if line[:1] not in ("", " ", "\t"):
+            cur = obj.get(line.split(":")[0])
+            if cur:
+                graph.setdefault(cur[1], set()).add(cur)
+        elif cur and line.strip():
+            p = os.path.normpath(os.path.join(build, line.strip()))
+            if p.startswith(ws + os.sep):
+                graph.setdefault(os.path.relpath(p, ws), set()).add(cur)
+    return graph
+
+
+def cmake_statements(text):
+    """[(start line, end line, command)] of a CMakeLists text, and the blocks [(start, end, opener, name)]
+    (function, macro, foreach, if, while)"""
+    stmts, blocks, stack, i = [], [], [], 0
+    lines = [re.sub(r'#.*$', "", l) if '"' not in l else l for l in text.splitlines()]
+    while i < len(lines):
+        m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(", lines[i])
+        if not m:
+            i += 1
+            continue
+        start, depth, j = i, 0, i
+        while j < len(lines):
+            depth += lines[j].count("(") - lines[j].count(")")
+            if depth <= 0:
+                break
+            j += 1
+        cmd = m.group(1).lower()
+        stmts.append((start + 1, j + 1, cmd))
+        if cmd in ("function", "macro", "foreach", "if", "while"):
+            arg = re.match(r"\s*\w+\s*\(\s*([^\s)]*)", lines[start])
+            stack.append((start + 1, cmd, arg.group(1) if arg else ""))
+        elif cmd in ("endfunction", "endmacro", "endforeach", "endif", "endwhile") and stack:
+            s, opener, name = stack.pop()
+            blocks.append((s, j + 1, opener, name))
+        i = j + 1
+    return stmts, blocks
+
+
+def token_re(key):
+    return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(key) + r"(?![A-Za-z0-9_])")
+
+
+def cmd_select(ws, base, build, map_files, as_json):
     full_commit, entries, seconds = load_maps(map_files)
     m = {"commit": full_commit, "items": {n: fl for n, (_, fl) in entries.items()}, "seconds": seconds}
     item_commit = {n: c for n, (c, _) in entries.items()}
-    ws = os.path.abspath(ws)
+    ws, build = os.path.abspath(ws), os.path.abspath(build)
+    items, fixtures = build_items(ws, build)
+    graph = build_graph(ws, build)
     base = sh(["git", "-C", ws, "rev-parse", base]).stdout.strip()
     files = [f for f in sh(["git", "-C", ws, "diff", "--name-only", base]).stdout.split() if f]
     files += [f for f in sh(["git", "-C", ws, "ls-files", "--others", "--exclude-standard"]).stdout.split()
               if f.startswith(("src/", "unit_tests/"))]  # new files of the change
-    selected, reasons, uncovered, unreached, full = set(), [], [], [], []
+    cases = {k: set() for k in ("test", "data", "cmake", "coverage", "boot", "unmapped")}
+    reasons, uncovered, unreached, full, boot = [], [], [], [], []
     head_cache = {}
 
     def executed_at_head(path):
@@ -375,15 +483,118 @@ def cmd_select(ws, base, map_files, as_json):
         for f in fl:
             by_file.setdefault(f, set()).add(item)
 
+    def of_targets(targets):
+        return {n for n, it in items.items() if it["exe"] in targets}
+
+    def module_of(path):
+        return "/".join(path.split("/")[:2])
+
+    def module_items(path):
+        mod = module_of(path) + "/"
+        return {n for n, it in items.items() if any(f.startswith(mod) for f, _ in it["frames"])}
+
+    def referencing(path, key):
+        """items whose test binary's own sources, or a statement of their module's CMakeLists, name `key`"""
+        rx, mod = token_re(key), module_of(path) + "/"
+        targets = set()
+        for f, objs in graph.items():
+            if f.startswith(mod) and f != path and rx.search(show(ws, None, f)):
+                targets |= {t for t, _ in objs}
+        hit = of_targets(targets)
+        for cm in {f for it in items.values() for f, _ in it["frames"] if f.startswith(mod)}:
+            text = show(ws, None, cm).splitlines()
+            for s, e, _ in cmake_statements("\n".join(text))[0]:
+                body = "\n".join(text[s - 1:e])
+                if rx.search(body):
+                    hit |= {n for n, it in items.items() if it["exe"] and token_re(it["exe"]).search(body)}
+        return hit
+
+    def data_items(path):
+        """a file a test reads (a path file, a golden file, a script, a java client, a spec): (items, how)"""
+        absp = os.path.join(ws, path)
+        hit = {n for n, it in items.items() if absp in it["args"]}
+        used = {f for f, its in fixtures.items() if any(any(absp in a for a in fi["args"]) for fi in its)}
+        while True:  # a fixture whose setup requires a fixture that uses the file
+            more = {f for f, its in fixtures.items() if f not in used and any(set(fi["requires"]) & used for fi in its)}
+            if not more:
+                break
+            used |= more
+        hit |= {n for n, it in items.items() if set(it["requires"]) & used}
+        if hit:
+            return hit, "named by its command"
+        dirs = set(path.split("/")[2:-1])
+        hit = {n for n, it in items.items() if it["label"] in dirs}
+        if hit:
+            return hit, "items of its label"
+        parts = path.split("/")[2:]
+        key = parts[1] if len(parts) >= 3 else parts[-1].split(".")[0]
+        hit = referencing(path, key)
+        if hit:
+            return hit, f"items whose sources name '{key}'"
+        return module_items(path), f"every item of {module_of(path)} (nothing names '{key}')"
+
+    def cmake_items(path):
+        """the items whose definition a hunk of a module's CMakeLists changes, through their add_test call chain"""
+        new = show(ws, None, path)
+        stmts, blocks = cmake_statements(new)
+        hit, nothing = set(), []
+
+        def named(text):
+            """the items whose binary or name the text names, and those that require a fixture whose item it names"""
+            fx = {f for f, its in fixtures.items() if any(token_re(fi["name"]).search(text) for fi in its)}
+            return {n for n, it in items.items()
+                    if (it["exe"] and token_re(it["exe"]).search(text)) or token_re(n).search(text)
+                    or set(it["requires"]) & fx}
+        for os_, oc, ns, nc, old, newl in hunks(ws, base, path):
+            if [re.sub(r"#.*$", "", l).strip() for l in old if re.sub(r"#.*$", "", l).strip()] == \
+               [re.sub(r"#.*$", "", l).strip() for l in newl if re.sub(r"#.*$", "", l).strip()]:
+                continue
+            got, top = set(), False
+            for ln in (range(ns, ns + nc) if nc else [ns]):
+                # the innermost enclosing block an item's add_test chain passes through (`set(memcheck 1)` inside
+                # fold_item's `if` reaches the items of fold_item); none: a block that defines no item
+                inner = sorted((b for b in blocks if b[0] <= ln <= b[1]), key=lambda b: -b[0])
+                for s, e, _, _ in inner:
+                    by_frame = {n for n, it in items.items() if any(f == path and s <= l <= e for f, l in it["frames"])}
+                    if by_frame:
+                        got |= by_frame
+                        break
+                if not inner:
+                    st = [x for x in stmts if x[0] <= ln <= x[1]]
+                    s, e = (st[0][0], st[0][1]) if st else (ln, ln)
+                    top = True
+                    got |= {n for n, it in items.items() if any(f == path and s <= l <= e for f, l in it["frames"])}
+                got |= named("\n".join(new.splitlines()[s - 1:e]))
+            got |= named("\n".join(old))
+            # a hunk inside a block that defines no item (a configure check) changes no item; configure ran it
+            if not got and top:
+                nothing.append(ns)
+            hit |= got
+        if nothing:
+            hit |= module_items(path)
+        return hit, nothing
+
     for path in sorted(set(files)):
         if any(p.search(path) for p in FULL_RUN):
-            full.append(f"{path}: build, fixture or shared test file")
+            full.append(f"{path}: build file")
             continue
         if path.startswith("unit_tests/"):
-            d = os.path.dirname(path)
-            own = {i for f, items in by_file.items() if f.startswith(d + "/") for i in items}
-            selected |= own
-            reasons.append(f"{path}: test source -> {len(own)} items of {d}")
+            if path.endswith(".md"):
+                reasons.append(f"{path}: documentation")
+            elif os.path.basename(path) == "CMakeLists.txt":
+                hit, nothing = cmake_items(path)
+                cases["cmake"] |= hit
+                reasons.append(f"{path}: cmake -> {len(hit)} items"
+                               + (f" (every item of {module_of(path)}: no item for the hunks at {nothing})" if nothing else ""))
+            elif SOURCE.search(path) and path in graph and of_targets({t for t, _ in graph[path]}):
+                hit = of_targets({t for t, _ in graph[path]})
+                cases["test"] |= hit
+                reasons.append(f"{path}: test source -> {len(hit)} items of "
+                               f"{len({t for t, _ in graph[path]})} binaries (build graph)")
+            else:
+                hit, how = data_items(path)
+                cases["data"] |= hit
+                reasons.append(f"{path}: data -> {len(hit)} items, {how}")
             continue
         if not SOURCE.search(path):
             continue
@@ -412,27 +623,59 @@ def cmd_select(ws, base, map_files, as_json):
             for f in funcs:
                 hit |= {i for i in file_items if any(f[0] <= l <= f[1] for l in head_lines[i])}
             name = funcs[0][3] if funcs else (f"{here[0][2]} {here[0][3]}" if here else "file scope")
-            via = False
+            via = ""
             if not hit and funcs:
                 for f in funcs:
                     hit |= via_call_sites(ws, f[3], executed_at_head)
-                via = bool(hit)
+                via = " (through its call sites: inlined)" if hit else ""
+            if not hit and not funcs and HEADER.search(path):
+                # a header outside a function: the items that executed a file compiling it, and the test binaries
+                # that include it
+                srcs = {s for _, s in graph.get(path, ())}
+                hit = {i for s in srcs for i in by_file.get(s, ())} | of_targets(
+                    {t for t, s in graph.get(path, ()) if s.startswith("unit_tests/")})
+                via = f" (files that include it: {len(srcs)})"
+                if not hit:
+                    unreached.append(f"{path}:{ns}: {name} (no item executes a file that includes it)")
+                    continue
             if hit:
-                selected |= hit
-                reasons.append(f"{path}:{ns}: {name} -> {len(hit)} items{' (through its call sites: inlined)' if via else ''}")
+                desc = f"{path}:{ns}: {name} -> {len(hit)} items{via}"
+                if len(hit) > BOOT_SHARE * len(items):
+                    # the items that executed the changed lines (or the two lines around an insertion) go first
+                    at = {i for i in file_items if (old_rng or {os_, os_ + 1}) & base_lines[i]}
+                    boot.append((desc, hit, at))
+                else:
+                    cases["coverage"] |= hit
+                    reasons.append(desc)
             elif funcs:
                 (uncovered if file_items else unreached).append(
                     f"{path}:{ns}: {name} ({'no item executes it' if file_items else 'no item executes this file'})")
-            elif HEADER.search(path):
-                full.append(f"{path}:{ns}: {name} outside a function")
             elif file_items:
-                selected |= file_items
-                reasons.append(f"{path}:{ns}: {name} -> every item of the file ({len(file_items)})")
+                desc = f"{path}:{ns}: {name} -> every item of the file ({len(file_items)})"
+                if len(file_items) > BOOT_SHARE * len(items):
+                    boot.append((desc, file_items, {i for i in file_items if old_rng & base_lines[i]}))
+                else:
+                    cases["coverage"] |= file_items
+                    reasons.append(desc)
             else:
                 unreached.append(f"{path}:{ns}: {name} (no item executes this file)")
+    # boot path: one item per label of those the hunk selected: one that executed the changed lines first, then the
+    # fastest, a memory-check twin last
+    for desc, hit, at in boot:
+        per = {}
+        for i in sorted(hit & items.keys(), key=lambda i: (i not in at, i.endswith("_mc") and i[:-3] in items,
+                                                           m["seconds"].get(i, 0), i)):
+            per.setdefault(items[i]["label"], i)
+        cases["boot"] |= set(per.values())
+        reasons.append(f"BOOT PATH {desc}: sample of {len(per)} (one per label)")
+    if cases["coverage"] or boot or uncovered:
+        # an engine change, and items the map has not measured: they run until a map has them
+        cases["unmapped"] = set(items) - set(m["items"])
+    selected = set().union(*cases.values()) & items.keys()
     secs = sum(m["seconds"].get(i, 0) for i in selected)
-    res = {"base": base, "map_commit": m["commit"], "selected": sorted(selected), "total": len(m["items"]),
-           "selected_seconds_in_map": round(secs, 1), "reasons": reasons, "uncovered": uncovered,
+    counts = {k: len(v & items.keys()) for k, v in cases.items()}
+    res = {"base": base, "map_commit": m["commit"], "selected": sorted(selected), "total": len(items),
+           "cases": counts, "selected_seconds_in_map": round(secs, 1), "reasons": reasons, "uncovered": uncovered,
            "unreached": unreached, "full": full}
     if as_json:
         print(json.dumps(res, indent=1))
@@ -445,8 +688,12 @@ def cmd_select(ws, base, map_files, as_json):
             print("  UNCOVERED: " + u)
         for f in full:
             print("  FULL RUN: " + f)
-        print(f"selected {len(selected)}/{len(m['items'])} items ({secs:.0f} s in the map's run)")
-        print("^(" + "|".join(re.escape(i) for i in sorted(selected)) + ")$" if selected else "")
+        print("cases: " + ", ".join(f"{k} {v}" for k, v in counts.items())
+              + f" (boot path: more than {BOOT_SHARE:.0%} of {len(items)} items)")
+        print(f"selected {len(selected)}/{len(items)} items ({secs:.0f} s in the map's run)")
+        # ctest's -R takes a regular expression of at most 32 KB (cmsys "Expression too big"), about 800 names
+        print("-I 0,0,0," + ",".join(str(items[i]["number"]) for i in sorted(selected, key=lambda i: items[i]["number"]))
+              if selected else "")
     return 3 if full else 2 if uncovered else 0
 
 
@@ -465,10 +712,10 @@ def main():
     if a[:1] == ["map"] and len(a) >= 3:
         cmd_map(a[1], a[2], a[a.index("-R") + 1] if "-R" in a else None)
         return 0
-    if a[:1] == ["select"] and len(a) >= 4:
+    if a[:1] == ["select"] and len(a) >= 5:
         as_json = "--json" in a
         a = [x for x in a if x != "--json"]
-        return cmd_select(a[1], a[2], a[3:], as_json)
+        return cmd_select(a[1], a[2], a[3], a[4:], as_json)
     sys.exit("usage: see the head of tools/unit-select/unit-select")
 
 

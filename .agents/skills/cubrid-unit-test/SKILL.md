@@ -23,7 +23,10 @@ checks; they never replace them (AGENTS.md, CUBRID validation policy). gha-ci do
   the SA client), a client library (`CS_MODE`), or installed programs on a database of its own.
 - **Fixture**: what an item needs before it runs (a database, tables, a CUBRID root), as ctest
   `FIXTURES_SETUP`/`FIXTURES_REQUIRED` items or as a GoogleTest environment.
-- **Selective run**: running only the items whose recorded coverage includes a function the change touched.
+- **Selective run**: running only the items the change touches, as `unit-select` decides from the diff: the build
+  graph and the labels for test files, the recorded coverage for engine functions.
+- **Boot path**: a changed function (or engine header) that more than 30 % of the items execute; the selective run
+  takes one item of each label from them.
 - **Coverage map**: per item, the functions (file, lines, name) it executed on a coverage build at one commit.
 - **Changed function**: a function whose code lines differ between `<base>` and the change; comments and blank
   space are not code.
@@ -77,7 +80,9 @@ Pick the lowest layer that reaches the code. `LAYERS.md` has the environment cla
   the selective run. A fixture's boot cost is shared by putting the cases that need the same booted state in one
   item, not by merging features. (P5)
 - Every item has a `TIMEOUT` from 1 to 60 seconds, checked at configure by a deferred function
-  (`oos_check_test_timeouts`, `fold_check_test_timeouts`), and a `LABELS` naming its module.
+  (`oos_check_test_timeouts`, `fold_check_test_timeouts`), and a `LABELS` naming its module and its bundle (the
+  spec directory of a tla item, the test binary of a fold item; the configure check refuses an item with fewer than
+  two labels), which `unit-select` samples by: of an item's labels, the one fewest items carry (ctest sorts labels).
 - Every item of a new module has an `_mc` twin: the same command under `MALLOC_CHECK_=3 MALLOC_PERTURB_=165`
   (and `CUBRID_USE_SYSTEM_MALLOC=yes` / `use_system_malloc=yes` in its own root when it starts a server).
 - A skipped case is a failure: no `GTEST_SKIP` for a missing prerequisite; the fixture provides it or the item
@@ -142,12 +147,14 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
 
 ## Selective run
 
-The rules, the fold lanes' gate from #697's landing on, and the measurements are in `SELECT.md`. In short: `just unit-select <base>` maps every changed function
-to the items that executed it in the newest coverage map of an ancestor commit and runs only those.
-- A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a map's final gate,
-  when the change touches `CMakeLists.txt`, `*.cmake`, `CMakePresets.json`, a test's shared header or a fixture
-  script (`unit_tests/**/scripts/*`), when it changes an engine header outside a function body, and when the map is
-  rebuilt; otherwise the selected items are the unit-test evidence of the change.
+The rules, the fold lanes' gate and the measurements are in `SELECT.md`. In short: `just unit-select <base>` decides
+alone from the diff which items run and prints how many each case chose: a changed test file, header or spec selects
+its items through the build graph and the labels, a changed engine function the items that executed it in the newest
+coverage map of an ancestor commit, and a function more than 30 % of the items execute (the boot path) one item per
+label. The agent runs that one line and takes its result; no rule outside the tool adds items to it.
+- A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a ticket's last
+  commit, at a map's final gate, when the change touches a build file outside a `unit_tests` module (exit 3), and
+  when the map is rebuilt; otherwise the selected items are the unit-test evidence of the change.
 - A changed function that no item executes, in a file some item executes, stops the selective run (exit 2): add a
   test that executes it in the same change, commit, measure that test's items with `just unit-map -R '<items>'` (a
   partial map of HEAD, laid over the full map) and select again; it is never covered by running everything. A changed

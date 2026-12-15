@@ -419,18 +419,19 @@ unit-select BASE mode="optdebug":
     cmake --build "$ws/build_unit_{{mode}}" -j {{jobs}} --target install > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
         || { echo "ERROR: unit build failed: $ws/build_unit_{{mode}}/unit-select.build.log" >&2; exit 1; }
     t0=$(date +%s.%N)
-    out=$("{{justfile_directory()}}/tools/unit-select/unit-select" select "$ws" "{{BASE}}" "$map" $partials)
+    # the tree's ctest list, labels and build graph decide the selection with the map (SELECT.md)
+    out=$("{{justfile_directory()}}/tools/unit-select/unit-select" select "$ws" "{{BASE}}" "$ws/build_unit_{{mode}}" "$map" $partials)
     rc=$?
     echo "$out"
     echo "selection_s=$(echo "$(date +%s.%N) - $t0" | bc)"
-    regex=$(echo "$out" | tail -1)
-    # $(...) drops the tool's empty last line when nothing is selected: the "selected 0/N" line is not a regex
-    case "$regex" in '^('*) ;; *) regex="" ;; esac
+    spec=$(echo "$out" | tail -1)
+    # $(...) drops the tool's empty last line when nothing is selected: the "selected 0/N" line is no ctest argument
+    case "$spec" in '-I '*) ;; *) spec="" ;; esac
     case $rc in
-      0) [ -z "$regex" ] && { echo "nothing to run"; exit 0; }
-         just workspace="$ws" unit-test "{{mode}}" -R "'$regex'" ;;
+      0) [ -z "$spec" ] && { echo "nothing to run"; exit 0; }
+         just workspace="$ws" unit-test "{{mode}}" $spec ;;
       2) echo "UNCOVERED changed functions above: add a test that executes them in this change (exit 2)." >&2
-         [ -n "$regex" ] && just workspace="$ws" unit-test "{{mode}}" -R "'$regex'"
+         [ -n "$spec" ] && just workspace="$ws" unit-test "{{mode}}" $spec
          exit 2 ;;
       3) echo "the change requires a full run" ; just workspace="$ws" unit-test "{{mode}}" ;;
       *) exit $rc ;;

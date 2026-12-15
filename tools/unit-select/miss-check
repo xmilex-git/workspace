@@ -21,15 +21,15 @@ export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH" 
 fresh_dbs () { for db in unittestdb oosnologdb oosrecoverydb oosservercrashdb oosserialdb oosformatdb oosconcurdb; do cubrid deletedb "$db" > /dev/null 2>&1; done; }
 # a run's leftover servers of this install (an OOS script may start cub_master): stop them by pid
 stop_mine () { for p in $(pgrep -u "$USER" -f "cub_server|cub_master|cub_pl"); do case "$(readlink /proc/$p/exe 2>/dev/null)" in "$dest"/*) echo "stopping leftover $p $(readlink /proc/$p/exe)"; kill "$p";; esac; done; }
-fails () { /usr/bin/grep -oE '[0-9]+ - [A-Za-z0-9_.]+ \(' "$1" | awk '{print $3}' | sort -u; }
+fails () { /usr/bin/grep -oE '[0-9]+ - [A-Za-z0-9_.-]+ \(' "$1" | awk '{print $3}' | sort -u; }
 for c in "$@"; do
   echo "=== $c $(git -C "$ws" log -1 --format=%s "$c" | cut -c1-80)"
   git -C "$ws" diff "$c^" "$c" -- src | git -C "$ws" apply -R || { echo "revert failed"; continue; }
   t0=$(date +%s.%N)
-  "$tool/tools/unit-select/unit-select" select "$ws" HEAD "$map" > "$out/$c.select" 2>&1
+  "$tool/tools/unit-select/unit-select" select "$ws" HEAD "$ws/build_unit_optdebug" "$map" > "$out/$c.select" 2>&1
   src=$?
   t1=$(date +%s.%N)
-  regex=$(tail -1 "$out/$c.select")
+  spec=$(tail -1 "$out/$c.select"); case "$spec" in '-I '*) ;; *) spec="" ;; esac
   echo "select rc=$src $(/usr/bin/grep '^selected' "$out/$c.select") select_s=$(echo "$t1 - $t0" | bc)"
   /usr/bin/grep -E "UNCOVERED|FULL RUN" "$out/$c.select" | head -5
   if cmake --build "$ws/build_unit_optdebug" -j 8 --target install > "$out/$c.build.log" 2>&1; then
@@ -39,9 +39,9 @@ for c in "$@"; do
     ctest --test-dir "$ws/build_unit_optdebug" --no-tests=error -j 8 > "$out/$c.full.log" 2>&1
     stop_mine
     t3=$(date +%s)
-    if [ -n "$regex" ]; then
+    if [ -n "$spec" ]; then
       fresh_dbs
-      ctest --test-dir "$ws/build_unit_optdebug" --no-tests=error -j 8 -R "$regex" > "$out/$c.sel.log" 2>&1
+      ctest --test-dir "$ws/build_unit_optdebug" --no-tests=error -j 8 $spec > "$out/$c.sel.log" 2>&1
       stop_mine
     else
       : > "$out/$c.sel.log"
