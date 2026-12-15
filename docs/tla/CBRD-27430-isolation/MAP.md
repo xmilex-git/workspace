@@ -34,7 +34,11 @@ Decisions (orchestrator, grill round 1 answers 2026-12-14):
   broker-wide job-queue check stays. An SSL driver that named its database (#674) is past `SRV_CON_SSL_DBNAME_REQUEST`
   there and reads the refusal behind `SRV_CON_SSL_ERROR_FOLLOWS` (`reject_client`).
 - Q7 yes: the role is already sent by ADMISSION; telling a broker of group nodes belongs to I12 (#680).
-- Q5 (no rate limit, no new count parameter) and Q6 (ACL back to the broker conf keys) are with the user.
+- Q5 (user 2026-12-14): no per-database connection count and no connections-per-second limit; the server's
+  `max_clients` bounds a database's sessions (CBRD-27430-seats).
+- Q6 (user 2026-12-14): the broker conf's `ACCESS_CONTROL`, `ACCESS_CONTROL_FILE`, `ACCESS_CONTROL_DEFAULT_POLICY` are
+  the only source; the server parameters `cas_access_control*` go. How the server reads the table is round 2 Q8
+  (open). Not modeled here: the check is one step of a session before its login, outside the dispatch.
 
 The lane is keyed by the database the connection is routed to: an SSL health check (#674, fork `c5bfd9b0c5`,
 `ssl_health_check_db`) is resolved to its route before it enters a lane, as a plain connection's name is read by the

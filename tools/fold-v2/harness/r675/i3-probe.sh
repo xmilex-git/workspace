@@ -5,6 +5,7 @@
 #  ISO1  server i3a675 stopped (SIGSTOP) with the broker's channel to it up; 3 connections to i3a675 start, then
 #        one connection to i3b675 is timed: does a stopped server of one database hold up another database's connect?
 #  ISO2  server i3a675 stopped, then the broker restarted: the first connection to i3b675 is timed.
+#  ACL2  the allowed address, acl status's LAST ACCESS TIME, and acl reload taking an address away
 #  ACL   develop's ACCESS_CONTROL in [broker] of cubrid_broker.conf, a file whose [%B1] allows i3a675 only from
 #        10.9.9.9 and has no line for i3b675; both are connected from 192.168.6.35 (not loopback, which the check skips).
 # Needs the port claim ws675 (1700, broker 20000, shm 20092/20093); restores the install's confs.
@@ -85,4 +86,14 @@ cubrid broker acl status > "$OUT/acl-status.out" 2>&1 < /dev/null
 timeout 60 $J acl-A-remote $IP $PORT $A dba 30
 timeout 60 $J acl-B-remote $IP $PORT $B dba 30
 timeout 60 $J acl-A-loopback 127.0.0.1 $PORT $A dba 30
+# ACL2: the allowed address connects and shows in acl status; acl reload of a file that drops it refuses it
+echo $IP > "$OUT/ip_a.txt"
+cubrid broker acl reload > "$OUT/acl-reload1.out" 2>&1 < /dev/null
+timeout 60 $J acl2-A-allowed $IP $PORT $A dba 30
+cubrid broker acl status > "$OUT/acl-status2.out" 2>&1 < /dev/null
+grep -A3 'CLIENT IP' "$OUT/acl-status2.out" | sed 's/^/ACLSTATUS /'
+echo 10.9.9.9 > "$OUT/ip_a.txt"
+timeout 60 $J acl2-A-before-reload $IP $PORT $A dba 30
+cubrid broker acl reload > "$OUT/acl-reload2.out" 2>&1 < /dev/null
+timeout 60 $J acl2-A-after-reload $IP $PORT $A dba 30
 echo "TAG $TAG fingerprint $(sha256sum $INST/lib/libcubrid.so* 2>/dev/null | grep -v ' .*\.so$' | head -1 | cut -c1-12)"
