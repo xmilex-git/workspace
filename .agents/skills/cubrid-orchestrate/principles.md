@@ -62,10 +62,10 @@ its provisional status is carried into what it decides.
   broker's dispatch thread for all new connections), (B) unbounded HANDOFF wait. The user: "A로".
 
 ## Parallel fold lanes: selective unit gate per commit, full suite at ticket end
-- **Rule:** in parallel CAS fold lanes (map #618), each commit runs `just unit-select <base>` (the fold items, the
-  TLA+ path items, and the engine unit items covering changed functions; until fold items are in the coverage map,
-  the whole fold unit suite) plus all of `unit_tests/tla_paths`, and the ticket's last commit runs the whole fold
-  unit suite once; the shell chain and CTP run only at the #662 final gate, and ctest port-slot `RESOURCE_LOCK`
+- **Rule:** in parallel CAS fold lanes (map #618), each commit runs `just unit-select <base>` alone — the tool and the
+  CMake labels pick the items from the diff (build graph and labels for test files, coverage for engine functions, one
+  item per label for a boot-path function; cubrid-unit-test `SELECT.md`) — and the ticket's last commit runs the whole
+  fold unit suite once; the shell chain and CTP run only at the #662 final gate, and ctest port-slot `RESOURCE_LOCK`
   replaces `gate.lock`.
 - **Case (2026-12-10, #697 / #698):** the earlier serialized `gate.lock` shell chain took 1.5–2 h per rebase (5,314 s);
   after #697 landed the fold harness as GoogleTest items (`unit_tests/fold/`), the fold unit suite (172 items) runs
@@ -598,3 +598,17 @@ its provisional status is carried into what it decides.
   block into `hc run` as its task (the manual's advice, since a send to a booting agent can be dropped) and `hc
   send` for the rest; the user changed it to `hc send` for everything, with `hc run --bg` started without a
   first message.
+
+## A shell TC forces engine state and timing only by fault injection
+
+- **Rule:** a shell TC attaches no ptrace tool (strace, ltrace, gdb or `gdb -p`, vgdb, gcore, pstack/gstack) to a
+  CUBRID process, whatever the CI image carries; internal state and timing come only from the engine's fault
+  injection. A thread ordering no existing fault injection can force waits for CBRD-28909's sync points and is R6
+  (no TC) until they land. A review of another author's TC or TC rules holds them to the same rule.
+- **How to apply:** `cubrid-tc-author` P20 and `references/judge.md`; a review that meets a ptrace tool in a TC
+  asks for fault injection instead, never for the tool to be installed in the CI image.
+- **Answers it came from (2026-12-15):** on private-ex#5842 (CUBRIDQA-1686, a ptrace ban taken from the user's own
+  12-09 proposal, CUBRIDQA-1505 comment 4780816) against the 12-14 stance "ask QA to install the binary first":
+  "금지하고 Fault injection으로만 테스트하게 정정 인정. 우리쪽 규칙도 바꾸자"; on races no fault injection forces:
+  "https://jira.cubrid.org/browse/CBRD-28909 여기서 생길걸?" (fault injection sync points). The 12-14 stance is
+  superseded.

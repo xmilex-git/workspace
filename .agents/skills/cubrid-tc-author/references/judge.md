@@ -88,6 +88,9 @@ client such as cub_cas, never a server thread), `checkpoint_sleep_msecs` (slows 
 `fault_injection_ids` with a fault injection code (an error at a fixed point); never a ptrace tool such as
 gdb (P20). A race that needs a server thread held inside a short wait is R6 when none of these can
 widen that wait (CBRD-27293: backup checkpoint flush wait vs shutdown wakeup).
+A thread ordering that no existing fault injection forces waits for the sync points of CBRD-28909 (a TC
+sees a thread reach a fault injection point and lets it go on); until they land it is R6, never a ptrace
+tool (user, 2026-12-15).
 R4 is decided by **reading the code**, never by the issue type alone: CBRD-27181 (LIKE fast path)
 is an "improvement" whose changed function compares strings, so it is R5, not R4 (user, 2026-10-08).
 A memory leak at a fixed allocation site is R2, not R4: judge it with `enable_memory_monitoring=yes` and
