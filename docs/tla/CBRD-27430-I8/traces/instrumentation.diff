@@ -1,0 +1,357 @@
+diff --git a/src/broker/cas_dispatch.c b/src/broker/cas_dispatch.c
+index af2b1b7199..7aac64f70c 100644
+--- a/src/broker/cas_dispatch.c
++++ b/src/broker/cas_dispatch.c
+@@ -63,6 +63,9 @@
+ #include "network_interface_cl.h"
+ #include "query_replace.h"
+ #include "fault_injection.h"
++#if defined (SERVER_MODE)
++extern void tla_i8_event (const char *action, unsigned int session_id, const char *fmt, ...);
++#endif
+ #include "adoption.hpp"
+ #include "transaction_cl.h"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+@@ -819,14 +822,29 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+   UNIT_TEST_STEP ("cancel.req.begun");
+ #if defined (SERVER_MODE)
+   cas_server_memory_request_begin (func_code, net_buf);
++  const int tla_kind = server_fn == fn_server_memory_refused ? 0 : cas_server_memory_statement_kind (func_code);
++  bool tla_hit = false;
++  if (tla_kind != 0)
++    {
++      tla_i8_event (tla_kind == 1 ? "BeginStmt" : "BeginRel", db_get_session_id (), NULL);
++    }
+ #endif
+   fn_ret = (*server_fn) (sock_fd, argc, argv, net_buf, req_info);
+   set_hang_check_time ();
+ #if defined (SERVER_MODE)
+   if (fn_ret == FN_KEEP_CONN && cas_server_memory_hard_reply (net_buf))
+     {
++      tla_hit = true;
+       UNIT_TEST_STEP ("mem.hard.replied");
+     }
++  if (tla_kind == 1)
++    {
++      tla_i8_event ("ReplyStmt", db_get_session_id (), "hit=%d", tla_hit ? 1 : 0);
++    }
++  else if (tla_kind == 2)
++    {
++      tla_i8_event ("ReplyRel", db_get_session_id (), NULL);
++    }
+ #endif
+   if (err_info.err_number == CAS_ER_STMT_POOLING)
+     {
+@@ -889,7 +907,16 @@ cas_process_request (SOCKET sock_fd, T_NET_BUF * net_buf, T_REQ_INFO * req_info,
+       && req_info->need_auto_commit != TRAN_NOT_AUTOCOMMIT && err_info.err_number != CAS_ER_STMT_POOLING)
+     {
+       /* no communication error and auto commit is needed */
++#if defined (SERVER_MODE)
++      tla_i8_event ("BeginRel", db_get_session_id (), NULL);
++#endif
+       err_code = ux_auto_commit (net_buf, req_info);
++#if defined (SERVER_MODE)
++      if (err_code >= 0)
++	{
++	  tla_i8_event ("ReplyRel", db_get_session_id (), NULL);
++	}
++#endif
+       if (err_code < 0)
+ 	{
+ 	  fn_ret = FN_CLOSE_CONN;
+diff --git a/src/broker/cas_dispatch.h b/src/broker/cas_dispatch.h
+index 230a2600d8..ad22adfd6e 100644
+--- a/src/broker/cas_dispatch.h
++++ b/src/broker/cas_dispatch.h
+@@ -86,6 +86,7 @@ extern bool cas_server_memory_reclaim_due (void);
+ extern bool cas_server_memory_over_soft (void);
+ extern bool cas_server_memory_near_soft (void);
+ extern bool cas_server_memory_refuses_statement (int func_code);
++extern int cas_server_memory_statement_kind (int func_code);
+ #endif
+ 
+ #endif /* _CAS_DISPATCH_H_ */
+diff --git a/src/broker/cas_server_support.cpp b/src/broker/cas_server_support.cpp
+index 3b4b227b81..f8e371c20b 100644
+--- a/src/broker/cas_server_support.cpp
++++ b/src/broker/cas_server_support.cpp
+@@ -1228,6 +1228,19 @@ cas_server_memory_refuses_statement (int func_code)
+   return session_memory_server_refuses (&used_mb, &limit_mb);
+ }
+ 
++/* TLA+ trace: 1 a statement request, 2 an END_TRAN, 0 another request */
++int
++cas_server_memory_statement_kind (int func_code)
++{
++  if (func_code == CAS_FC_END_TRAN)
++    {
++      return 2;
++    }
++  return (func_code == CAS_FC_PREPARE || func_code == CAS_FC_EXECUTE || func_code == CAS_FC_PREPARE_AND_EXECUTE
++	  || func_code == CAS_FC_PREPARE_AND_EXECUTE_FOR_PROTO_V2 || func_code == CAS_FC_EXECUTE_BATCH
++	  || func_code == CAS_FC_EXECUTE_ARRAY) ? 1 : 0;
++}
++
+ /* a statement of a session outside the DBA group while the server is at max_server_memory_size */
+ FN_RETURN
+ fn_server_memory_refused (SOCKET sock_fd, int argc, void **argv, T_NET_BUF *net_buf, T_REQ_INFO *req_info)
+diff --git a/src/communication/network_interface_cl.c b/src/communication/network_interface_cl.c
+index 4f7564e8a1..ffb9d2be41 100644
+--- a/src/communication/network_interface_cl.c
++++ b/src/communication/network_interface_cl.c
+@@ -35,6 +35,9 @@
+ #include "network.h"
+ #include "network_interface_cl.h"
+ #include "fault_injection.h"
++#if defined (SERVER_MODE)
++extern void tla_i8_event (const char *action, unsigned int session_id, const char *fmt, ...);
++#endif
+ #include "memory_alloc.h"
+ #include "mem_block.hpp"
+ #include "storage_common.h"
+@@ -253,6 +256,10 @@ session_memory_hard_take (size_t * used, size_t * limit)
+     {
+       return false;
+     }
++  if (!ctx->mem_hard_hit)
++    {
++      tla_i8_event ("Hit", db_get_session_id (), NULL);
++    }
+   (void) logtb_set_tran_index_interrupt (thread_get_thread_entry_info (), tm_Tran_index, false);
+   ctx->mem_hard_hit = false;
+   /* the reply's rollback calls the server too: it must neither stop again nor leave the interrupt set */
+@@ -309,6 +316,7 @@ enter_server (int request)
+       if (ctx->mem_hard_limit != 0 && !ctx->mem_hard_hit && csc_memory_bytes (ctx) > ctx->mem_hard_limit)
+ 	{
+ 	  ctx->mem_hard_hit = true;
++	  tla_i8_event ("Hit", db_get_session_id (), NULL);
+ 	  (void) logtb_set_tran_index_interrupt (thread_p, thread_p->tran_index, true);
+ 	  UNIT_TEST_STEP ("mem.hit");
+ 	}
+diff --git a/src/connection/driver_session.cpp b/src/connection/driver_session.cpp
+index 56bca5b04e..e956ba4b19 100644
+--- a/src/connection/driver_session.cpp
++++ b/src/connection/driver_session.cpp
+@@ -558,6 +558,7 @@ namespace cubconn
+ 	    {
+ 	      /* the connection closes after its reply and the client reconnects; an AUTO session stays kept */
+ 	      reclaim = true;
++	      tla_i8_event ("Reclaim", db_get_session_id (), NULL);
+ 	      registry_auto_reclaim ();
+ 	      UNIT_TEST_STEP ("drv.sess.reclaim");
+ 	      break;
+@@ -830,6 +831,7 @@ namespace cubconn
+       bool yielded = false;
+       bool reclaim = false;	/* the request loop ended to give the session memory back (#676) */
+       bool drop_context = false;
++      bool tla_refused = false;	/* TLA+ trace: a login refused at the server memory limit is no model step */
+       SESSION_ID kept_session = DB_EMPTY_SESSION;
+       bool login_refused = false;
+       bool returned = false;	/* the connection goes back to the broker to wait for a normal seat */
+@@ -1093,11 +1095,13 @@ namespace cubconn
+ 		}
+ 	      else if (err == NO_ERROR)
+ 		{
++		  tla_i8_event ("Claim", session_id, "warm=1");
+ 		  /* this thread goes on in the context the session kept, once its previous connection left it */
+ 		  csc_deactivate ();
+ 		  csc_retire_and_delete (ctx);
+ 		  ctx = kept;
+ 		  csc_activate (ctx);
++		  tla_i8_event ("Act", session_id, NULL);
+ 		  UNIT_TEST_STEP ("drv.sess.swapped");
+ 		  adopted = true;
+ 		  resumed = true;
+@@ -1220,6 +1224,7 @@ namespace cubconn
+ 		    info.db_user, info.url, ER_SERVER_MEMORY_LIMIT, er_msg ());
+ 	  cas_log_write_and_end (0, false, "%s", msg_buf);
+ 	  login_refused = resumed || cold_resume;
++	  tla_refused = true;
+ 	  UNIT_TEST_STEP ("drv.sess.memory_refused");
+ 	  goto retire;
+ 	}
+@@ -1288,6 +1293,10 @@ namespace cubconn
+       if (resumed || session_adopt_client_context (entry_p, ctx) == NO_ERROR)
+ 	{
+ 	  adopted = true;
++	  if (!resumed)
++	    {
++	      tla_i8_event (cold_resume ? "Claim" : "Connect", db_get_session_id (), cold_resume ? "warm=0" : NULL);
++	    }
+ 	}
+       else
+ 	{
+@@ -1374,6 +1383,7 @@ namespace cubconn
+ retire:
+       /* cas.c's end of a connection: a yield (CHANGE CLIENT, a broker reset) keeps the session for the client's
+        * next connection and session_state_timeout runs from here; any other end rolls back and ends it */
++      const unsigned int tla_session = registered ? db_get_session_id () : 0;
+       yielded = registry_auto_finish ();
+       if (registered)
+ 	{
+@@ -1384,6 +1394,14 @@ retire:
+ 	  /* a reclaim, or a yield over the soft limit, gives the client context back: develop's CAS restart left the
+ 	   * session alone in the server, a CHANGE CLIENT left the CAS warm (#676) */
+ 	  drop_context = yielded && (reclaim || cas_server_memory_over_soft ());
++	  if (yielded && !reclaim)
++	    {
++	      tla_i8_event ("Yield", db_get_session_id (), "drop=%d", drop_context ? 1 : 0);
++	    }
++	  else if (!yielded && !login_refused && !tla_refused)
++	    {
++	      tla_i8_event ("Disconnect", db_get_session_id (), NULL);
++	    }
+ 	  if (drop_context)
+ 	    {
+ 	      kept_session = db_get_session_id ();
+@@ -1450,6 +1468,10 @@ retire:
+ 	  entry_p->conn_entry = NULL;
+ 	  css_prepare_shutdown_conn (conn);
+ 	  css_free_conn (conn);	/* gives the seat back by conn->fold_seat */
++	  if (yielded && registered)
++	    {
++	      tla_i8_event ("FreeConn", kept_session != DB_EMPTY_SESSION ? kept_session : tla_session, NULL);
++	    }
+ 	  UNIT_TEST_STEP ("drv.sess.conn_freed");
+ 	}
+       else
+@@ -1462,6 +1484,10 @@ retire:
+       entry_p->private_lru_index = -1;
+       entry_p->m_is_private_lru_enabled = false;
+       csc_deactivate ();
++      if (yielded && registered)
++	{
++	  tla_i8_event ("Deact", kept_session != DB_EMPTY_SESSION ? kept_session : tla_session, NULL);
++	}
+       UNIT_TEST_STEP ("drv.sess.deact");
+       if (!adopted)
+ 	{
+diff --git a/src/session/session.c b/src/session/session.c
+index 4e317826ca..795f3450be 100644
+--- a/src/session/session.c
++++ b/src/session/session.c
+@@ -72,6 +72,8 @@
+ #include "client_session_context.hpp"
+ #include "log_impl.h"		// LOG_PAGESIZE
+ #include <atomic>
++#include <mutex>
++#include <stdarg.h>
+ #endif
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+@@ -733,6 +735,13 @@ static void
+ session_server_memory_execute (cubthread::entry & thread_ref)
+ {
+   session_Server_memory_kb.store (session_read_process_memory_kb (), std::memory_order_relaxed);
++  static int tla_last_over = 0;
++  const int tla_over = session_Server_memory_kb.load () * ONE_K >= prm_get_bigint_value (PRM_ID_MAX_SERVER_MEMORY_SIZE);
++  if (tla_over != tla_last_over)
++    {
++      tla_i8_event ("Sample", 0, "over=%d", tla_over);
++      tla_last_over = tla_over;
++    }
+ }
+ 
+ REGISTER_DAEMON (server_memory);
+@@ -760,6 +769,49 @@ session_server_memory_refuses (int *used_mb, int *limit_mb)
+ #endif /* SERVER_MODE */
+ // *INDENT-ON*
+ 
++#if defined (SERVER_MODE)
++/* TLA+ trace of MemoryImpl (scratch build): one line per model step, in the order the steps happen */
++// *INDENT-OFF*
++static std::mutex tla_I8_mutex;
++// *INDENT-ON*
++void
++tla_i8_event (const char *action, unsigned int session_id, const char *fmt, ...)
++{
++  static FILE *out = NULL;
++  static bool opened = false;
++  static unsigned long long seq = 0;
++  std::lock_guard < std::mutex > lock (tla_I8_mutex);
++
++  if (!opened)
++    {
++      const char *file = getenv ("CUBRID_TLA_TRACE_I8");
++      opened = true;
++      out = file != NULL ? fopen (file, "a") : NULL;
++    }
++  if (out == NULL)
++    {
++      return;
++    }
++  fprintf (out, "TLATRACE seq=%llu a=%s p=%u", ++seq, action, session_id);
++  if (fmt != NULL)
++    {
++      va_list ap;
++      va_start (ap, fmt);
++      fputc (' ', out);
++      vfprintf (out, fmt, ap);
++      va_end (ap);
++    }
++  fputc ('\n', out);
++  fflush (out);
++}
++#endif
++#if !defined (SERVER_MODE)
++void
++tla_i8_event (const char *action, unsigned int session_id, const char *fmt, ...)
++{
++}
++#endif
++
+ /*
+  * session_states_init () - Initialize session states area
+  *
+@@ -1022,6 +1074,7 @@ session_state_destroy (THREAD_ENTRY * thread_p, const SESSION_ID id, bool is_kee
+       session_p->active_time = time (NULL);
+ #if defined (SERVER_MODE)
+       session_p->csc_kept = (session_p->csc_p != NULL && !session_p->csc_dropping);
++      tla_i8_event ("KeepPub", session_p->id, "kept=%d", session_p->csc_kept ? 1 : 0);
+ #endif
+       pthread_mutex_unlock (&session_p->mutex);
+       return NO_ERROR;
+@@ -1251,6 +1304,7 @@ session_remove_expired_sessions (THREAD_ENTRY * thread_p)
+ 
+ 	  assert (state->ref_count == 0);
+ 	  UNIT_TEST_STEP ("session.expire.locked");
++	  tla_i8_event ("Expire", state->id, NULL);
+ 
+ 	  /* Destroy the session related resources like session parameters */
+ 	  (void) session_state_uninit (state);
+@@ -3296,6 +3350,7 @@ session_drop_client_context_begin (THREAD_ENTRY * thread_p)
+     {
+       pthread_mutex_lock (&state_p->mutex);
+       state_p->csc_dropping = true;
++      tla_i8_event ("DropBegin", state_p->id, NULL);
+       pthread_mutex_unlock (&state_p->mutex);
+     }
+ }
+@@ -3317,6 +3372,7 @@ session_drop_client_context_end (THREAD_ENTRY * thread_p, const SESSION_ID id, c
+ 
+   if (state_p == NULL)
+     {
++      tla_i8_event ("DropEnd", id, "owned=0");
+       return false;
+     }
+   owned = state_p->csc_dropping && state_p->csc_p == csc;
+@@ -3326,6 +3382,7 @@ session_drop_client_context_end (THREAD_ENTRY * thread_p, const SESSION_ID id, c
+       state_p->csc_kept = true;
+     }
+   state_p->csc_dropping = false;
++  tla_i8_event ("DropEnd", state_p->id, "owned=%d", owned ? 1 : 0);
+   pthread_mutex_unlock (&state_p->mutex);
+ 
+   return owned;
+diff --git a/src/session/session.h b/src/session/session.h
+index 04ae3c79ec..3e33e64ee2 100644
+--- a/src/session/session.h
++++ b/src/session/session.h
+@@ -91,6 +91,7 @@ extern bool session_server_memory_refuses (int *used_mb, int *limit_mb);
+ #endif
+ extern bool session_drop_client_context_end (THREAD_ENTRY * thread_p, const SESSION_ID id,
+ 					     client_session_context * csc);
++extern void tla_i8_event (const char *action, unsigned int session_id, const char *fmt, ...);
+ #if defined (CUBRID_UNIT_TEST_ENABLED)
+ extern int bridge_session_remove_expired_sessions (THREAD_ENTRY * thread_p);
+ extern bool bridge_session_peek (struct session_state *state_p, int *ref_count, client_session_context ** csc,

@@ -228,7 +228,7 @@ is reused once deleted and referenced by no one). Liveness: one session, `MaxCtx
 
 ## Trace validation (MemoryImplTrace)
 
-Instrumented build: scratch worktree of fork `bee332c85a` with TLATRACE lines only added (`git diff | grep -E '^-[^-]'`
+Instrumented build: scratch worktree of fork `bee332c85a` with TLATRACE lines only added (`traces/instrumentation.diff`) (`git diff | grep -E '^-[^-]'`
 empty): `tla_i8_event` in `session.c` writes `TLATRACE seq=<n> a=<Action> p=<session id> <fields>` under one mutex to
 the file `CUBRID_TLA_TRACE_I8` names, from inside each step's section (`DropBegin`, `KeepPub`, `DropEnd`, `Expire` under
 the session's state mutex; `Hit` in `enter_server` and in `session_memory_hard_take`'s end check; `BeginStmt`/`BeginRel`
