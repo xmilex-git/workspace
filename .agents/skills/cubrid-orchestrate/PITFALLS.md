@@ -285,3 +285,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Answering a work session (P36)
 - Case (2026-12-16): ws-680 reported that 20 trace/record scripts (101 harness scripts in all) under `tools/fold-v2/harness/` start servers without a per-run `CUBRID_TMP`, so the adoption socket sits in `/tmp` shared by every process of the user, and one r680 trace record had mixed in another channel; the orchestrator asked the user "고칠까요?". The user: "아까 고칠까요 물어본거 고쳐. 왜 물어보고 앉아있어?" Filed #739 and opened ws-739.
 - Source: the user, to the orchestrator session
+
+### P48 — fold lanes kept writing harness scripts after the user moved fold checks to unit tests
+- Rule: Every fold (map #618) handoff block says that checks are `unit_tests/fold` or `unit_tests/tla_paths` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removes the harness and `just hygiene-check` refuses new files there.
+- Applies at: Handoff step 5
+- Case (2026-12-16): `tools/fold-v2/harness/` still held 74 entries after #697 had closed, and on 12-15/16 ws-680 (r680 smoke and trace), ws-731 (r731 probes), ws-689 (r689 ends.sh) and ws-684 (fp684 paths) added more; the orchestrator then opened #739 to put a per-run `CUBRID_TMP` into 101 harness scripts. The user: "하네스랑 유닛테스트랑 왜 두개가 공존해? 유닛 테스트만 남기라고 했을텐데?" #739 was turned into removing the harness.
+- Source: the user, to the orchestrator session

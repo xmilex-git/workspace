@@ -124,6 +124,7 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
    ```
 
 4. Tell the user in one line: route, skill, trigger.
+5. Every fold (map #618) handoff block says that checks are `unit_tests/fold` or `unit_tests/tla_paths` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removes the harness and `just hygiene-check` refuses new files there. (P48)
 
 A work session spawns a subagent only where AGENTS.md allows one — the user's explicit ask, or a standing request a skill records (`cubrid-tc-author` §4 code reading); work-session.md repeats that boundary instead of a blanket ban, since AGENTS.md binds the work session as the lead. (P33)
 
