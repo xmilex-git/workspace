@@ -126,25 +126,31 @@ Init ==
 Direct(r) == aged[r] /\ Mutant # "never_aged"
 Rel(q1, q2, av, tot) ==
   IF tot > Target
+    \* dead-ok: `Rel`'s destroy of a slot over the target: the target drops with no free slot only by a runtime change of `max_reques...
     THEN /\ total' = tot - 1 /\ avail' = av /\ wq' = q1 /\ rq' = q2 /\ fly' = fly /\ poke' = poke
     ELSE /\ total' = tot
          /\ IF \E w \in Sessions : q1[w] > 0
               THEN \E w \in Sessions, k \in Tokens :
                      /\ q1[w] > 0 /\ <<w, k>> \notin fly
+                     \* dead-ok: `Rel` as `WakeIntr` calls it for a slot left in the pool: it never meets a thread that takes its slot back (`Rel` ser...
                      /\ wq' = [q1 EXCEPT ![w] = @ - 1] /\ rq' = q2
                      /\ fly' = fly \cup {<<w, k>>} /\ avail' = av /\ poke' = poke
               ELSE IF \E r \in Sessions : q2[r] > 0
                 THEN \E r \in Sessions, k \in Tokens :
                        /\ q2[r] > 0
                        /\ (\E a \in Sessions : q2[a] > 0 /\ aged[a]) => aged[r]
+                       \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
                        /\ rq' = [q2 EXCEPT ![r] = @ - 1] /\ wq' = q1
                        /\ IF Direct(r)
                             THEN /\ <<r, k>> \notin fly
+                                 \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
                                  /\ fly' = fly \cup {<<r, k>>} /\ avail' = av /\ poke' = poke
                             ELSE /\ <<r, k>> \notin poke
+                                 \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
                                  /\ poke' = poke \cup {<<r, k>>} /\ avail' = av + 1 /\ fly' = fly
                 ELSE /\ avail' = av + 1 /\ wq' = q1 /\ rq' = q2 /\ fly' = fly /\ poke' = poke
 
+\* dead-ok: `WakeLock` running on without a slot, and `NoRel` as that branch calls it: `mutant-resume-no-reacquire` only
 NoRel == UNCHANGED <<wq, rq, fly, avail, total, poke>>
 
 (* enter_request: the entry lock, then one core mutex section that registers the thread and takes a free slot
@@ -160,6 +166,7 @@ Enter(s) ==
             /\ pc' = [pc EXCEPT ![s] = "run"]
             /\ UNCHANGED <<rq, rs>>
        ELSE IF Mutant = "enter_no_wait"
+         \* dead-ok: `Enter` running without a slot: `mutant-enter-no-wait` only
          THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<avail, has, rq, rs>>
          ELSE /\ rq[s] < QMax
               /\ rq' = [rq EXCEPT ![s] = @ + 1] /\ rs' = [rs EXCEPT ![s] = "susp"]
@@ -185,6 +192,7 @@ WakeRetry(s) ==
        ELSE /\ rs' = [rs EXCEPT ![s] = "susp"] /\ requeued' = TRUE /\ aged' = aged
             /\ IF pc[s] = "reqwait"
                  THEN /\ rq[s] < QMax /\ rq' = [rq EXCEPT ![s] = @ + 1] /\ wq' = wq
+                 \* dead-ok: `WakeRetry` putting back a thread that takes its slot back after a lock: a wake without a slot reaches that wait only...
                  ELSE /\ wq[s] < QMax /\ wq' = [wq EXCEPT ![s] = @ + 1] /\ rq' = rq
             /\ UNCHANGED <<pc, has, avail>>
   /\ UNCHANGED <<mine, wflag, held0, lres, lost, fin, left, fly, hand, total, stall, reg, snap, owner, faults,
@@ -197,6 +205,7 @@ Poke(w, k) ==
   /\ poke' = poke \ {<<w, k>>}
   /\ IF rs[w] = "susp"
        THEN /\ rs' = [rs EXCEPT ![w] = "retry"] /\ UNCHANGED <<avail, hand>>
+       \* dead-ok: `Poke`'s branch for a waiter that is gone: needs a fault (`MaxFault = 0` in the liveness cfgs of C5, C6, C7); fires i...
        ELSE /\ rs' = rs
             /\ IF avail > 0 THEN /\ avail' = avail - 1 /\ hand' = hand + 1 ELSE UNCHANGED <<avail, hand>>
   /\ UNCHANGED <<pc, has, mine, wflag, held0, lres, lost, fin, left, wq, rq, fly, total, stall, reg, snap, owner,
@@ -211,11 +220,14 @@ Age(s) ==
 
 (* interrupted: under the core mutex the thread gives back a slot it was handed, or leaves the queue *)
 WakeIntr(s) ==
+  \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
   /\ aged' = [aged EXCEPT ![s] = FALSE] /\ UNCHANGED requeued
   /\ pc[s] \in SlotWaits /\ rs[s] = "intr"
+  \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
   /\ pc' = [pc EXCEPT ![s] = "run"] /\ rs' = [rs EXCEPT ![s] = "none"]
   /\ lost' = [lost EXCEPT ![s] = TRUE]
   /\ IF has[s]
+       \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
        THEN /\ has' = [has EXCEPT ![s] = FALSE] /\ Rel(wq, rq, avail, total)
        ELSE /\ has' = has
             /\ LET q1 == IF pc[s] = "reqwait" THEN wq ELSE [wq EXCEPT ![s] = IF @ > 0 THEN @ - 1 ELSE 0]
@@ -223,6 +235,7 @@ WakeIntr(s) ==
                IN \* a slot left in the pool for this thread wakes the next waiter instead
                   IF avail > 0 /\ (\E w \in Sessions : q1[w] > 0 \/ q2[w] > 0)
                     THEN Rel(q1, q2, avail - 1, total)
+                    \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
                     ELSE /\ wq' = q1 /\ rq' = q2 /\ UNCHANGED <<fly, avail, total, poke>>
   /\ UNCHANGED <<mine, wflag, held0, lres, fin, left, hand, stall, reg, snap, owner, faults, grown, passed>>
 
@@ -235,6 +248,7 @@ Give(w, k) ==
        THEN /\ has' = [has EXCEPT ![w] = TRUE]
             /\ rs' = [rs EXCEPT ![w] = IF @ = "susp" THEN "resumed" ELSE @]
             /\ UNCHANGED <<hand, passed>>
+       \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
        ELSE /\ hand' = hand + 1 /\ passed' = TRUE /\ UNCHANGED <<has, rs>>
   /\ UNCHANGED <<pc, mine, wflag, held0, lres, lost, fin, left, wq, rq, avail, total, stall, reg, snap, owner,
                  faults, grown>>
@@ -249,8 +263,10 @@ PopHand ==
 
 (* a request that touches no lock another session holds (a connect step, a read) *)
 Plain(s) ==
+  \* dead-ok: `Plain`: off in the liveness cfgs but `liveness-nostarve` (`PlainOn = FALSE`, Bounds); fires in `SlotLend.cfg`
   /\ UNCHANGED <<aged, poke, requeued>>
   /\ PlainOn /\ pc[s] = "run" /\ ~fin[s]
+  \* dead-ok: `Plain`: off in the liveness cfgs but `liveness-nostarve` (`PlainOn = FALSE`, Bounds); fires in `SlotLend.cfg`
   /\ fin' = [fin EXCEPT ![s] = TRUE]
   /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, left, wq, rq, fly, avail, hand, total, stall, reg,
                  snap, owner, faults, grown, passed>>
@@ -294,14 +310,18 @@ WakeLock(s) ==
   /\ fin' = [fin EXCEPT ![s] = TRUE]
   /\ left' = [left EXCEPT ![s] = IF lres[s] \in {"timeout", "denied"} THEN @ - 1 ELSE @]
   /\ IF ~held0[s]
+       \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
        THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<has, rs, lost>> /\ NoRel
        ELSE IF lres[s] = "timeout"
+         \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
          THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ lost' = [lost EXCEPT ![s] = TRUE] /\ rs' = rs
               /\ IF has[s] THEN /\ has' = [has EXCEPT ![s] = FALSE] /\ Rel(wq, rq, avail, total)
                            ELSE /\ has' = has /\ NoRel
          ELSE IF has[s]
+           \* dead-ok: `WakeLock` case 1 (the slot was kept) in `liveness-starts` and `liveness-nostarve`: with one slot and no stall slot t...
            THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<has, rs, lost>> /\ NoRel
            ELSE IF Mutant = "resume_no_reacquire"
+             \* dead-ok: `WakeLock` running on without a slot, and `NoRel` as that branch calls it: `mutant-resume-no-reacquire` only
              THEN /\ pc' = [pc EXCEPT ![s] = "run"] /\ UNCHANGED <<has, rs, lost>> /\ NoRel
              ELSE IF avail > 0
                THEN /\ avail' = avail - 1 /\ has' = [has EXCEPT ![s] = TRUE]
@@ -314,8 +334,10 @@ WakeLock(s) ==
 
 (* a statement that holds its slot and does not end (SLEEP); it holds no lock another session waits for *)
 Sleep(s) ==
+  \* dead-ok: `Sleep`: only with `Sleepers` (`liveness-sleep`, `mutant-no-expand-request`)
   /\ UNCHANGED <<aged, poke, requeued>>
   /\ s \in Sleepers /\ pc[s] = "run" /\ ~fin[s] /\ owner # s
+  \* dead-ok: `Sleep`: only with `Sleepers` (`liveness-sleep`, `mutant-no-expand-request`)
   /\ pc' = [pc EXCEPT ![s] = "sleep"]
   /\ UNCHANGED <<has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
                  snap, owner, faults, grown, passed>>
@@ -359,9 +381,11 @@ Steal(s) ==
 
 (* a request that waited long, or no progress while one waits: one more slot, released as any slot is *)
 Expand ==
+  \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
   /\ UNCHANGED <<aged, requeued>>
   /\ Mutant # "no_expand_request"
   /\ stall < MaxStall /\ \E r \in Sessions : rq[r] > 0
+  \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
   /\ stall' = stall + 1 /\ grown' = TRUE
   /\ IF total < Slots + stall + 1
        THEN LET q1 == wq q2 == rq IN
@@ -370,40 +394,50 @@ Expand ==
             IF \E w \in Sessions : q1[w] > 0
               THEN \E w \in Sessions, k \in Tokens :
                      /\ q1[w] > 0 /\ <<w, k>> \notin fly
+                     \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
                      /\ wq' = [q1 EXCEPT ![w] = @ - 1] /\ rq' = q2
                      /\ fly' = fly \cup {<<w, k>>} /\ avail' = avail /\ total' = total + 1 /\ poke' = poke
               ELSE \E r \in Sessions, k \in Tokens :
                      /\ q2[r] > 0 /\ <<r, k>> \notin fly
+                     \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
                      /\ rq' = [q2 EXCEPT ![r] = @ - 1] /\ wq' = q1
                      /\ fly' = fly \cup {<<r, k>>} /\ avail' = avail /\ total' = total + 1 /\ poke' = poke
        ELSE NoRel
+  \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
   /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, hand, reg, snap, owner, faults, passed>>
 
 (* the pool is idle: a stall slot goes, with as many free slots over the target as there are *)
 Shrink ==
+  \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
   /\ UNCHANGED <<aged, poke, requeued>>
   /\ stall > 0 /\ avail > 0
+  \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
   /\ stall' = stall - 1
   /\ LET over == IF total > Slots + stall - 1 THEN total - (Slots + stall - 1) ELSE 0
          k == IF over < avail THEN over ELSE avail
+     \* dead-ok: `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`...
      IN /\ total' = total - k /\ avail' = avail - k
   /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, left, wq, rq, fly, hand, reg, snap, owner,
                  faults, grown, passed>>
 
 (* faults *)
 Interrupt(s) ==
+  \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
   /\ UNCHANGED <<aged, poke, requeued>>
   /\ faults > 0 /\ pc[s] \in SlotWaits
   \* thread_wakeup keeps a RESUMED status the thread has not read (CBRD-28191): only a suspended waiter is interrupted
   /\ \/ rs[s] = "susp"
      \/ Mutant = "intr_resumed" /\ rs[s] \in {"resumed", "retry"}
+  \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
   /\ rs' = [rs EXCEPT ![s] = "intr"] /\ faults' = faults - 1
   /\ UNCHANGED <<pc, has, mine, wflag, held0, lres, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,
                  snap, owner, grown, passed>>
 
 LockTimeout(s) ==
+  \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
   /\ UNCHANGED <<aged, poke, requeued>>
   /\ faults > 0 /\ lres[s] = "wait"
+  \* dead-ok: the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` a...
   /\ \E r \in {"timeout", "denied"} : lres' = [lres EXCEPT ![s] = r]
   /\ faults' = faults - 1
   /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lost, fin, left, wq, rq, fly, avail, hand, total, stall, reg,

@@ -146,6 +146,7 @@ LRelease(p) ==
   /\ Option = "latch_pin"
   /\ lrl[p]
   /\ walk >= p \/ spc # "run"
+  \* dead-ok: `LRelease`: the loader holds a read latch only under the struck option `latch_pin` (`mutant-latch-pin`)
   /\ lrl' = [lrl EXCEPT ![p] = FALSE]
   /\ UNCHANGED <<inBuf, pin, avoid, wl, walk, spc, lpc, lpage, lcur, loaded, reread, wpc, wpage, opc>>
 

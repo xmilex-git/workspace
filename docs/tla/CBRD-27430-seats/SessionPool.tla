@@ -88,6 +88,7 @@ Handoff(j, t) ==
         /\ reused' = TRUE
         \* entry_per_session: the reused thread claims an entry again (any free one)
         /\ IF Mutant = "entry_per_session"
+           \* dead-ok: Handoff's per-session entry claim: the `entry_per_session` mutant only.
            THEN \E e \in Entries \ Held : ent' = [ent EXCEPT ![t] = e]
            ELSE ent' = ent
      \/ /\ thr[t] = "none" /\ (\A u \in Threads : thr[u] # "idle" \/ Mutant = "make_when_idle")
@@ -137,6 +138,7 @@ SendEnd(t) ==
 (* the mutant's late SESSION_END: sent by a finisher after the thread went back *)
 LateEnd(j) ==
   /\ Mutant = "pool_before_end" /\ job[j] = "done" /\ on[j] # None /\ q[on[j]].n < 3
+  \* dead-ok: LateEnd's body: the `pool_before_end` mutant only (`\* uncovered-ok` in the pass cfgs).
   /\ q' = [q EXCEPT ![on[j]] = Push(@, "end")] /\ on' = [on EXCEPT ![j] = None]
   /\ UNCHANGED <<thr, dirty, given, job, table, stopping, badTls, reused, ent, cacheHeap, badHeap>>
 

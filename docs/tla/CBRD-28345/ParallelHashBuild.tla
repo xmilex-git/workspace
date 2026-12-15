@@ -251,6 +251,7 @@ LeaderBuildMerge ==
   /\ IF interrupt # "NONE" THEN
        /\ IF Mutant = "build_error_leaks_buf" THEN
             \* Mutant: leaves partial mergedRtf published and leaks wLocalBuf on error
+            \* dead-ok: mutant-only: `LeaderBuildMerge` `Mutant = "build_error_leaks_buf"` error-leak branch
             /\ mergedRtf' = AllWorkerRtf
             /\ published' = TRUE
             /\ phase' = "Done"
@@ -275,6 +276,7 @@ LeaderBuildMerge ==
          /\ wDoneSlices' = EmptyWorkerKeys
          /\ IF Mutant = "publish_before_wave2" /\ n0 > 0 THEN
               \* Mutant: publishes HT[0] before Wave B2 indexes rows into it
+              \* dead-ok: mutant-only: `LeaderBuildMerge` `Mutant = "publish_before_wave2"` premature-publish branch
               /\ published' = TRUE
               /\ partialPublish' = TRUE
               /\ wState' = [w \in Workers |-> "Running"]

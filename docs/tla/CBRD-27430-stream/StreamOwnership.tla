@@ -177,6 +177,7 @@ UploadOpen(s, uow, ac) ==
   /\ ~clUp[C(s)]
   /\ IF srvUp[s]
        THEN \* session_refuse_taken_stream_slot: another connection's upload slot survived into this connection
+         \* dead-ok: `badResume'` in `UploadOpen` (`IF srvUp[s]`); mutant-only branch (`no_end_client_on_yield` / `shared_cl_state`): unde...
          /\ badResume' = (badResume \/ (srvUpCid[s] # cid[s]))
          /\ UNCHANGED <<st, cid, cgen, trid, inTran, tiedRes,
                         srvUp, srvUpCid, srvUpTrid, srvUow, clUp, clDl, clDlBuf,
@@ -293,6 +294,7 @@ DownloadReadOrRelease(s, h, ac, rel) ==
                                  THEN /\ hSess' = [hSess EXCEPT ![h] = 0]
                                       /\ hCid' = [hCid EXCEPT ![h] = 0]
                                       /\ hTrid' = [hTrid EXCEPT ![h] = 0]
+                                 \* dead-ok: `UNCHANGED <<hSess, hCid, hTrid>>` in `DownloadReadOrRelease` (`~resolved`); mutant-only branch (`shared_cl_state`):...
                                  ELSE UNCHANGED <<hSess, hCid, hTrid>>
                             /\ casRelAC' = [casRelAC EXCEPT ![s] = IF deferRel THEN TRUE ELSE casRelAC[s]]
                             /\ UNCHANGED <<trid, inTran, tiedRes>>
@@ -395,6 +397,7 @@ Yield(s) ==
                   /\ hTrid' = CloseClientTrid(s, cid[s])
                   /\ clUp' = [clUp EXCEPT ![C(s)] = FALSE]
                   /\ clDl' = [clDl EXCEPT ![C(s)] = {}]
+             \* dead-ok: `clUp'` in `Yield` (`~dropClient`); mutant-only branch (`no_end_client_on_yield`); `mutant-no-end-client-yield` fires it
              ELSE /\ clUp' = [clUp EXCEPT ![C(s)] = FALSE]
                   /\ clDl' = [clDl EXCEPT ![C(s)] = {}]
                   /\ UNCHANGED <<srvUp, srvUpCid, srvUpTrid, srvUow, hSess, hCid, hTrid>>

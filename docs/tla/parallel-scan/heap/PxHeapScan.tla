@@ -84,6 +84,7 @@ end define;
 \* ---- the scan ----
 fair process leader = "leader"
 begin
+  \* dead-ok: `L_snapshot` without an early snapshot: the pass cfgs are REPEATABLE READ or the fix; the code cfg (READ COMMITTED) t...
   L_snapshot:
     if Isolation = "REPEATABLE_READ" \/ SnapshotPoint = "before_open" then
       snap := clock;                     \* qexec_execute_query: logtb_get_mvcc_snapshot
@@ -99,16 +100,19 @@ end process;
 fair process worker \in Workers
 variables cur = NoPage, todo = {};
 begin
+  \* dead-ok: `W_start` building the snapshot: the lazy READ COMMITTED path of the code cfg and `mutant-lazy-snapshot` only
   W_start:
     await opened;
     todo := Mine(self);
     if snap = 0 then snap := clock end if;   \* scan_start_scan -> logtb_get_mvcc_snapshot (under m_px_lock_mutex)
+  \* dead-ok: `hold_current_while_fixing_next` mutant branch of `W_next`
   W_next:
     while todo # {} do
       \* release the current page first (CBRD-27723), unless the mutant keeps it
       if Mutant # "hold_current_while_fixing_next" then
         readers := Release(readers, cur, self) || cur := NoPage;
       end if;
+  \* dead-ok: `no_dealloc_skip` mutant branch of `W_fix`, with the ghost `readDealloc' = TRUE` that flags a C3 violation
   W_fix:
       with p = Min(todo) do
         await p \notin vx;               \* pgbuf_ordered_fix waits on an X latch

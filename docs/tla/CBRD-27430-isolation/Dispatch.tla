@@ -76,12 +76,14 @@ Init == /\ st = [c \in Conns |-> "new"]
 Route(c) ==
   LET n == IF Mutant = "shared_bound" THEN Cardinality(AllPending) ELSE Cardinality(Pending(Db(c))) IN
   IF n >= QMax /\ Mutant # "no_bound"
+  \* dead-ok: `Route`'s refusal for the bound: a database holds more connections than `QMax` only in the main cfg (QMax 1, two conn...
   THEN /\ st' = [st EXCEPT ![c] = "rejected"]
        /\ badReject' = (badReject \/ Cardinality(Pending(Db(c))) < QMax)
   ELSE /\ st' = [st EXCEPT ![c] = "q"] /\ UNCHANGED badReject
 
 (* the receiver dials x itself (recv_serial) or has it dialed by nobody in particular (every listening server at
    once) *)
+\* dead-ok: `StartDial` at its `recv_serial` and `resync_all` call sites (lines 101, 122, 146): mutant-only; the call in `Take`'s...
 StartDial(x, who) == /\ ch' = [ch EXCEPT ![x] = "dialing"] /\ dialer' = [dialer EXCEPT ![x] = who]
 
 (* receiver_thr_f -> brd_park_client -> no_server_admits: a server that takes the type has a live channel: the header
@@ -93,11 +95,14 @@ Arrive(c) ==
      ELSE LET todo == {x \in DBs : ch[x] = "none"} IN
           IF todo = {} /\ \A x \in DBs : ch[x] # "dialing"
           THEN \* every server refuses the type: refused where the driver waits for the ack
+               \* dead-ok: every server refuses the type: `Refusing = {}` in the main cfgs; `witness-refused-pre-ack` takes it
                /\ st' = [st EXCEPT ![c] = "rejected"] /\ UNCHANGED <<ch, dialer, recv, recvc, rtried, badReject>>
           ELSE /\ recv' = "wait" /\ recvc' = c /\ UNCHANGED <<st, badReject>>
                /\ IF Mutant = "recv_serial"
+                  \* dead-ok: `recv_serial` only
                   THEN IF todo = {} THEN UNCHANGED <<ch, dialer, rtried>>
                        ELSE LET x == IF "A" \in todo THEN "A" ELSE "B" IN
+                            \* dead-ok: `recv_serial` only
                             StartDial(x, "R") /\ rtried' = {x}
                   ELSE /\ ch' = [x \in DBs |-> IF x \in todo THEN "dialing" ELSE ch[x]]
                        /\ dialer' = [x \in DBs |-> IF x \in todo THEN "bg" ELSE dialer[x]]
@@ -114,11 +119,13 @@ RecvGo ==
      IF Mutant = "recv_serial"
      THEN /\ mine = {}
           /\ IF AdmittingLive
+             \* dead-ok: `recv_serial` only
              THEN /\ st' = [st EXCEPT ![c] = "acked"] /\ recv' = "idle" /\ recvc' = "none" /\ rtried' = {}
                   /\ UNCHANGED <<ch, dialer, badReject>>
              ELSE LET next == {x \in DBs : ch[x] = "none" /\ x \notin rtried} IN
                   IF next # {}
                   THEN LET x == CHOOSE y \in next : TRUE IN
+                       \* dead-ok: `recv_serial` only
                        /\ StartDial(x, "R") /\ rtried' = rtried \cup {x} /\ UNCHANGED <<st, recv, recvc, badReject>>
                   ELSE /\ st' = [st EXCEPT ![c] = "rejected"] /\ recv' = "idle" /\ recvc' = "none" /\ rtried' = {}
                        /\ UNCHANGED <<ch, dialer, badReject>>
@@ -143,12 +150,14 @@ TakeC(w, c) ==
         /\ st' = [st EXCEPT ![c] = "work"] /\ wcur' = [wcur EXCEPT ![w] = c]
         /\ IF Mutant = "resync_all" /\ unsynced # {}
            THEN LET y == CHOOSE z \in unsynced : TRUE IN
+                \* dead-ok: `resync_all` only
                 /\ StartDial(y, w) /\ wk' = [wk EXCEPT ![w] = "dial"] /\ wsrv' = [wsrv EXCEPT ![w] = y]
                 /\ UNCHANGED hreq
            ELSE IF ch[x] = "live" /\ hreq[x] = "none"
            THEN /\ hreq' = [hreq EXCEPT ![x] = c] /\ wk' = [wk EXCEPT ![w] = "handoff"]
                 /\ wsrv' = [wsrv EXCEPT ![w] = x] /\ UNCHANGED <<ch, dialer>>
            ELSE IF ch[x] = "none" /\ Mutant = "global_dial" /\ LockHolder # {}
+           \* dead-ok: `global_dial` only
            THEN /\ wk' = [wk EXCEPT ![w] = "lock"] /\ wsrv' = [wsrv EXCEPT ![w] = CHOOSE y \in LockHolder : TRUE]
                 /\ UNCHANGED <<ch, dialer, hreq>>
            ELSE IF ch[x] = "none"
@@ -198,6 +207,7 @@ Resume(w) ==
      \/ /\ wk[w] = "dial" /\ ch[x] # "dialing"
         /\ st' = [st EXCEPT ![c] = IF ch[x] = "none" /\ x = Db(c) THEN "rejected" ELSE "q"]
      \/ /\ wk[w] = "lock" /\ LockHolder = {}
+        \* dead-ok: `Resume` after a `lock` wait: `global_dial` only
         /\ st' = [st EXCEPT ![c] = "q"]
   /\ wk' = [wk EXCEPT ![w] = "idle"] /\ wcur' = [wcur EXCEPT ![w] = "none"] /\ wsrv' = [wsrv EXCEPT ![w] = "none"]
   /\ UNCHANGED <<ch, dialer, synced, hreq, recv, recvc, rtried, badReject>>

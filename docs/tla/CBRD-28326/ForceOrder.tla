@@ -66,6 +66,7 @@ Force ==
   IN
   /\ n < N /\ ~failed
   /\ IF dup
+       \* dead-ok: an intermediate duplicate needs the heap order on an HA unique-column UPDATE, which D1 forbids: it fires only in `mut...
        THEN /\ failed' = TRUE
             /\ UNCHANGED <<n, u, c, seq>>
        ELSE /\ n' = n + 1

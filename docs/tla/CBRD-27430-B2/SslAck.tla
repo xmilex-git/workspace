@@ -51,6 +51,7 @@ Init ==
 First(what) == IF order = "" THEN what ELSE order
 
 SendAck ==
+  \* dead-ok: the main cfg has `Ssl = TRUE`: a cleartext client's ack fires in `SslAck.scale-cleartext`
   /\ acked' = TRUE /\ order' = First("ack")
   /\ ackHeld' = IF Ssl THEN held ELSE ackHeld
 
@@ -60,6 +61,7 @@ SendErr == erred' = TRUE /\ order' = First("err")
 BPark ==
   /\ bpc = "recv"
   /\ IF Ssl /\ Mutant # "ack_at_park"
+       \* dead-ok: that cfg has `Ssl = FALSE`; the branch fires in the main cfg
        THEN bpc' = "queued" /\ UNCHANGED <<acked, order, ackHeld>>
        ELSE SendAck /\ bpc' = IF Ssl THEN "queued" ELSE "peek"
   /\ UNCHANGED <<erred, held, spc, brokerFd>>
@@ -67,11 +69,13 @@ BPark ==
 \* the peek engine: the db_info came, or its time ran out (the connection is dropped, as a CAS dropped it)
 BPeeked ==
   /\ bpc = "peek"
+  \* dead-ok: cleartext only: an SSL client's db_info is encrypted and is not peeked
   /\ bpc' = "queued"
   /\ UNCHANGED <<acked, erred, order, held, ackHeld, spc, brokerFd>>
 
 BPeekTimeout ==
   /\ bpc = "peek"
+  \* dead-ok: `BPeekTimeout`; cleartext only
   /\ bpc' = "end" /\ brokerFd' = FALSE
   /\ UNCHANGED <<acked, erred, order, held, ackHeld, spc>>
 
@@ -115,6 +119,7 @@ SHandle(ok) ==
 \* HANDOFF_ACK read: the ack an SSL client waits for, then the broker closes its copy
 BAck ==
   /\ bpc = "reply" /\ spc = "acked"
+  \* dead-ok: cleartext (acked at the park), fires in `scale-cleartext`
   /\ IF Ssl /\ ~acked THEN SendAck ELSE UNCHANGED <<acked, order, ackHeld>>
   /\ bpc' = "end" /\ brokerFd' = FALSE
   /\ spc' = "serving"

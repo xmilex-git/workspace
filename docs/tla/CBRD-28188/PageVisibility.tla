@@ -148,6 +148,7 @@ Scanning == st[R] = "active" /\ snap.has
 (******************************** writers **********************************)
 IdOf(t) == IF tid[t] = 0 THEN nextId ELSE tid[t]
 CanWrite(t, p, s) == st[t] = "active" /\ owner[p][s] \in {NoTx, t} /\ IdOf(t) <= MaxId
+\* dead-ok: `TakeId`'s and `Own`'s bodies under `InplaceCurHome` (mutant `inplace_current_home` only): TLC counts an operator bod...
 TakeId(t) == /\ tid' = [tid EXCEPT ![t] = IdOf(t)]
              /\ nextId' = IF tid[t] = 0 THEN nextId + 1 ELSE nextId
 Own(t, p, s) == /\ owner' = [owner EXCEPT ![p][s] = t]
@@ -171,6 +172,7 @@ Delete(t, p, s) ==
   /\ CanWrite(t, p, s) /\ rec[p][s].in /\ rec[p][s].del = 0
   /\ rec' = [rec EXCEPT ![p][s].del = IdOf(t)]
   /\ TakeId(t) /\ Own(t, p, s)
+  \* dead-ok: `Delete`'s `UNCHANGED maxm` branch: mutant `reloc_no_home_raise` only
   /\ IF Mutant = "reloc_no_home_raise" /\ rec[p][s].rel THEN UNCHANGED maxm ELSE Raise(p, IdOf(t))
   /\ UNCHANGED <<st, done, cmt, snap, crashes>>
 
@@ -184,6 +186,7 @@ Update(t, p, s) ==
        rec' = [rec EXCEPT ![p][s] = [in |-> TRUE, rel |-> rl, ins |-> IdOf(t), del |-> 0, prev |-> TRUE, rep |-> r]]
   /\ TakeId(t) /\ Own(t, p, s)
   /\ IF Mutant = "no_raise_update" \/ (Mutant = "reloc_no_home_raise" /\ (rec[p][s].rel \/ rec'[p][s].rel))
+     \* dead-ok: `Update`'s `UNCHANGED maxm` branch: mutants `no_raise_update` and `reloc_no_home_raise` only
      THEN UNCHANGED maxm ELSE Raise(p, IdOf(t))
   /\ UNCHANGED <<st, done, cmt, snap, crashes>>
 
@@ -203,8 +206,10 @@ InplaceOld(t, p, s) ==
 InplaceCurHome(t, p, s) ==
   /\ Mutant = "inplace_current_home"
   /\ CanWrite(t, p, s) /\ rec[p][s].in /\ ~rec[p][s].rel /\ rec[p][s].del = 0
+  \* dead-ok: `InplaceCurHome`: mutant `inplace_current_home` only (no such writer in develop, census above)
   /\ rec' = [rec EXCEPT ![p][s].ins = IdOf(t), ![p][s].prev = FALSE]
   /\ TakeId(t) /\ Own(t, p, s)
+  \* dead-ok: `InplaceCurHome`: mutant `inplace_current_home` only (no such writer in develop, census above)
   /\ UNCHANGED <<maxm, st, done, cmt, snap, crashes>>
 
 (* logtb_complete_mvcc (): the id is completed; the locks go *)
@@ -270,6 +275,7 @@ ScanCall(p) ==
 (* page's max_mvccid is what it was.  The scanner starts a new transaction. *)
 Crash ==
   /\ crashes < MaxCrash
+  \* dead-ok: `Crash`'s body in `PageVisibility.scale-3tx.cfg`, which sets `MaxCrash = 0` (crashes are checked by `PageVisibility.c...
   /\ rec' = [p \in Pages |-> [s \in Slots |-> IF owner[p][s] # NoTx THEN before[p][s] ELSE rec[p][s]]]
   /\ owner' = [p \in Pages |-> [s \in Slots |-> NoTx]]
   /\ before' = [p \in Pages |-> [s \in Slots |-> Empty]]

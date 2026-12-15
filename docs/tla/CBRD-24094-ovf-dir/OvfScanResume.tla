@@ -111,6 +111,7 @@ SResume ==
   /\ SMutant = "resume_blocked" => leaf = {}   \* mutant: the resume waits on a condition that never holds
   /\ LET rp == ResumePoint IN
      IF rp[1] = Freed
+     \* dead-ok: `resume_freed_page`: only the `page_resume` mutant resumes from a saved page (`mutant-page-resume` reaches it)
      THEN /\ bad' = bad \cup {"resume_freed_page"}
           /\ spc' = "done"
           /\ UNCHANGED <<chain, data, hdr, dir, leaf, live, stale, pend, seen, vis, ret, dup, anchor, ovpid>>
@@ -125,9 +126,11 @@ RemoveSwapFirst(o) ==
   /\ Idle
   /\ o \in leaf
   /\ chain # <<>>
+  \* dead-ok: `RemoveSwapFirst`: the candidate fix F1, enabled only with `Fix = "swap_first"`
   /\ leaf' = {data[chain[1]][1]}
   /\ live' = live \ {o}
   /\ RemoveObjAt(1, 1, {"swap"})
+  \* dead-ok: `RemoveSwapFirst`: the candidate fix F1, enabled only with `Fix = "swap_first"`
   /\ UNCHANGED <<stale, pend>>
 
 (* writers between iterations; the snapshot's visible objects are never physically removed *)

@@ -400,12 +400,15 @@ LeaderReset ==
   /\ partExecMode[curPart] = "parallel"
   /\ resetsLeft > 0
   /\ WaitGuard
+  \* dead-ok: dead only in `MaxResets = 0` cfgs (`opt-part-last-single`, `scale-3w`, `scale-3p`); fired in `PxIndexReadAheadTrace`,...
   /\ mergeRaced' = (mergeRaced \/ ~AllRetired)
   /\ LET add == IF DoMerge THEN MergeAdd ELSE 0
          newOuter == outerStat + add
+     \* dead-ok: dead only in `MaxResets = 0` cfgs (`opt-part-last-single`, `scale-3w`, `scale-3p`); fired in `PxIndexReadAheadTrace`,...
      IN /\ outerStat' = newOuter
         /\ mergeOverflow' = (mergeOverflow \/ (onTrace /\ (newOuter > groundTruth \/ (merged /\ add > 0))))
   /\ IF onTrace
+       \* dead-ok: dead only in `MaxResets = 0` cfgs (`opt-part-last-single`, `scale-3w`, `scale-3p`); fired in `PxIndexReadAheadTrace`,...
        THEN /\ tsAllocated' = TRUE
             /\ tsLast' = IF PartMode = "accum" THEN tsLast + MStatsSum ELSE MStatsSum
             /\ tsHasWorker' = [w \in Workers |-> tsHasWorker[w] \/ reported[w]]
@@ -422,6 +425,7 @@ LeaderReset ==
   /\ tsAdded' = FALSE
   /\ merged' = FALSE
   /\ IF Mutant = "no_clear_on_reset"
+       \* dead-ok: `UNCHANGED <<reported, childVal>>` in `LeaderReset`; mutant-only branch (`Mutant = "no_clear_on_reset"`); fired by `m...
        THEN UNCHANGED <<reported, childVal>>
        ELSE /\ reported' = [w \in Workers |-> FALSE]
             /\ childVal' = [w \in Workers |-> 0]
@@ -435,14 +439,18 @@ LeaderNextPart ==
   /\ lpc = "closed"
   /\ IF onTrace /\ tsAllocated /\ (partExecMode[curPart] = "parallel" \/ Mutant = "clobber_serial_part")
        THEN IF Mutant = "clobber_serial_part" /\ partExecMode[curPart] = "serial"
+              \* dead-ok: mutant-only branch (`Mutant = "clobber_serial_part"`); fired by `mutant-clobber-serial-part`
               THEN /\ partStat' = [partStat EXCEPT ![curPart] = tsLast]
                    /\ tsLast' = tsLast
               ELSE IF PartMode = "none" \/ Mutant \in {"code", "no_part_stats"}
+                     \* dead-ok: `UNCHANGED <<partStat, tsLast>>` in `LeaderNextPart`; mutant/option-only branch (`PartMode = "none"` or `Mutant \in {...
                      THEN UNCHANGED <<partStat, tsLast>>
                      ELSE IF PartMode = "last"
+                            \* dead-ok: `PartMode = "last"` arm in `LeaderNextPart`; open Q2 option branch; fired by `opt-part-last-single` and `mutant-part-...
                             THEN /\ partStat' = [partStat EXCEPT ![curPart] = tsLast]
                                  /\ tsLast' = tsLast
                             ELSE \* PartMode = "accum"
+                                 \* dead-ok: `PartMode = "accum"` arm in `LeaderNextPart`; open Q2 option branch; dead in `opt-part-last-single`, fired in `PxInde...
                                  /\ partStat' = [partStat EXCEPT ![curPart] = @ + tsLast]
                                  /\ tsLast' = 0
        ELSE UNCHANGED <<partStat, tsLast>>
@@ -478,6 +486,7 @@ LeaderDump ==
             /\ partPrinted' = partStat
             /\ partShown' = [p \in Parts |-> partStat[p] > 0 \/ Mutant = "print_zero"]
             /\ IF WorkerLine = "range" /\ tsAllocated /\ TsTotal > 0
+                 \* dead-ok: `WorkerLine = "range"` arm in `LeaderDump`; open Q1 option branch; fired by `opt-worker-range`
                  THEN /\ workerRangeShown' = (Mutant # "worker_line_mismatch")
                       /\ workerMin' = MinReported(tsHasWorker, tsWorker)
                       /\ workerMax' = MaxReported(tsHasWorker, tsWorker)

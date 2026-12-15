@@ -45,6 +45,7 @@ fair process worker \in Workers
 begin
   W_wait:
     await started;
+  \* dead-ok: `uaf' = TRUE` in `W_run`: the ghost that flags C2's violation; dead because C2 holds
   W_run:
     either
       skip;                                   \* scan finishes normally
@@ -55,6 +56,7 @@ begin
     or
       await interrupted;                      \* sees the interrupt, stops early
     end either;
+  \* dead-ok: `uaf' = TRUE` in `W_done`: same ghost
   W_done:
     if freed then uaf := TRUE end if;
     if Mutant # "lost_done_on_interrupt" \/ ~interrupted then
@@ -66,6 +68,7 @@ fair process leader = Leader
 begin
   L_spawn:
     started := TRUE;
+  \* dead-ok: `goto L_free` of `mutant-no-join-on-error` only
   L_work:
     either
       skip;

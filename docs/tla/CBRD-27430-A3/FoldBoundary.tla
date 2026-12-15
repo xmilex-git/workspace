@@ -145,8 +145,10 @@ Invalidated == IF Iso = "RC" THEN 0 ELSE snap
 \* enter_server at level depth + 1 for a call of kind k
 EnterAt(k) ==
   /\ \/ /\ Mutant = "snap_every_enter"
+        \* dead-ok: `snap' = Invalidated /\ tmInv' = FALSE` in `EnterAt`; mutant-only branch (`snap_every_enter`); `mutant-snap-every-ent...
         /\ snap' = Invalidated /\ tmInv' = FALSE
      \/ /\ Mutant = "snap_never"
+        \* dead-ok: `UNCHANGED <<snap, tmInv>>` in `EnterAt`; mutant-only branch (`snap_never`); `mutant-snap-never` fires it
         /\ UNCHANGED <<snap, tmInv>>
      \/ /\ Mutant \notin {"snap_every_enter", "snap_never"}
         /\ snap' = IF tmInv THEN Invalidated ELSE snap
@@ -194,8 +196,10 @@ NestedStmt ==
   /\ clk' = clk + 1 /\ stmtTime' = clk + 1 /\ epochSnap' = 0
   /\ LET flag == tmInv \/ Iso = "RC" IN
        \/ /\ Mutant = "snap_every_enter"
+          \* dead-ok: `snap' = Invalidated /\ tmInv' = FALSE` in `NestedStmt`; mutant-only branch (`snap_every_enter`)
           /\ snap' = Invalidated /\ tmInv' = FALSE
        \/ /\ Mutant = "snap_never"
+          \* dead-ok: `snap' = snap /\ tmInv' = flag` in `NestedStmt`; mutant-only branch (`snap_never`)
           /\ snap' = snap /\ tmInv' = flag
        \/ /\ Mutant \notin {"snap_every_enter", "snap_never"}
           /\ snap' = IF flag THEN Invalidated ELSE snap
@@ -270,6 +274,7 @@ RRLock ==
   /\ LET victim == er = "unilat" \/ reason # "normal"
          noLock == rrMirror \/ Mutant = "rr_noop" \/ victim
      IN IF noLock
+        \* dead-ok: line 273 of `RRLock`'s body; RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR...
         THEN /\ stepDone' = TRUE
              /\ UNCHANGED <<waiting, rrHeld, rrWait, victimWait>>
         ELSE \/ /\ stepDone' = TRUE /\ rrHeld' = TRUE
@@ -280,6 +285,7 @@ RRLock ==
   /\ UNCHANGED <<depth, kind, saved, er, stmts, calls, nestedDone, tmInv, clk, stmtTime, snap, snapCnt,
                  snapTime, epochSnap, tranSnap, tran, reason, rrMirror, rrOk, killRes, killLeft, lastKind, lastErr,
                  stale, unstable, victimLeak>>
+  \* dead-ok: line 283 of `RRLock`'s body; RC cfgs only (`FoldBoundary`, `FoldBoundary.scale-3`): READ COMMITTED never takes the RR...
   /\ UNCHANGED <<plNested, deferred, underCall>>
 
 \* one xlogtb_kill_or_interrupt_tran of the KILL loop: only a refusal sets an error, and it ends the loop with it

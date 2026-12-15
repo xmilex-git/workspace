@@ -150,16 +150,19 @@ Init ==
 ----------------------------------------------------------------------------
 Top(t) == stack[t][Len(stack[t])]
 At(t, k, pc) == Len(stack[t]) > 0 /\ asleep[t] = "no" /\ Top(t).k = k /\ Top(t).pc = pc
+\* dead-ok: helper operator bodies (SetPc, Call, Ret, Touch, TouchQ, ZeroIdle, StartJob, WaitReturn): TLC counts an operator body...
 SetPc(t, pc) == stack' = [stack EXCEPT ![t][Len(stack[t])].pc = pc]
 Call(t, pcAfter, f) == stack' = [stack EXCEPT ![t] = Append([@ EXCEPT ![Len(@)].pc = pcAfter], f)]
 Ret(t) == stack' = [stack EXCEPT ![t] = SubSeq(@, 1, Len(@) - 1)]
 AddTo(t) == IF Top(t).k = "root" THEN "R" ELSE IF Top(t).k = "lroot" THEN "xL" ELSE Child(Top(t).id)
+\* dead-ok: helper operator bodies (SetPc, Call, Ret, Touch, TouchQ, ZeroIdle, StartJob, WaitReturn): TLC counts an operator body...
 Touch(e) == uaf' = (uaf \/ freed[e])
 TouchQ == uaf' = (uaf \/ qfreed)
 ZeroIdle == idle' = [s \in Threads |-> 0]
 
 StartJob(t, j, pcAfter) ==
   /\ Call(t, pcAfter, Frame("job", j, "start"))
+  \* dead-ok: helper operator bodies (SetPc, Call, Ret, Touch, TouchQ, ZeroIdle, StartJob, WaitReturn): TLC counts an operator body...
   /\ runs' = [runs EXCEPT ![j] = @ + 1]
   /\ ranBy' = IF Ghosts THEN [ranBy EXCEPT ![j] = t] ELSE ranBy
 
@@ -167,9 +170,11 @@ StartJob(t, j, pcAfter) ==
 EvWakeAll ==
   IF Mutant = "wakeOne"
   THEN \/ /\ \A s \in Threads : asleep[s] # "ev"
+          \* dead-ok: EvWakeAll's Mutant "wakeOne" branch (`mutant-wake-one` only)
           /\ UNCHANGED <<asleep, idle>>
        \/ \E s \in Threads :
             /\ asleep[s] = "ev"
+            \* dead-ok: EvWakeAll's Mutant "wakeOne" branch (`mutant-wake-one` only)
             /\ asleep' = [asleep EXCEPT ![s] = "no"]
             /\ idle' = [idle EXCEPT ![s] = 0]
   ELSE /\ asleep' = [s \in Threads |-> IF asleep[s] = "ev" THEN "no" ELSE asleep[s]]
@@ -178,9 +183,11 @@ EvWakeAll ==
 \* notify_one on the queue's m_not_empty from the fast push, without the queue mutex
 QNotifyOne ==
   \/ /\ \A s \in Threads : asleep[s] # "q"
+     \* dead-ok: Mode "spin" / "exitOnEmpty" branches: develop's queue notify, `sub_running_jobs` and `push_last` (the develop mutants...
      /\ UNCHANGED asleep
   \/ \E s \in Threads :
        /\ asleep[s] = "q"
+       \* dead-ok: Mode "spin" / "exitOnEmpty" branches: develop's queue notify, `sub_running_jobs` and `push_last` (the develop mutants...
        /\ asleep' = [asleep EXCEPT ![s] = "no"]
 
 ----------------------------------------------------------------------------
@@ -213,11 +220,14 @@ AddPush(t) ==
           /\ UNCHANGED <<ended, refused>>
        \/ /\ interrupt
           /\ Mode = "event"
+          \* dead-ok: the refused push and the job failure: WorkFail = FALSE in `wide`, so nothing sets the interrupt there; the other pass...
           /\ UNCHANGED <<queue, asleep, idle>>
           /\ TouchQ
           /\ IF Mutant = "countRefused"
+             \* dead-ok: AddPush's Mutant "countRefused" arm (`mutant-count-refused` only)
              THEN /\ stack' = [stack EXCEPT ![t][Len(stack[t])].pc = "cnt",
                                             ![t][Len(stack[t])].todo = @ \ {j}]
+                  \* dead-ok: AddPush's Mutant "countRefused" arm (`mutant-count-refused` only)
                   /\ UNCHANGED <<ended, refused>>
              ELSE /\ stack' = [stack EXCEPT ![t][Len(stack[t])].todo = @ \ {j}]
                   /\ ended' = ended \cup {j}
@@ -242,6 +252,7 @@ AddWake(t) ==
   /\ TouchQ
   /\ IF WakeAlways
      THEN EvWakeAll /\ SetPc(t, "add")
+     \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
      ELSE UNCHANGED <<asleep, idle>> /\ SetPc(t, "wk2")
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, qheld,
                  sleepers, e0, runs, ranBy, ended, returned, spur>>
@@ -249,8 +260,10 @@ AddWake(t) ==
 AddWake2(t) ==
   /\ \E k \in {"root", "job", "lroot"} : At(t, k, "wk2")
   /\ TouchQ
+  \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
   /\ IF sleepers > 0 THEN EvWakeAll ELSE UNCHANGED <<asleep, idle>>
   /\ SetPc(t, "add")
+  \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, qheld,
                  epoch, sleepers, e0, runs, ranBy, ended, returned, spur>>
 
@@ -266,12 +279,14 @@ AddDone(t) ==
           /\ Call(t, "end", Frame("wait", "R", "own"))
           /\ UNCHANGED interrupt
      ELSE IF Top(t).k = "lroot"
+     \* dead-ok: AddDone's late-executor branch and LateEnd: Late = FALSE in `nest-main` and `wide`; main, `one-worker`, `liveness` an...
      THEN /\ UNCHANGED <<alive, interrupt>>
           /\ Call(t, "lend", Frame("wait", "xL", "own"))
      ELSE /\ UNCHANGED alive
           /\ \/ /\ Call(t, "clear", Frame("wait", AddTo(t), "own"))
                 /\ UNCHANGED interrupt
              \/ /\ InlineFail
+                \* dead-ok: AddDone's InlineFail branch: unreachable in the code (D7), mutants only
                 /\ interrupt' = TRUE
                 /\ SetPc(t, "clear")
   /\ UNCHANGED <<queue, pending, freed, qfreed, completed, asleep, qheld,
@@ -289,6 +304,7 @@ JobStart(t) ==
 JobWork(t) ==
   /\ At(t, "job", "work")
   /\ \/ UNCHANGED interrupt
+     \* dead-ok: the refused push and the job failure: WorkFail = FALSE in `wide`, so nothing sets the interrupt there; the other pass...
      \/ WorkFail /\ interrupt' = TRUE
   /\ SetPc(t, "fin")
   /\ UNCHANGED <<queue, pending, freed, qfreed, completed, alive, asleep, qheld,
@@ -318,6 +334,7 @@ JobFin(t) ==
           THEN /\ IF n = 0 THEN SetPc(t, "fwk") ELSE Ret(t)
                /\ UNCHANGED asleep
           ELSE /\ Ret(t)
+               \* dead-ok: Mode "spin" / "exitOnEmpty" branches: develop's queue notify, `sub_running_jobs` and `push_last` (the develop mutants...
                /\ asleep' = IF n = 0 THEN [s \in Threads |-> IF asleep[s] = o THEN "no" ELSE asleep[s]]
                             ELSE asleep
   /\ UNCHANGED <<queue, freed, qfreed, interrupt, completed, alive, qheld,
@@ -330,6 +347,7 @@ JobWake(t) ==
   /\ uaf' = (uaf \/ qfreed \/ (Mutant = "wakeViaExec" /\ freed[Owner(Top(t).id)]))
   /\ IF WakeAlways
      THEN EvWakeAll /\ Ret(t)
+     \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
      ELSE UNCHANGED <<asleep, idle>> /\ SetPc(t, "fwk2")
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, qheld,
                  sleepers, e0, runs, ranBy, ended, returned, spur>>
@@ -337,8 +355,10 @@ JobWake(t) ==
 JobWake2(t) ==
   /\ At(t, "job", "fwk2")
   /\ TouchQ
+  \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
   /\ IF sleepers > 0 THEN EvWakeAll ELSE UNCHANGED <<asleep, idle>>
   /\ Ret(t)
+  \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, qheld,
                  epoch, sleepers, e0, runs, ranBy, ended, returned, spur>>
 
@@ -348,17 +368,22 @@ JobWake2(t) ==
 TryPop(t, pcOk, pcFail) ==
   /\ TouchQ
   /\ \/ \E j \in queue :
+          \* dead-ok: TryPop's Mutant "popKeeps" arm (`mutant-pop-keeps` only)
           /\ queue' = IF Mutant = "popKeeps" THEN queue ELSE queue \ {j}
           /\ StartJob(t, j, pcOk)
           /\ ZeroIdle
+          \* dead-ok: TryPop counted at its develop call sites (SpinPop, ExitPop)
           /\ UNCHANGED spur
      \/ /\ queue = {}
         /\ SetPc(t, pcFail)
+        \* dead-ok: TryPop counted at its develop call sites (SpinPop, ExitPop)
         /\ idle' = [idle EXCEPT ![t] = @ + 1]
         /\ UNCHANGED <<queue, runs, ranBy, spur>>
      \/ /\ queue # {} /\ spur < MaxSpur
+        \* dead-ok: TryPop counted at its develop call sites (SpinPop, ExitPop)
         /\ spur' = spur + 1
         /\ SetPc(t, pcFail)
+        \* dead-ok: TryPop counted at its develop call sites (SpinPop, ExitPop)
         /\ idle' = [idle EXCEPT ![t] = @ + 1]
         /\ UNCHANGED <<queue, runs, ranBy>>
 
@@ -372,6 +397,7 @@ WaitOwn(t) ==
                  epoch, sleepers, e0, ended, returned, uaf, idle, spur>>
 
 WaitReturn(t) ==
+  \* dead-ok: helper operator bodies (SetPc, Call, Ret, Touch, TouchQ, ZeroIdle, StartJob, WaitReturn): TLC counts an operator body...
   /\ returned' = returned \cup {Top(t).id}
   /\ Ret(t)
 
@@ -380,6 +406,7 @@ SpinCheck(t) ==
   /\ At(t, "wait", "loop")
   /\ Touch(Top(t).id)
   /\ SetPc(t, IF pending[Top(t).id] = 0 THEN "join" ELSE "pop")
+  \* dead-ok: SpinCheck, SpinPop, ExitPop, Join: Mode "spin" / "exitOnEmpty" only
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
                  epoch, sleepers, e0, runs, ranBy, ended, returned, idle, spur>>
 
@@ -387,6 +414,7 @@ SpinPop(t) ==
   /\ Mode = "spin"
   /\ At(t, "wait", "pop")
   /\ TryPop(t, "loop", "loop")
+  \* dead-ok: SpinCheck, SpinPop, ExitPop, Join: Mode "spin" / "exitOnEmpty" only
   /\ UNCHANGED <<pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
                  epoch, sleepers, e0, ended, returned>>
 
@@ -394,6 +422,7 @@ ExitPop(t) ==
   /\ Mode = "exitOnEmpty"
   /\ At(t, "wait", "loop")
   /\ TryPop(t, "loop", "join")
+  \* dead-ok: SpinCheck, SpinPop, ExitPop, Join: Mode "spin" / "exitOnEmpty" only
   /\ UNCHANGED <<pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
                  epoch, sleepers, e0, ended, returned>>
 
@@ -403,6 +432,7 @@ Join(t) ==
   /\ At(t, "wait", "join")
   /\ Touch(Top(t).id)
   /\ IF pending[Top(t).id] = 0
+     \* dead-ok: SpinCheck, SpinPop, ExitPop, Join: Mode "spin" / "exitOnEmpty" only
      THEN WaitReturn(t) /\ UNCHANGED asleep
      ELSE asleep' = [asleep EXCEPT ![t] = Top(t).id] /\ UNCHANGED <<stack, returned>>
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, qheld,
@@ -430,6 +460,7 @@ EvPop(t) ==
   /\ Mode = "event"
   /\ \E k \in {"wait", "task"} : At(t, k, "pop")
   /\ IF NoHelp(t)
+     \* dead-ok: EvPop's Mutant "noHelp" arm (`mutant-no-help` only)
      THEN SetPc(t, "reg") /\ UNCHANGED <<queue, runs, ranBy, spur, uaf, idle>>
      ELSE TryPop(t, "loop", "reg")
   /\ UNCHANGED <<pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
@@ -441,6 +472,7 @@ EvReg(t) ==
   /\ TouchQ
   /\ IF WakeAlways
      THEN /\ e0' = [e0 EXCEPT ![t] = epoch] /\ SetPc(t, "chk") /\ UNCHANGED sleepers
+     \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
      ELSE /\ sleepers' = sleepers + 1 /\ SetPc(t, "reg2") /\ UNCHANGED e0
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
                  epoch, runs, ranBy, ended, returned, idle, spur>>
@@ -449,11 +481,14 @@ EvReg2(t) ==
   /\ Mode = "event"
   /\ \E k \in {"wait", "task"} : At(t, k, "reg2")
   /\ TouchQ
+  \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
   /\ e0' = [e0 EXCEPT ![t] = epoch]
   /\ SetPc(t, "chk")
+  \* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
                  epoch, sleepers, runs, ranBy, ended, returned, idle, spur>>
 
+\* dead-ok: WakeAlways = FALSE branches: the rejected registered-sleeper wake (D5)
 Unreg == IF WakeAlways THEN UNCHANGED sleepers ELSE sleepers' = sleepers - 1
 
 EvCheck(t) ==
@@ -493,6 +528,7 @@ TaskFast(t) ==
   /\ At(t, "task", "get")
   /\ TouchQ
   /\ IF queue # {}
+     \* dead-ok: TaskFast, TaskSlowCheck, TaskSlowWait: develop's `pop` / `pop_slow`, replaced by the event wait in Mode "event" (D4)
      THEN \E j \in queue : queue' = queue \ {j} /\ StartJob(t, j, "get") /\ ZeroIdle
      ELSE SetPc(t, "qchk") /\ UNCHANGED <<queue, runs, ranBy, idle>>
   /\ UNCHANGED <<pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
@@ -505,10 +541,12 @@ TaskSlowCheck(t) ==
   /\ TouchQ
   /\ IF queue # {}
      THEN IF interrupt
+          \* dead-ok: TaskFast, TaskSlowCheck, TaskSlowWait: develop's `pop` / `pop_slow`, replaced by the event wait in Mode "event" (D4)
           THEN SetPc(t, "exit") /\ UNCHANGED <<queue, runs, ranBy, idle, qheld>>
           ELSE \E j \in queue : queue' = queue \ {j} /\ StartJob(t, j, "get") /\ ZeroIdle
                                 /\ UNCHANGED qheld
      ELSE IF completed \/ interrupt
+          \* dead-ok: TaskFast, TaskSlowCheck, TaskSlowWait: develop's `pop` / `pop_slow`, replaced by the event wait in Mode "event" (D4)
           THEN SetPc(t, "exit") /\ UNCHANGED <<queue, runs, ranBy, idle, qheld>>
           ELSE SetPc(t, "qslp") /\ qheld' = t /\ UNCHANGED <<queue, runs, ranBy, idle>>
   /\ UNCHANGED <<pending, freed, qfreed, interrupt, completed, alive, asleep,
@@ -517,9 +555,11 @@ TaskSlowCheck(t) ==
 TaskSlowWait(t) ==
   /\ Mode # "event"
   /\ At(t, "task", "qslp")
+  \* dead-ok: TaskFast, TaskSlowCheck, TaskSlowWait: develop's `pop` / `pop_slow`, replaced by the event wait in Mode "event" (D4)
   /\ asleep' = [asleep EXCEPT ![t] = "q"]
   /\ qheld' = None
   /\ SetPc(t, "qchk")
+  \* dead-ok: TaskFast, TaskSlowCheck, TaskSlowWait: develop's `pop` / `pop_slow`, replaced by the event wait in Mode "event" (D4)
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive,
                  epoch, sleepers, e0, runs, ranBy, ended, returned, uaf, idle, spur>>
 
@@ -541,6 +581,7 @@ RootEnd(t) ==
   /\ IF Mode = "event"
      THEN epoch' = epoch + 1 /\ EvWakeAll /\ UNCHANGED qheld
      ELSE /\ qheld = None
+          \* dead-ok: Mode "spin" / "exitOnEmpty" branches: develop's queue notify, `sub_running_jobs` and `push_last` (the develop mutants...
           /\ asleep' = [s \in Threads |-> IF asleep[s] = "q" THEN "no" ELSE asleep[s]]
           /\ UNCHANGED <<qheld, epoch, idle>>
   /\ SetPc(t, "rel")
@@ -559,6 +600,7 @@ RootRelease(t) ==
 LateEnd(t) ==
   /\ At(t, "lroot", "lend")
   /\ Ret(t)
+  \* dead-ok: AddDone's late-executor branch and LateEnd: Late = FALSE in `nest-main` and `wide`; main, `one-worker`, `liveness` an...
   /\ UNCHANGED <<queue, pending, freed, qfreed, interrupt, completed, alive, asleep, qheld,
                  epoch, sleepers, e0, runs, ranBy, ended, returned, uaf, idle, spur>>
 
@@ -577,6 +619,7 @@ SpuriousWake ==
   \E t \in Threads :
     /\ asleep[t] # "no"
     /\ spur < MaxSpur
+    \* dead-ok: SpuriousWake and its disjunct in Next: MaxSpur = 0 in `scale-3w`; the other pass cfgs fire it
     /\ spur' = spur + 1
     /\ asleep' = [asleep EXCEPT ![t] = "no"]
     /\ UNCHANGED <<stack, queue, pending, freed, qfreed, interrupt, completed, alive, qheld,
@@ -598,6 +641,7 @@ Finished == Len(stack[Main]) = 1 /\ Top(Main).pc = "done"
 
 Next ==
   \/ \E t \in Threads : Step(t)
+  \* dead-ok: SpuriousWake and its disjunct in Next: MaxSpur = 0 in `scale-3w`; the other pass cfgs fire it
   \/ SpuriousWake /\ UNCHANGED refused
   \/ (Finished /\ UNCHANGED vars)
 

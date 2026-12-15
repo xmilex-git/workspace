@@ -86,6 +86,7 @@ Load ==
 
 \* after qexec_gby_mtable_add returned NO_ERROR: the budget check, then what the fold reads through
 AfterAdd(k, g) ==
+  \* dead-ok: at NK = 2 every add grows the table (2 slots → 4 → 8, the grow rule `count * 2 > mask`); the scale cfg (NK = 3: the t...
   \/ /\ pc' = "over"            \* limit > 0 && t->bytes > limit: break; qexec_gby_merge_partition rewinds
      /\ UNCHANGED v
   \/ /\ pc' = IF Mutant = "skip_new" THEN "next" ELSE "fold"
@@ -111,6 +112,7 @@ Add ==
                    /\ AfterAdd(k, gen + 1)
                 \/ /\ pc' = "err"         \* grow's db_private_alloc fails: rc != NO_ERROR, break
                    /\ UNCHANGED <<cap, gen, grew, v>>
+           \* dead-ok: `Add`'s no-grow branch
            ELSE /\ UNCHANGED <<cap, gen, grew>>
                 /\ AfterAdd(k, gen)
   /\ UNCHANGED <<ent, pre, s, i, uaf, foldOld>>
@@ -118,6 +120,7 @@ Add ==
 \* mutant skip_new: the new group takes no accumulators from the entry that made it
 Skip ==
   /\ pc = "next"
+  \* dead-ok: mutant-only (`Mutant = "skip_new"`); `mutant-skip-new` fires it
   /\ i' = i + 1
   /\ pc' = "load"
   /\ UNCHANGED <<ent, pre, has, grp, cnt, cap, gen, s, v, uaf, grew, foldOld>>
@@ -130,6 +133,7 @@ Fold ==
          stale == ~v.direct /\ v.gen # gen
      IN /\ uaf' = (uaf \/ stale)
         /\ IF stale
+           \* dead-ok: `Fold`'s stale branches; mutant-only (`Mutant = "develop"`): under both fix options the fold never reads through a st...
            THEN \/ grp' = [grp EXCEPT ![k] = grp[k] + 1]   \* the freed array not overwritten yet: the read lands on the group
                 \/ UNCHANGED grp                          \* overwritten: a garbage group pointer, the entry is lost (or SIGSEGV)
            ELSE grp' = [grp EXCEPT ![k] = grp[k] + 1]

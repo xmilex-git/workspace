@@ -58,9 +58,11 @@ Hit(k, p, i) == IF Mutant = "old_loop" THEN Mine(k, p, i) \/ slot[k].st = "unreg
 Put(p, i, s) ==
     IF \E k \in 1..N : k <= num /\ Hit(k, p, i)
     THEN LET first == CHOOSE h \in 1..N : h <= num /\ Hit(h, p, i) /\ \A j \in 1..N : (j <= num /\ Hit(j, p, i)) => h <= j
+         \* dead-ok: `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unre...
          IN /\ slot' = [slot EXCEPT ![first] = [p |-> p, i |-> i, st |-> s]]
             /\ num' = num
     ELSE IF num < N
+    \* dead-ok: `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unre...
     THEN /\ slot' = [slot EXCEPT ![num + 1] = [p |-> p, i |-> i, st |-> s]]
          /\ num' = num + 1
     ELSE UNCHANGED <<slot, num>>
@@ -73,6 +75,7 @@ Caught == \A p \in Peers : app[p] \in {"run", "ending"} /\ last[p] = "done"
 \* css_check_ha_log_applier_done after the table changed, in the same critical section
 Promote(caughtAfter) ==
     IF AllDone(slot') /\ srv = "to_be_active"
+    \* dead-ok: `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unre...
     THEN srv' = "active" /\ badPromote' = (badPromote \/ ~caughtAfter)
     ELSE UNCHANGED <<srv, badPromote>>
 
@@ -96,6 +99,7 @@ AppNotify(p, s) ==
 AppEnd(p) ==
     /\ app[p] = "run"
     /\ IF Mutant = "end_before_unreg"
+       \* dead-ok: `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unre...
        THEN app' = [app EXCEPT ![p] = "off"] /\ late' = late \cup {[p |-> p, i |-> inc[p]]}
        ELSE app' = [app EXCEPT ![p] = "ending"] /\ UNCHANGED late
     /\ UNCHANGED <<srv, slot, num, inc, last, badPromote>>
@@ -110,8 +114,10 @@ AppUnreg(p) ==
 LateUnreg(c) ==
     /\ c \in late
     /\ Put(c.p, c.i, "unreg")
+    \* dead-ok: `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unre...
     /\ late' = late \ {c}
     /\ Promote(FALSE)
+    \* dead-ok: `LateUnreg` and the `Put`/`Promote` it expands, and the mutant branch of `AppEnd`: `ApplySlots.mutant-end-before-unre...
     /\ UNCHANGED <<app, inc, last>>
 
 LateUnregAny == \E c \in late : LateUnreg(c)

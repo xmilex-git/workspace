@@ -191,6 +191,7 @@ ReadRow ==
   /\ IF ~snapOk \/ ~tempOk
        THEN \* CBRD-27603 (temp pages freed) / 11-06 comment (snapshot reset): the scan resumes on
             \* a transaction that ended under it
+            \* dead-ok: `ReadRow`'s `useAfterEnd` branch; violation ghost: only after a transaction ended under the scan; fired by `mutant-g1...
             /\ bad' = bad \cup {"useAfterEnd"}
             /\ ph' = "end" /\ failed' = TRUE
             /\ UNCHANGED <<heap, emitted, req, dep, left, ev>>
@@ -216,6 +217,7 @@ AfterSp ==
   /\ ph = "after"
   /\ IF abortPend
        THEN \* P3: the outer statement fails at its next check; the abort runs once it unwound
+            \* dead-ok: P3 only: PR 8182 never defers an abort (`abortPend` stays FALSE when `"P3" \in Off`)
             /\ ph' = "end" /\ failed' = TRUE /\ ev' = ev \cup {"abortDeferred"}
             /\ UNCHANGED pos
        ELSE /\ IF pos < N THEN ph' = "read" /\ pos' = pos + 1 ELSE ph' = "close" /\ UNCHANGED pos
@@ -252,6 +254,7 @@ WWrite ==
        THEN /\ ph' = "end" /\ failed' = TRUE /\ ev' = ev \cup {"abortDeferred"}
             /\ UNCHANGED <<pos, heap, bad>>
        ELSE IF ~tempOk
+       \* dead-ok: `WWrite`'s `useAfterEnd` branch; violation ghost; fired by `mutant-g1t-use`
        THEN /\ bad' = bad \cup {"useAfterEnd"} /\ ph' = "end" /\ failed' = TRUE
             /\ UNCHANGED <<pos, heap, ev>>
        ELSE /\ heap' = [heap EXCEPT ![pos] = Bump(heap[pos])]

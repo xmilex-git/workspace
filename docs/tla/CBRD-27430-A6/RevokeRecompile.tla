@@ -164,6 +164,7 @@ RCommit ==
 RCleanup ==
   /\ rev = "committed"
   /\ rev' = "cleaned"
+  \* dead-ok: mutant-only branch (`no-touch`)
   /\ IF Touches THEN RemoveAll ELSE UNCHANGED <<xdel, live>>
   /\ UNCHANGED <<SessVars, xpost, nextId, dropPc, Ghosts>>
 

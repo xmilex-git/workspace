@@ -84,6 +84,7 @@ Call ==
             [] e = "fail_after_alloc" ->   \* second alloc OOM, or a file_extdata_apply_funcs error
                  /\ allocs' = allocs + 1
                  /\ IF Mutant = "callee_leak"
+                      \* dead-ok: `Call`'s `fail_after_alloc` branch keeping the array; mutant-only (`Mutant = "callee_leak"`); `mutant-callee-leak` fi...
                       THEN frees' = frees /\ ptr' = "owned"
                       ELSE frees' = frees + 1
                            /\ ptr' = IF Mutant = "callee_free_no_null" THEN "dangling" ELSE "null"
@@ -97,6 +98,7 @@ Call ==
 AfterFail ==
   /\ site \in GadsSites /\ pc = "after" /\ res = "fail"
   /\ IF FreeOnFail(site) /\ ptr # "null"
+       \* dead-ok: `AfterFail`'s free; under the fix every failure leaves NULL (C3), so the sites that free on failure (`list` `error_ex...
        THEN /\ frees' = FreePtr(ptr) /\ badFree' = (badFree \/ FreeBad(ptr)) /\ ptr' = "null"
        ELSE UNCHANGED <<frees, badFree, ptr>>
   /\ pc' = "done"
@@ -105,6 +107,7 @@ AfterFail ==
 AfterOk ==
   /\ site \in GadsSites /\ pc = "after" /\ res = "ok"
   /\ IF site = "pxheap" /\ Mutant = "px_no_free_ok"
+       \* dead-ok: mutant-only (`Mutant = "px_no_free_ok"`); `mutant-px-no-free-ok` fires it
        THEN UNCHANGED <<frees, ptr>>
        ELSE frees' = FreePtr(ptr) /\ ptr' = "null"
   /\ IF iter < Iters(site)

@@ -113,6 +113,7 @@ ReadRoot ==
 \* inside level 1's row path at once
 PassRoot ==
   /\ Pass1 /\ Quiet /\ ~Full2 /\ next0 <= N0 /\ n1 = 0
+  \* dead-ok: `Pass1` is FALSE in every cfg but the pass cfgs (`pass-through`, `witness-pass-span`, `witness-pass-then-held`, `muta...
   /\ reg0' = next0 /\ pr' = next0 /\ next0' = next0 + 1
   /\ ph1' = "replay" /\ c1' = 1
   /\ UNCHANGED <<g2p, fan, mat, b1, n1, i1, b2r, b2c, g2r, n2, ph2, i2, m2, endFlushed2, reg1, sv0, sv1, emitted, last, badOrder, named, errs, stopped, scans0, ended>>
@@ -122,6 +123,7 @@ PassRoot ==
 \* ("pass_drain": the batch of level 2 is joined first, as when level 1 ended a batch of its own)
 PassEnd ==
   /\ Row1Ended /\ pr > 0 /\ ph2 = "collect" /\ ~Full2 /\ (UpperEnd \/ Mutant = "pass_drain" => n2 = 0)
+  \* dead-ok: `Pass1` is FALSE in every cfg but the pass cfgs (`pass-through`, `witness-pass-span`, `witness-pass-then-held`, `muta...
   /\ pr' = 0 /\ ph1' = "collect" /\ c1' = 0
   /\ UNCHANGED <<g2p, fan, mat, next0, b1, n1, i1, b2r, b2c, g2r, n2, ph2, i2, m2, endFlushed2, reg0, reg1, sv0, sv1, emitted, last, badOrder, named, errs, stopped, scans0, ended>>
   /\ pos1' = "after"
@@ -227,8 +229,10 @@ End2Batch ==
 \* ("keep_on_error": they stay for the next execution of the cached plan)
 Abort ==
   /\ ~stopped /\ errs < MaxErrors
+  \* dead-ok: `MaxErrors = 0` in the option cfgs (`option-last-row`, `option-late-saved`, `option-upper-end`, `option-pass-drain`):...
   /\ errs' = errs + 1 /\ stopped' = TRUE
   /\ IF Mutant = "keep_on_error"
+       \* dead-ok: the `keep_on_error` branch is a mutant's (`BatchChain.mutant-keep-on-error`)
        THEN UNCHANGED <<pr, g2p, b1, n1, ph1, i1, c1, b2r, b2c, g2r, n2, ph2, i2, m2, named>>
        ELSE /\ b1' = [k \in 1..Cap1 |-> 0] /\ n1' = 0 /\ ph1' = "collect" /\ i1' = 0 /\ c1' = 0
             /\ b2r' = [k \in 1..Cap2 |-> 0] /\ b2c' = [k \in 1..Cap2 |-> 0] /\ g2r' = [k \in 1..Cap2 |-> 0]
@@ -241,6 +245,7 @@ Abort ==
 NextBlock ==
   /\ ~ended /\ Quiet /\ next0 > N0 /\ n1 = 0 /\ (n2 = 0 \/ (Mutant = "bottom_up" /\ endFlushed2 /\ n2 < Cap2))
   /\ IF pos1 = "before" /\ scans0 < MaxScans
+       \* dead-ok: the branch that reads the first scan again is a mutant's (`BatchChain.mutant-rewind-on-drain`): in the correct varian...
        THEN next0' = 1 /\ scans0' = scans0 + 1 /\ ended' = ended
        ELSE ended' = TRUE /\ UNCHANGED <<next0, scans0>>
   /\ UNCHANGED <<pr, g2p, fan, mat, b1, n1, ph1, i1, c1, b2r, b2c, g2r, n2, ph2, i2, m2, endFlushed2, reg0, reg1, sv0, sv1, emitted, last, badOrder, named, errs, stopped, pos1>>

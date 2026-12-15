@@ -226,6 +226,7 @@ EndNoMatch ==
   /\ UNCHANGED <<data, j, scan, buf, cons, bufv, ex, bad, nopos, hitIn, resumed, nread>>
 
 NextSession ==
+  \* dead-ok: `NextSession` as instantiated in `Flip`, and `Flip`'s own body: the option is checked with `ResetKinds = {"rewind"}`,...
   /\ j' = j + 1 /\ bpc' = "locate" /\ buf' = 0 /\ cons' = 0
   /\ ex' = RangeFirst(j + 1)
   /\ nread' = 0
@@ -243,6 +244,7 @@ Rewind ==
 Flip ==
   /\ bpc = "stopped" /\ j < NOut /\ "flip" \in ResetKinds
   /\ NextSession
+  \* dead-ok: `NextSession` as instantiated in `Flip`, and `Flip`'s own body: the option is checked with `ResetKinds = {"rewind"}`,...
   /\ flag' = IF Fix = "macro_bts" THEN FALSE ELSE flag
   /\ UNCHANGED <<data, ck, kcons, anchor, lastvis, ovp, pg, bufv, bad, lost, nopos, res, hitIn, resumed>>
 

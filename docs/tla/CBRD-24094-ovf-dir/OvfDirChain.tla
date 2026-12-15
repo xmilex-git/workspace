@@ -169,11 +169,13 @@ Idle == pend = <<>>
 RemoveObjAt(ci, k, ev) ==
   LET p == chain[ci] IN
   IF Len(data[p]) = 1
+  \* dead-ok: `RemoveObjAt`'s body at the call site the cfg's `CrashSwap` excludes: `SwapDone` and `CrashRecover` (enabled only wit...
   THEN /\ chain' = RemoveAt(chain, ci)
        /\ data' = [data EXCEPT ![p] = <<>>]
        /\ hdr' = [hdr EXCEPT ![p] = "N"]
        /\ IF hdr[p] = "H"
           THEN IF ci = 1 /\ Len(chain) = 1
+               \* dead-ok: `RemoveObjAt`'s body at the call site the cfg's `CrashSwap` excludes: `SwapDone` and `CrashRecover` (enabled only wit...
                THEN dir' = <<>> /\ bad' = bad /\ seen' = seen \cup ev \cup {"destroy"}
                ELSE /\ dir' = DirRemove(dir, p)
                     /\ bad' = bad \cup DirRemoveBad(dir, p)
@@ -247,17 +249,21 @@ Remove(o) ==
                   /\ IF CrashSwap
                      THEN \* swap sysop committed: the first page's last object went to the leaf and o took
                           \* its place at o's OID-ordered position (btree_record_replace_object)
+                          \* dead-ok: the crash branch of the leaf swap: `CrashSwap = FALSE` (it runs in `crash-swap` and `fix-first-page-fallback`)
                           /\ data' = [data EXCEPT ![p1] = InsOrdered(SubSeq(@, 1, Len(@) - 1), o)]
                           /\ pend' = <<o>>
                           /\ seen' = seen \cup {"swap"}
                           /\ UNCHANGED <<chain, hdr, dir, stale, bad>>
                      ELSE IF Mutant = "swap_keep"
+                     \* dead-ok: main, scale, fix-first-page-fallback; the `swap_keep` mutant branch
                      THEN /\ seen' = seen \cup {"swap"}
                           /\ UNCHANGED <<chain, data, hdr, dir, stale, pend, bad>>
                      ELSE /\ RemoveObjAt(1, Len(data[p1]), {"swap"})
+                          \* dead-ok: the non-crash swap: that cfg runs with `CrashSwap = TRUE`
                           /\ UNCHANGED <<stale, pend>>
      ELSE LET f == Find(o) IN
           IF f[1] = NoPg
+          \* dead-ok: violation ghost: a removal whose lookup misses its object (`unknown_key`). It would break `NoBad`; correct routing ne...
           THEN /\ bad' = bad \cup {"unknown_key"}
                /\ UNCHANGED <<chain, data, hdr, dir, leaf, live, stale, pend, seen>>
           ELSE /\ RemoveObjAt(IndexOf(chain, f[1]), IndexOf(data[f[1]], o),
@@ -269,21 +275,25 @@ Remove(o) ==
 SwapDone ==
   /\ pend # <<>>
   /\ RemoveObjAt(1, IndexOf(data[chain[1]], pend[1]), {})
+  \* dead-ok: `SwapDone` and `CrashRecover`, enabled only with `CrashSwap = TRUE` (`uncovered-ok` in these cfgs)
   /\ pend' = <<>>
   /\ UNCHANGED <<leaf, live, stale>>
 
 (* crash between the halves; recovery re-executes the removal by lookup (vacuum re-run, undo of the insert) *)
 CrashRecover ==
   /\ pend # <<>>
+  \* dead-ok: `SwapDone` and `CrashRecover`, enabled only with `CrashSwap = TRUE` (`uncovered-ok` in these cfgs)
   /\ pend' = <<>>
   /\ LET o == pend[1]
          f == Find(o)
      IN IF f[1] = NoPg
+        \* dead-ok: violation ghost: recovery cannot find the swapped-out object (`crash_swap_lost`, H2). It fires in `crash-swap.cfg`; t...
         THEN /\ stale' = stale \cup {o}
              /\ bad' = bad \cup {"crash_swap_lost"}
              /\ seen' = seen \cup {"crash"}
              /\ UNCHANGED <<chain, data, hdr, dir, leaf, live>>
         ELSE /\ RemoveObjAt(IndexOf(chain, f[1]), IndexOf(data[f[1]], o), {"crash"})
+             \* dead-ok: `SwapDone` and `CrashRecover`, enabled only with `CrashSwap = TRUE` (`uncovered-ok` in these cfgs)
              /\ UNCHANGED <<leaf, live, stale>>
 
 (* btree_ovf_compact_pull on the pair chain[ci], chain[ci+1], moving n objects: merge or partial move *)

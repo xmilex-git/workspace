@@ -80,6 +80,7 @@ JobClear(b) ==
 FinalClear ==
   /\ fpc = "wait"
   /\ \A b \in Branches : jpc[b] = "end"
+  \* dead-ok: mutant-only (`Mutant = "no_final"`); `mutant-no-final` fires it
   /\ IF Mutant = "no_final" THEN UNCHANGED <<st, crossFree, doubleFree>> ELSE Frees("main", Nodes)
   /\ fpc' = "done"
   /\ UNCHANGED <<owner, jpc>>

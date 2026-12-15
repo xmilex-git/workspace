@@ -58,6 +58,7 @@ Advance ==
 \* release mutant: the frontier's holder lets it go before its right leaf is fixed
 Unprotect ==
   /\ Mutant = "release_frontier" /\ protected /\ frontier # NoLeaf
+  \* dead-ok: `Unprotect`: release mutant only
   /\ protected' = FALSE
   /\ UNCHANGED <<inUse, nxt, started, frontier, current, fixFreed>>
 

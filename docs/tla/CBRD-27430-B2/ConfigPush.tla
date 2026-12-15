@@ -133,6 +133,7 @@ AChange ==
 BRestart ==
   /\ restarts < MaxRestart
   /\ dpc = "idle" /\ cpc = "idle"
+  \* dead-ok: `BRestart` (lines 136–140) in `ConfigPush.live`; that cfg has `MaxRestart = 0`; the action fires in the main cfg
   /\ restarts' = restarts + 1
   /\ known' = {}
   /\ pushReq' = 0
@@ -156,6 +157,7 @@ DSnap ==
   /\ dv' = shmv
   /\ known' = known \union {dd}
   /\ IF Mutant = "snap_unlocked"
+       \* dead-ok: mutant-only (`snap_unlocked`)
        THEN /\ dpc' = "seqn" /\ UNCHANGED dq /\ UNCHANGED seq
        ELSE /\ dpc' = "send" /\ dq' = seq + 1 /\ seq' = seq + 1
   /\ UNCHANGED <<ds, dd, shmv, pushReq, restarts, ctlVars, net, okVars, latestVars, handleVars,
@@ -164,6 +166,7 @@ DSnap ==
 \* mutant: the seq taken after the shared memory was read, with no mutex around the two
 DSnapSeq ==
   /\ dpc = "seqn" /\ seq < MaxSeq
+  \* dead-ok: mutant-only (`snap_unlocked`)
   /\ dpc' = "send" /\ dq' = seq + 1 /\ seq' = seq + 1
   /\ UNCHANGED <<ds, dd, dv, shmv, known, pushReq, restarts, ctlVars, net, okVars, latestVars, handleVars,
                  sessVars, bindVars, threadVars>>
@@ -311,6 +314,7 @@ SWrite(s) ==
      IN IF take
           THEN /\ wph' = [wph EXCEPT ![s] = "flag"]
                /\ IF Mutant = "flag_before_write"
+                    \* dead-ok: mutant-only (`flag_before_write`)
                     THEN changed' = [changed EXCEPT ![s] = TRUE] /\ UNCHANGED bv /\ UNCHANGED bq
                     ELSE /\ bq' = [bq EXCEPT ![s] = rl[d]] /\ bv' = [bv EXCEPT ![s] = rv[d]]
                          /\ UNCHANGED changed
@@ -322,6 +326,7 @@ SFlag(s) ==
   /\ wph[s] = "flag"
   /\ wph' = [wph EXCEPT ![s] = "none"]
   /\ IF Mutant = "flag_before_write"
+       \* dead-ok: mutant-only (`flag_before_write`)
        THEN /\ bq' = [bq EXCEPT ![s] = rl[sdb[s]]] /\ bv' = [bv EXCEPT ![s] = rv[sdb[s]]]
             /\ UNCHANGED changed
        ELSE changed' = [changed EXCEPT ![s] = TRUE] /\ UNCHANGED bv /\ UNCHANGED bq
@@ -342,6 +347,7 @@ TClear(s) ==
   /\ st[s] = "live"
   /\ IF Mutant = "read_then_clear"
        THEN /\ tpc[s] = "clear"
+            \* dead-ok: mutant-only (`read_then_clear`)
             /\ tpc' = [tpc EXCEPT ![s] = "run"]
        ELSE /\ tpc[s] = "run" /\ changed[s]
             /\ tpc' = [tpc EXCEPT ![s] = "read"]
@@ -353,6 +359,7 @@ TRead(s) ==
   /\ st[s] = "live"
   /\ IF Mutant = "read_then_clear"
        THEN /\ tpc[s] = "run" /\ changed[s]
+            \* dead-ok: mutant-only (`read_then_clear`)
             /\ tpc' = [tpc EXCEPT ![s] = "clear"]
        ELSE /\ tpc[s] = "read"
             /\ tpc' = [tpc EXCEPT ![s] = "run"]

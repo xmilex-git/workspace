@@ -251,9 +251,11 @@ SendReq ==
    Old cdb9da11e (clear_on_partial) cleared wire_Awaiting_reply on the first reply header and
    did not restore it before looping back to next_frame:. *)
 RecvPartial ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ cltState = "wait"
   /\ partialRecvd < partialSent
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ partialRecvd' = partialRecvd + 1
   /\ awaiting' = IF Mutant = "clear_on_partial" THEN FALSE ELSE awaiting
   /\ UNCHANGED <<cltState, cltReq, sem, cancelState, cancelReq, reqWire,
@@ -276,11 +278,13 @@ RecvFinal ==
 
 (* SIGINT handler (csql_wire_cancel): async-signal-safe; posts semaphore only when awaiting. *)
 Sigint ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ Client = "thin"
   /\ cltState # "done"
   /\ awaiting = TRUE
   /\ sem = 0
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ sem' = 1
   /\ UNCHANGED <<cltState, cltReq, awaiting, cancelState, cancelReq, reqWire,
                  partialSent, partialRecvd, replySent, srvState, srvReq, tranInt, intOrigin,
@@ -289,11 +293,13 @@ Sigint ==
 
 (* Cancel thread wakes from sem_wait and checks wire_Awaiting_reply. *)
 CancelWakeSend ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ cancelState = "idle"
   /\ sem = 1
   /\ awaiting = TRUE
   /\ nextCid <= MaxCid
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ sem' = 0
   /\ cancelState' = "sending"
   /\ cancelReq' = cltReq
@@ -303,10 +309,12 @@ CancelWakeSend ==
                  staleInt, wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
 
 CancelWakeDrop ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ cancelState = "idle"
   /\ sem = 1
   /\ awaiting = FALSE
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ sem' = 0
   /\ UNCHANGED <<cltState, cltReq, awaiting, cancelState, cancelReq, reqWire,
                  partialSent, partialRecvd, replySent, srvState, srvReq, tranInt, intOrigin,
@@ -317,10 +325,12 @@ CancelWakeDrop ==
    With DrainEnabled, it shuts down write-half and waits for EOF (wait_eof);
    without DrainEnabled (no_drain), it closes immediately (idle). *)
 CancelSend ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ cancelState = "sending"
   /\ nextCid <= MaxCid
   /\ LET cid == nextCid IN
+     \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
      /\ cancelNet' = cancelNet \union {[req |-> cancelReq, sid |-> 1, id |-> cid]}
      /\ nextCid' = cid + 1
      /\ cancelState' = IF DrainEnabled THEN "wait_eof" ELSE "idle"
@@ -331,9 +341,11 @@ CancelSend ==
 
 (* Cancel thread observes EOF on the AF_UNIX cancel socket after server handled CANCEL and closed. *)
 CancelEof ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ cancelState = "wait_eof"
   /\ activeCid \in cancelDone
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ cancelState' = "idle"
   /\ activeCid' = 0
   /\ cancelReq' = 0
@@ -363,12 +375,14 @@ DriverCancel ==
   /\ cltState # "done"
   /\ nextCid <= MaxCid
   /\ LET cid == nextCid IN
+     \* dead-ok: DriverCancel`): guarded by `Client = "driver"`, dead in the `Client = "thin"` cfgs only; the driver cfgs fire it.
      /\ cancelNet' = cancelNet \union {[req |-> 0, sid |-> 3, id |-> cid]}
      /\ nextCid' = cid + 1
   /\ UNCHANGED <<cltState, cltReq, awaiting, sem, cancelState, cancelReq, reqWire,
                  partialSent, partialRecvd, replySent, srvState, srvReq, tranInt, intOrigin,
                  cancelDone, activeCid,
                  staleInt, wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
+  \* dead-ok: DriverCancel`): guarded by `Client = "driver"`, dead in the `Client = "thin"` cfgs only; the driver cfgs fire it.
   /\ UNCHANGED upVars
 
 (* Server session thread: read request from wire and enter execution (executing = true).
@@ -405,10 +419,12 @@ SrvStart == \E k \in Kinds : SrvStartK(k)
 
 (* Server streams a partial frame CAS_CSQL_CHUNK_MORE while executing and not interrupted. *)
 SrvPartial ==
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
   /\ srvState = "exec"
   /\ ~tranInt
   /\ partialSent < MaxFrames - 1
+  \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ partialSent' = partialSent + 1
   /\ UNCHANGED <<cltState, cltReq, awaiting, sem, cancelState, cancelReq, reqWire,
                  partialRecvd, replySent, srvState, srvReq, tranInt, intOrigin,

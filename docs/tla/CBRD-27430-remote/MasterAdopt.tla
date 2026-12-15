@@ -278,6 +278,7 @@ ChanEnd(c) ==
   /\ chSt' = [chSt EXCEPT ![c] = "exited"]
   /\ managerUaf' = Touch
   /\ LET f == chFd[c] g == chGen[c] IN
+     \* dead-ok: the branch of `MasterAdopt.mutant-no-close-on-refuse` only
      IF Mutant = "no_close_on_refuse" THEN UNCHANGED <<badClose, fdOpen>>
      ELSE /\ badClose' = (badClose \/ ~fdOpen[f] \/ fdGen[f] # g)
           /\ fdOpen' = IF fdOpen[f] /\ fdGen[f] = g THEN [fdOpen EXCEPT ![f] = FALSE] ELSE fdOpen
@@ -340,6 +341,7 @@ ChanExit(c) ==
   /\ managerUaf' = Touch
   /\ LET f == chFd[c] g == chGen[c] IN
      IF f = 0 THEN UNCHANGED <<badClose, fdOpen>>
+     \* dead-ok: `ChanExit` closing a descriptor the channel kept: `MasterAdopt.mutant-double-close` only
      ELSE /\ badClose' = (badClose \/ ~fdOpen[f] \/ fdGen[f] # g)
           /\ fdOpen' = IF fdOpen[f] /\ fdGen[f] = g THEN [fdOpen EXCEPT ![f] = FALSE] ELSE fdOpen
   /\ chFd' = [chFd EXCEPT ![c] = 0]

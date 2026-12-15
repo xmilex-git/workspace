@@ -188,18 +188,21 @@ Init ==
 
 \* the thread asks for a frame of kind k
 Issue(t, k) ==
+    \* dead-ok: `Issue` as `SPump` calls it: the option `Carrier = "session_only"` only (the other callers fire)
     /\ w' = [w EXCEPT ![t] = "want"]
     /\ kind' = [kind EXCEPT ![t] = k]
     /\ res' = [res EXCEPT ![t] = "none"]
 
 \* the thread's frame is over with result r: the mutex goes back
 Fin(t, r) ==
+    \* dead-ok: `Body`'s branch of a write nobody answers, and `Fin` as it calls it: the option `Ack = "close"` only (`mutant-option-...
     /\ w' = [w EXCEPT ![t] = "idle"]
     /\ res' = [res EXCEPT ![t] = r]
     /\ mtx' = IF mtx = t THEN "free" ELSE mtx
 
 Begin(t) ==
     /\ w[t] = "want"
+    \* dead-ok: `Begin` without the mutex: `mutant-no-mutex` only
     /\ IF Mutant = "no_mutex" THEN mtx' = mtx ELSE mtx = "free" /\ mtx' = t
     /\ w' = [w EXCEPT ![t] = "locked"]
     /\ UNCHANGED <<kind, res, mid, vP, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
@@ -233,6 +236,7 @@ Body(t) ==
        THEN /\ o2 = "none"
             /\ IF o1 = "none"
                THEN o1' = t /\ ow1' = (kind[t] = "wr") /\ UNCHANGED <<o2, ow2>>
+               \* dead-ok: a second operation and a second answer on the connection: one operation is out at a time (`IndInv` `OneOut`); the rem...
                ELSE o2' = t /\ ow2' = (kind[t] = "wr") /\ UNCHANGED <<o1, ow1>>
             /\ w' = [w EXCEPT ![t] = "wait"]
             /\ mtx' = mtx
@@ -241,6 +245,7 @@ Body(t) ==
        THEN \* a write nobody answers: the tool writes it, or fails, or has failed before
             /\ Fin(t, "ok")
             /\ \E f \in BOOLEAN :
+                 \* dead-ok: `Body`'s branch of a write nobody answers, and `Fin` as it calls it: the option `Ack = "close"` only (`mutant-option-...
                  /\ fbad' = (fbad \/ f)
                  /\ fileBlocks' = IF fbad \/ f THEN fileBlocks ELSE fileBlocks + 1
             /\ wasted' = (wasted \/ fbad)
@@ -293,6 +298,7 @@ ToolDo ==
          /\ LET e == f \/ (ow1 /\ fbad) \/ (Ack = "close" /\ o1 = "S" /\ pcS = "close_r" /\ fbad)
             IN IF u1 = "none"
                THEN u1' = o1 /\ ue1' = e /\ UNCHANGED <<u2, ue2>>
+               \* dead-ok: a second operation and a second answer on the connection: one operation is out at a time (`IndInv` `OneOut`); the rem...
                ELSE u2' = o1 /\ ue2' = e /\ UNCHANGED <<u1, ue1>>
          /\ fbad' = (fbad \/ (ow1 /\ f))
          /\ fileBlocks' = IF ow1 /\ ~fbad /\ ~f THEN fileBlocks + 1 ELSE fileBlocks
@@ -399,6 +405,7 @@ SEnq ==
     /\ pcS = "enq"
     /\ IF q < QMax
        THEN q' = q + 1 /\ produced' = produced + 1 /\ pcS' = "run"
+       \* dead-ok: `SEnq`'s give-up at a full queue after an error: the error comes from the writer's end after its failed write, and th...
        ELSE err /\ pcS' = "run" /\ UNCHANGED <<q, produced>>
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, vF, outs, logs, hand, vD, vZ, vG>>
 
@@ -438,11 +445,13 @@ SRunTerm ==
 SPump ==
     /\ Carrier = "session_only" /\ pcS \in {"run", "join"} /\ Si /\ hand = "full"
     /\ Issue("S", "wr")
+    \* dead-ok: `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-opti...
     /\ retS' = pcS /\ pcS' = "pump_r"
     /\ UNCHANGED <<pcW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, vG>>
 
 SPumpR ==
     /\ pcS = "pump_r" /\ Si
+    \* dead-ok: `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-opti...
     /\ hand' = IF res["S"] = "ok" THEN "ok" ELSE "err"
     /\ pcS' = retS
     /\ UNCHANGED <<retS, pcW, vW, vL, vO, vU, vE, vF, vK, vD, vZ, vG>>
@@ -480,6 +489,7 @@ SEndR ==
 \* the session reads its next request: a late answer is on the connection instead
 NextRead ==
     /\ pcS = "done" /\ ~closed /\ tool = "up" /\ u1 # "none" /\ ~misparse
+    \* dead-ok: `NextRead`: `mutant-keep-conn` only (`IndInv` `EndIsLast`: a request that gave up closed its session)
     /\ misparse' = TRUE
     /\ UNCHANGED <<vP, vW, vL, vO, vU, vE, vF, vK, hand, vD, vZ, torn, stolen, wasted, late>>
 
@@ -498,6 +508,7 @@ WDeq ==
     /\ q' = q - 1
     /\ IF Carrier = "mutex"
        THEN Issue("W", "wr") /\ pcW' = "wr_r" /\ hand' = hand
+       \* dead-ok: `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-opti...
        ELSE hand' = "full" /\ pcW' = "hand_w" /\ UNCHANGED vW
     /\ UNCHANGED <<pcS, retS, vL, vO, vU, vE, vF, produced, outs, logs, vD, vZ, vG>>
 
@@ -509,6 +520,7 @@ WWrR ==
 
 WHandR ==
     /\ pcW = "hand_w" /\ hand \in {"ok", "err"}
+    \* dead-ok: `SPump`, `SPumpR`, the hand-over branch of `WDeq`, `WHandR`: the option `Carrier = "session_only"` only (`mutant-opti...
     /\ err' = (err \/ hand = "err")
     /\ hand' = "none"
     /\ pcW' = "loop"

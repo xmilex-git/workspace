@@ -94,6 +94,7 @@ RunMarks(w) == {p \in part[w]..(pend[w] - 1) : p \in marksIn}
 \* scan_bitmap_marks::load, under the table's mutex: nothing is on offer
 Unshare(w) ==
   /\ ph[w] = "unshare"
+  \* dead-ok: mutants' branches: line 97's THEN is `no_unshare` (`BitmapShare.mutant-no-unshare`); the others are the copy without...
   /\ IF Mutant = "no_unshare" THEN UNCHANGED <<shN, shNext>>
      ELSE shN' = [shN EXCEPT ![w] = IF Mutant = "share_early" THEN PP * Cardinality(RunMarks(w)) ELSE 0] /\ shNext' = [shNext EXCEPT ![w] = 0]
   /\ loading' = [loading EXCEPT ![w] = TRUE] /\ tbl' = [tbl EXCEPT ![w] = {}]
@@ -126,6 +127,7 @@ Chunk(from, at) == {PageAt(from, j) : j \in ((at + 1)..Min(at + K, shN[from])) \
 
 \* scan_bitmap_marks::take_chunk, under the mutex of the table of `from`: the chunk is copied and share_next moves
 Copy(w, from, at) ==
+  \* dead-ok: mutants' branches: line 97's THEN is `no_unshare` (`BitmapShare.mutant-no-unshare`); the others are the copy without...
   /\ badCopy' = (badCopy \/ loading[from] \/ tbl[from] = {})
   /\ reads' = [g \in DOMAIN reads |-> IF g \in Chunk(from, at) THEN reads[g] + 1 ELSE reads[g]]
   /\ helped' = (helped \/ (w /= from /\ Chunk(from, at) /= {}))
@@ -137,6 +139,7 @@ Offered(from) == shNext[from] < shN[from]
 OwnChunk(w) ==
   /\ ph[w] = "own" /\ Offered(w) /\ (Mutant /= "no_lock" \/ seen[w] = 0)
   /\ IF Mutant = "no_lock"
+       \* dead-ok: mutants' branches: line 97's THEN is `no_unshare` (`BitmapShare.mutant-no-unshare`); the others are the copy without...
        THEN seen' = [seen EXCEPT ![w] = shNext[w] + 1] /\ UNCHANGED <<reads, helped, badCopy, shNext>>
        ELSE Copy(w, w, shNext[w]) /\ UNCHANGED seen
   /\ UNCHANGED <<marksIn, nextPart, loaders, ph, first, part, pend, tbl, loading, shN, hi, any>>
@@ -145,6 +148,7 @@ OwnChunk(w) ==
 LateCopy(w, from) ==
   /\ Mutant = "no_lock" /\ seen[w] /= 0
   /\ (ph[w] = "own" /\ from = w) \/ (ph[w] = "help" /\ from = hi[w])
+  \* dead-ok: mutants' branches: line 97's THEN is `no_unshare` (`BitmapShare.mutant-no-unshare`); the others are the copy without...
   /\ Copy(w, from, seen[w] - 1) /\ seen' = [seen EXCEPT ![w] = 0]
   /\ any' = [any EXCEPT ![w] = any[w] \/ ph[w] = "help"]
   /\ UNCHANGED <<marksIn, nextPart, loaders, ph, first, part, pend, tbl, loading, shN, hi>>
@@ -166,6 +170,7 @@ Leave(w) ==
 HelpChunk(w) ==
   /\ ph[w] = "help" /\ hi[w] <= NW /\ Offered(hi[w]) /\ (Mutant /= "no_lock" \/ seen[w] = 0)
   /\ IF Mutant = "no_lock"
+       \* dead-ok: mutants' branches: line 97's THEN is `no_unshare` (`BitmapShare.mutant-no-unshare`); the others are the copy without...
        THEN seen' = [seen EXCEPT ![w] = shNext[hi[w]] + 1] /\ UNCHANGED <<reads, helped, badCopy, shNext, any>>
        ELSE Copy(w, hi[w], shNext[hi[w]]) /\ any' = [any EXCEPT ![w] = TRUE] /\ UNCHANGED seen
   /\ UNCHANGED <<marksIn, nextPart, loaders, ph, first, part, pend, tbl, loading, shN, hi>>

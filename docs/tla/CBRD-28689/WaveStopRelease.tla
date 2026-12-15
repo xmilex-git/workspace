@@ -118,6 +118,7 @@ Release(t, next) ==
   LET freed == hold[t] /\ \A u \in Threads \ {t} : ~hold[u]
       G == IF freed THEN {u \in Waiters : IsFirst(u) \/ (FirstMode = "R" /\ wantM[u] = "R")} ELSE {}
   IN
+  \* dead-ok: Release`) as called through `RelIf` from `WStop`'s "at_stop" arm (option `option-at-stop` only) and from
   /\ hold' = [u \in Threads |-> IF u = t THEN FALSE ELSE IF u \in G THEN TRUE ELSE hold[u]]
   /\ pmode' = (IF freed THEN (IF Waiters = {} THEN "N" ELSE FirstMode) ELSE pmode)
   /\ wantM' = [u \in Threads |-> IF u \in G THEN "-" ELSE wantM[u]]
@@ -125,6 +126,7 @@ Release(t, next) ==
   /\ qpos' = PosAfter(G)
   /\ resume' = [u \in Threads |-> IF u \in G THEN "-" ELSE resume[u]]
 
+\* dead-ok: Goto`) as called from `IEnd`'s mutant arm (`no_end_release`), from `RelIf` inside
 Goto(t, next) == pc' = [pc EXCEPT ![t] = next] /\ UNCHANGED latch
 
 \* let P go when held, else only move
@@ -137,6 +139,7 @@ RelIf(t, next) == IF hold[t] THEN Release(t, next) ELSE Goto(t, next)
 \* the fixed sequential heap scan (open_inner_scan fixed_scan); with CBRD-28627 reverted only the heap scan keeps
 Keep == IF Fix \in {"no_keep", "revert_barrier"} THEN kind = "heap_fixed" ELSE TRUE
 
+\* dead-ok: Raise`) as called from `GiveUp`, and ``, ``, ``, ``, ``, ``, ``, ``, ``, ``, `` (`GiveUp`): the latch timeout fault,...
 Raise(code) == irq' = (IF irq = "none" THEN code ELSE irq)
 
 \* wave_loop: wave_cv.wait until a new wave or the end of the stage
@@ -279,6 +282,7 @@ Lead(t) ==
 GiveUp(t) ==
   /\ "timeout" \in Faults /\ pc[t] = "wait" /\ faults < MaxFault
   /\ LET L == Lead(t)
+     \* dead-ok: Raise`) as called from `GiveUp`, and ``, ``, ``, ``, ``, ``, ``, ``, ``, ``, `` (`GiveUp`): the latch timeout fault,...
      IN /\ hold' = [u \in Threads |-> IF u \in L THEN TRUE ELSE hold[u]]
         /\ wantM' = [u \in Threads |-> IF u = t \/ u \in L THEN "-" ELSE wantM[u]]
         /\ pc' = [u \in Threads |->

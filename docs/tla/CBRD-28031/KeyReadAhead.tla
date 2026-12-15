@@ -295,9 +295,11 @@ EvalAheadKey ==
   /\ \E n \in 1..(NK + 1) :
        /\ FirstKept(n, ev + 1)
        /\ IF ErrAt = "early" /\ n = errKey
+            \* dead-ok: `EvalAhead`'s `ErrAt = "early"` branch (mutant-only: `mutant-error-early`); `KeyReadAhead.tla:319` — the `no_stop_mar...
             THEN /\ phase' = "error"
                  /\ raised' = TRUE
                  \* every lookup before the erroring key happened
+                 \* dead-ok: `EvalAhead`'s `ErrAt = "early"` branch (mutant-only: `mutant-error-early`); `KeyReadAhead.tla:319` — the `no_stop_mar...
                  /\ errOk' = (errOk /\ ck = errKey)
                  /\ evals' = Bump(evals, ev + 1, n)
                  /\ UNCHANGED <<ev, alloc, counted, slotKey, ended, endOk, hf, aend, errAhead, windowed>>
@@ -316,6 +318,7 @@ EvalAheadKey ==
                /\ evals' = Bump(evals, ev + 1, Min(n, NK))
                /\ errAhead' = (n = errKey)
                /\ IF Mutant = "no_stop_mark"
+                    \* dead-ok: `EvalAhead`'s `ErrAt = "early"` branch (mutant-only: `mutant-error-early`); `KeyReadAhead.tla:319` — the `no_stop_mar...
                     THEN UNCHANGED <<ev, aend>>
                     ELSE /\ ev' = n - 1
                          /\ aend' = TRUE

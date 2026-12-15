@@ -204,6 +204,7 @@ AfterDwb == IF Mutant = "dwb_after_read" THEN "inst" ELSE "read"
 AfterRead == IF Mutant = "dwb_after_read" THEN "dwb" ELSE "inst"
 
 Reset(t) ==
+  \* dead-ok: `Reset` as called from `BReadError` (TLC counts an operator's body per call site); its calls from `BInstall` and `FIn...
   /\ mine' = [mine EXCEPT ![t] = {}]
   /\ got' = [got EXCEPT ![t] = {}]
   /\ chk' = [chk EXCEPT ![t] = {}]
@@ -301,6 +302,7 @@ BReadDone(t) ==
 BReadError(t) ==
   /\ pc[t] = "read"
   /\ errs < MaxErrors
+  \* dead-ok: `BReadError` is disabled by `MaxErrors = 0` in the liveness cfg (P68: smallest bound); the main cfg fires it (`witnes...
   /\ errs' = errs + 1
   /\ lock' = IF Mutant = "error_keeps_lock" THEN lock ELSE LockAfter(mine[t], t)
   /\ woken' = (woken \/ (Mutant # "error_keeps_lock" /\ Wakes(mine[t], t)))
@@ -309,6 +311,7 @@ BReadError(t) ==
   /\ pc' = [pc EXCEPT ![t] = "done"]
   /\ errored' = TRUE
   /\ Reset(t)
+  \* dead-ok: `BReadError` is disabled by `MaxErrors = 0` in the liveness cfg (P68: smallest bound); the main cfg fires it (`witnes...
   /\ UNCHANGED <<ver, disk, dwb, dirty, buf, wait, cursor, fixes, stale, inst, fromDwb, shrunk, cutLocked, dropped>>
 
 \* A page enters the hash chain (or its BCB goes back: a deallocated page), is unmarked, and its waiters wake.

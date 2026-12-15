@@ -271,6 +271,7 @@ WAdvance(w) ==
   /\ wpc[w] = "advance"
   /\ IF ver[wnx[w]] = wver[w]
        THEN \E g \in 1..(NW + 1) : (\A i \in Ids : i < g => i \in data[wnx[w]]) /\ G' = Max(G, g)
+       \* dead-ok: `WAdvance` finding its entry refilled: needs two more commits after the advancing writer's within a ring of 2, so thr...
        ELSE G' = G
   /\ wpc' = [wpc EXCEPT ![w] = "ack"]
   /\ UNCHANGED <<wid, wrow, wins, wnx, wver, wk, ins, del, cmutex, curVer, pos, ver, busy, data,
@@ -301,6 +302,7 @@ StmtBegin ==
 Exec ==
   /\ rpc = "exec"
   /\ IF flag /\ valid
+       \* dead-ok: `Exec` invalidating a valid snapshot: REPEATABLE READ never sets the flag (`rr`, `code-rr`), and with one statement (...
        THEN valid' = FALSE /\ cos' = "not"          \* logtb_tran_reset_count_optim_state
        ELSE UNCHANGED <<valid, cos>>
   /\ flag' = FALSE /\ opi' = 1 /\ rpc' = "op"
@@ -330,6 +332,7 @@ CountRead ==
   /\ rpc = "op" /\ opi <= NOps /\ valid /\ Kind(Prog[opi]) = "count"
   /\ StatsFix => cos = "loaded"
   /\ LET st == IF cos = "loaded" THEN cstats ELSE gstats IN
+       \* dead-ok: `CountRead` under REPEATABLE READ (`rr`, `code-rr`): `Kind` turns COUNT-star into a scan, as `query_executor.c qexec_...
        /\ cstats' = st /\ cos' = "loaded"
        /\ badCount' = (badCount \/ CountWriters(st) # SnapWriters)
   /\ opi' = opi + 1
@@ -369,6 +372,7 @@ BPos ==
 BVer ==
   /\ rpc = "b_ver"
   /\ IF TornFix /\ busy[rpos]
+       \* dead-ok: `BVer` rejecting a busy entry with no `TornFix` (`pr-rc`, `code-rr`, `code-rc`): the code has no busy mark; the main...
        THEN rpc' = "b_readg" /\ UNCHANGED <<rver, rk, rcopy>>
        ELSE rver' = ver[rpos] /\ rk' = 1 /\ rcopy' = {} /\ rpc' = "b_copy"
   /\ UNCHANGED <<stmt, opi, flag, valid, slot, rg, rpos, snapLow, snapSet, cos, cstats,
@@ -389,6 +393,7 @@ BCopy ==
 BStats ==
   /\ rpc = "b_stats"
   /\ IF cos = "to_load" \/ cos = "loading"
+       \* dead-ok: `BStats` loading statistics under REPEATABLE READ: no class is marked (no COUNT-star optimization)
        THEN /\ cstats' = gstats
             /\ cos' = (IF StatsFix THEN "loading" ELSE "loaded")
        ELSE UNCHANGED <<cstats, cos>>
@@ -405,6 +410,7 @@ BCheck ==
             /\ badCut' = (badCut \/ ~(\E v \in 0..NW : v <= curVer /\ histv[v] = {i \in Ids : i < rg \/ i \in rcopy}))
             /\ snapChanged' = (snapChanged \/ (Isolation = "RR" /\ stmt > 1))
             /\ rpc' = IF StatsFix THEN "b_conf" ELSE "op"
+       \* dead-ok: `BCheck`'s retry with `H = 4` (`pr-rc`, `code-rr`): with two commits the ring never wraps, so the entry a build read...
        ELSE /\ rpc' = "b_readg"
             /\ UNCHANGED <<valid, snapLow, snapSet, snapVer, badCut, snapChanged>>
   /\ UNCHANGED <<stmt, opi, flag, slot, rg, rpos, rver, rk, rcopy, cos, cstats, startAcked, sver,
@@ -419,9 +425,11 @@ StatsVer == IF Mutant = "pos_check" THEN ver[pos] ELSE curVer
 \* commit raised the status version since the snapshot's entry
 BConf ==
   /\ rpc = "b_conf"
+  \* dead-ok: `BConf` in `code-rr` (and `code-rc`): the code has no statistics check after the build (`StatsFix = FALSE`, `BCheck`...
   /\ cos' = IF cos = "loading"
              THEN (IF Mutant = "build_no_conf" \/ StatsVer = snapVer THEN "loaded" ELSE "to_load")
              ELSE cos
+  \* dead-ok: `BConf` in `code-rr` (and `code-rc`): the code has no statistics check after the build (`StatsFix = FALSE`, `BCheck`...
   /\ rpc' = "op"
   /\ UNCHANGED <<stmt, opi, flag, valid, slot, rg, rpos, rver, rk, rcopy, snapLow, snapSet, cstats,
                  startAcked, sver, snapVer, gVars, rUnch>>
@@ -430,6 +438,7 @@ BConf ==
 \* load them late as COS_LOADING ...
 CountLate ==
   /\ StatsFix /\ rpc = "op" /\ opi <= NOps /\ valid /\ Kind(Prog[opi]) = "count" /\ cos # "loaded"
+  \* dead-ok: `CountLate` under REPEATABLE READ (`rr`): no COUNT-star optimization; the RC fix cfgs fire it
   /\ cstats' = gstats /\ cos' = "loading" /\ rpc' = "c_conf"
   /\ UNCHANGED <<stmt, opi, flag, valid, slot, rg, rpos, rver, rk, rcopy, snapLow, snapSet,
                  startAcked, sver, snapVer, gVars, rUnch>>
@@ -438,6 +447,7 @@ CountLate ==
 CountConf ==
   /\ rpc = "c_conf"
   /\ IF Mutant = "late_no_conf" \/ StatsVer = snapVer
+       \* dead-ok: `CountConf` under REPEATABLE READ (`rr`): reached only from `CountLate`; the RC fix cfgs fire both branches
        THEN /\ cos' = "loaded"
             /\ badCount' = (badCount \/ CountWriters(cstats) # SnapWriters)
             /\ UNCHANGED <<badScan, badStale>>

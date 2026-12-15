@@ -255,6 +255,7 @@ DropAbsent(s) ==
   /\ fix[s] = NoPage /\ need[s] = NoPage
   /\ \E p \in win[s] :
        /\ bcb[p] = "absent"
+       \* dead-ok: `DropAbsent` body: `mutant-drop-on-victim` only
        /\ win' = [win EXCEPT ![s] = @ \ {p}]
        /\ gone' = [gone EXCEPT ![s] = @ \cup {o \in pend[s] : PageOf(o) = p}]
        /\ pend' = [pend EXCEPT ![s] = {o \in @ : PageOf(o) # p}]

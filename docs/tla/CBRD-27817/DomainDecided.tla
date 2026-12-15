@@ -139,6 +139,7 @@ Load(e) ==
   /\ nLoad < NLoad
   /\ e \in compiled
   /\ IF Undecided(e) /\ ~NoBoundary
+       \* dead-ok: `refused' = TRUE /\ UNCHANGED loaded` (the load check refuses); a mutant-only branch: with `Mutant = "none"` the comp...
        THEN refused' = TRUE /\ UNCHANGED loaded
        ELSE loaded' = loaded \cup {e} /\ UNCHANGED refused
   /\ nLoad' = nLoad + 1

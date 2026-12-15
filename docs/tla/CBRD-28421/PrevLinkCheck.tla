@@ -83,6 +83,7 @@ KeepScan == /\ pc' = pc /\ pos' = pos /\ last' = last /\ ret' = ret /\ wrongMove
 Repair(n, l) ==
   IF n = NoPage THEN prv' = prv
   ELSE \/ n # Held /\ prv' = [prv EXCEPT ![n] = l]
+       \* dead-ok: `Repair`: the branch of a database with no stale link (`Stale = FALSE`) or of one the cfg does not reach
        \/ Stale /\ prv' = prv
 
 \* btree_split_node: the keys from c up move from leaf i to the free page f
@@ -95,6 +96,7 @@ Split(i, f, c) ==
   /\ inUse' = [inUse EXCEPT ![f] = TRUE]
   /\ \/ nxt[i] = NoPage /\ prv' = [prv EXCEPT ![f] = i]
      \/ nxt[i] # NoPage /\ nxt[i] # Held /\ prv' = [prv EXCEPT ![f] = i, ![nxt[i]] = f]
+     \* dead-ok: `Split`: the branch that leaves the next leaf's link unrepaired: `Stale = FALSE` in the cfg
      \/ nxt[i] # NoPage /\ Stale /\ prv' = [prv EXCEPT ![f] = i]
   /\ ops' = ops + 1 /\ KeepScan
 
@@ -120,6 +122,7 @@ Read ==
   /\ IF \E k \in Keys : own[k] = pos /\ k < last
      THEN \E m \in Keys : /\ own[m] = pos /\ m < last /\ last' = m
                            /\ \A k \in Keys : (own[k] = pos /\ k < last) => m <= k
+     \* dead-ok: `Read`: the leaf read holds no key below the last one returned: only after the scan started again at its last key (a...
      ELSE last' = last
   /\ pc' = "move" /\ pos' = pos /\ wrongMove' = wrongMove /\ relocs' = relocs /\ fails' = fails /\ KeepTree
 
@@ -138,6 +141,7 @@ Move ==
         /\ pos' = prv[pos] /\ pc' = "read"
         /\ wrongMove' = (wrongMove \/ ~LinkOK) /\ relocs' = relocs /\ fails' = fails
      \/ /\ prv[pos] # NoPage /\ ~LinkOK /\ (Mutant = "none" \/ ~inUse[prv[pos]])
+        \* dead-ok: `Move`: the branch of the other `OnStale` value or of `Mutant = "trust_link"`: one value per cfg
         /\ pc' = (IF OnStale = "error" THEN "error" ELSE "reloc")
         /\ pos' = NoPage /\ wrongMove' = wrongMove /\ relocs' = TRUE /\ fails' = fails
      \/ /\ prv[pos] # NoPage /\ fails < MaxLatchFail
@@ -150,6 +154,7 @@ Reloc ==
   /\ pc = "reloc"
   /\ IF OnStale = "below"
      THEN IF last = 1
+          \* dead-ok: `Reloc`: the branch of the other `OnStale` value: `OnStale = "below"` in `opt-below*` only, "restart" in the mutant a...
           THEN pc' = "done" /\ pos' = pos
           ELSE pc' = "read" /\ pos' = own[last - 1]
      ELSE pc' = "read" /\ pos' = own[IF last = Inf THEN NKey ELSE last]

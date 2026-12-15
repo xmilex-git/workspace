@@ -107,6 +107,7 @@ ReqBegin ==
   /\ cur' = [cur EXCEPT ![1] = rid + 1]
   /\ own' = [own EXCEPT ![1] = 0] /\ hnd' = [hnd EXCEPT ![1] = 0]
   /\ IF M("no_reset") \/ M("no_boundary")
+       \* dead-ok: the request boundary without its reset: `mutant-no-reset`, `mutant-no-boundary` only
        THEN UNCHANGED <<seen, slvl, skind, rec>>
        ELSE seen' = 0 /\ slvl' = 0 /\ skind' = 0 /\ rec' = 0
   /\ UNCHANGED <<due, last, loc, llvl, lkind, svSeen, svLvl, svKind, svRec, nests, ppc, pseen, ploc, plvl, tasks,
@@ -119,6 +120,7 @@ NestBegin ==
   /\ cur' = [cur EXCEPT ![depth + 1] = rid + 1]
   /\ own' = [own EXCEPT ![depth + 1] = 0] /\ hnd' = [hnd EXCEPT ![depth + 1] = 0]
   /\ IF NoSave
+       \* dead-ok: a nested request that saves nothing: `mutant-outer-only`, `mutant-nested-all`, `mutant-no-boundary` only
        THEN UNCHANGED <<seen, slvl, skind, rec, svSeen, svLvl, svKind, svRec>>
        ELSE /\ svSeen' = [svSeen EXCEPT ![depth + 1] = seen] /\ svLvl' = [svLvl EXCEPT ![depth + 1] = slvl]
             /\ svKind' = [svKind EXCEPT ![depth + 1] = skind] /\ svRec' = [svRec EXCEPT ![depth + 1] = rec]
@@ -197,10 +199,12 @@ EndX ==
   /\ pc = "run" /\ (ppc = "off" \/ plvl < depth \/ M("end_before_tasks"))
   /\ IF depth = 1
        THEN IF M("no_end_wake") \/ M("no_boundary")
+              \* dead-ok: the outermost end without the exchange: `mutant-no-end-wake`, `mutant-no-boundary` only
               THEN pc' = "e_reset" /\ UNCHANGED <<seen, slvl, skind, loc, llvl, lkind>>
               ELSE /\ pc' = "e_send" /\ loc' = seen /\ llvl' = slvl /\ lkind' = skind
                    /\ seen' = 0 /\ slvl' = 0 /\ skind' = 0
        ELSE IF M("outer_only") \/ M("no_boundary")
+              \* dead-ok: a nested end without the exchange: `mutant-outer-only`, `mutant-no-boundary` only
               THEN pc' = "e_restore" /\ UNCHANGED <<seen, slvl, skind, loc, llvl, lkind>>
               ELSE /\ pc' = "e_send" /\ loc' = seen /\ llvl' = slvl /\ lkind' = skind
                    /\ seen' = 0 /\ slvl' = 0 /\ skind' = 0
@@ -250,6 +254,7 @@ EndReset ==
   /\ pc' = "idle" /\ depth' = 0
   /\ cur' = [cur EXCEPT ![1] = 0]
   /\ IF M("no_reset") \/ M("no_boundary")
+       \* dead-ok: the request boundary without its reset: `mutant-no-reset`, `mutant-no-boundary` only
        THEN UNCHANGED <<seen, slvl, skind, rec>>
        ELSE seen' = 0 /\ slvl' = 0 /\ skind' = 0 /\ rec' = 0
   /\ bad' = bad \cup (IF Unsent(1) THEN {"unsent"} ELSE {})

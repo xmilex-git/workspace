@@ -73,12 +73,14 @@ Refixes == unfixed /\ Mutant /= "no_refix"
 \* the page let go with the last row cannot be fixed again
 RefixFail ==
   /\ st = "row" /\ Rem /= {} /\ Refixes /\ faults < MaxFaults
+  \* dead-ok: `BitmapRefix.keep-page` (`Keep = TRUE`): the page stays fixed between its rows and is never fixed again; `BitmapRefix...
   /\ faults' = faults + 1 /\ pageOn' = FALSE /\ st' = "err"
   /\ UNCHANGED <<marked, vis, next, fixed, unfixed, gone, out, badRead>>
 
 \* ... or it was deallocated meanwhile
 RefixGone ==
   /\ st = "row" /\ Rem /= {} /\ Refixes /\ gone
+  \* dead-ok: a page that returned a row holds a row the statement's snapshot sees, and vacuum does not deallocate such a page: the...
   /\ pageOn' = FALSE /\ st' = "end"
   /\ UNCHANGED <<marked, vis, next, fixed, unfixed, out, gone, badRead, faults>>
 

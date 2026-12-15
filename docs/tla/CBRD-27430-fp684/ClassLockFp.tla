@@ -295,6 +295,7 @@ FDecide(t) ==
                 /\ IF Raises(t, m)
                    THEN pc' = [pc EXCEPT ![t] = "s_cnt"] /\ UNCHANGED ret
                    ELSE IF OldPath(t, m, o) /\ Sup(m, shg[t]) = shg[t]
+                   \* dead-ok: a request covered by, or converting, the transaction's shared entry (`XLock`, the holder branches of `Decide`): needs...
                    THEN pc' = [pc EXCEPT ![t] = EndPc(t)] /\ ret' = [ret EXCEPT ![t] = "granted"]
                    ELSE pc' = [pc EXCEPT ![t] = IF OldPath(t, m, o) THEN "x_lock" ELSE "r_lock"] /\ UNCHANGED ret
                 /\ slowWeak' = (slowWeak \/ (Mutant = "always_slow" /\ Weak(m) /\ zero /\ o # "sh"))
@@ -310,6 +311,7 @@ SCount(t) ==
        IN /\ cnt' = cnt + 1
           /\ counted' = [counted EXCEPT ![t] = TRUE]
           /\ IF oldpath /\ Sup(m, shg[t]) = shg[t]
+             \* dead-ok: `SCount`'s branch for a request on the old path. A request reaches `SCount` only when it raises the counter, and one...
              THEN /\ ret' = [ret EXCEPT ![t] = "granted"]
                   /\ pc' = [pc EXCEPT ![t] = "end"]
                   /\ UNCHANGED scan
@@ -320,6 +322,7 @@ SCount(t) ==
 \* LK_S_EXISTING_HOLDER takes res_mutex for a conversion of the transaction's shared entry
 XLock(t) ==
     /\ pc[t] = "x_lock" /\ ResFree
+    \* dead-ok: a request covered by, or converting, the transaction's shared entry (`XLock`, the holder branches of `Decide`): needs...
     /\ scan' = [scan EXCEPT ![t] = {}]
     /\ pc' = [pc EXCEPT ![t] = "decide"]
     /\ UNCHANGED <<ReqVars, counted, flag, fp, TabVars, n2, cnt, pdec, ret, nxt, ops, rf, kind, EnvVars, RdVars,
@@ -362,6 +365,7 @@ Decide(t) ==
                   ELSE TotalCompat(shg, shb, m) /\ WaitersCompat(wm, m)
        IN \/ \* granted
              /\ holder /\ nm = shg[t]
+             \* dead-ok: a request covered by, or converting, the transaction's shared entry (`XLock`, the holder branches of `Decide`): needs...
              /\ ret' = [ret EXCEPT ![t] = "granted"]
              /\ nxt' = [nxt EXCEPT ![t] = EndPc(t)]
              /\ UNCHANGED <<TabVars, n2, pdec, retried>>
@@ -380,6 +384,7 @@ Decide(t) ==
           \/ \* it joins the wait
              /\ ~(holder /\ nm = shg[t]) /\ ~can
              /\ IF holder
+                \* dead-ok: a request covered by, or converting, the transaction's shared entry (`XLock`, the holder branches of `Decide`): needs...
                 THEN /\ shb' = [shb EXCEPT ![t] = nm]
                      /\ UNCHANGED <<wm, wt, nextTicket>>
                 ELSE /\ wm' = [wm EXCEPT ![t] = m]
@@ -403,6 +408,7 @@ Decide(t) ==
 \* the counts of the non2pl entries freed in the section are dropped, then pthread_mutex_unlock (res_mutex)
 GUnlock(t) ==
     /\ pc[t] = "g_unl"
+    \* dead-ok: a non2pl entry and the drop of its count (`GUnlock`, `URLock`, `UFin`): needs a grant and an early release, fired by...
     /\ cnt' = cnt - pdec
     /\ pdec' = 0
     /\ pc' = [pc EXCEPT ![t] = nxt[t]]
@@ -446,6 +452,7 @@ End(t) ==
             ELSE /\ cnt' = IF Mutant = "no_drop_on_failure" THEN cnt ELSE cnt - 1
                  /\ ret' = [ret EXCEPT ![t] = "dropped"]
                  /\ UNCHANGED flag
+       \* dead-ok: `End` for a request that raised nothing: such a request goes straight to `idle` (`EndPc`), a reduction of the model.
        ELSE UNCHANGED <<flag, cnt, ret>>
     /\ counted' = [counted EXCEPT ![t] = FALSE]
     /\ pc' = [pc EXCEPT ![t] = "idle"]
@@ -467,6 +474,7 @@ URead(t, k) ==
 UGo(t) ==
     /\ pc[t] = "u_go"
     /\ IF rf[t] /\ kind[t] = "non2pl"
+       \* dead-ok: the early release of a fastpath entry (`UTLock`, `UTMove`): fired by `ClassLockFp.two`.
        THEN /\ pc' = [pc EXCEPT ![t] = "ut_lock"]
             /\ UNCHANGED fp
        ELSE IF rf[t]
@@ -476,6 +484,7 @@ UGo(t) ==
                     /\ pc' = [pc EXCEPT ![t] = "u_fin"]
                ELSE /\ pc' = [pc EXCEPT ![t] = "ur_lock"]
                     /\ UNCHANGED fp
+       \* dead-ok: `UGo` when the unlocked read saw no fastpath entry: `URead` sends that release straight to `ur_lock` (IndInv `FpWhere...
        ELSE /\ pc' = [pc EXCEPT ![t] = "ur_lock"]
             /\ UNCHANGED fp
     /\ UNCHANGED <<ReqVars, counted, flag, TabVars, n2, cnt, pdec, scan, ret, nxt, ops, rf, kind, EnvVars, RdVars,
@@ -484,6 +493,7 @@ UGo(t) ==
 \* lock_fp_self_transfer_slow: find_or_insert
 UTLock(t) ==
     /\ pc[t] = "ut_lock" /\ ResFree
+    \* dead-ok: the early release of a fastpath entry (`UTLock`, `UTMove`): fired by `ClassLockFp.two`.
     /\ pc' = [pc EXCEPT ![t] = "ut_move"]
     /\ UNCHANGED <<ReqVars, counted, flag, fp, TabVars, n2, cnt, pdec, scan, ret, nxt, ops, rf, kind, EnvVars,
                    RdVars, Ghosts>>
@@ -492,6 +502,7 @@ UTLock(t) ==
 UTMove(t) ==
     /\ pc[t] = "ut_move"
     /\ IF fp[t] # "none"
+       \* dead-ok: the early release of a fastpath entry (`UTLock`, `UTMove`): fired by `ClassLockFp.two`.
        THEN /\ shg' = [shg EXCEPT ![t] = fp[t]]
             /\ fp' = [fp EXCEPT ![t] = "none"]
        ELSE UNCHANGED fp /\ UNCHANGED shg
@@ -504,6 +515,7 @@ URLock(t) ==
     /\ pc[t] = "ur_lock" /\ ResFree
     /\ shg' = [shg EXCEPT ![t] = "none"]
     /\ IF kind[t] = "non2pl"
+       \* dead-ok: a non2pl entry and the drop of its count (`GUnlock`, `URLock`, `UFin`): needs a grant and an early release, fired by...
        THEN n2' = [n2 EXCEPT ![t] = IF n2[t] = "none" THEN shg[t]
                                      ELSE IF n2[t] = "incon" \/ ~Compat(shg[t], n2[t]) THEN "incon"
                                      ELSE Sup(shg[t], n2[t])]
@@ -546,6 +558,7 @@ UFin(t) ==
     /\ IF kind[t] = "commit" /\ n2[t] # "none"
        THEN /\ ResFree
             \* lock_remove_non2pl
+            \* dead-ok: a non2pl entry and the drop of its count (`GUnlock`, `URLock`, `UFin`): needs a grant and an early release, fired by...
             /\ n2' = [n2 EXCEPT ![t] = "none"]
             /\ pdec' = N2W
             /\ nxt' = [nxt EXCEPT ![t] = "idle"]
@@ -560,9 +573,11 @@ UFin(t) ==
 \* ---------------------------------------------------------------- lock_internal_demote_class_lock to a weak mode
 DLock(t) ==
     /\ pc[t] = "idle" /\ ops[t] > 0 /\ Strong(shg[t]) /\ flag[t] /\ ResFree
+    \* dead-ok: a demotion (`DLock`, `DDec`): fired by `ClassLockFp.two`.
     /\ ops' = [ops EXCEPT ![t] = ops[t] - 1]
     /\ kind' = [kind EXCEPT ![t] = "plain"]
     /\ IF Mutant = "demote_dec_first"
+       \* dead-ok: the wrong order of the mutant `demote_dec_first`.
        THEN /\ cnt' = cnt - 1
             /\ flag' = [flag EXCEPT ![t] = FALSE]
             /\ UNCHANGED shg
@@ -575,6 +590,7 @@ DLock(t) ==
 DDec(t) ==
     /\ pc[t] = "d_dec"
     /\ IF Mutant = "demote_dec_first"
+       \* dead-ok: the wrong order of the mutant `demote_dec_first`.
        THEN /\ shg' = [shg EXCEPT ![t] = Lower(shg[t])]
             /\ UNCHANGED <<cnt, flag, ret>>
        ELSE /\ cnt' = cnt - 1
@@ -588,6 +604,7 @@ DDec(t) ==
 \* ---------------------------------------------------------------- a reader of the holder list
 KStart ==
     /\ rpc = "k_idle" /\ rdLeft > 0
+    \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
     /\ rdLeft' = rdLeft - 1
     /\ cnt' = IF Mutant = "reader_no_count" THEN cnt ELSE cnt + 1
     /\ rpc' = "k_lock"
@@ -596,6 +613,7 @@ KStart ==
 
 KLock ==
     /\ rpc = "k_lock" /\ ResFree
+    \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
     /\ rscan' = IF Mutant = "h3_reader_no_transfer" THEN {} ELSE Trans
     /\ rpc' = "k_scan"
     /\ UNCHANGED <<pc, ReqVars, counted, flag, fp, TabVars, n2, cnt, pdec, scan, ret, nxt, ops, rf, kind, EnvVars,
@@ -604,13 +622,16 @@ KLock ==
 KScan ==
     /\ rpc = "k_scan"
     /\ IF rscan = {}
+       \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
        THEN /\ rpc' = "k_read"
             /\ UNCHANGED <<rscan, fp, shg, moved>>
        ELSE \E u \in rscan :
             /\ FirstOf(rscan, u)
             /\ HoldFree(u)
+            \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
             /\ rscan' = rscan \ {u}
             /\ IF fp[u] # "none"
+               \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
                THEN /\ shg' = [shg EXCEPT ![u] = fp[u]]
                     /\ fp' = [fp EXCEPT ![u] = "none"]
                     /\ moved' = TRUE
@@ -622,6 +643,7 @@ KScan ==
 \* the holder list is read and res_mutex released
 KRead ==
     /\ rpc = "k_read"
+    \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
     /\ missed' = (missed \/ \E u \in Trans : fp[u] # "none")
     /\ rpc' = "k_dec"
     /\ UNCHANGED <<pc, ReqVars, counted, flag, fp, TabVars, n2, cnt, pdec, scan, ret, nxt, ops, rf, kind, EnvVars,
@@ -629,6 +651,7 @@ KRead ==
 
 KDec ==
     /\ rpc = "k_dec"
+    \* dead-ok: the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
     /\ cnt' = IF Mutant = "reader_no_count" THEN cnt ELSE cnt - 1
     /\ rpc' = "k_idle"
     /\ UNCHANGED <<pc, ReqVars, counted, flag, fp, TabVars, n2, pdec, scan, ret, nxt, ops, rf, kind, EnvVars,
@@ -637,11 +660,13 @@ KDec ==
 \* ---------------------------------------------------------------- another class of the same hash partition
 EnvRaise ==
     /\ envLeft > 0 /\ envCnt = 0
+    \* dead-ok: the other class of the partition (`EnvRaise`, `EnvDrop`): fired by `ClassLockFp.env`.
     /\ envCnt' = 1 /\ cnt' = cnt + 1 /\ envLeft' = envLeft - 1
     /\ UNCHANGED <<pc, ReqVars, counted, flag, fp, TabVars, n2, pdec, scan, ret, nxt, ops, rf, kind, RdVars, Ghosts>>
 
 EnvDrop ==
     /\ envCnt = 1
+    \* dead-ok: the other class of the partition (`EnvRaise`, `EnvDrop`): fired by `ClassLockFp.env`.
     /\ envCnt' = 0 /\ cnt' = cnt - 1
     /\ UNCHANGED <<pc, ReqVars, counted, flag, fp, TabVars, n2, pdec, scan, ret, nxt, ops, rf, kind, envLeft,
                    RdVars, Ghosts>>

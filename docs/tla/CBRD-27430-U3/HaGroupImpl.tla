@@ -159,6 +159,7 @@ StopJob(g) ==
     /\ Mutant = "stop_from_job" /\ mUp /\ ent[g] = "dereg"
     /\ ~(\E i \in DOMAIN toSrv[g] : toSrv[g][i].t = "stop")
     /\ link = "up"
+    \* dead-ok: `StopJob`: the deregistration job of `HaGroupImpl.mutant-stop-from-job` only
     /\ toSrv' = SrvQ(g, Msg("stop", entGen[g]))
     /\ UNCHANGED <<ent, entGen, mUp, mEp, link, srvUp, stopping, registered, sConn, alive, stopReq, wire, q, lost, nFail,
                    nSCrash, nShut, nUser, ev, quitRead>>
@@ -213,6 +214,7 @@ MasterEscalate(g) ==
 
 MasterCrash ==
     /\ mUp /\ mEp < MaxMCrash
+    \* dead-ok: `MasterCrash`, `MasterStart`, `ServerSeesMasterGone` in `HaGroupImpl.liveness`: no cub_master crash there, as in `HaG...
     /\ mUp' = FALSE
     /\ ent' = [g \in Groups |-> "none"]
     /\ entGen' = [g \in Groups |-> 0]
@@ -223,6 +225,7 @@ MasterCrash ==
 
 MasterStart ==
     /\ ~mUp
+    \* dead-ok: `MasterCrash`, `MasterStart`, `ServerSeesMasterGone` in `HaGroupImpl.liveness`: no cub_master crash there, as in `HaG...
     /\ mUp' = TRUE /\ mEp' = mEp + 1
     /\ UNCHANGED <<ent, entGen, link, srvUp, stopping, registered, sConn, alive, stopReq, toSrv, wire, q, lost, nFail, nSCrash,
                    nShut, nUser, ev, quitRead>>
@@ -246,6 +249,7 @@ ServerRecv(g) ==
                THEN /\ alive' = [alive EXCEPT ![g] = @ \cup {m.n}]
                     /\ q' = Post(g, "started", m.n)
                     /\ UNCHANGED <<stopReq, ev>>
+               \* dead-ok: the refusal of a start: reached only when two entries name one kind and peer (`Key <- KeyTwin`, `HaGroupImpl.witness-...
                ELSE /\ q' = Post(g, "ended", m.n)                 \* a group of that kind and peer still exists
                     /\ ev' = ev \cup {"refused"}
                     /\ UNCHANGED <<alive, stopReq>>
@@ -306,6 +310,7 @@ QSend ==
 \* the connector sees cub_master's connection closed: an HA server shuts itself down (m_stop)
 ServerSeesMasterGone ==
     /\ srvUp /\ link = "masGone"
+    \* dead-ok: `MasterCrash`, `MasterStart`, `ServerSeesMasterGone` in `HaGroupImpl.liveness`: no cub_master crash there, as in `HaG...
     /\ link' = "none"
     /\ toSrv' = NoMsgs
     /\ UNCHANGED <<ent, entGen, mUp, mEp, srvUp, stopping, registered, sConn, alive, stopReq, wire, q, lost, nFail, nSCrash,

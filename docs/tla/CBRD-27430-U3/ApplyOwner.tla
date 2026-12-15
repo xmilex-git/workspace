@@ -43,6 +43,7 @@ Start(p) ==
 \* la_lock_dbname before a committed transaction is applied: enter the section
 LockEnter(p) ==
     /\ pc[p] = "idle"
+    \* dead-ok: the branch of `ApplyOwner.mutant-no-mutex` only
     /\ IF Mutant = "no_mutex" THEN UNCHANGED mtx ELSE mtx = "free" /\ mtx' = p
     /\ pc' = [pc EXCEPT ![p] = "check"]
     /\ UNCHANGED <<rec, nEnd, stolen, ev>>
@@ -70,6 +71,7 @@ LockWrite(p) ==
 \* la_unlock_dbname (clear_owner): the peer is not active any more and its log is applied
 UnlockEnter(p) ==
     /\ pc[p] = "hold"
+    \* dead-ok: the branch of `ApplyOwner.mutant-no-mutex` only
     /\ IF Mutant = "no_mutex" THEN UNCHANGED mtx ELSE mtx = "free" /\ mtx' = p
     /\ pc' = [pc EXCEPT ![p] = "clear"]
     /\ UNCHANGED <<rec, nEnd, stolen, ev>>

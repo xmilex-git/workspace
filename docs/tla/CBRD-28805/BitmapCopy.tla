@@ -126,6 +126,7 @@ Enter ==
        THEN /\ st' = "end" /\ UNCHANGED <<copy, fixedP1, entries, fixes>>
        ELSE /\ st' = "row"
             /\ IF Mode = "copy"
+                 \* dead-ok: `Enter`'s copy; develop takes no copy (Mode "row")
                  THEN /\ cpKind' = kind /\ cpCur' = cur /\ cpDelT' = delT /\ cpGen' = gen
                       /\ fresh' = TRUE
                       /\ fixedP1' = (Mutant = "hold")
@@ -170,6 +171,7 @@ NeedCopy(s) == Mode = "copy" /\ Mutant = "recopy" /\ s \in marked /\ ~Gone /\ ~f
 
 Recopy ==
   /\ st = "row" /\ next <= NS /\ NeedCopy(next)
+  \* dead-ok: `Recopy`'s effect; mutant-only branch (`mutant-recopy`)
   /\ cpKind' = kind /\ cpCur' = cur /\ cpDelT' = delT /\ cpGen' = gen /\ fresh' = TRUE
   /\ fixedP1' = (Mutant = "hold")
   /\ entries' = entries + 1 /\ fixes' = fixes + 1
@@ -223,6 +225,7 @@ BlockInner ==
 \* mutant "nested" only; the planner gives no bitmap heap scan to a statement that calls a stored procedure
 NestedSnap ==
   /\ Nested /\ st = "with" /\ snap < clock
+  \* dead-ok: `NestedSnap`'s effect; the planner gives a statement that calls a stored procedure no bitmap heap scan (`query_planne...
   /\ snap' = clock
   /\ vis' = [s \in S |-> IF kind[s] = "none" \/ DelSeen(delT[s], clock) THEN NONE ELSE cur[s]]
   /\ UNCHANGED <<page, clock, marked, copy, st, next, fixedP1, w, retv, entries, fixes, liveReads, wasted, diverged,

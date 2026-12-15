@@ -142,6 +142,7 @@ Wake(d) ==
 Deadline(d) ==
   /\ conn[d] = "wait"
   /\ IF Mutant = "deadline_no_try"
+     \* dead-ok: Deadline's refusal without a last try: the `deadline_no_try` mutant only.
      THEN /\ conn' = [conn EXCEPT ![d] = "none"] /\ timedOut' = TRUE
           /\ badRefuse' = (badRefuse \/ used[Db(d)] < MaxN)
           /\ UNCHANGED last
@@ -178,6 +179,7 @@ Ack(d) ==
   /\ last' = [last EXCEPT ![d] = FALSE] /\ waited' = [waited EXCEPT ![d] = FALSE]
   /\ IF waited[d] /\ Mutant # "no_pass_on" /\ \E e \in Drivers : conn[e] = "wait" /\ Db(e) = Db(d)
      THEN \E e \in Drivers : /\ conn[e] = "wait" /\ Db(e) = Db(d)
+                             \* dead-ok: the pass-on of `Ack`: it needs a connection that waited to be admitted while another of its database waits, which tak...
                              /\ conn' = [conn EXCEPT ![d] = "run", ![e] = "try"]
      ELSE conn' = [conn EXCEPT ![d] = "run"]
   /\ UNCHANGED <<used, gen, ks, seen, idle, rounds, wanted>> /\ UNCHANGED ghosts
@@ -217,6 +219,7 @@ Close(d) ==
 Detach(d) ==
   /\ ks[d] = "attached" /\ conn[d] = "run"
   /\ IF Mutant = "detach_keeps_seat"
+     \* dead-ok: Detach's kept seat: the `detach_keeps_seat` mutant only.
      THEN /\ conn' = [conn EXCEPT ![d] = "none"] /\ UNCHANGED <<used, gen, wanted, waited>>
      ELSE GiveBack(d)
   /\ ks' = [ks EXCEPT ![d] = "kept"] /\ idle' = [idle EXCEPT ![d] = FALSE]

@@ -92,6 +92,7 @@ CanGrant(t, p, m) ==
   \/ Holds(t, p) /\ pmode[p] = "W"
   \/ m = "W" /\ pmode[p] = "R" /\ Holds(t, p) /\ OnlyHolder(t, p)
 
+\* dead-ok: `Unfix` of a page the thread fixed twice, at the call sites where it has one fix: the continuation page (`WPage`, `WO...
 KeepWait == wantP' = wantP /\ wantM' = wantM /\ wantC' = wantC /\ qpos' = qpos /\ resume' = resume
 KeepLatch == cnt' = cnt /\ pmode' = pmode /\ KeepWait
 
@@ -103,6 +104,7 @@ Fix(t, p, m, next) ==
        /\ pmode' = [pmode EXCEPT ![p] = IF @ = "N" \/ m = "W" THEN m ELSE @]
        /\ pc' = [pc EXCEPT ![t] = next]
        /\ KeepWait
+  \* dead-ok: the queueing branch of `Fix`: with every mode READ no request waits (C1). It fires in every mutant cfg and, for `WOvf...
   ELSE /\ wantP' = [wantP EXCEPT ![t] = p]
        /\ wantM' = [wantM EXCEPT ![t] = m]
        /\ wantC' = [wantC EXCEPT ![t] = cnt[t][p] + 1]
@@ -117,9 +119,11 @@ Granted(t, PS) ==
   {u \in Threads : wantP[u] \in Freed(t, PS)
                    /\ (IsFirst(u, wantP[u]) \/ (FirstMode(wantP[u]) = "R" /\ wantM[u] = "R"))}
 Release(t, PS, next) ==
+  \* dead-ok: `Release` and the rest of `WErr` in the cfgs run with `Faults = FALSE` (`live`, `scale-3-workers`, `opt-ovf-w`, `opt-...
   /\ cnt' = [u \in Threads |-> [p \in Pages |->
                IF u = t /\ p \in PS THEN 0
                ELSE IF u \in Granted(t, PS) /\ wantP[u] = p THEN wantC[u] ELSE cnt[u][p]]]
+  \* dead-ok: `Release` and the rest of `WErr` in the cfgs run with `Faults = FALSE` (`live`, `scale-3-workers`, `opt-ovf-w`, `opt-...
   /\ pmode' = [p \in Pages |->
                  IF p \in Freed(t, PS) THEN (IF Waiters(p) = {} THEN "N" ELSE FirstMode(p)) ELSE pmode[p]]
   /\ wantP' = [u \in Threads |-> IF u \in Granted(t, PS) THEN NoPage ELSE wantP[u]]
@@ -131,6 +135,7 @@ Release(t, PS, next) ==
 
 Unfix(t, p, next) ==
   IF cnt[t][p] > 1
+  \* dead-ok: `Unfix` of a page the thread fixed twice, at the call sites where it has one fix: the continuation page (`WPage`, `WO...
   THEN /\ cnt' = [cnt EXCEPT ![t][p] = @ - 1] /\ pmode' = pmode /\ pc' = [pc EXCEPT ![t] = next] /\ KeepWait
   ELSE Release(t, {p}, next)
 
@@ -141,6 +146,7 @@ IsJoin(k) == k \in {"join_seq", "join_jump"}
 
 KeepOuter == nextp' = nextp /\ outer' = outer /\ row' = row
 KeepInner == cur' = cur /\ tgt' = tgt /\ reset' = reset /\ kind' = kind /\ jumps' = jumps
+\* dead-ok: `Release` and the rest of `WErr` in the cfgs run with `Faults = FALSE` (`live`, `scale-3-workers`, `opt-ovf-w`, `opt-...
 KeepOvf == ovfUsed' = ovfUsed /\ ret' = ret
 
 \* the outer scan claims the next page of the list (the sector bitmap and its shared index)
@@ -231,6 +237,7 @@ WScanEnd(w) ==
 WNext(w) ==
   /\ pc[w] = "w_next"
   /\ IF row[w] < Rows
+     \* dead-ok: the second row of an outer page in `scale-3-workers`, run with `Rows = 1` to bound the third worker's states; it fire...
      THEN /\ row' = [row EXCEPT ![w] = @ + 1] /\ pc' = [pc EXCEPT ![w] = "w_row"] /\ KeepLatch
           /\ outer' = outer /\ ovfUsed' = [ovfUsed EXCEPT ![w] = FALSE]
      ELSE /\ Unfix(w, outer[w], "w_claim") /\ outer' = [outer EXCEPT ![w] = NoPage]
@@ -241,6 +248,7 @@ WNext(w) ==
 WErr(w) ==
   /\ Faults /\ pc[w] \notin {"done", "wait"}
   /\ Release(w, Pages, "done")
+  \* dead-ok: `Release` and the rest of `WErr` in the cfgs run with `Faults = FALSE` (`live`, `scale-3-workers`, `opt-ovf-w`, `opt-...
   /\ outer' = [outer EXCEPT ![w] = NoPage]
   /\ cur' = [cur EXCEPT ![w] = NoPage]
   /\ tgt' = [tgt EXCEPT ![w] = NoPage]

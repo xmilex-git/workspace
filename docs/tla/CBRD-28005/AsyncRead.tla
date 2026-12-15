@@ -184,6 +184,7 @@ InlineComplete(t) ==
 DeferSubmit(t) ==
   /\ Mutant = "block_with_staged"
   /\ pc[t] = "pf"
+  \* dead-ok: `DeferSubmit` body: only `mutant-block-with-staged` / `mutant-daemon-block-with-staged` leave a read-ahead call with...
   /\ pc' = [pc EXCEPT ![t] = "lock"]
   /\ UNCHANGED <<bcb, owner, sq, inflight, cq, res, want, lockX, intr, errs, victims, uaf, reapedOther, ra, hit, retried, round, waitRing>>
 
@@ -297,6 +298,7 @@ Finish(t) ==
 Loop(t) ==
   /\ pc[t] = "finish"
   /\ round[t] < MaxRounds
+  \* dead-ok: `Loop` body: dead only in `scale-3t` (`MaxRounds = 0`: three threads, one round each); fires in `AsyncRead.cfg` and `...
   /\ round' = [round EXCEPT ![t] = @ + 1]
   /\ pc' = [pc EXCEPT ![t] = "start"]
   /\ UNCHANGED <<bcb, owner, sq, inflight, cq, res, want, lockX, intr, errs, victims, uaf, reapedOther, ra, hit, retried, waitRing>>
@@ -305,6 +307,7 @@ Loop(t) ==
 Reuse(t) ==
   /\ pc[t] = "done"
   /\ round[t] < MaxRounds
+  \* dead-ok: `Reuse` body: dead only in `scale-3t` (`MaxRounds = 0`); fires in `AsyncRead.cfg` and `scale-rounds`
   /\ round' = [round EXCEPT ![t] = @ + 1]
   /\ pc' = [pc EXCEPT ![t] = "start"]
   /\ UNCHANGED <<bcb, owner, sq, inflight, cq, res, want, lockX, intr, errs, victims, uaf, reapedOther, ra, hit, retried, waitRing>>
@@ -329,6 +332,7 @@ Interrupt(t) ==
 (***************************************************************************)
 ReapOne(o, p) ==
   /\ p \in cq[o]
+  \* dead-ok: `ReapOne` body (CQ removal), counted by TLC at its call sites; the live call sites `ReapOwn`/`ReapForWaiter`/`DaemonR...
   /\ cq' = [cq EXCEPT ![o] = @ \ {p}]
   /\ bcb' = [bcb EXCEPT ![p] = IF res[p] = "ok" THEN "valid" ELSE "absent"]
   /\ owner' = [owner EXCEPT ![p] = NoThread]
@@ -346,6 +350,7 @@ ReapForWaiter(t) ==
   /\ pc[t] = "sleepPage"
   /\ waitRing[t] \in Threads
   /\ \E p \in cq[waitRing[t]] : ReapOne(waitRing[t], p)
+  \* dead-ok: `ReapForWaiter` effect: dead only in the `option-daemon*` cfgs (`Reaper = "daemon"`); fires in `AsyncRead.cfg` (`witn...
   /\ reapedOther' = TRUE
   /\ UNCHANGED <<sq, inflight, res, pc, want, lockX, intr, errs, victims, uaf, ra, hit, retried, round, waitRing>>
 
@@ -369,6 +374,7 @@ DeviceComplete ==
 DaemonReap ==
   /\ Reaper = "daemon"
   /\ \E o \in Threads : \E p \in cq[o] : ReapOne(o, p)
+  \* dead-ok: `DaemonReap` effect: dead under `Reaper = "any_waiter"`; fires in `option-daemon*`
   /\ UNCHANGED <<sq, inflight, res, pc, want, lockX, intr, errs, victims, uaf, reapedOther, ra, hit, retried, round, waitRing>>
 
 \* Page replacement takes an unfixed valid frame.  The mutant also takes a frame under I/O:
@@ -382,6 +388,7 @@ Victimize ==
           /\ UNCHANGED <<owner, sq, inflight, cq, uaf>>
        \/ /\ Mutant = "victim_in_io"
           /\ bcb[p] = "io"
+          \* dead-ok: `Victimize` branch of `mutant-victim-in-io` only
           /\ bcb' = [bcb EXCEPT ![p] = "absent"]
           /\ uaf' = TRUE
           /\ ra' = ra \ {p}

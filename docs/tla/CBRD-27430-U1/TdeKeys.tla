@@ -50,6 +50,7 @@ Init ==
 TryLock(t) ==
     /\ tpc[t] = "start"
     /\ IF Mutant = "no_mutex"
+       \* dead-ok: `no_mutex` branch of `TryLock`: `mutant-no-mutex` only
        THEN tpc' = [tpc EXCEPT ![t] = "locked"] /\ UNCHANGED lock
        ELSE IF lock = "none"
             THEN lock' = t /\ tpc' = [tpc EXCEPT ![t] = "locked"]

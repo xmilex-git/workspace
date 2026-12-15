@@ -73,6 +73,7 @@ Row == /\ cph = "run" /\ left > 0
 \* thread: expr_prog_reset releases the slots and re-arms the prologues; the clone goes back to the pool
 EndExec == /\ cph = "run"
            /\ IF Mutant = "no_reset"
+              \* dead-ok: `EndExec`'s `no_reset` branch: mutant `no_reset` only
               THEN UNCHANGED <<pdone, svalid, slot, sowner, xfree>>
               ELSE /\ xfree' = (xfree \/ (slot # 0 /\ sowner # thr))
                    /\ slot' = 0 /\ sowner' = "none" /\ pdone' = FALSE

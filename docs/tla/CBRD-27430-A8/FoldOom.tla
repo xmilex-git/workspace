@@ -187,6 +187,7 @@ AbortAlloc(t) ==
         /\ UNCHANGED <<free, selfDeadlock>>
      \/ /\ free = 0 /\ mutex = t
         \* pthread_mutex_lock on a default mutex its own thread holds never returns
+        \* dead-ok: mutant-only branch (`cb_under_mutex`)
         /\ selfDeadlock' = TRUE /\ ip' = [ip EXCEPT ![t] = "effect"] /\ UNCHANGED <<free, mutex>>
   /\ UNCHANGED <<hat, qry, lost, ap, inAbort, allocs, moves, err, faults, aborted, outcome, outHat>>
   /\ UNCHANGED <<noCtx, serverAbort, uaf, missed, wrongAbort, recAbort, guardHit>>
@@ -205,6 +206,7 @@ AbortMallocFail(t) ==
 AbortCallback(t) ==
   /\ ap[t] = "abort" /\ ip[t] = "cb"
   /\ ip' = [ip EXCEPT ![t] = "effect"]
+  \* dead-ok: mutant-only branch (`no_guard`)
   /\ IF Mutant = "no_guard" /\ Gate(t) THEN recAbort' = TRUE ELSE recAbort' = recAbort
   /\ guardHit' = TRUE
   /\ UNCHANGED <<hat, qry, lost, ap, inAbort, allocs, moves, err, free, mutex, faults, aborted, outcome, outHat>>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# usage: tools/tla/tla-check [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR...
+# usage: tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR...
 #
 # Checks every spec directory given against the cubrid-tla skill's definition of a verified model:
 #   1. PlusCal: every .tla holding an algorithm is translated in place (its .old backup moves into the run dir).
@@ -14,7 +14,9 @@
 #                       \* uncovered-ok: <Action> <reason>   (an action a pass cfg may leave unfired)
 #                       \* deadlock-off: <reason>            (required next to CHECK_DEADLOCK FALSE)
 #      A pass cfg also lists sub-expressions TLC never evaluated (dead-expr-lines); outside
-#      *.inductive-* cfgs each must be explained in MAP.md as <Module>.tla:<line>.
+#      *.inductive-* cfgs each must be explained inline in <Module>.tla with `\* dead-ok: <reason>`
+#      (on that line, the line immediately above it, or above its contiguous dead block; for PlusCal
+#      translated lines, inside or above the enclosing label block above `\* BEGIN TRANSLATION`).
 #      Trace validation: *.witness-trace-*.cfg accepts a recorded run (expects its TraceNotDone
 #      violated); *.reject-*.cfg feeds a corrupted run and expects pass, skipping the coverage checks.
 #      Apalache: a *.apalache-*.cfg (INIT IndInv, NEXT Next, INVARIANT IndInv, expecting pass) runs
@@ -24,10 +26,17 @@
 #      `\* apalache-type: <name> <type>` lines. It counts as an inductive cfg. Apalache cfgs start before
 #      the TLC cfgs and run in the background, one JVM each, so an IndInv split over several cfgs
 #      (each INVARIANT a part of IndInv, all assuming INIT IndInv) checks in parallel (cubrid-tla P62).
-#   3. TLAPS, only with --prove (the user asked for a proof, cubrid-tla P48): every .tla holding a THEOREM is proved by tlapm (Z3, Zenon, Isabelle, LS4) on a copy in the run dir;
+#   3. Intermediate vs final mode & per-cfg cache (#739/#740):
+#      - Default (intermediate) mode runs main pass, mutant, witness, trace, and reject cfgs; it skips
+#        *.scale-*, *.apalache-*, and *.inductive-* cfgs (completeness checks still require them to exist).
+#      - --final runs everything (including scale and Apalache/inductive cfgs) — required once before landing.
+#      - Per-cfg PASS results are cached under .git_ignored_dir/tla/cache/ keyed by (dependent .tla specs,
+#        cfg, verification-relevant MAP.md sections, toolchain path). A cache hit cites the previous run
+#        without launching TLC/Apalache; --fresh bypasses the cache.
+#   4. TLAPS, only with --prove (the user asked for a proof, cubrid-tla P48): every .tla holding a THEOREM is proved by tlapm (Z3, Zenon, Isabelle, LS4) on a copy in the run dir;
 #      every obligation must come back proved — none failed, none OMITTED. A proof module's
 #      `\* timeout: <seconds>` line (default 1800) bounds its tlapm run, as a cfg's does TLC's.
-#   4. Completeness: only *.mutant-* and *.witness-* cfgs may expect an error. The directory holds
+#   5. Completeness: only *.mutant-* and *.witness-* cfgs may expect an error. The directory holds
 #      MAP.md, a trace witness and a reject cfg unless MAP.md has a 'trace-exempt: <reason>' line
 #      (cubrid-tla P50), a pass cfg, a mutant cfg (*.mutant-*.cfg expecting an error), a witness cfg
 #      (*.witness-*.cfg expecting a violation), an inductive cfg (*.apalache-*.cfg, or *.inductive-*.cfg, expecting pass),
@@ -35,12 +44,12 @@
 #      main <Module>.cfg: the same check one size up) and, with --prove, a proof module; a directory with a trace
 #      witness also holds a reject cfg. Every claim id (| C<n> |) in MAP.md's "## Claim" section must
 #      appear in its "## Mutants" section: a claim no mutant kills has not been shown checkable.
-# --only GLOB runs only the cfgs (name without .cfg) and proof modules (name without .tla) GLOB matches,
-# for iterating on one check; its last line is RESULT: PARTIAL, never RESULT: OK.
+# --only GLOB runs only the cfgs (name without .cfg) and proof modules (name without .tla) GLOB matches
+# (including scale/inductive cfgs if matched), for iterating on one check; its last line is RESULT: PARTIAL.
 # With --prove, proof logs that carry different TLAPM versions fail the run (cubrid-tla P41).
 # A cfg with both SYMMETRY and PROPERTY is refused: TLC's liveness check is unsound under symmetry.
 # Evidence (logs, summary.txt with the spec sha256) goes to .git_ignored_dir/scratch/tla/<dir>-<stamp>/;
-# the last line printed is RESULT: OK or RESULT: FAILED (<n>).
+# the last line printed is RESULT: OK (with intermediate note when scale/inductive were skipped) or RESULT: FAILED (<n>).
 set -u
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -53,11 +62,15 @@ java="$(/usr/bin/grep -o '/nix/store/[^" ]*/bin/java' "$tools/bin/tlc" | head -1
 workers="${TLA_WORKERS:-4}"
 heap="${TLA_HEAP:-8g}"
 prove=0
+final_mode=0
+fresh=0
 only=""
 stretch="${TLA_STRETCH:-1}"
 dirs=()
 while [ $# -gt 0 ]; do
   case "$1" in
+    --final) final_mode=1; shift ;;
+    --fresh) fresh=1; shift ;;
     --prove) prove=1; shift ;;
     --only) only="$2"; shift 2 ;;
     --workers) workers="$2"; shift 2 ;;
@@ -67,14 +80,35 @@ while [ $# -gt 0 ]; do
     *) dirs+=("$1"); shift ;;
   esac
 done
-[ ${#dirs[@]} -gt 0 ] || { echo "usage: $0 [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR..." >&2; exit 2; }
+[ ${#dirs[@]} -gt 0 ] || { echo "usage: $0 [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR..." >&2; exit 2; }
+
+toolchain_path="$(readlink -f "$tools")"
+helper="$root/tools/tla/tla-helper"
+cache_root="$root/.git_ignored_dir/tla/cache"
+skipped_final=0
+
+cache_hit() { # cfile key -> prints cached line and returns 0 on hit
+  local cfile="$1" key="$2" k v
+  [ $fresh -eq 0 ] && [ -f "$cfile" ] || return 1
+  { IFS= read -r k; IFS= read -r v; } < "$cfile" || return 1
+  [ "$k" = "$key" ] && [ -n "$v" ] || return 1
+  printf '%s\n' "$v"
+  return 0
+}
+
+cache_put() { # cfile key line
+  local cfile="$1" key="$2" line="$3" tmp="$1.$$.tmp"
+  mkdir -p "$(dirname "$cfile")"
+  printf '%s\n%s\n' "$key" "$line" > "$tmp" && mv -f "$tmp" "$cfile"
+}
 
 failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 # Apalache: symbolic check over every value of the constants the --cinit operator leaves open.
 # Runs in the background (one JVM per cfg, single-threaded) while TLC runs; writes its verdict line.
-apalache_cfg() {  # c name module log expect tmo
-  local c="$1" name="$2" module="$3" log="$4" expect="$5" tmo="$6" adir="$run/apalache-$2" rc start secs got aargs
+apalache_cfg() {  # c name module log expect tmo cfile ckey
+  local c="$1" name="$2" module="$3" log="$4" expect="$5" tmo="$6" cfile="$7" ckey="$8"
+  local adir="$run/apalache-$2" rc start secs got aargs
   mkdir -p "$adir/tmp"
   cp "$dir"/*.tla "$adir/"
   for f in "$adir"/*.tla; do "$root/tools/tla/apalache-types" "$f"; done
@@ -91,16 +125,22 @@ apalache_cfg() {  # c name module log expect tmo
     *) got="error rc=$rc ($(/usr/bin/grep -m1 'E@' "$log" | sed 's/ *E@.*//'))" ;;
   esac
   line="$name expect=[$expect] got=[$got] apalache ${secs}s log=$log"
-  if [ "$got" = "$expect" ]; then echo "PASS $line"; else echo "FAIL $line"; fi > "$adir.verdict"
+  if [ "$got" = "$expect" ]; then
+    cache_put "$cfile" "$ckey" "$line"
+    echo "PASS $line"
+  else
+    echo "FAIL $line"
+  fi > "$adir.verdict"
 }
 # CUBRID shells export LD_LIBRARY_PATH with the system Java 8 libs, which break the nix JDK 21.
 clean_env=(/usr/bin/env -u LD_LIBRARY_PATH -u JAVA_HOME -u CLASSPATH -u JAVA_TOOL_OPTIONS)
 
-echo "toolchain: $(readlink -f "$tools")"
+echo "toolchain: $toolchain_path"
 
 for arg in "${dirs[@]}"; do
   dir="$(cd "$arg" 2>/dev/null && pwd)" || { fail "$arg: not a directory"; continue; }
   run="$root/.git_ignored_dir/scratch/tla/$(basename "$dir")-$(date +%Y%m%d-%H%M%S)-$$"
+  dir_cache="$cache_root/$(printf '%s' "$dir" | sha256sum | cut -c1-16)-$(basename "$dir")"
   mkdir -p "$run/jtmp" "$run/proof"
   jrun=("${clean_env[@]}" "$java" -XX:+UseParallelGC "-Xmx$heap" "-Djava.io.tmpdir=$run/jtmp" -cp "$jar")
   echo "== $dir (run dir $run)"
@@ -179,13 +219,24 @@ for arg in "${dirs[@]}"; do
     name="$(basename "$c" .cfg)"
     [[ "$name" == *.apalache-* ]] || continue
     [ -z "$only" ] || [[ "$name" == $only ]] || continue
+    if [ $final_mode -eq 0 ] && [ -z "$only" ]; then
+      echo "skip: $name (intermediate mode; pass --final before landing)"
+      skipped_final=$((skipped_final + 1))
+      continue
+    fi
     module="${name%%.*}"
     expect="$(head -1 "$c" | sed -n 's/^\\\* expect: *//p')"
     [ -n "$expect" ] || { fail "$name: first line must be '\\* expect: pass'"; continue; }
     [ -f "$dir/$module.tla" ] || { fail "$name: module $module.tla not found"; continue; }
     [ -x "$tools/bin/apalache-mc" ] || { fail "$name: apalache-mc missing from the pinned toolchain; run 'just tla-install'"; continue; }
+    ckey="$("$helper" cache-key "$dir" "$c" "$module" "$toolchain_path" "$root/tools/tla/apalache-types")"
+    cfile="$dir_cache/$name.cache"
+    if cached="$(cache_hit "$cfile" "$ckey")"; then
+      echo "PASS $cached [cached]"
+      continue
+    fi
     tmo="$(sed -n 's/^\\\* timeout: *\([0-9]*\).*/\1/p' "$c" | head -1)"
-    apalache_cfg "$c" "$name" "$module" "$run/$name.log" "$expect" "$tmo" &
+    apalache_cfg "$c" "$name" "$module" "$run/$name.log" "$expect" "$tmo" "$cfile" "$ckey" &
     apids+=($!); anames+=("$name")
   done
 
@@ -194,6 +245,14 @@ for arg in "${dirs[@]}"; do
     name="$(basename "$c" .cfg)"
     [ -z "$only" ] || [[ "$name" == $only ]] || continue
     [[ "$name" != *.apalache-* ]] || continue  # launched above, judged after the TLC cfgs
+    if [ $final_mode -eq 0 ] && [ -z "$only" ]; then
+      case "$name" in
+        *.scale-*|*.inductive-*)
+          echo "skip: $name (intermediate mode; pass --final before landing)"
+          skipped_final=$((skipped_final + 1))
+          continue ;;
+      esac
+    fi
     module="${name%%.*}"
     log="$run/$name.log"
     expect="$(head -1 "$c" | sed -n 's/^\\\* expect: *//p')"
@@ -206,6 +265,12 @@ for arg in "${dirs[@]}"; do
     fi
     if /usr/bin/grep -q '^ *CHECK_DEADLOCK *FALSE' "$c" && ! /usr/bin/grep -q '^\\\* deadlock-off: *[^ ]' "$c"; then
       fail "$name: CHECK_DEADLOCK FALSE without a '\\* deadlock-off: <reason>' line"; continue
+    fi
+    ckey="$("$helper" cache-key "$dir" "$c" "$module" "$toolchain_path" "$root/tools/tla/apalache-types")"
+    cfile="$dir_cache/$name.cache"
+    if cached="$(cache_hit "$cfile" "$ckey")"; then
+      echo "PASS $cached [cached]"
+      continue
     fi
     start=$(date +%s)
     (cd "$dir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
@@ -232,17 +297,29 @@ for arg in "${dirs[@]}"; do
       for a in $(sed -n 's/^<\([A-Za-z0-9_]*\) line .*>: [0-9]*:0$/\1/p' <<< "$cov" | sort -u); do
         /usr/bin/grep -qE "^\\\\\\* uncovered-ok: $a [^ ]" "$c" || uncovered="$uncovered $a"
       done
-      # Sub-expressions of this module never evaluated: each must be explained in MAP.md as
-      # <Module>.tla:<line> (a mutant-only branch, a ghost that flags a violation, or a hole).
+      # Sub-expressions of this module never evaluated: each must be explained inline in
+      # <Module>.tla with `\* dead-ok: <reason>` (line N, line N-1, contiguous block header, or PlusCal label).
+      dead_nums=()
       for n in $(sed -n "s/^ *|*line \([0-9]*\), col [0-9]* to line [0-9]*, col [0-9]* of module $module: 0\$/\1/p" <<< "$cov" | sort -un); do
         dead="$dead,$n"
-        case "$name" in *.inductive-*) ;; *) /usr/bin/grep -qF "$module.tla:$n" "$dir/MAP.md" 2>/dev/null || unexplained="$unexplained $module.tla:$n" ;; esac
+        dead_nums+=("$n")
       done
+      if [ ${#dead_nums[@]} -gt 0 ]; then
+        case "$name" in
+          *.inductive-*) ;;
+          *)
+            while IFS= read -r item; do
+              [ -n "$item" ] && unexplained="$unexplained $item"
+            done < <("$helper" dead-check "$dir/$module.tla" "${dead_nums[@]}") ;;
+        esac
+      fi
     fi
     line="$name expect=[$expect] got=[$got] states=${states:-?} depth=${depth:-?} ${secs}s${dead:+ dead-expr-lines=${dead#,}} log=$log"
     if [ -n "$uncovered" ]; then fail "$line vacuous: never fired:$uncovered"
-    elif [ -n "$unexplained" ]; then fail "$line dead expressions not explained in MAP.md:$unexplained"
-    elif [ "$got" = "$expect" ]; then echo "PASS $line"
+    elif [ -n "$unexplained" ]; then fail "$line dead expressions without '\\* dead-ok: <reason>' in $module.tla:$unexplained"
+    elif [ "$got" = "$expect" ]; then
+      cache_put "$cfile" "$ckey" "$line"
+      echo "PASS $line"
     else fail "$line"; fi
   done
 
@@ -294,5 +371,12 @@ for arg in "${dirs[@]}"; do
 done
 
 if [ -n "$only" ]; then echo "RESULT: PARTIAL (--only $only; $failures failed)"; [ $failures -eq 0 ]; exit; fi
-if [ $failures -eq 0 ]; then echo "RESULT: OK"; exit 0; fi
+if [ $failures -eq 0 ]; then
+  if [ $final_mode -eq 0 ] && [ $skipped_final -gt 0 ]; then
+    echo "RESULT: OK (intermediate; skipped $skipped_final scale/inductive cfg(s), pass --final before landing)"
+  else
+    echo "RESULT: OK"
+  fi
+  exit 0
+fi
 echo "RESULT: FAILED ($failures)"; exit 1

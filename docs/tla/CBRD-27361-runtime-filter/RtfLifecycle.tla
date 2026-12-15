@@ -77,6 +77,7 @@ LBuild == /\ lph = "build"
           /\ \/ filt' = "live" /\ fkeys' = bkeys /\ lph' = "scan" /\ UNCHANGED lerr
              \/ UNCHANGED <<filt, fkeys>> /\ lph' = "scan" /\ UNCHANGED lerr
              \/ /\ Mutant = "install_partial"
+                \* dead-ok: `LBuild`'s partial install: mutant `install_partial` only
                 /\ \E part \in SUBSET bkeys : filt' = "live" /\ fkeys' = part
                 /\ lph' = "scan" /\ UNCHANGED lerr
           /\ UNCHANGED <<bkeys, stop, wph, alias, left, rows, merged, read, snap, uaf, fneg>>
@@ -114,6 +115,7 @@ LRelease == /\ lph = "release"
             /\ UNCHANGED <<bkeys, fkeys, stop, lerr, wph, alias, left, rows, merged, uaf, fneg>>
 \* mutant: the counters read before the workers are drained
 LReadEarly == /\ lph = "scan" /\ Mutant = "read_counts_early" /\ filt = "live" /\ ~read
+              \* dead-ok: `LReadEarly`: mutant `read_counts_early` only
               /\ snap' = Held /\ read' = TRUE
               /\ UNCHANGED <<lph, bkeys, filt, fkeys, stop, lerr, wph, alias, left, rows, merged, uaf, fneg>>
 
@@ -156,6 +158,7 @@ WSkip(w) == /\ wph[w] = "idle" /\ stop
 WFinalize(w) == /\ wph[w] = "fin"
                 /\ wph' = [wph EXCEPT ![w] = "done"]
                 /\ IF Mutant = "no_unbind"
+                   \* dead-ok: `WFinalize`'s `no_unbind` branch: mutant `no_unbind` only
                    THEN UNCHANGED <<alias, merged>>
                    ELSE /\ merged' = [merged EXCEPT ![w] = TRUE]
                         /\ alias' = [alias EXCEPT ![w] = FALSE]

@@ -111,6 +111,7 @@ variables held = NoPage, out = NoPage, bound = Inf, cand = NoPage, lastOk = TRUE
 begin
   W_start:
     skip;
+  \* dead-ok: `W_stop`, the early stop: dead where `EarlyStop = FALSE`; `DescLeafDispatch.early-stop` evaluates it
   W_ask:
     either
       await EarlyStop /\ held # NoPage;
@@ -124,6 +125,7 @@ begin
   W_lock:
     await mutex = NoPage;
     mutex := self;
+  \* dead-ok: mutant branches `check_unheld` / `check_right_first` (`D_check_first`, `D_fix_last_first`, the release of the held la...
   W_dispatch:
     if ~descentDone then
       goto D_root;
@@ -152,16 +154,19 @@ begin
         || lastKey := IF keys[p] # {} THEN MinKey(keys[p]) ELSE NoKey;
     end with;
     goto D_publish;
+  \* dead-ok: mutant branches `check_unheld` / `check_right_first` (`D_check_first`, `D_fix_last_first`, the release of the held la...
   D_check_first:
     \* mutant: the last leaf's LSA is compared before L is fixed, no latch held across
     await SFree(lastVpid);
     lastOk := LastUnchanged;
     goto D_fix_prev;
+  \* dead-ok: mutant branches `check_unheld` / `check_right_first` (`D_check_first`, `D_fix_last_first`, the release of the held la...
   D_fix_last_first:
     \* mutant: the last leaf is fixed first and kept while L is fixed (right to left)
     await SFree(lastVpid);
     rd[lastVpid] := rd[lastVpid] \cup {self} || heldLast := TRUE;
     lastOk := LastUnchanged;
+  \* dead-ok: `D_fix_prev` handing L out without the last-leaf check: `Fix = "none"` (`mutant-code`) and the mutants only
   D_fix_prev:
     \* fix_prev_leaf: OLD_PAGE_MAYBE_DEALLOCATED fix of the saved left link, kept only while it links back
     await SFree(current);
@@ -183,6 +188,7 @@ begin
       end if;
       goto D_resume;
     end if;
+  \* dead-ok: the conditional latch on C failing: the rejected `lsa_cond` / `lsa_cond_root` variants only (`witness-stall-on-reroot`)
   D_check_last:
     \* the fix: with L still held, fix the last leaf (left to right), compare its LSA, unfix it
     if Fix \in {"lsa_cond", "lsa_cond_root"} /\ ~SFree(lastVpid) then
@@ -200,6 +206,7 @@ begin
         goto D_resume;
       end if;
     end if;
+  \* dead-ok: the range restart (`!m_last_key_valid`): dead in `cap-2` / `gap-cap-2` (no hand-out of an empty leaf before a link ch...
   D_resume:
     \* resume_after_last_key
     if lastKey = NoKey then
@@ -211,6 +218,7 @@ begin
     else
       cand := lastVpid;
     end if;
+  \* dead-ok: `D_saved` with the saved leaf's LSA unchanged: `D_resume` is reached only after the last-leaf check saw C changed, or...
   D_saved:
     \* btree_locate_key_from_saved_leaf: pgbuf_fix_if_not_deallocated of the saved leaf
     await SFree(cand);
@@ -234,6 +242,7 @@ begin
   D_reroot:
     await ~rootX /\ ~rootW;
     rootS := rootS \cup {self};
+  \* dead-ok: the root descent landing on the leftmost leaf with nothing below the last key, and `W_retry` ending there: needs the...
   D_reroot_leaf:
     with p = LeafFor(lastKey) do
       await SFree(p);
@@ -249,6 +258,7 @@ begin
         goto W_retry;
       end if;
     end with;
+  \* dead-ok: the root descent landing on the leftmost leaf with nothing below the last key, and `W_retry` ending there: needs the...
   W_retry:
     \* goto retry in dispatch_next_leaf, still under the mutex
     if ended then
@@ -273,11 +283,13 @@ begin
   W_read:
     readCnt := [key \in Keys |-> IF key \in keys[held] /\ key < bound THEN readCnt[key] + 1 ELSE readCnt[key]];
     goto W_ask;
+  \* dead-ok: `W_stop`, the early stop: dead where `EarlyStop = FALSE`; `DescLeafDispatch.early-stop` evaluates it
   W_stop:
     \* release_leaf: descending has no frontier; the held leaf is released
     rd[held] := rd[held] \ {self} || held := NoPage;
     stopped := TRUE;
     goto W_end;
+  \* dead-ok: `W_end` releasing a held leaf: every path into `W_end` has released it already (`W_ask` unfixes the held leaf before...
   W_end:
     if held # NoPage then rd[held] := rd[held] \ {self} || held := NoPage end if;
 end process;
@@ -301,6 +313,7 @@ begin
         end with;
   X_ins_wait:
         l := LeafFor(k) || xw := xw \cup {LeafFor(k)};
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_ins_leaf:
         await XFree(l);
         xw := xw \ {l};
@@ -316,26 +329,33 @@ begin
           \* a split: release, restart from the root with write latches
           rootS := rootS \ {Writer} || rootW := TRUE || l := NoPage;
         end if;
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_ins_root:
         await rootS = {};
         rootX := TRUE || rootW := FALSE;
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_ins_xwait:
         l := LeafFor(k) || xw := xw \cup {LeafFor(k)};
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_ins_xleaf:
         await XFree(l);
         wx := wx \cup {l} || xw := xw \ {l};
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_split_alloc:
         with fresh \in {p \in Pages : ~inUse[p]} do
           n := fresh;
         end with;
         r := nxt[l];
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_split_rwait:
         if r # NoPage then xw := xw \cup {r} end if;
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_split_right:
         if r # NoPage then
           await XFree(r);
           wx := wx \cup {r} || xw := xw \ {r};
         end if;
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_split_apply:
         with all = keys[l] \cup {k} do
           \* the upper key moves to the new right leaf
@@ -372,6 +392,7 @@ begin
   X_del_root:
         await rootS = {};
         rootX := TRUE || rootW := FALSE;
+  \* dead-ok: `merge_right_first` mutant branches (`X_del_mutant`, the right leaf already X-latched in `X_del_rwait` / `X_del_right`)
   X_del_mutant:
         if Mutant = "merge_right_first" then
           await XFree(r);
@@ -383,16 +404,20 @@ begin
   X_del_left:
         await XFree(l);
         wx := wx \cup {l} || xw := xw \ {l};
+  \* dead-ok: `merge_right_first` mutant branches (`X_del_mutant`, the right leaf already X-latched in `X_del_rwait` / `X_del_right`)
   X_del_rwait:
         if r \notin wx then xw := xw \cup {r} end if;
+  \* dead-ok: `merge_right_first` mutant branches (`X_del_mutant`, the right leaf already X-latched in `X_del_rwait` / `X_del_right`)
   X_del_right:
         if r \notin wx then
           await XFree(r);
           wx := wx \cup {r} || xw := xw \ {r};
         end if;
         rr := nxt[r];
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_del_rrwait:
         if rr # NoPage then xw := xw \cup {rr} end if;
+  \* dead-ok: the split path (`X_ins_root` .. `X_split_apply`), the full-pool skip and a merge without a right neighbour: dead in `...
   X_del_rr:
         if rr # NoPage then
           await XFree(rr);

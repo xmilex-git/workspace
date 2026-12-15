@@ -101,6 +101,7 @@ RegHook ==
   /\ showH' = IF Mutant = "show_in_session" /\ showH = 0 /\ \E s \in Sess : Reg(s)
               THEN CHOOSE s \in Sess : Reg(s) ELSE showH
   /\ IF Mutant = "cas_restore" /\ \E s \in Sess : Reg(s)
+     \* dead-ok: mutant-only (`cas_restore`); `mutant-cas-restore` fires it
      THEN IF cap THEN gv' = [gv EXCEPT !["cc"] = bootCC] /\ UNCHANGED <<bootCC, cap>>
           ELSE bootCC' = gv["cc"] /\ cap' = TRUE /\ UNCHANGED gv
      ELSE UNCHANGED <<gv, bootCC, cap>>
@@ -141,6 +142,7 @@ TSet(s, c) ==
                /\ wantG' = Dflt
                /\ UNCHANGED <<sv, want, parityBad, refusedNonDba>>
      ELSE IF c = "cc" /\ Mutant = "server_scope"
+     \* dead-ok: mutant-only (`server_scope`); `mutant-server-scope` fires it
      THEN /\ parityBad' = TRUE
           /\ UNCHANGED <<gv, sv, want, wantG, authBad, refusedNonDba>>
      ELSE /\ IF OnProcess(c) THEN gv' = [gv EXCEPT ![c] = Dflt] /\ UNCHANGED sv

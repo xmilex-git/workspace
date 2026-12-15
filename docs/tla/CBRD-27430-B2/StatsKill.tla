@@ -174,6 +174,7 @@ RRow(s) ==
   /\ rpc = "scan" /\ reg[s] /\ pub[s]
   /\ rs' = s
   /\ IF Mutant = "read_slot"
+       \* dead-ok: mutant-only (`read_slot`)
        THEN ga' = sa[s] /\ UNCHANGED gb /\ rpc' = "half"
        ELSE ga' = ra[s] /\ gb' = rb[s] /\ UNCHANGED rpc
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bindVars, rlock, killerVars>>
@@ -181,6 +182,7 @@ RRow(s) ==
 \* mutant: the slot's second field, read after the first with the session's thread running
 RSlotB ==
   /\ rpc = "half"
+  \* dead-ok: mutant-only (`read_slot`)
   /\ gb' = sb[rs] /\ rpc' = "scan"
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bindVars, rlock, rs, ga, killerVars>>
 
@@ -195,6 +197,7 @@ Locked == Mutant # "unpinned_unlocked"
 
 KBegin ==
   /\ kpc = "idle"
+  \* dead-ok: mutant-only (`unpinned_unlocked`): the `ELSE` arm
   /\ IF Locked THEN rlock = "free" /\ rlock' = "killer" ELSE UNCHANGED rlock
   /\ kpc' = "scan"
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bindVars, readerVars, ks, kfd, badShut, shuts>>
@@ -205,6 +208,7 @@ KPin(s) ==
   /\ pub[s]	\* the session has its transaction from its login, whose row is the first publication
   /\ IF Locked
        THEN ~closing[s] /\ users' = [users EXCEPT ![s] = users[s] + 1]
+       \* dead-ok: mutant-only (`unpinned_unlocked`)
        ELSE UNCHANGED users
   /\ ks' = s /\ kfd' = bfd[s]
   /\ kpc' = "pinned"
@@ -215,12 +219,14 @@ KShut ==
   /\ kpc = "pinned"
   /\ badShut' = (badShut \/ owner[kfd] # ks)
   /\ shuts' = shuts + 1
+  \* dead-ok: mutant-only (`unpinned_unlocked`)
   /\ IF Locked THEN users' = [users EXCEPT ![ks] = users[ks] - 1] ELSE UNCHANGED users
   /\ kpc' = "shut"	\* one session's transaction: the scan ends at it
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bfd, closing, rlock, readerVars, ks, kfd>>
 
 KEnd ==
   /\ kpc \in {"scan", "shut"}
+  \* dead-ok: mutant-only (`unpinned_unlocked`)
   /\ IF Locked THEN rlock' = "free" ELSE UNCHANGED rlock
   /\ kpc' = "idle"
   /\ UNCHANGED <<pc, slotVars, rowVars, reg, fdVars, bindVars, readerVars, ks, kfd, badShut, shuts>>

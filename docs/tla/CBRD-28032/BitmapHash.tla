@@ -122,6 +122,7 @@ Expected == Vis(1)
 \* The quarter a full table keeps: the first part of the first partition, which fits a table whatever the number
 \* of levels.  A mark of any other quarter goes to the temp records of its partition.
 Mem == {"q1"}
+\* dead-ok: `ChainFor`; the branch of the other number of levels: `BitmapHash.scale-twolevel` evaluates the two-level one, every...
 ChainFor(q) ==
   IF TwoLevel THEN (IF q \in {"q1", "q2"} THEN "h1" ELSE "h2")
   ELSE IF q = "q2" THEN "c2" ELSE IF q = "q3" THEN "c3" ELSE "c4"
@@ -350,6 +351,7 @@ TakeUnitU(h, u) ==
 TakeUnit(h) == \E u \in Units : TakeUnitU(h, u)
 
 \* A partition another worker handed on: its records are the ones that worker wrote out.
+\* dead-ok: one level of partitions in this cfg: nothing is handed on; `BitmapHash.scale-twolevel` (TwoLevel = TRUE) evaluates it
 TakeRedoU(h, u) ==
   /\ ~aborted /\ cur[h] = {} /\ ~onOver[h]
   /\ u \in runits
@@ -365,6 +367,7 @@ TakeRedo(h) == \E u \in runits : TakeRedoU(h, u)
 \* The partition does not fit the worker's table: it keeps the lowest quarter and writes the rest out as a
 \* new partition.
 LowQ(u) == CHOOSE q \in u : \A p \in u : QNum(q) <= QNum(p)
+\* dead-ok: one level of partitions in this cfg: no partition is divided again; `BitmapHash.scale-twolevel` evaluates it
 Divide(h) ==
   /\ ~aborted /\ fresh[h] /\ held[h] = NoPage
   /\ TwoLevel /\ Cardinality(cur[h]) > 1
@@ -469,12 +472,14 @@ FreePageP(p) ==
 FreePage == \E p \in Pages : FreePageP(p)
 
 \* A nested statement rebuilds the statement's snapshot (the environment the claims exclude, CBRD-27579).
+\* dead-ok: `Rebuild` is FALSE in every pass cfg: the snapshot is rebuilt only in the environment C8 excludes; `BitmapHash.witnes...
 RebuildSnap ==
   /\ Rebuild /\ ~aborted /\ snap = 1
   /\ snap' = 2
   /\ UNCHANGED <<idxVars, partVars, idone, heapVars, freed, out, gone, aborted, errs>>
 
 \* An error or interrupt on any worker ends the scan: every worker stops, tables, records and lists are released.
+\* dead-ok: `MaxErrors` is 0 in `BitmapHash.live` and `BitmapHash.scale-3h`; the main cfg (MaxErrors = 1) evaluates it
 Abort ==
   /\ ~aborted /\ errs < MaxErrors
   /\ aborted' = TRUE

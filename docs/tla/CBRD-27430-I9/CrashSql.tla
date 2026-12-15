@@ -82,6 +82,7 @@ IsPwd(b) == b \in PwdBufs
 Runs(s) == stopped # s
 
 KeepSess == /\ spc' = spc /\ snode' = snode /\ sreq' = sreq /\ sbuf' = sbuf
+\* dead-ok: the frame operators (`KeepNode`, `KeepHand`), as expanded in `AcquireLoad`, `AcquireStore` and `Forget`
 KeepNode == /\ listed' = listed /\ taken' = taken /\ nfree' = nfree /\ inuse' = inuse /\ ident' = ident
             /\ nlen' = nlen /\ nptr' = nptr
 KeepHand == /\ crashed' = crashed /\ stopped' = stopped /\ hpc' = hpc /\ hset' = hset /\ hcur' = hcur
@@ -112,10 +113,12 @@ AcquireCas(s, n) ==
 AcquireLoad(s, n) ==
   /\ Runs(s) /\ spc[s] = "none" /\ Mutant = "acquire_no_cas"
   /\ n \in listed /\ ~inuse[n]
+  \* dead-ok: the two steps of the mutant `acquire_no_cas` (`CrashSql.mutant-acquire-no-cas.cfg` fires them)
   /\ spc' = [spc EXCEPT ![s] = "aload"] /\ snode' = [snode EXCEPT ![s] = n]
   /\ sreq' = sreq /\ sbuf' = sbuf /\ valid' = valid /\ KeepNode /\ KeepHand
 AcquireStore(s) ==
   /\ Runs(s) /\ spc[s] = "aload"
+  \* dead-ok: the two steps of the mutant `acquire_no_cas` (`CrashSql.mutant-acquire-no-cas.cfg` fires them)
   /\ inuse' = [inuse EXCEPT ![snode[s]] = TRUE]
   /\ spc' = [spc EXCEPT ![s] = "have"]
   /\ snode' = snode /\ sreq' = sreq /\ sbuf' = sbuf /\ valid' = valid
@@ -207,6 +210,7 @@ Free(s) ==
 \* mutant free_before_clear: after its Clear the freed statement is forgotten
 Forget(s) ==
   /\ Runs(s) /\ spc[s] = "clr" /\ sbuf[s] # 0 /\ sbuf[s] \notin valid
+  \* dead-ok: the step after the mutant `free_before_clear`'s `Clear`
   /\ spc' = [spc EXCEPT ![s] = "ready"] /\ sbuf' = [sbuf EXCEPT ![s] = 0]
   /\ snode' = snode /\ sreq' = sreq /\ valid' = valid /\ KeepNode /\ KeepHand
 
@@ -244,6 +248,7 @@ HPick ==
 HInUse ==
   /\ hpc = "inuse"
   /\ IF hcur \in nfree
+       \* dead-ok: `nfree` is empty but under the mutant `free_nodes` (`CrashSql.mutant-free-nodes.cfg` reaches it)
        THEN fault' = TRUE /\ hpc' = "done" /\ hid' = hid
        ELSE /\ fault' = fault
             /\ hid' = ident[hcur]

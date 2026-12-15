@@ -90,6 +90,7 @@ SessOpen(c) ==
 SessEndReset(c) ==
     /\ c \in Sess /\ st[c] = "open" /\ pc[c] = "idle"
     /\ IF Mutant = "no_reset_at_session_end"
+       \* dead-ok: the branch of `mutant-no-reset-at-session-end` only
        THEN UNCHANGED <<ownerFd, ownerId, busy, range>>
        ELSE ResetIfOwner(c)
     /\ pc' = [pc EXCEPT ![c] = "ending"]
@@ -120,6 +121,7 @@ SumClaimClosed(c) ==
        THEN /\ UNCHANGED <<ownerFd, ownerId, busy>>
             /\ pc' = [pc EXCEPT ![c] = "idle"]
        ELSE /\ IF Mutant = "no_closed_check_at_claim"
+               \* dead-ok: the branch of `mutant-no-closed-check-at-claim` only
                THEN ownerFd' = "none" /\ ownerId' = c /\ busy' = TRUE
                ELSE ownerFd' = "none" /\ ownerId' = "none" /\ busy' = FALSE
             /\ pc' = [pc EXCEPT ![c] = "sum_clear"]

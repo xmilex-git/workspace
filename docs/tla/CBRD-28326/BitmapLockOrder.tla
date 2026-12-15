@@ -170,6 +170,7 @@ SEval(s) ==
   IN
   /\ pc[s] = "eval"
   /\ IF conflict
+       \* dead-ok: the serialization conflict arm runs only with Iso = "rr"; it fires in `rr`, `witness-rr-conflict`, `mutant-rr-skip` i...
        THEN /\ pc' = [pc EXCEPT ![s] = "failed"]
             /\ owner' = Release(s)
             /\ readers' = readers \ {s}
@@ -237,6 +238,7 @@ WCommit ==
 (* lock_manager.c: a cycle of lock waits; the victim's transaction is rolled back and its locks released *)
 Victim(p) ==
   /\ InCycle(p)
+  \* dead-ok: in the same-plan cfgs (main, rr, today, scale-3) no lock cycle forms: that is C2. It fires in `mixed`, `witness-mixed...
   /\ victims' = victims \cup {p}
   /\ owner' = Release(p)
   /\ wl' = [wl EXCEPT ![p] = 0]

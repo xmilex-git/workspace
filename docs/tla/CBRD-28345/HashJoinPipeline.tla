@@ -285,6 +285,7 @@ Build1Err ==
   /\ pc = "Build1"
   /\ IF Mutant = "rtf_partial_build" /\ ProbeNonPreserved(joinType) /\ (b1Keys \ {0} # {}) THEN
        \* Mutant: installs partial RTF despite build error and proceeds to scan
+       \* dead-ok: mutant-only: `Build1Err` `Mutant = "rtf_partial_build"` branch
        /\ rtfArmed' = TRUE
        /\ rtfKeys' = (b1Keys \ {0}) \ {2}
        /\ pc' = "OpenScan0"
@@ -531,6 +532,7 @@ Phase2Step ==
        /\ pc' = "Teardown"
        /\ UNCHANGED <<spillRows, p2Chunk, p2Pending, p2Matched, emitted, stopped, wLimitStopped, wSkewMultiPass>>
      ELSE IF stopped /\ Mutant # "stop_ignores_spill" THEN
+       \* dead-ok: defensive guard in `Phase2Step`: `CloseScan0` already routes `stopped = TRUE` directly to `Teardown` when `Mutant # "...
        /\ pc' = "Teardown"
        /\ UNCHANGED <<spillRows, p2Chunk, p2Pending, p2Matched, emitted, stopped, errored, wLimitStopped, wSkewMultiPass>>
      ELSE IF p2Pending # {} THEN
@@ -567,6 +569,7 @@ Phase2Step ==
        /\ UNCHANGED <<spillRows, p2Matched, emitted, stopped, errored, pc, wLimitStopped, wSkewMultiPass>>
      ELSE IF Mutant = "drop_phase2_done" THEN
        \* Liveness mutant: stalls at end of Phase 2 without advancing to Teardown
+       \* dead-ok: mutant-only: `Phase2Step` `Mutant = "drop_phase2_done"` stall branch
        UNCHANGED <<pc, spillRows, p2Chunk, p2Pending, p2Matched, emitted, stopped, errored, wLimitStopped, wSkewMultiPass>>
      ELSE
        /\ spillRows' = {}

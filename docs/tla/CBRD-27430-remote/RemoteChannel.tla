@@ -59,6 +59,7 @@ Init ==
 EarlySeat ==
     /\ Mutant = "seat_before_frame"
     /\ frame = "wait" /\ ~chSeat /\ free > 0
+    \* dead-ok: `EarlySeat`: `RemoteChannel.mutant-seat-before-frame` only
     /\ chSeat' = TRUE /\ free' = free - 1
     /\ UNCHANGED <<exec, interrupted, frame, outcome, hit>>
 
@@ -71,6 +72,7 @@ Frame(k) ==
 \* handle_direct_connect: the seat, then the session
 Connect ==
     /\ frame = "connect" /\ outcome = "pending"
+    \* dead-ok: `Connect` with the seat already held: `RemoteChannel.mutant-seat-before-frame` only
     /\ IF chSeat THEN outcome' = "session" /\ UNCHANGED <<free, chSeat>>
        ELSE IF free > 0 THEN outcome' = "session" /\ free' = free - 1 /\ chSeat' = TRUE
        ELSE outcome' = "exceeded" /\ UNCHANGED <<free, chSeat>>
@@ -80,6 +82,7 @@ Connect ==
 Cancel ==
     /\ frame = "cancel" /\ outcome = "pending"
     /\ IF Mutant = "cancel_takes_seat" /\ ~chSeat /\ free = 0
+       \* dead-ok: the branch of `RemoteChannel.mutant-cancel-takes-seat` only
        THEN outcome' = "exceeded" /\ UNCHANGED <<interrupted, hit>>
        ELSE outcome' = "cancelled" /\ interrupted' = (interrupted \/ exec) /\ hit' = (hit \/ exec)
     /\ UNCHANGED <<free, exec, frame, chSeat>>
@@ -88,6 +91,7 @@ Cancel ==
 TokenCancel ==
     /\ frame = "tokencancel" /\ outcome = "pending"
     /\ IF Mutant = "cancel_by_token"
+       \* dead-ok: the branch of `RemoteChannel.mutant-cancel-by-token` only
        THEN outcome' = "cancelled" /\ interrupted' = (interrupted \/ exec) /\ hit' = (hit \/ exec)
        ELSE outcome' = "closed" /\ UNCHANGED <<interrupted, hit>>
     /\ UNCHANGED <<free, exec, frame, chSeat>>

@@ -117,6 +117,7 @@ ResolveProc(s, c) ==
   /\ st[s] = "run" /\ ws[s] = "live" /\ maddr[s][c] # 0
   /\ Mutant = "process_list"
   /\ IF \E n \in pm : n.a = maddr[s][c]
+       \* dead-ok: mutant-only step (`ResolveProc`: `process_list`): a MOP domain goes into the process lists
        THEN /\ wrongDom' = (wrongDom \/ \E n \in pm : n.a = maddr[s][c] /\ n # PNode(s, c))
             /\ UNCHANGED pm
        ELSE pm' = pm \cup {PNode(s, c)} /\ UNCHANGED wrongDom
@@ -182,17 +183,20 @@ FreeLists(s) ==
 \* mutant free_before_ws: the lists go first
 FreeListsEarly(s) ==
   /\ Mutant = "free_before_ws" /\ st[s] = "end1" /\ ws[s] = "live" /\ ~sfreed[s]
+  \* dead-ok: mutant-only step (`FreeListsEarly`: `free_before_ws`)
   /\ sl' = [sl EXCEPT ![s] = ZeroC] /\ sfreed' = [sfreed EXCEPT ![s] = TRUE]
   /\ UNCHANGED <<st, ws, inc, tran, maddr, srefs, pm, po, uaf, foreign, wrongDom, reused>>
 
 \* mutant gc_teardown: the thread leaves, the session waits for session_state_timeout
 EndLeave(s) ==
   /\ Mutant = "gc_teardown" /\ st[s] = "run"
+  \* dead-ok: mutant-only step (`EndLeave`: `gc_teardown`)
   /\ st' = [st EXCEPT ![s] = "free"]
   /\ UNCHANGED <<ws, inc, tran, maddr, sl, srefs, sfreed, pm, po, uaf, foreign, wrongDom, reused>>
 
 Gc(s) ==
   /\ Mutant = "gc_teardown" /\ st[s] = "free" /\ ws[s] = "live"
+  \* dead-ok: mutant-only step (`Gc`: `gc_teardown`)
   /\ ws' = [ws EXCEPT ![s] = "none"] /\ maddr' = [maddr EXCEPT ![s] = ZeroC] /\ sl' = [sl EXCEPT ![s] = ZeroC]
   /\ srefs' = [srefs EXCEPT ![s] = {}] /\ tran' = [tran EXCEPT ![s] = "none"]
   /\ UNCHANGED <<st, inc, sfreed, pm, po, uaf, foreign, wrongDom, reused>>

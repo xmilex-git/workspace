@@ -54,10 +54,12 @@ begin
     if ready then goto W_consume end if;
   W_wait:
     sleeping := TRUE || locked := FALSE || sleptOnce := TRUE;
+  \* dead-ok: `W_wake` branch of `mutant-if-not-while` only
   W_wake:
     await ~sleeping /\ ~locked;
     locked := TRUE;
     if Mutant = "if_not_while" then goto W_consume else goto W_check end if;
+  \* dead-ok: `badConsume' = TRUE`: the ghost that flags C1's violation; dead because C1 holds
   W_consume:
     if ~ready then badConsume := TRUE end if;
     locked := FALSE;
@@ -65,6 +67,7 @@ end process;
 
 fair process signaler = Signaler
 begin
+  \* dead-ok: `S_lock` branch of `mutant-lost-wakeup` only
   S_lock:
     if Mutant # "signal_without_mutex" then
       await ~locked;
@@ -74,6 +77,7 @@ begin
     ready := TRUE;
   S_signal:
     sleeping := FALSE;
+  \* dead-ok: `S_unlock` branch of `mutant-lost-wakeup` only
   S_unlock:
     if Mutant # "signal_without_mutex" then locked := FALSE end if;
 end process;

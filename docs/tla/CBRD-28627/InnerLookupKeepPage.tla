@@ -150,6 +150,7 @@ Release(t, PS, next) ==
   /\ qpos' = PosAfter(G)
   /\ resume' = [u \in Threads |-> IF u \in G THEN "-" ELSE resume[u]]
 
+\* dead-ok: Goto` as called from that arm (TLC attributes the call's sub-expression to the operator's line).
 Goto(t, next) == pc' = [pc EXCEPT ![t] = next] /\ UNCHANGED latch
 
 HeldHeap(t) == IF hold[t][3] THEN 3 ELSE IF hold[t][4] THEN 4 ELSE NoPage
@@ -202,6 +203,7 @@ IOid(h) ==
          q == HeldHeap(h)
      IN IF q = NoPage THEN Goto(h, "i_fix") /\ UNCHANGED wrongRead
         ELSE IF q = p THEN Goto(h, "i_row") /\ UNCHANGED wrongRead
+        \* dead-ok: the `stale_page` arm of `IOid` (mutant only; sets the violation ghost `wrongRead`).
         ELSE IF Mutant = "stale_page" THEN Goto(h, "i_row") /\ wrongRead' = TRUE
         ELSE Release(h, {q}, "i_fix") /\ UNCHANGED wrongRead
   /\ UNCHANGED scan /\ UNCHANGED <<lf, ops, wpage, faults, failed, saved>>

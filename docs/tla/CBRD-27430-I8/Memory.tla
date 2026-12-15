@@ -168,6 +168,7 @@ Refuse(s) ==
      \/ st[s] = "att" /\ stmt[s] = "none" /\ ~NeedReclaim(s)
   /\ s \in Dba
   /\ "dbaRefused" \notin ghost
+  \* dead-ok: `Refuse`'s effect; violation ghost: a DBA refusal is enabled only under `Mutant = "refuse_dba"` (`Memory.mutant-refus...
   /\ ghost' = ghost \cup {"dbaRefused"}
   /\ UNCHANGED <<st, tran, stmt, pin, loose, hardAfter, done, reset, tidx, over, dq>>
 
@@ -195,6 +196,7 @@ EndTran(s) ==
   /\ stmt[s] = "none"
   /\ tran[s]
   /\ (~Refused(s) \/ Mutant # "refuse_commit")
+  \* dead-ok: `EndTran`'s `tran'` inside `ENABLED EndTran(s)`; not dead: `EndTranOpen` evaluates the action under ENABLED, where TL...
   /\ tran' = [tran EXCEPT ![s] = FALSE]
   /\ UNCHANGED <<st, stmt, pin, loose, hardAfter, done, reset, tidx, over, dq, ghost>>
 
@@ -211,6 +213,7 @@ Reclaim(s) ==
             /\ reset' = [reset EXCEPT ![s] = TRUE]
             /\ tidx' = [tidx EXCEPT ![s] = NoT]
             /\ UNCHANGED <<loose, done>>
+       \* dead-ok: `Reclaim`'s in-place branch; option-only branch: `SoftAction = "inplace"`, rejected in round 2 Q2 (`Memory.mutant-inp...
        ELSE /\ loose' = [loose EXCEPT ![s] = 0]
             /\ done' = [done EXCEPT ![s] = TRUE]
             /\ UNCHANGED <<st, reset, tidx>>
@@ -258,13 +261,16 @@ DRead(s) ==
   /\ stmt[s] = "run"
   /\ Mem(s) > Hard
   /\ <<s, tidx[s]>> \notin dq
+  \* dead-ok: `DRead`'s effect; option-only branch: `HardCheck = "daemon"`, rejected in round 2 Q1 (`Memory.mutant-daemon-*.cfg` fi...
   /\ dq' = dq \cup {<<s, tidx[s]>>}
   /\ UNCHANGED <<st, tran, stmt, pin, loose, hardAfter, done, reset, tidx, over, ghost>>
 
 DKill(e) ==
   /\ e \in dq
+  \* dead-ok: `DKill`'s effect; the same option (`Memory.mutant-daemon-kill.cfg` fires it)
   /\ dq' = dq \ {e}
   /\ LET hs == {h \in Holder(e[2]) : stmt[h] = "run"} IN
+       \* dead-ok: `DKill`'s effect; the same option (`Memory.mutant-daemon-kill.cfg` fires it)
        /\ stmt' = [h \in S |-> IF h \in hs THEN "fail" ELSE stmt[h]]
        /\ ghost' = Flag("wrongKill", \E h \in hs : h # e[1])
   /\ UNCHANGED <<st, tran, pin, loose, hardAfter, done, reset, tidx, over>>

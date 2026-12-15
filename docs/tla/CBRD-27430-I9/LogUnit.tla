@@ -126,6 +126,7 @@ Match(c, s) == c = 0 \/ (c % 2 = 1 /\ s # NS) \/ (c % 2 = 0 /\ s # 1)
 NoMsg == [t |-> "N", d |-> 1, q |-> 0, sq |-> 0, v |-> 0, id |-> 0, k |-> 0]
 NoTarget == [id |-> 0, k |-> 0]
 
+\* dead-ok: the frame operators (`KeepAdmin` … `KeepGhost`), as expanded in `HFlagFirst`, and in `BRestart` or `AChangeOther` whe...
 KeepAdmin == /\ shmc' = shmc /\ shmo' = shmo /\ breq' = breq /\ treq' = treq /\ tcount' = tcount
              /\ tid' = tid
 KeepSnap == /\ seq' = seq /\ seen' = seen /\ sqlq' = sqlq /\ tsql' = tsql /\ gsq' = gsq
@@ -175,6 +176,7 @@ AChangeSql ==
 \* admin_conf_change of another parameter
 AChangeOther ==
   /\ shmo < MaxOther
+  \* dead-ok: `MaxOther = 0` in `LogUnit.cfg`, `LogUnit.restart.cfg`, `LogUnit.live.cfg`; it fires in `LogUnit.other.cfg`, `LogUnit...
   /\ shmo' = shmo + 1 /\ breq' = breq + 1
   /\ shmc' = shmc /\ treq' = treq /\ tcount' = tcount /\ tid' = tid
   /\ KeepSnap /\ KeepRest /\ KeepCtl /\ net' = net /\ KeepHand /\ st' = st /\ KeepBind /\ KeepThread /\ KeepGhost
@@ -192,6 +194,7 @@ ATarget(id) ==
 \* brd_init takes a seq above the old process's and makes it the sql_log_seq.
 BRestart ==
   /\ restarts < MaxRestart /\ cpc = "idle" /\ seq < MaxSeq
+  \* dead-ok: `MaxRestart = 0` in every pass cfg but `LogUnit.restart.cfg`, where it fires
   /\ restarts' = restarts + 1 /\ tmaxR' = tmaxq /\ tmaxq' = tmaxq
   /\ breq' = 0 /\ treq' = {}
   /\ seq' = seq + 1 /\ seen' = shmc /\ tsql' = seq + 1 /\ gsq' = [gsq EXCEPT ![seq + 1] = seq + 1]
@@ -367,6 +370,7 @@ HWrite(s) ==
 \* mutant: the flag before the write, for a message newer than the session's
 HFlagFirst(s) ==
   /\ Mutant = "flag_before_write" /\ wph[s] = "todo" /\ Newer(s)
+  \* dead-ok: the step of the mutant `flag_before_write` (`LogUnit.mutant-flag-before-write.cfg` fires it)
   /\ changed' = [changed EXCEPT ![s] = TRUE]
   /\ wph' = [wph EXCEPT ![s] = "pre"]
   /\ bq' = bq /\ bsq' = bsq /\ bv' = bv /\ boq' = boq /\ bok' = bok
@@ -409,6 +413,7 @@ TRead(s) ==
   /\ st[s] = "logged"
   /\ IF Mutant = "read_then_clear"
        THEN /\ tpc[s] = "run" /\ changed[s]
+            \* dead-ok: `TRead`, the branch of the mutant `read_then_clear`; `LogUnit.mutant-read-then-clear.cfg` fires it
             /\ tpc' = [tpc EXCEPT ![s] = "clear"]
        ELSE /\ tpc[s] = "read"
             /\ tpc' = [tpc EXCEPT ![s] = "run"]

@@ -122,6 +122,7 @@ Admit(x) ==
   /\ dbaBlocked' = (dbaBlocked \/ (x \in Dbas /\ cnt.n = MaxN /\ cnt.rc = R /\ waiters = R /\ R > 0))
   /\ dbaHeld' = (dbaHeld \/ (Held(x) /\ x \in Dbas /\ cnt.n = MaxN /\ cnt.rc < R))
   /\ IF Held(x)
+     \* dead-ok: `Admit`'s branch of `mutant-behind-returned` only (a new connection held behind returned ones)
      THEN UNCHANGED <<pc, seat, cnt>> /\ UNCHANGED ghosts
      ELSE IF x \in Admins
      THEN IF cnt.n < MaxN
@@ -131,8 +132,10 @@ Admit(x) ==
           THEN /\ cnt' = [cnt EXCEPT !.a = @ + 1] /\ seat' = [seat EXCEPT ![x] = "admin"]
                /\ pc' = [pc EXCEPT ![x] = "adm"] /\ adminRes' = TRUE
                /\ UNCHANGED <<badRefuse, badCut, cut, moved, refusedFull, dbaMoved, badDbaCut>>
+          \* dead-ok: the admin refusal (the admin seat taken and the normal seats full) in `scale-2`, which has one admin client: it fires...
           ELSE UNCHANGED <<pc, seat, cnt>> /\ UNCHANGED ghosts
      ELSE IF Mutant = "reserve_first" /\ cnt.rc < R
+     \* dead-ok: `Admit`'s branch of `mutant-reserve-first` only
      THEN /\ cnt' = [cnt EXCEPT !.rc = @ + 1, !.k = @ + 1] /\ seat' = [seat EXCEPT ![x] = "res"]
           /\ pc' = [pc EXCEPT ![x] = "adm"] /\ UNCHANGED ghosts
      ELSE IF cnt.n < MaxN
@@ -151,6 +154,7 @@ Login(x) ==
   /\ pc[x] = "adm"
   /\ UNCHANGED <<rounds, kills, badRefuse, adminRes, refusedFull, dbaBlocked, dbaHeld, knownRes, waited>>
   /\ IF seat[x] = "res" /\ x \in Dbas /\ Mutant = "dba_cut"
+     \* dead-ok: `Login`'s branch of `mutant-dba-cut` only
      THEN /\ cnt' = [cnt EXCEPT !.rc = @ - 1, !.k = @ - 1]
           /\ seat' = [seat EXCEPT ![x] = "none"] /\ pc' = [pc EXCEPT ![x] = "idle"]
           /\ badDbaCut' = TRUE
@@ -162,9 +166,11 @@ Login(x) ==
                /\ moved' = TRUE /\ UNCHANGED <<badCut, cut, dbaMoved, badDbaCut, waiters>>
                /\ known' = [known EXCEPT ![x] = FALSE]
           ELSE IF x \in SSL /\ (waiters < R - 1 \/ Mutant = "wait_no_cap")
+          \* dead-ok: the SSL wait (`Login`'s wait branch, `WaitEnd`) in `DbaReserve.cfg` (`SSL = {}`, `R` 1: no wait below R - 1 = 0): it...
           THEN /\ pc' = [pc EXCEPT ![x] = "wait"] /\ waiters' = waiters + 1
                /\ UNCHANGED <<cnt, seat, badCut, cut, moved, dbaMoved, badDbaCut, known>>
           ELSE IF Mutant = "login_any_move"
+          \* dead-ok: `Login`'s branch of `mutant-login-any-move` only
           THEN /\ cnt' = [cnt EXCEPT !.n = @ + 1, !.rc = @ - 1, !.k = @ - 1]
                /\ seat' = [seat EXCEPT ![x] = "normal"] /\ pc' = [pc EXCEPT ![x] = "in"]
                /\ moved' = TRUE /\ UNCHANGED <<badCut, cut, dbaMoved, badDbaCut, known, waiters>>
@@ -182,8 +188,10 @@ Login(x) ==
    registry_settle_seat (a normal seat moved over meanwhile is taken there too); css_fold_seat_wait_end *)
 WaitEnd(x) ==
   /\ pc[x] = "wait"
+  \* dead-ok: the SSL wait (`Login`'s wait branch, `WaitEnd`) in `DbaReserve.cfg` (`SSL = {}`, `R` 1: no wait below R - 1 = 0): it...
   /\ waiters' = waiters - 1
   /\ IF cnt.k > cnt.rc
+     \* dead-ok: the SSL wait (`Login`'s wait branch, `WaitEnd`) in `DbaReserve.cfg` (`SSL = {}`, `R` 1: no wait below R - 1 = 0): it...
      THEN /\ cnt' = [cnt EXCEPT !.k = @ - 1]
           /\ seat' = [seat EXCEPT ![x] = "normal"] /\ pc' = [pc EXCEPT ![x] = "in"] /\ waited' = TRUE
           /\ UNCHANGED <<cut, badCut>>

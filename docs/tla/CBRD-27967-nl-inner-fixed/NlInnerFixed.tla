@@ -120,6 +120,7 @@ Above(r) == {p \in held : Rank(p) > r}
 \* R's request for a heap page p of another level: yield the pages above it when p is busy
 Yields(p) == Ordered /\ Above(Rank(p)) # {} /\ ~CanS(p)
 YieldTo(p) ==
+  \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
   /\ ls' = Drop(Above(Rank(p))) /\ held' = held \ Above(Rank(p)) /\ refix' = refix \cup Above(Rank(p))
   /\ seen' = seen \cup {"ordered-yield"}
 
@@ -133,10 +134,12 @@ RLeaf ==
 \* the outer row's heap page (fix, read, unfix)
 RLookupYield ==
   /\ rpc = "lookup" /\ Yields("Hc") /\ YieldTo("Hc")
+  \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
   /\ UNCHANGED <<lx, rpc, orow, mr, mp, ip, rr, cvp, cpass, mpass, wpc, vpc, ifix, mfix, stale>>
 RLookup ==
   /\ rpc = "lookup" /\ CanS("Hc")
   /\ IF refix # {}
+     \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
      THEN rpc' = "refix" /\ ls' = [ls EXCEPT !["Hc"] = @ \cup {"R"}]
      ELSE rpc' = "mstart" /\ ls' = ls
   /\ UNCHANGED <<lx, orow, mr, mp, ip, rr, held, refix, cvp, cpass, mpass, wpc, vpc, ifix, mfix,
@@ -148,9 +151,11 @@ RefixHolder(pc) == IF pc = "refix" THEN "Hc" ELSE MPage(mp)
 RRefix ==
   /\ rpc \in {"refix", "mrefix"} /\ \E p \in refix :
        /\ \A q \in refix : Rank(p) <= Rank(q)
+       \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
        /\ CanS(p) /\ held' = held \cup {p} /\ refix' = refix \ {p}
        /\ ls' = [x \in Pages |-> IF x = p THEN ls[x] \cup {"R"}
                                 ELSE IF refix = {p} /\ x = RefixHolder(rpc) THEN ls[x] \ {"R"} ELSE ls[x]]
+       \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
        /\ rpc' = IF refix # {p} THEN rpc ELSE IF rpc = "refix" THEN "mstart" ELSE IF mr = 0 THEN "mrow" ELSE "istart"
   /\ UNCHANGED <<lx, orow, mr, mp, ip, rr, cvp, cpass, mpass, wpc, vpc, ifix, mfix, stale,
                  seen>>
@@ -168,6 +173,7 @@ MWant == IF mr < MRows(mp) /\ ~(MCached /\ cvp = mp) THEN MPage(mp)
 \* develop: fix, read the row, unfix)
 RMRowYield ==
   /\ rpc = "mrow" /\ MWant # "none" /\ Yields(MWant) /\ YieldTo(MWant)
+  \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
   /\ UNCHANGED <<lx, rpc, orow, mr, mp, ip, rr, cvp, cpass, mpass, wpc, vpc, ifix, mfix, stale>>
 RMRow ==
   /\ rpc = "mrow" /\ mr < MRows(mp)
@@ -177,6 +183,7 @@ RMRow ==
      ELSE /\ CanS(MPage(mp)) /\ mfix' = mfix + 1
           /\ cvp' = (IF MCached THEN mp ELSE 0) /\ cpass' = mpass /\ stale' = stale
   /\ mr' = mr + 1
+  \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
   /\ IF refix # {} THEN rpc' = "mrefix" /\ ls' = [ls EXCEPT ![MPage(mp)] = @ \cup {"R"}] ELSE rpc' = "istart" /\ ls' = ls
   /\ seen' = seen \cup Seen("level-move-held", held # {}) \cup Seen("copy-read", MCached /\ cvp = mp)
   /\ UNCHANGED <<lx, orow, mp, ip, rr, held, refix, mpass, wpc, vpc, ifix>>
@@ -187,6 +194,7 @@ RMNextPage ==
   /\ CanS("M2") /\ mfix' = mfix + 1
   /\ cvp' = (IF MCached /\ MR2 > 0 THEN 2 ELSE cvp) /\ cpass' = (IF MCached /\ MR2 > 0 THEN mpass ELSE cpass)
   /\ mp' = 2 /\ mr' = 0
+  \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
   /\ IF refix # {} THEN rpc' = "mrefix" /\ ls' = [ls EXCEPT !["M2"] = @ \cup {"R"}] ELSE rpc' = "mrow" /\ ls' = ls
   /\ UNCHANGED <<lx, orow, ip, rr, held, refix, mpass, wpc, vpc, ifix, stale, seen>>
 \* the middle chain's end: on to the next outer row
@@ -199,17 +207,20 @@ RMEnd ==
 \* is the old watcher, released once B1 is fixed (or first, when B1 is busy and ranks below it)
 RIStartYield ==
   /\ rpc = "istart" /\ IFixed /\ "B1" \notin held /\ Yields("B1")
+  \* dead-ok: the ordered fix's yield and refix (`YieldTo`, `RLookupYield`, the refix branch of `RLookup`, `RRefix`,
   /\ ls' = Drop(Above(Rank("B1"))) /\ held' = held \ Above(Rank("B1"))
   /\ seen' = seen \cup {"ordered-yield"}
   /\ UNCHANGED <<lx, rpc, orow, mr, mp, ip, rr, refix, cvp, cpass, mpass, wpc, vpc, ifix, mfix, stale>>
 RIStart ==
   /\ rpc = "istart"
   /\ IF IFixed
+     \* dead-ok: RMRowYield`, the "mrefix" branches of `RMRow` and `RMNextPage`, `RIStartYield`), and ``, `RIStart` with an
      THEN \/ "B1" \in held /\ ls' = Drop(held \ {"B1"}) /\ held' = {"B1"} /\ ifix' = 0
           \/ /\ "B1" \notin held /\ CanS("B1")
              /\ ls' = [p \in Pages |-> IF p = "B1" THEN ls[p] \cup {"R"} ELSE IF p \in held THEN ls[p] \ {"R"}
                                        ELSE ls[p]]
              /\ held' = {"B1"} /\ ifix' = 1
+     \* dead-ok: develop's per-row fix of the innermost scan (`RIStart`, `RIRow`, `RINextPage` with `IFixed` false),
      ELSE ls' = ls /\ held' = held /\ ifix' = 0
   /\ rpc' = "inner" /\ ip' = 1 /\ rr' = 0
   /\ seen' = seen \cup Seen("restart-on-held", held # {})
@@ -217,6 +228,7 @@ RIStart ==
 \* one innermost row: under the held latch (fixed), or fix-read-unfix (develop)
 RIRow ==
   /\ rpc = "inner" /\ rr < Rows(ip)
+  \* dead-ok: develop's per-row fix of the innermost scan (`RIStart`, `RIRow`, `RINextPage` with `IFixed` false),
   /\ IF IFixed THEN ifix' = ifix ELSE CanS(Page(ip)) /\ ifix' = ifix + 1
   /\ rr' = rr + 1
   /\ UNCHANGED <<lx, ls, rpc, orow, mr, mp, ip, held, refix, cvp, cpass, mpass, wpc, vpc, mfix, stale,
@@ -234,6 +246,7 @@ RINextPage ==
      THEN /\ CanS("B2")
           /\ ls' = [p \in Pages |-> IF p = "B2" THEN ls[p] \cup {"R"} ELSE IF p = "B1" THEN ls[p] \ {"R"} ELSE ls[p]]
           /\ held' = {"B2"} /\ ifix' = ifix + 1
+     \* dead-ok: develop's per-row fix of the innermost scan (`RIStart`, `RIRow`, `RINextPage` with `IFixed` false),
      ELSE UNCHANGED <<ls, held, ifix>>
   /\ ip' = 2 /\ rr' = 0
   /\ UNCHANGED <<lx, rpc, orow, mr, mp, refix, cvp, cpass, mpass, wpc, vpc, mfix, stale, seen>>
@@ -245,6 +258,7 @@ RIEnd ==
 \* back to the middle level: the design's reset releases a page an early stop left held
 RIBack ==
   /\ rpc = "iend"
+  \* dead-ok: the reset that keeps the page (`RIBack` without `ResetUnfix`), only under `Mutant = "no-reset-unfix"`
   /\ IF ResetUnfix THEN ls' = Drop(held) /\ held' = {} ELSE UNCHANGED <<ls, held>>
   /\ rpc' = "mrow"
   /\ UNCHANGED <<lx, orow, mr, mp, ip, rr, refix, cvp, cpass, mpass, wpc, vpc, ifix, mfix, stale, seen>>

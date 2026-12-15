@@ -87,6 +87,7 @@ variables held = NoPage, out = NoPage, bound = Inf, cand = NoPage;
 begin
   W_start:
     skip;
+  \* dead-ok: `W_stop`, the early stop: dead in the cfgs with `EarlyStop = FALSE`; `early-stop.cfg` and `desc-fix-early-stop.cfg` e...
   W_ask:
     either
       await EarlyStop /\ held # NoPage;
@@ -97,6 +98,7 @@ begin
         rd[held] := rd[held] \ {self} || held := NoPage;
       end if;
     end either;
+  \* dead-ok: ascending-only paths (`W_lock` releasing a leaf that stopped being the frontier, `D_fix_next`, the frontier's release...
   W_lock:
     await mutex = NoPage \/ (held # NoPage /\ held # frontier);
     if mutex # NoPage then
@@ -106,6 +108,7 @@ begin
     else
       mutex := self;
     end if;
+  \* dead-ok: ascending-only paths (`W_lock` releasing a leaf that stopped being the frontier, `D_fix_next`, the frontier's release...
   W_dispatch:
     if ~descentDone then
       goto D_root;
@@ -120,6 +123,7 @@ begin
   D_root:
     await ~rootX;
     rootS := rootS \cup {self};
+  \* dead-ok: descending-only paths (`D_fix_prev`, the saved leaf, the reroot, `D_desc_take`, `W_retry`), dead in the ascending cfg...
   D_leaf:
     with p = IF Desc THEN Last ELSE First do
       await SFree(p);
@@ -132,6 +136,7 @@ begin
       end if;
     end with;
     goto D_publish;
+  \* dead-ok: ascending-only paths (`W_lock` releasing a leaf that stopped being the frontier, `D_fix_next`, the frontier's release...
   D_fix_next:
     \* ascending chain walk: pgbuf_fix (OLD_PAGE) of the saved right link
     await SFree(current);
@@ -140,6 +145,7 @@ begin
     ended := nxt[current] = NoPage;
     current := IF nxt[current] = NoPage THEN current ELSE nxt[current];
     goto D_publish;
+  \* dead-ok: descending-only paths (`D_fix_prev`, the saved leaf, the reroot, `D_desc_take`, `W_retry`), dead in the ascending cfg...
   D_fix_prev:
     \* descending: fix_prev_leaf (OLD_PAGE_MAYBE_DEALLOCATED), trusted only while it links back
     await SFree(current);
@@ -160,6 +166,7 @@ begin
     else
       goto D_reroot;
     end if;
+  \* dead-ok: `D_saved`, resume from the saved leaf with its LSA unchanged: every split or merge that breaks the left leaf's link t...
   D_saved:
     \* btree_locate_key_from_saved_leaf: the saved leaf is unchanged and was handed out whole;
     \* continue the chain from it
@@ -174,9 +181,11 @@ begin
     else
       goto D_reroot;
     end if;
+  \* dead-ok: descending-only paths (`D_fix_prev`, the saved leaf, the reroot, `D_desc_take`, `W_retry`), dead in the ascending cfg...
   D_reroot:
     await ~rootX;
     rootS := rootS \cup {self};
+  \* dead-ok: descending-only paths (`D_fix_prev`, the saved leaf, the reroot, `D_desc_take`, `W_retry`), dead in the ascending cfg...
   D_reroot_leaf:
     with p = LeafFor(lastKey) do
       await SFree(p);
@@ -192,6 +201,7 @@ begin
         goto W_retry;
       end if;
     end with;
+  \* dead-ok: descending-only paths (`D_fix_prev`, the saved leaf, the reroot, `D_desc_take`, `W_retry`), dead in the ascending cfg...
   W_retry:
     \* goto retry in dispatch_next_leaf, still under the mutex
     if ended then
@@ -200,6 +210,7 @@ begin
     else
       goto D_fix_prev;
     end if;
+  \* dead-ok: descending-only paths (`D_fix_prev`, the saved leaf, the reroot, `D_desc_take`, `W_retry`), dead in the ascending cfg...
   D_desc_take:
     \* save_last_leaf, then the next left link
     if prv[out] = NoPage then ended := TRUE else current := prv[out] end if;
@@ -214,6 +225,7 @@ begin
   W_read:
     readCnt := [key \in Keys |-> IF key \in keys[held] /\ key < bound THEN readCnt[key] + 1 ELSE readCnt[key]];
     goto W_ask;
+  \* dead-ok: ascending-only paths (`W_lock` releasing a leaf that stopped being the frontier, `D_fix_next`, the frontier's release...
   W_stop:
     \* release_leaf: a worker that stops while holding the frontier ends the chain under the mutex,
     \* so no worker fixes the frontier's right leaf unprotected
@@ -225,6 +237,7 @@ begin
     rd[held] := rd[held] \ {self} || held := NoPage;
     stopped := TRUE;
     goto W_end;
+  \* dead-ok: ascending-only paths (`W_lock` releasing a leaf that stopped being the frontier, `D_fix_next`, the frontier's release...
   W_end:
     if held # NoPage then rd[held] := rd[held] \ {self} || held := NoPage end if;
 end process;
@@ -285,6 +298,7 @@ begin
           await ~rootX /\ rootS = {};
           rootX := TRUE || k := key;
         end with;
+  \* dead-ok: `merge_right_first` mutant branches of `X_del_leaf` and `X_del_right`
   X_del_leaf:
         with leaf = LeafFor(k) do
           if Mutant = "merge_right_first" then
@@ -304,6 +318,7 @@ begin
             l := NoPage;
           end if;
         end with;
+  \* dead-ok: `merge_right_first` mutant branches of `X_del_leaf` and `X_del_right`
   X_del_right:
         if r \notin wx then
           await XFree(r);

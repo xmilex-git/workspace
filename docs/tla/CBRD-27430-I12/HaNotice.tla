@@ -101,6 +101,7 @@ Init ==
 SetNotice(k, v) ==
   /\ nv' = v /\ ns' = k
   /\ IF Mutant = "close_busy" /\ v
+       \* dead-ok: `SetNotice`'s `close_busy` branch (mutant `close_busy`).
        THEN /\ dr' = [c \in Clients |-> IF Live(c) THEN "closed" ELSE dr[c]]
             /\ cq' = [c \in Clients |-> IF Live(c) THEN k ELSE cq[c]]
             /\ cr' = [c \in Clients |-> IF Live(c) THEN v ELSE cr[c]]
@@ -150,6 +151,7 @@ Take ==
        /\ wp' = wp \ {m}
        /\ rs' = m[1] /\ rv' = m[2]
        /\ IF Mutant = "ack_first"
+            \* dead-ok: `Take`'s `ack_first` branch (mutant `ack_first`).
             THEN /\ ap' = IF Mutant = "no_ack" THEN ap ELSE ap \cup {m}
                  /\ UNCHANGED <<cs, cv>>
             ELSE /\ cs' = m[1] /\ cv' = m[2]
@@ -161,6 +163,7 @@ Take ==
 Ack ==
   /\ rp = "ack"
   /\ IF Mutant = "ack_first"
+       \* dead-ok: `Ack`'s `ack_first` branch (mutant `ack_first`).
        THEN cs' = rs /\ cv' = rv /\ UNCHANGED ap
        ELSE /\ ap' = IF Mutant = "no_ack" THEN ap ELSE ap \cup {Msg(rs, rv)}
             /\ UNCHANGED <<cs, cv>>
@@ -174,6 +177,7 @@ RecvAck ==
        /\ IsFirst(m, ap)
        /\ ap' = ap \ {m}
        /\ IF Mutant = "no_notice"
+            \* dead-ok: `RecvAck`'s `no_notice` branch (mutant `no_notice`).
             THEN UNCHANGED noticeVars /\ UNCHANGED cliVars
             ELSE SetNotice(m[1], m[2])
   /\ UNCHANGED <<wp, rp, rs, rv, cs, cv, bu, gen>> /\ UNCHANGED srvVars
@@ -190,6 +194,7 @@ ChanDown ==
   /\ UNCHANGED ap
   /\ IF Mutant \notin {"no_notice", "down_waits"}
        THEN SetNotice(sq, st)
+       \* dead-ok: `ChanDown`'s branch without a verdict (mutants `no_notice`, `down_waits`).
        ELSE UNCHANGED noticeVars /\ UNCHANGED cliVars
   /\ UNCHANGED <<rs, rv, cs, cv>> /\ UNCHANGED srvVars
 
@@ -223,6 +228,7 @@ EndReq(c) ==
   /\ dr[c] = "done"
   /\ dr' = [dr EXCEPT ![c] = "pubidle"]
   /\ IF Mutant = "lost_wake"
+       \* dead-ok: `EndReq`'s `lost_wake` read (mutant `lost_wake`).
        THEN bs' = bs /\ rd' = [rd EXCEPT ![c] = nv]
        ELSE bs' = [bs EXCEPT ![c] = "idle"] /\ rd' = rd
   /\ UNCHANGED <<cq, cr, badClose, staleAck>> /\ UNCHANGED srvVars /\ UNCHANGED chanVars
@@ -233,6 +239,7 @@ IdleCheck(c) ==
   /\ dr[c] = "pubidle"
   /\ IF Mutant = "lost_wake"
        THEN IF rd[c]
+              \* dead-ok: `IdleCheck`'s `lost_wake` branch (mutant `lost_wake`).
               THEN /\ bs' = [bs EXCEPT ![c] = "yielded"]
                    /\ cq' = [cq EXCEPT ![c] = ns] /\ cr' = [cr EXCEPT ![c] = nv]
               ELSE bs' = [bs EXCEPT ![c] = "idle"] /\ UNCHANGED <<cq, cr>>

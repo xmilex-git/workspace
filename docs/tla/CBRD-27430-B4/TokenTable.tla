@@ -143,6 +143,7 @@ AdmitAll(e) ==
 Dial(e) ==
   /\ ch' = [ch EXCEPT ![e] = TRUE] /\ chinc' = [chinc EXCEPT ![e] = sinc[e]]
   /\ gen' = gen + 1 /\ chgen' = [chgen EXCEPT ![e] = gen + 1]
+  \* dead-ok: mutant-only branch (`no_resync`, `mutant-no-resync`)
   /\ IF Mutant = "no_resync" THEN UNCHANGED <<tb, slots>>
      ELSE tb' = AdmitAll(e) /\ slots' = slots + Cnt(sport[e])
   /\ lost' = [lost EXCEPT ![e] = FALSE]
@@ -217,6 +218,7 @@ DSendOk(t, sid) ==
 \* broker sends the HANDOFF again with another token
 DTaken(t) ==
   /\ dpc = "send" /\ InSync(ddb) /\ (\A f \in D : tb[f][t] = 0) /\ oth[ddb][t] /\ Mutant # "no_taken_check"
+  \* dead-ok: `DTaken` needs a session of another broker or of a DIRECT_CONNECT (`oth`): none at `MaxOther = 0` (`TokenTable`, `sca...
   /\ taken' = TRUE
   /\ UNCHANGED <<srv, chn, tb, slots, lost, dsp, can, wrongCancel, drawTaken, refused, hit, ambPick, dupReg,
                  cnt>>
@@ -242,9 +244,11 @@ SEnd(e, t) ==
   /\ sport' = [sport EXCEPT ![e][t] = 0] /\ ssid' = [ssid EXCEPT ![e][t] = 0]
   /\ IF InSync(e)
        THEN IF Mutant = "end_any_db"
+              \* dead-ok: mutant-only branch of `SEnd` (`end_any_db`)
               THEN \/ \E f \in D : tb[f][t] # 0 /\ tb' = [tb EXCEPT ![f][t] = 0] /\ slots' = slots - 1
                    \/ (\A f \in D : tb[f][t] = 0) /\ UNCHANGED tb /\ UNCHANGED slots
               ELSE IF tb[e][t] # 0 THEN tb' = [tb EXCEPT ![e][t] = 0] /\ slots' = slots - 1
+                   \* dead-ok: unreachable by `TableExact`: `SEnd` needs a live session (`sport[e][t] # 0`) and an in-sync channel's table is its se...
                    ELSE UNCHANGED tb /\ UNCHANGED slots
        ELSE UNCHANGED tb /\ UNCHANGED slots
   /\ UNCHANGED <<up, ans, sinc, oth, chn, lost, dsp, can, gho, cnt>>
@@ -275,6 +279,7 @@ Hang(e) ==
 OStart(e, t) ==
   /\ up[e] /\ nother < MaxOther /\ ~oth[e][t]
   /\ (sport[e][t] = 0 \/ Mutant = "no_taken_check")
+  \* dead-ok: `OStart`: `MaxOther = 0` in `TokenTable` and `scale-sid2`; reached in `two-brokers`, `witness-taken`, `mutant-no-take...
   /\ oth' = [oth EXCEPT ![e][t] = TRUE] /\ nother' = nother + 1
   /\ dupReg' = (dupReg \/ sport[e][t] # 0)
   /\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, lost, dsp, can, wrongCancel, drawTaken, refused,
@@ -282,6 +287,7 @@ OStart(e, t) ==
 
 OEnd(e, t) ==
   /\ oth[e][t]
+  \* dead-ok: `OEnd`: as line 278
   /\ oth' = [oth EXCEPT ![e][t] = FALSE]
   /\ UNCHANGED <<sport, ssid, up, ans, sinc, chn, tb, slots, lost, dsp, can, gho, cnt>>
 
@@ -320,6 +326,7 @@ CnLook(t, q, s) ==
           /\ ambPick' = (ambPick \/ Cardinality(cands) > 1)
           /\ UNCHANGED refused
        \/ /\ Cardinality(cands) > 1 /\ Mutant # "cancel_first"
+          \* dead-ok: the refusal of an ambiguous cancel: at `MaxConn = 2` the broker's draws leave no token twice in its table (a refusal...
           /\ refused' = TRUE
           /\ UNCHANGED can /\ UNCHANGED ambPick
   /\ ncan' = ncan + 1

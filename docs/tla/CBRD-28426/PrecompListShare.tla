@@ -105,6 +105,7 @@ WInject(w) ==
   LET c == wcl[w] IN
   /\ wpc[w] = "inj"
   /\ IF Inject = "list_object"
+       \* dead-ok: the `list_object` arm of `WInject`, dead in `opt-shared-srlist`.
        THEN /\ saved' = [saved EXCEPT ![c] = content[c]] /\ content' = [content EXCEPT ![c] = "leader"]
             /\ UNCHANGED ptr
        ELSE /\ ptr' = [ptr EXCEPT ![c][Srl(Owner)] = "leader"]
@@ -129,6 +130,7 @@ WEval(w, r) ==
   /\ evald' = [evald EXCEPT ![w] = @ \cup {r}]
   \* EXECUTE_REGU_VARIABLE_XASL runs an unexecuted subquery into its own list object, whatever that holds
   /\ IF status[c] = "init"
+       \* dead-ok: a worker runs the subquery; only `mutant-worker-rerun` (a violation ghost).
        THEN /\ runs' = runs + 1 /\ ownList' = [ownList EXCEPT ![c] = "result"] /\ status' = [status EXCEPT ![c] = "success"]
             /\ content' = [content EXCEPT ![c] = "own"]
             /\ bad' = bad \cup {"worker_ran"}
@@ -146,9 +148,11 @@ WEvalDone(w) ==
 \* the clone gets back what initialize () replaced
 Restore(c) ==
   IF Inject = "list_object"
+    \* dead-ok: Restore`'s arms as called from `WRestoreLate` (mutant `restore_after_clear` only), and the arm of the option the cfg...
     THEN /\ content' = [content EXCEPT ![c] = IF Mutant = "restore_unsaved"
                                                THEN (IF saved[c] = "own" THEN "own" ELSE "junk")
                                                ELSE IF saved[c] = "own" THEN "own" ELSE content[c]]
+         \* dead-ok: Restore`'s arms as called from `WRestoreLate` (mutant `restore_after_clear` only), and the arm of the option the cfg...
          /\ saved' = [saved EXCEPT ![c] = "unset"]
          /\ UNCHANGED ptr
     ELSE /\ ptr' = [ptr EXCEPT ![c][Srl(Owner)] = "obj"]
@@ -157,6 +161,7 @@ Restore(c) ==
 \* px_scan_task.cpp:task::finalize (), the loop before qexec_clear_xasl ()
 WFinalize(w) ==
   /\ wpc[w] = "fin"
+  \* dead-ok: the no-restore arm of `WFinalize`, mutants only.
   /\ IF Mutant \in {"no_restore", "restore_after_clear"} THEN UNCHANGED <<content, saved, ptr>> ELSE Restore(wcl[w])
   /\ wpc' = [wpc EXCEPT ![w] = "clr"]
   /\ UNCHANGED <<exec, lpc, runs, lfile, wcl, evald, pooled, status, ownList, bad>>
@@ -166,6 +171,7 @@ WClear(w) ==
   LET c == wcl[w] IN
   /\ wpc[w] = "clr"
   /\ IF content[c] = "leader"
+       \* dead-ok: the clear destroys the leader's list, a violation ghost (mutants only).
        THEN /\ lfile' = "gone" /\ bad' = bad \cup {"leader_freed"}
        ELSE UNCHANGED <<lfile, bad>>
   /\ ownList' = [ownList EXCEPT ![c] = "empty"] /\ status' = [status EXCEPT ![c] = "init"]
@@ -175,6 +181,7 @@ WClear(w) ==
 WRestoreLate(w) ==
   /\ wpc[w] = "rst"
   /\ Restore(wcl[w])
+  \* dead-ok: WRestoreLate`, mutant only.
   /\ wpc' = [wpc EXCEPT ![w] = "ret"]
   /\ UNCHANGED <<exec, lpc, runs, lfile, wcl, evald, pooled, status, ownList, bad>>
 

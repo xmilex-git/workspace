@@ -73,6 +73,7 @@ N == size[Max(b, 1)]
 \* the lead of the current window: the next one is checked when this many OIDs of it are left
 H == dist \div 2
 \* the window after the current one
+\* dead-ok: `NextDist`'s `"fixed"` and `"no_distance_cap"` arms (mutant-only). `ReadAhead.tla:122`, `ReadAhead.tla:123`, `ReadAhe...
 NextDist == IF Mutant = "fixed" THEN D ELSE IF dist = 0 THEN W0 ELSE IF Mutant = "no_distance_cap" THEN 2 * dist ELSE Min(2 * dist, D)
 
 TypeOK ==
@@ -119,6 +120,7 @@ Fill ==
             /\ phase' = "check"
             /\ IF Single /\ Mutant # "single_as_other" /\ size[b + 1] > 1
                  THEN \* the first OID is looked up at once: the windows start after it
+                      \* dead-ok: `NextDist`'s `"fixed"` and `"no_distance_cap"` arms (mutant-only). `ReadAhead.tla:122`, `ReadAhead.tla:123`, `ReadAhe...
                       /\ next' = 1
                       /\ dist' = 1
                       /\ served' = [served EXCEPT ![b + 1] = {0}]

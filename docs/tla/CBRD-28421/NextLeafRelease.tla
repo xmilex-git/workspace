@@ -114,6 +114,7 @@ HandOut(p, K) ==
   /\ cnt' = [k \in Keys |-> IF k \in K /\ cnt[k] < 2 THEN cnt[k] + 1 ELSE cnt[k]]
   /\ lastPg' = p /\ lastVer' = ver[p]
   /\ IF KeysOf(p) = {}
+     \* dead-ok: `HandOut` under `WalkResume` with keys after the saved key: the leaf handed out holds a key there, so the branch of a...
      THEN lastKey' = lastKey
      ELSE \E m \in KeysOf(p) : (\A k \in KeysOf(p) : k <= m) /\ lastKey' = m
   /\ cur' = nxt[p]
@@ -133,6 +134,7 @@ WalkLink ==
   /\ Mutant = "trust_link" \/ LastUnchanged
   /\ IF inUse[cur]
      THEN (LET K == KeysOf(cur) IN HandOut(cur, K)) /\ bad' = bad
+     \* dead-ok: `WalkLink`: the saved right link names a page that is no leaf: only under `Mutant = "trust_link"`
      ELSE /\ bad' = TRUE /\ st' = "done"
           /\ cur' = cur /\ lastPg' = lastPg /\ lastVer' = lastVer /\ lastKey' = lastKey /\ cnt' = cnt
   /\ resumed' = resumed /\ KeepTree

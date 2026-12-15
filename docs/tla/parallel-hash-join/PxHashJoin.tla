@@ -106,6 +106,7 @@ variables mb = 0, u = 1, won = FALSE, tmp = 0, p = 0, ret = "check", ok = FALSE,
 begin
 W_start:
   await self \in pushed;
+\* dead-ok: mutant-only: `check_no_rearm` branch of W_check (the correct variant goes to W_err)
 W_check:      \* has_error () || check_interrupt () at the top of the page / context loop
   uaf := uaf \/ freed;
   if hasError then
@@ -114,6 +115,7 @@ W_check:      \* has_error () || check_interrupt () at the top of the page / con
     intr := FALSE || failed[self] := "intr";
     if Mutant = "check_no_rearm" then goto W_cleanup; else goto W_err; end if;
   end if;
+\* dead-ok: W_claim with NM = 0: dead in the cfgs with a membuf (NM = 1); fires in `join` (NM = 0)
 W_claim:      \* sector_page_iterator::get_next_page / join_task::get_next_context
   if mb = 0 then
     if NM = 0 then
@@ -142,6 +144,7 @@ W_claim:      \* sector_page_iterator::get_next_page / join_task::get_next_conte
     ok := TRUE || uaf := uaf \/ freed;
     goto W_cleanup;
   end if;
+\* dead-ok: mutant-only labels W_cas_write / W_fa_write (`membuf_no_cas`, `unlocked_dispenser`)
 W_cas_write:  \* mutant membuf_no_cas: the claim's write after a separate read
   if tmp = 0 then
     membufClaimed := TRUE || owner := self || mb := 1 || uaf := uaf \/ freed;
@@ -150,6 +153,7 @@ W_cas_write:  \* mutant membuf_no_cas: the claim's write after a separate read
   end if;
   tmp := 0;
   goto W_claim;
+\* dead-ok: mutant-only labels W_cas_write / W_fa_write (`membuf_no_cas`, `unlocked_dispenser`)
 W_fa_write:   \* mutant unlocked_dispenser: the increment's write after a separate read
   if tmp <= NU then
     cnt[tmp] := cnt[tmp] + 1 || u := tmp || next := tmp + 1 || uaf := uaf \/ freed;
@@ -159,6 +163,7 @@ W_fa_write:   \* mutant unlocked_dispenser: the increment's write after a separa
     ok := TRUE || tmp := 0;
     goto W_cleanup;
   end if;
+\* dead-ok: W_proc split branch (append to temp, maybe flush): dead in `probe`, `probe-inner`, `join`; fires in the split cfgs
 W_proc:       \* the unit's work: split one page / hjoin_execute one context / probe one page
   either
     failed[self] := "err" || uaf := uaf \/ freed;
@@ -186,6 +191,7 @@ W_proc:       \* the unit's work: split one page / hjoin_execute one context / p
       goto W_check;
     end if;
   end either;
+\* dead-ok: mutant-only: `unlocked_flush` read in W_fl and its label W_fl_write
 W_fl:         \* split: flush temp list p into the shared part list under part_mutexes[p]
   if Mutant = "unlocked_flush" then
     tmp := IF parts[p] # {} THEN 1 ELSE 0 || uaf := uaf \/ freed;
@@ -201,12 +207,14 @@ W_fl:         \* split: flush temp list p into the shared part list under part_m
       if ret = "merge" then p := p + 1; goto W_merge; else goto W_check; end if;
     end either;
   end if;
+\* dead-ok: mutant-only: `unlocked_flush` read in W_fl and its label W_fl_write
 W_fl_write:   \* mutant unlocked_flush: append-or-adopt decided on a stale tuple count
   parts[p] := IF tmp = 1 THEN parts[p] \cup temp[self][p] ELSE temp[self][p]
     || uaf := uaf \/ freed;
   temp[self][p] := {};
   tmp := 0;
   if ret = "merge" then p := p + 1; goto W_merge; else goto W_check; end if;
+\* dead-ok: mutant-only: `end_before_error` branch of W_err
 W_err:        \* task_manager::handle_error: m_has_error.exchange (true)
   if Mutant = "end_before_error" /\ ~ended then
     active := active \ {self} || ended := TRUE || uaf := uaf \/ freed;
@@ -219,6 +227,7 @@ W_swap:       \* the winner swaps its error into the leader's error context, the
   uaf := uaf \/ freed;
 W_rearm:      \* logtb_set_tran_index_interrupt (.., true): stop the peers
   intr := TRUE;
+\* dead-ok: W_cleanup -> W_merge and W_merge (split-only): dead in `probe`, `probe-inner`, `join`
 W_cleanup:
   if Phase = "split" /\ ok /\ failed[self] = "none" then
     p := 0;
@@ -226,6 +235,7 @@ W_cleanup:
   else
     goto W_pclean;
   end if;
+\* dead-ok: W_cleanup -> W_merge and W_merge (split-only): dead in `probe`, `probe-inner`, `join`
 W_merge:      \* split: the final per-partition merge after the input is exhausted
   if p < NP then
     if temp[self][p] = {} then
@@ -236,6 +246,7 @@ W_merge:      \* split: the final per-partition merge after the input is exhaust
       goto W_fl;
     end if;
   end if;
+\* dead-ok: W_pclean split branch: dead in `probe`, `probe-inner`, `join`
 W_pclean:     \* own cleanup: temps destroyed / hash_scan cleared with the shared table detached
   if Phase = "split" then
     temp[self] := [q \in Parts |-> {}];
@@ -244,6 +255,7 @@ W_pclean:     \* own cleanup: temps destroyed / hash_scan cleared with the share
       || out[self] := out[self] \cup (IF Mutant = "preserved_build" /\ ok /\ ~matched
                                       THEN {<<0, "b1">>} ELSE {});
   end if;
+\* dead-ok: W_end ELSE branch: `ended[self]` is TRUE only after the `end_before_error` branch, so mutant-only
 W_end:        \* base_task::retire -> task_manager::end_task
   if ~ended /\ ~(Mutant = "lost_end_on_error" /\ failed[self] # "none") then
     active := active \ {self};
@@ -264,6 +276,7 @@ L_join:       \* task_manager::join: wait (lock, [] { m_active_tasks == 0 })
   else
     await active = {};
   end if;
+\* dead-ok: mutant-only: `no_clear_interrupt` branch of L_after
 L_after:      \* has_error () ? clear_interrupt + error : merge every context
   if hasError then
     if Mutant # "no_clear_interrupt" then intr := FALSE; end if;
@@ -273,6 +286,7 @@ L_after:      \* has_error () ? clear_interrupt + error : merge every context
   end if;
 L_free:       \* return: task_manager, shared info, sector scan go; later hjoin_clear_manager frees the table
   freed := TRUE || tableFreed := TRUE;
+\* dead-ok: L_fallback split branch (`hjoin_try_partition` retry): dead in `probe`, `probe-inner`, `join`; fires in the split cfgs
 L_fallback:   \* hjoin_try_partition: a split error other than ER_INTERRUPTED retries single-threaded
   if Phase = "split" /\ res \notin {"ok", "intr"} then
     fellBack := TRUE;

@@ -183,6 +183,7 @@ ErrEnd ==
 
 \* deleting a set of executors
 DelGhosts(S) ==
+  \* dead-ok: `DelGhosts`'s body; an operator with primed variables: TLC counts it at its call sites (`FreeRoot`, `Sweep`, `Visit`)...
   /\ dbl' = (dbl \/ \E i \in S : freed[i])
   /\ uaf' = (uaf \/ \E w \in Workers : holds[w] \cap S # {})
   /\ freed' = [i \in Ids |-> freed[i] \/ i \in S]
@@ -193,6 +194,7 @@ EndTop ==
   /\ lpc = "endTop"
   /\ skip' \in (IF AnyRoute THEN SUBSET Below ELSE {{}})
   /\ IF Variant = "A_top"
+       \* dead-ok: `EndTop`'s A_top branch
        THEN /\ lpc' = IF Mutant = "sweep_early" THEN "sweep" ELSE "stop"
             /\ target' = root
             /\ ret' = "sweep"
@@ -229,6 +231,7 @@ Left == {px[n] : n \in {m \in Nodes : px[m] # NoId /\ px[m] # root}}
 Sweep ==
   /\ lpc = "sweep"
   /\ DelGhosts(Left)
+  \* dead-ok: `ExecLifetime.tla:232`, `ExecLifetime.tla:233`, `ExecLifetime.tla:234`, `ExecLifetime.tla:235`, `ExecLifetime.tla:236...
   /\ px' = IF Mutant = "no_null" THEN px ELSE [n \in Nodes |-> NoId]
   /\ lpc' = IF Mutant = "sweep_early" THEN "stop" ELSE "vT"
   /\ target' = IF Mutant = "sweep_early" THEN root ELSE target
@@ -246,11 +249,13 @@ Visit(n) ==
   /\ lpc = PcOf(n)
   /\ IF Reaches(n) /\ px[n] # NoId
        THEN IF isRoot[px[n]] /\ ~freed[px[n]]
+              \* dead-ok: under A_top the sweep has NULLed every field before the walk (C4 at `vT`); fired by `mutant-no-null` and the other va...
               THEN /\ lpc' = "stop"
                    /\ target' = px[n]
                    /\ ret' = NextOf(n)
                    /\ UNCHANGED <<px, alive, freed, uaf, dbl>>
               ELSE /\ DelGhosts({px[n]})
+                   \* dead-ok: under A_top the sweep has NULLed every field before the walk (C4 at `vT`); fired by `mutant-no-null` and the other va...
                    /\ px' = [px EXCEPT ![n] = NoId]
                    /\ lpc' = NextOf(n)
                    /\ UNCHANGED <<target, ret>>

@@ -219,6 +219,7 @@ NestedAbort ==
   /\ op \in {"send", "end"}
   /\ srvUser /\ srvUp /\ ~srvPend /\ ~victim
   /\ IF Mutant = "wait_self"
+       \* dead-ok: `badSelfWait' = TRUE` in `NestedAbort`; mutant-only branch (`wait_self`); `mutant-wait-self` fires it
        THEN /\ badSelfWait' = TRUE
             /\ UNCHANGED <<req, pc, op, modAllowed, resetOnCommit,
                            srvUp, srvUser, srvPend, upObj, stackRef, abortCnt, srvDl,
@@ -228,6 +229,7 @@ NestedAbort ==
                            wNestedAbort, wDeadlock, wRoMidStream, wCancelHit, wLateCleared, wCancelAbort>>
      ELSE IF Mutant = "reentrant_take_frees"
        THEN \* H1: deletes live stream_session under the outer receive_chunk/finish stack frame!
+            \* dead-ok: `srvUp' = FALSE` in `NestedAbort`; mutant-only branch (`reentrant_take_frees`, H1); `mutant-reentrant-take-frees` fir...
             /\ srvUp' = FALSE
             /\ upObj' = "freed"
             /\ abortCnt' = abortCnt + 1
@@ -356,6 +358,7 @@ ExitSrv ==
                        ELSE UNCHANGED <<tdesIntr, upCancel, lateCancel>>
                   /\ IF hitWhileHeld
                        THEN \* exit_server ran while srvUser was still held!
+                         \* dead-ok: `badSelfWait' = TRUE` in `ExitSrv`; mutant-only branch (`unuse_after_exit`: `hitWhileHeld` when `exit_server` runs wi...
                          /\ badSelfWait' = TRUE
                          /\ srvUp' = FALSE
                          /\ srvUser' = FALSE

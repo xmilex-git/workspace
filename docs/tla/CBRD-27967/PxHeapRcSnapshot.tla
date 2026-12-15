@@ -137,6 +137,7 @@ QueryStart ==
 \* the leader's build at open (the fix), as one step under the mutex
 LeaderSnap(s) ==
   /\ qstarted /\ LeaderBuilds /\ LeaderLock /\ lsnap[s] = "idle"
+  \* dead-ok: `LeaderSnap`'s effect: in `fix-query-start` and `rr` the snapshot exists before open (`QueryStart`), so the leader do...
   /\ lsnap' = [lsnap EXCEPT ![s] = "built"]
   /\ snap' = Build
   /\ UNCHANGED <<dataVars, readCnt, rounds, qstarted, otherDone, opened, bitmap, owner, started, left, done>>
@@ -144,12 +145,14 @@ LeaderSnap(s) ==
 \* the same build without the mutex: the test ...
 LeaderTest(s) ==
   /\ qstarted /\ LeaderBuilds /\ ~LeaderLock /\ lsnap[s] = "idle"
+  \* dead-ok: `LeaderTest`'s effect: the unlocked build, enabled only with `LeaderLock = FALSE` (`fix-unlocked-no-other`, `mutant-u...
   /\ lsnap' = [lsnap EXCEPT ![s] = IF snap = 0 THEN "saw_invalid" ELSE "built"]
   /\ UNCHANGED <<dataVars, readCnt, snap, rounds, qstarted, otherDone, opened, bitmap, owner, started, left, done>>
 
 \* ... then the build, over whatever another thread built in between
 LeaderWrite(s) ==
   /\ lsnap[s] = "saw_invalid"
+  \* dead-ok: `LeaderWrite`'s effect: same as `LeaderTest`
   /\ lsnap' = [lsnap EXCEPT ![s] = "built"]
   /\ snap' = clock
   /\ UNCHANGED <<dataVars, readCnt, rounds, qstarted, otherDone, opened, bitmap, owner, started, left, done>>
@@ -190,6 +193,7 @@ Finish(s) ==
 \* another parallel operator's worker of the same statement builds the snapshot
 OtherBuild ==
   /\ qstarted /\ ~otherDone
+  \* dead-ok: `OtherBuild`'s effect in `fix-unlocked-no-other` (`OtherPx = FALSE`: no other operator builds)
   /\ otherDone' = TRUE
   /\ snap' = Build
   /\ UNCHANGED <<dataVars, readCnt, rounds, qstarted, scanVars>>
@@ -197,6 +201,7 @@ OtherBuild ==
 \* an SP's SQL, sent by the client, invalidates the statement's snapshot (logtb_invalidate_snapshot_data)
 NestedInvalidate ==
   /\ Nested /\ qstarted /\ ~AllDone /\ snap > 0
+  \* dead-ok: `NestedInvalidate`'s effect: every pass cfg has `Nested = FALSE` (the claims' scope, decision D6); `witness-nested-ch...
   /\ snap' = 0
   /\ UNCHANGED <<dataVars, readCnt, rounds, qstarted, otherDone, scanVars>>
 
@@ -227,6 +232,7 @@ VacuumRows(pg) ==
 \* @type: (<<Str, Int>>) => Bool;
 VacuumPage(pg) ==
   /\ rounds > 0 /\ alloc[pg] /\ PageEmpty(pg)
+  \* dead-ok: `VacuumPage`'s effect in `two-scans` (`VacuumRounds = 1`: one pass cannot both remove a row and free its page); every...
   /\ rounds' = rounds - 1
   /\ alloc' = [alloc EXCEPT ![pg] = FALSE]
   /\ UNCHANGED <<home, insC, delC, gone, readCnt, clock, snap, qstarted, otherDone, scanVars>>

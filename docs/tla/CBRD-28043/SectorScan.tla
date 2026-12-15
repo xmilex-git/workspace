@@ -232,6 +232,7 @@ Env ==
 \* the statement's snapshot (before the bitmap; after it in mutant late_snapshot)
 TakeSnapshot ==
   /\ \/ Mutant # "late_snapshot" /\ phase = "open" /\ phase' = "snapped"
+     \* dead-ok: all pass cfgs; the snapshot after the list: mutant `late_snapshot` only
      \/ Mutant = "late_snapshot" /\ phase = "snaplate" /\ phase' = "decide"
   /\ snapVis' = live
   /\ UNCHANGED <<list, ftabSnap, mode, taken, wpc, cur, held, out, aborted, errs, rew, badFix, wasFreed,
@@ -280,6 +281,7 @@ Decide ==
 Pick(w) ==
   /\ phase = "walk" /\ wpc[w] = "pick"
   /\ IF aborted
+     \* dead-ok: a pick after another worker's error: `MaxErrors = 0` in the liveness cfg (P68: smallest bound); the main cfg reaches...
      THEN /\ wpc' = [wpc EXCEPT ![w] = "end"]
           /\ UNCHANGED <<taken, cur>>
      ELSE LET base == IF Mutant = "no_shared_cursor" THEN cur[w] ELSE taken
@@ -318,11 +320,13 @@ Fix(w) ==
             /\ UNCHANGED <<badFix, skippedFreed, skippedForeign>>
        ELSE IF ptype[p] = "free"
        THEN /\ IF Mutant = "fix_freed"
+               \* dead-ok: all pass cfgs; a freed page read as a heap page: mutant `fix_freed` only
                THEN /\ badFix' = TRUE /\ held' = [held EXCEPT ![w] = p] /\ wpc' = [wpc EXCEPT ![w] = "read"]
                ELSE /\ UNCHANGED <<badFix, held>> /\ wpc' = [wpc EXCEPT ![w] = "pick"]
             /\ skippedFreed' = TRUE
             /\ UNCHANGED skippedForeign
        ELSE /\ IF Mutant \in {"assert_heap", "no_dedup_assert_heap"}
+               \* dead-ok: all pass cfgs; a file table page read as a heap page: mutants `assert_heap`, `no_dedup_assert_heap` only
                THEN /\ badFix' = TRUE /\ held' = [held EXCEPT ![w] = p] /\ wpc' = [wpc EXCEPT ![w] = "read"]
                ELSE /\ UNCHANGED <<badFix, held>> /\ wpc' = [wpc EXCEPT ![w] = "pick"]
             /\ skippedForeign' = TRUE
@@ -360,6 +364,7 @@ Finish(w) ==
 Abort(w) ==
   /\ phase = "walk" /\ wpc[w] \in {"pick", "release", "fix", "read"}
   /\ errs < MaxErrors
+  \* dead-ok: `Abort` is disabled by `MaxErrors = 0` in the liveness cfg; the main cfg fires it
   /\ errs' = errs + 1
   /\ aborted' = TRUE
   /\ wpc' = [wpc EXCEPT ![w] = "end"]

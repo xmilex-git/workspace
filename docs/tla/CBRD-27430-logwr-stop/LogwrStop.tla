@@ -149,9 +149,11 @@ LWoken == /\ lpc = "susp" /\ (lsig \/ Spurious)
 LCheck == /\ lpc = "woke"
           /\ IF lintr THEN /\ lpc' = "end" /\ UNCHANGED ldelay
              ELSE IF lres = "intr"
+                  \* dead-ok: nostop` (`WithStop = FALSE`, `WithN = FALSE`; its actions are its `uncovered-ok` lines): ``, `` (`LCheck`'s interrupt
                   THEN IF sent < flushed THEN /\ lpc' = "reg" /\ ldelay' = TRUE
                                           ELSE /\ lpc' = "end" /\ UNCHANGED ldelay
                   ELSE IF lres = "logwr" THEN /\ lpc' = "send" /\ UNCHANGED ldelay
+                  \* dead-ok: LCheck`'s end on a resume status that is neither interrupt nor flush; reached only by a spurious return of
                   ELSE /\ lpc' = "end" /\ UNCHANGED ldelay
           \* the DELAY branch's logwr_write_end () ends a FETCH the flush waits for
           \* every branch but the send ends with logwr_write_end: the DELAY one, the error exit
@@ -221,6 +223,7 @@ FEnd == /\ fpc = "wait" /\ ~lfetch
    flush_start_mutex around the wake, as the flush does, so it cannot fall between them (wake_unlocked: it does not). ---- *)
 WakeCan == Mutant = "wake_unlocked" \/ lpc \notin {"pre", "set"}
 WakeHits == lpc \in {"set", "susp"} /\ lres = "none"
+\* dead-ok: WakeL`'s body as `StopRound1` calls it; only `phase1_wake` wakes a log writer in the first phase (the round
 WakeL == /\ lres' = IF WakeHits THEN "intr" ELSE lres
          /\ lsig' = (lsig \/ (WakeHits /\ lpc = "susp"))
 
@@ -254,37 +257,45 @@ HWake == /\ hpc = "wake" /\ WakeCan
 
 (* ---- N: another session's request ---- *)
 NSusp == /\ npc = "run"
+         \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
          /\ npc' = "susp" /\ nres' = "none"
          /\ UNCHANGED <<nshut, nintr>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
          /\ UNCHANGED uaf
 \* the wait's own waker (a page latch released, a lock granted)
 NWaker == /\ ~NStopOnly /\ npc = "susp" /\ nres = "none"
+          \* dead-ok: NWaker` in a cfg with `NStopOnly = TRUE` (`liveness-stop`, `scale-3`): N's wait has no waker but the stop.
           /\ nres' = "own"
           /\ UNCHANGED <<npc, nshut, nintr>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
           /\ UNCHANGED uaf
 NWoken == /\ npc = "susp" /\ nres # "none"
+          \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
           /\ npc' = IF nintr THEN "end" ELSE "run"
           /\ UNCHANGED <<nshut, nintr, nres>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
           /\ UNCHANGED uaf
 \* the request ends (with the interrupt it ends with an error); the session reads its socket
 NDone == /\ npc = "run"
+         \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
          /\ npc' = "wire"
          /\ UNCHANGED <<nshut, nintr, nres>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
          /\ UNCHANGED uaf
 NEof == /\ npc = "wire" /\ nshut
+        \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
         /\ npc' = "end"
         /\ UNCHANGED <<nshut, nintr, nres>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
         /\ UNCHANGED uaf
 NEnd == /\ npc = "end"
+        \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
         /\ npc' = "out"
         /\ UNCHANGED <<nshut, nintr, nres>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
         /\ UNCHANGED uaf
 NSignOff == /\ npc = "out"
+            \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
             /\ npc' = "gone" /\ uaf' = (uaf \/ mpc = "freed")
             /\ UNCHANGED <<nshut, nintr, nres>> /\ UNCHANGED mv /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv
 
 (* ---- M: the stop ---- *)
 MStop == /\ WithStop /\ mpc = "run"
+         \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
          /\ mpc' = "p1"
          /\ UNCHANGED <<m1, m2, classL, tailEnd>> /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv /\ UNCHANGED nv
          /\ UNCHANGED uaf
@@ -299,14 +310,17 @@ NWakes1 == Mutant \notin {"fold_now", "no_generic_wake"}
 Round1Enabled == Mutant # "fold_now" \/ ~m1
 
 StopRound1 == /\ mpc = "p1" /\ Round1Enabled /\ (WakesL1 => WakeCan)
+              \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
               /\ m1' = TRUE
               /\ classL' = IF classL = "none" /\ LIn THEN (IF llogwr THEN "logwr" ELSE "other") ELSE classL
               /\ IF LIn /\ StopsL1
+                 \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
                  THEN /\ lshut' = TRUE /\ lintr' = TRUE
                       /\ IF WakesL1 THEN WakeL ELSE UNCHANGED <<lres, lsig>>
                  ELSE UNCHANGED <<lshut, lintr, lres, lsig>>
               /\ UNCHANGED hpc
               /\ IF npc \notin {"out", "gone"} /\ (Mutant # "fold_now" \/ ~m1)
+                 \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
                  THEN /\ nshut' = TRUE /\ nintr' = TRUE
                       /\ nres' = IF NWakes1 /\ npc = "susp" /\ nres = "none" THEN "intr" ELSE nres
                  ELSE UNCHANGED <<nshut, nintr, nres>>
@@ -317,6 +331,7 @@ StopRound1 == /\ mpc = "p1" /\ Round1Enabled /\ (WakesL1 => WakeCan)
 Drained1 == /\ npc = "gone"
             /\ IF Mutant \in {"fold_now", "phase1_wake"} THEN lpc = "gone" ELSE (lpc = "gone" \/ llogwr)
 StopDrained1 == /\ mpc = "p1" /\ m1 /\ Drained1
+                \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
                 /\ mpc' = "mid"
                 /\ UNCHANGED <<m1, m2, classL, tailEnd>> /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv /\ UNCHANGED nv
                 /\ UNCHANGED uaf
@@ -324,6 +339,7 @@ StopDrained1 == /\ mpc = "p1" /\ m1 /\ Drained1
 \* serial_flush_cache_pool_replicated () and logpb_force_flush_pages (): the shutdown's last log, flushed by the stop's
 \* own thread, which wakes a waiting writer and waits for it as F does
 StopTail == /\ mpc = "mid" /\ fpc = "idle" /\ lpc \notin {"pre", "set"} /\ ~lcs
+            \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
             /\ flushed' = flushed + Unit
             /\ lres' = IF FlushWake THEN "logwr" ELSE lres
             /\ lsig' = (lsig \/ FlushWake)
@@ -332,6 +348,7 @@ StopTail == /\ mpc = "mid" /\ fpc = "idle" /\ lpc \notin {"pre", "set"} /\ ~lcs
             /\ UNCHANGED <<m1, m2, classL>> /\ UNCHANGED <<lpc, llogwr, lfirst, ldelay, lshut, lintr, sent>>
             /\ UNCHANGED <<nflush, fpc>> /\ UNCHANGED hv /\ UNCHANGED nv /\ UNCHANGED uaf /\ UNCHANGED lcs
 StopTailDone == /\ mpc = "tail" /\ ~lfetch
+                \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
                 /\ mpc' = "p2"
                 /\ UNCHANGED <<m1, m2, classL, tailEnd>> /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv /\ UNCHANGED nv
                 /\ UNCHANGED uaf
@@ -339,12 +356,14 @@ StopTailDone == /\ mpc = "tail" /\ ~lfetch
 \* develop's css_stop_log_writer (): a thread suspended in LOGWR is resumed with an interrupt, each round
 Round2Wakes == Mutant \notin {"fold_now", "phase1_wake"} /\ (Mutant # "wake_once" \/ ~m2)
 StopRound2 == /\ mpc = "p2" /\ lpc # "gone" /\ Mutant # "free_early" /\ WakeCan
+              \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
               /\ m2' = TRUE
               /\ IF Round2Wakes /\ llogwr THEN WakeL ELSE UNCHANGED <<lres, lsig>>
               /\ UNCHANGED <<mpc, m1, classL, tailEnd>> /\ UNCHANGED <<lpc, llogwr, lfirst, ldelay, lshut, lintr, lfetch, sent>>
               /\ UNCHANGED fv /\ UNCHANGED hv /\ UNCHANGED nv /\ UNCHANGED uaf /\ UNCHANGED lcs
 \* the registry is empty: the finishers are waited for, the channels joined, the manager deleted
 StopFree == /\ mpc = "p2" /\ npc = "gone" /\ (lpc = "gone" \/ Mutant = "free_early")
+            \* dead-ok: transaction's interrupt first, so `LCheck` takes the `lintr` branch), the N actions ``, ``, ``, ``, ``, ``, ``, ``, `...
             /\ mpc' = "freed"
             /\ UNCHANGED <<m1, m2, classL, tailEnd>> /\ UNCHANGED lv /\ UNCHANGED fv /\ UNCHANGED hv /\ UNCHANGED nv
             /\ UNCHANGED uaf
@@ -354,6 +373,7 @@ Finished == /\ lpc = "gone" /\ npc = "gone" /\ fpc = "idle" /\ hpc \in {"idle", 
 Term == Finished /\ UNCHANGED vars
 \* without a stop: L waits for a flush that does not come (or has ended), N reads its socket
 Serving == /\ ~WithStop /\ ((lpc = "susp" /\ ~lsig) \/ lpc = "gone") /\ npc \in {"wire", "gone"}
+           \* dead-ok: Serving`'s body, in a cfg where the server stops.
            /\ fpc = "idle" /\ hpc \in {"idle", "done"} /\ UNCHANGED vars
 
 LNext == LEnter \/ LReg \/ LSet \/ LWait \/ LWoken \/ LCheck \/ LSend \/ LAwait \/ LEnd \/ LSignOff

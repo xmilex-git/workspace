@@ -312,6 +312,7 @@ LeaderPackRow ==
                     /\ leaderCurBuf' = 0
                     /\ wState' = WakeAllWaitingWorkers(wState)
                     /\ IF Mutant = "drop_spanning_row" THEN
+                         \* dead-ok: mutant-only: `LeaderPackRow` `Mutant = "drop_spanning_row"` drop branches
                          UNCHANGED <<pendingRow, pendingSize, pendingSpill>>
                        ELSE
                          /\ pendingRow' = r
@@ -321,6 +322,7 @@ LeaderPackRow ==
                   ELSE
                     \* Empty credit buffer: send self-contained oversize row immediately (unless mutant drops it).
                     /\ IF Mutant = "drop_spanning_row" THEN
+                         \* dead-ok: mutant-only: `LeaderPackRow` `Mutant = "drop_spanning_row"` drop branches
                          UNCHANGED <<bufOwner, bufRows, bufSpillRows, bufBytes, bufOversize,
                                      leaderCurBuf, wState>>
                        ELSE
@@ -344,6 +346,7 @@ LeaderPackRow ==
                   /\ leaderCurBuf' = 0
                   /\ wState' = WakeAllWaitingWorkers(wState)
                   /\ IF Mutant = "drop_spanning_row" THEN
+                       \* dead-ok: mutant-only: `LeaderPackRow` `Mutant = "drop_spanning_row"` drop branches
                        UNCHANGED <<pendingRow, pendingSize, pendingSpill>>
                      ELSE
                        /\ pendingRow' = r
@@ -376,6 +379,7 @@ LeaderFinishEOF ==
           ELSE
             UNCHANGED <<bufOwner, leaderCurBuf>>
        /\ IF Mutant = "lost_eof" THEN
+            \* dead-ok: mutant-only: `LeaderFinishEOF` `Mutant = "lost_eof"` branch
             UNCHANGED <<pushCompleted, wState>>
           ELSE
             /\ pushCompleted' = TRUE
@@ -446,6 +450,7 @@ WorkerPopBuf(w) ==
          /\ Mutant = "dup_buffer_consume"
          /\ bufOwner[b] = "Worker"
          /\ bufWorker[b] # w
+         \* dead-ok: mutant-only: `WorkerPopBuf` `Mutant = "dup_buffer_consume"` duplicate-claim branch
          /\ dupBufConsume' = TRUE
          /\ wCurBuf' = [wCurBuf EXCEPT ![w] = b]
          /\ wState' = [wState EXCEPT ![w] = "Running"]
@@ -547,6 +552,7 @@ WorkerError(w) ==
        /\ wCurBuf' = [wCurBuf EXCEPT ![w] = 0]
        /\ bufWorker' = [bufWorker EXCEPT ![b] = 0]
        /\ IF Mutant = "worker_error_swallowed" THEN
+            \* dead-ok: mutant-only: `WorkerError` `Mutant = "worker_error_swallowed"` silent-exit branch
             /\ bufOwner' = [bufOwner EXCEPT ![b] = "Freed"]
             /\ UNCHANGED <<interrupt, qAborted, leaderWait>>
           ELSE
@@ -586,6 +592,7 @@ LeaderJoinAndMerge ==
          /\ wSpill' = EmptyWSpill
          /\ IF interrupt # "NONE" THEN
               /\ IF Mutant = "leak_on_abort" THEN
+                   \* dead-ok: mutant-only: `LeaderJoinAndMerge` `Mutant = "leak_on_abort"` resource-leak branch
                    /\ leakedResource' = TRUE
                    /\ UNCHANGED <<bufOwner, bufRows, bufSpillRows, bufBytes, bufOversize, bufWorker, leaderCurBuf>>
                  ELSE
@@ -622,6 +629,7 @@ LeaderJoinAndMerge ==
 LeaderPhase2Drain ==
   /\ phase = "Phase2"
   /\ IF interrupt # "NONE" \/ leaderSpill = {} THEN
+       \* dead-ok: defensive guard in `LeaderPhase2Drain`: `LeaderJoinAndMerge` only enters `"Phase2"` when `interrupt = "NONE" /\ leade...
        /\ phase' = "Teardown"
        /\ UNCHANGED <<leaderSpill, emitted, dupRowEmit, interrupt>>
      ELSE

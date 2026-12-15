@@ -105,14 +105,17 @@ Init ==
   /\ wpv = [s \in Scans |-> NoPage] /\ cpos = [s \in Scans |-> NoPage]
   /\ last = [s \in Scans |-> Inf] /\ ret = [s \in Scans |-> {}] /\ fails = 0
 
+\* dead-ok: `KeepTree`: frame condition under a body listed in this table; code-no-dealloc-error
 KeepTree == inUse' = inUse /\ dead' = dead /\ own' = own /\ nxt' = nxt /\ prv' = prv
 KeepScan ==
+  \* dead-ok: `KeepScan`: frame condition under a body listed in this table; code-no-dealloc-error
   /\ spc' = spc /\ pos' = pos /\ wpv' = wpv /\ cpos' = cpos /\ last' = last /\ ret' = ret /\ fails' = fails
 KeepMerger ==
   /\ mpc' = mpc /\ ml' = ml /\ mr' = mr /\ mn' = mn /\ wl' = wl /\ logged' = logged /\ ops' = ops
   /\ seen' = seen /\ latchLost' = latchLost
 
 MSet(npc, nwl, nlogged, nops, nseen, nlost) ==
+  \* dead-ok: `MSet`: frame condition under a body listed in this table; code-no-dealloc-error, live, main, scale-4-leaves
   /\ mpc' = npc /\ wl' = nwl /\ logged' = nlogged /\ ops' = nops /\ seen' = nseen /\ latchLost' = nlost
   /\ ml' = ml /\ mr' = mr
 
@@ -150,6 +153,7 @@ MFixN ==
         /\ MSet("idle", {}, logged, ops + 1, seen \cup {"fail"}, TRUE)
      \/ /\ mn # NoPage /\ "intr" \in Faults
         /\ MSet("idle", {}, logged, ops + 1, seen \cup {"fail"}, latchLost)
+  \* dead-ok: `MFixN`: the design's step; the engine at `21596a7295` (`Mutant = "code"`) fixes the next leaf in `MLink`
   /\ mn' = mn /\ KeepTree /\ KeepScan
 
 \* btree_merge_node STEP 1..11 in a system operation: the keys move left, the left leaf's next link skips the
@@ -171,8 +175,10 @@ MLink ==
      \/ /\ mn # NoPage /\ (mn \in wl \/ Free(mn))
         /\ prv' = [prv EXCEPT ![mn] = ml] /\ MSet("dealloc", AfterLink, 3, ops, seen, latchLost)
      \/ /\ mn # NoPage /\ mn \notin wl /\ "latch" \in Faults
+        \* dead-ok: `MLink`: the next leaf's latch times out at STEP 12: the code's path (`mutant-code-latch-timeout`, `mutant-late-fix`)...
         /\ prv' = prv /\ MSet("abort", wl, logged, ops, seen, TRUE)
      \/ /\ mn # NoPage /\ mn \notin wl /\ "intr" \in Faults
+        \* dead-ok: `MLink`: the next leaf's fix is interrupted at STEP 12: the code's path; the design holds the leaf since `MFixN`
         /\ prv' = prv /\ MSet("abort", wl, logged, ops, seen, latchLost)
      \/ /\ mn # NoPage /\ "link" \in Faults
         /\ prv' = prv /\ MSet("abort", wl, logged, ops, seen, latchLost)
@@ -197,6 +203,7 @@ MAbort ==
   /\ mpc = "abort"
   /\ IF logged = 3 THEN
        /\ mn = NoPage \/ mn \in wl \/ Free(mn)
+       \* dead-ok: `MAbort`: the undo of the next leaf's link: only after `file_dealloc ()` failed, a fault this cfg does not have
        /\ prv' = IF mn = NoPage THEN prv ELSE [prv EXCEPT ![mn] = mr]
        /\ dead' = dead /\ own' = own /\ nxt' = nxt
        /\ MSet("abort", wl, 2, ops, seen, latchLost)
@@ -266,6 +273,7 @@ SMove(s) ==
            /\ spc' = [spc EXCEPT ![s] = "read"] /\ pos' = [pos EXCEPT ![s] = pv]
            /\ wpv' = wpv /\ cpos' = cpos /\ fails' = fails
         \/ /\ pv # NoPage /\ pv \notin wl /\ ~ok
+           \* dead-ok: `SMove`: the damaged-index error: the violation of C10 (`mutant-code-dealloc-error`, `mutant-early-unfix`)
            /\ spc' = [spc EXCEPT ![s] = "error"] /\ pos' = [pos EXCEPT ![s] = NoPage]
            /\ wpv' = wpv /\ cpos' = cpos /\ fails' = fails
         \/ /\ pv # NoPage /\ (pv \in wl \/ fails < MaxLatchFail)
@@ -297,6 +305,7 @@ SWait2(s) ==
         /\ IF l # Inf /\ own[l] = c
            THEN /\ spc' = [spc EXCEPT ![s] = "read"]
                 /\ pos' = [pos EXCEPT ![s] = IF \E k \in Keys : own[k] = c /\ k < l THEN c ELSE pv]
+           \* dead-ok: `SWait2`: the last key is no longer in the leaf the scan left (`btree.c:31406` `BTREE_KEY_BIGGER`): needs a split of...
            ELSE spc' = [spc EXCEPT ![s] = "reloc"] /\ pos' = pos
   /\ wpv' = [wpv EXCEPT ![s] = NoPage] /\ cpos' = [cpos EXCEPT ![s] = NoPage]
   /\ last' = last /\ ret' = ret /\ fails' = fails

@@ -134,6 +134,7 @@ Init == /\ os \in [1..NO -> 1..NV]
         /\ out = [j \in 1..NO |-> [r \in 1..NX |-> 0]]
         /\ hitRow = FALSE /\ hitAfterStop = FALSE
 
+\* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
 Advance == /\ i' = i + 1
            /\ ph' = IF i = NO THEN "done" ELSE "probe"
 
@@ -144,14 +145,18 @@ Probe == /\ ph = "probe"
               THEN /\ ph' = "scan"
                    /\ UNCHANGED <<pk, rep, hitRow, hitAfterStop>>
               ELSE LET k == Key(ys) IN
+                   \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                    /\ pk' = k
                    /\ IF ~Has(k)
+                        \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                         THEN /\ ph' = "scan"
                              /\ UNCHANGED <<rep, hitRow, hitAfterStop>>
                         ELSE /\ ph' = "replay"
                              \* a nullptr entry answers ENDED: no row
+                             \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                              /\ rep' = IF store[k][0] > 0 THEN [r \in 1..NX |-> 0]
                                        ELSE [r \in 1..NX |-> store[k][r]]
+                             \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                              /\ hitAfterStop' = (hitAfterStop \/ stopped)
                              /\ UNCHANGED hitRow
          /\ sva' = [sva EXCEPT ![i] = sv]
@@ -161,6 +166,7 @@ Probe == /\ ph = "probe"
 Replay == /\ ph = "replay"
           /\ \E r \in 1..NX :
                /\ rep[r] > 0
+               \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                /\ rep' = [rep EXCEPT ![r] = @ - 1]
                /\ out' = [out EXCEPT ![i][r] = @ + 1]
                /\ ys' = YRun(r)
@@ -170,6 +176,7 @@ Replay == /\ ph = "replay"
 ReplayEnd == /\ ph = "replay"
              /\ \A r \in 1..NX : rep[r] = 0
              /\ Advance
+             \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
              /\ UNCHANGED <<os, xk, yl, xe, ev, ex, xv, sv, sva, pos, ys, pk, joined, stopped, disabled, store, rep, out, hitRow, hitAfterStop>>
 
 ScanSkip == /\ ph = "scan" /\ pos <= NX /\ Expected(os[i], pos) = 0
@@ -183,18 +190,23 @@ PutRow(r) ==
   \/ /\ disabled
      /\ UNCHANGED <<joined, stopped, disabled, store>>
   \/ /\ ~disabled /\ stopped
+     \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
      /\ UNCHANGED <<joined, stopped, disabled, store>>
   \/ /\ ~disabled /\ ~stopped
+     \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
      /\ store' = [store EXCEPT ![PutK][r] = @ + 1]
      /\ joined' = TRUE
      /\ UNCHANGED <<stopped, disabled>>
   \/ /\ ~disabled /\ ~stopped
+     \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
      /\ stopped' = TRUE
      /\ store' = IF joined /\ Mutant # "stop_keeps_partial"
                    THEN [store EXCEPT ![pk] = [x \in 0..NX |-> 0]]
                    ELSE store
+     \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
      /\ UNCHANGED <<joined, disabled>>
   \/ /\ ~disabled
+     \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
      /\ disabled' = TRUE /\ store' = Empty
      /\ UNCHANGED <<joined, stopped>>
 
@@ -210,12 +222,15 @@ ScanEnd == /\ ph = "scan" /\ pos = NX + 1
            /\ \/ /\ (disabled \/ joined \/ stopped)
                  /\ UNCHANGED <<stopped, disabled, store>>
               \/ /\ ~disabled /\ ~joined /\ ~stopped
+                 \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                  /\ store' = [store EXCEPT ![PutK][0] = @ + 1]
                  /\ UNCHANGED <<stopped, disabled>>
               \/ /\ ~disabled /\ ~joined /\ ~stopped
+                 \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                  /\ stopped' = TRUE
                  /\ UNCHANGED <<disabled, store>>
               \/ /\ ~disabled /\ ~joined
+                 \* dead-ok: `sessvar-guard` only: the guard leaves the storage unbuilt (`disabled` from the start), so the probe's key branch, `R...
                  /\ disabled' = TRUE /\ store' = Empty
                  /\ UNCHANGED stopped
            /\ pos' = 1
@@ -226,11 +241,13 @@ ScanEnd == /\ ph = "scan" /\ pos = NX + 1
    the scans again and new_memoize_storage frees the old storage and builds a new one. y's slot
    keeps its last value. *)
 NewExec == /\ ph = "done" /\ ex < NEX
+           \* dead-ok: `NewExec`: dead in `sessvar-guard`, which runs one execution (`NEX = 1`)
            /\ ex' = ex + 1
            /\ ev' \in 1..NE
            /\ i' = 1 /\ ph' = "probe" /\ pos' = 1
            /\ out' = [j \in 1..NO |-> [r \in 1..NX |-> 0]]
            /\ IF Mutant = "storage_kept"
+                \* dead-ok: `NewExec` keeps the storage only under `Mutant = "storage_kept"`: dead in every cfg without that mutant
                 THEN UNCHANGED <<store, joined, stopped, disabled>>
                 ELSE /\ store' = Empty
                      /\ joined' = FALSE /\ stopped' = FALSE /\ disabled' = NoStorage
@@ -238,6 +255,7 @@ NewExec == /\ ph = "done" /\ ex < NEX
 
 (* The select list's `@v := ...` of the row just joined, before the next outer row's probe. *)
 SvAssign == /\ SessAssign /\ ph = "probe"
+            \* dead-ok: `SvAssign`: enabled only with `SessAssign = TRUE`, dead in every other cfg
             /\ sv' \in 1..NE
             /\ UNCHANGED <<os, xk, yl, xe, ev, ex, xv, sva, i, ph, pos, ys, pk, joined, stopped, disabled, store, rep, out, hitRow, hitAfterStop>>
 

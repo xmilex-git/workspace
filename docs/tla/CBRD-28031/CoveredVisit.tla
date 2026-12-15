@@ -160,6 +160,7 @@ Select ==
        THEN /\ Take(nextObj, TRUE)
             /\ nextObj' = nextObj + 1
             /\ IF Mutant = "visit_and_dump" \/ Mutant = "count_batch"
+                 \* dead-ok: the `visit_and_dump` / `count_batch` arm of `Select` (mutant-only).
                  THEN /\ batch' = batch + 1
                       /\ listWrites' = IF Mutant = "visit_and_dump" THEN listWrites + 1 ELSE listWrites
                  ELSE UNCHANGED <<batch, listWrites>>

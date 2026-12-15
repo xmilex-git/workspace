@@ -211,6 +211,7 @@ WReq(w) ==
   /\ wpc[w] \in {"req", "slotwait"} /\ req[w] < tgt[w]
   /\ LET t == req[w] + 1 IN
      IF HotCheck /\ Mutant # "no_hot_check" /\ buf[t] = "in"
+     \* dead-ok: the hot skip: with one walk starting cold, the sector after the last one asked for is put into the buffer only by the...
      THEN /\ req' = [req EXCEPT ![w] = t]
           /\ wpc' = [wpc EXCEPT ![w] = "req"]
           /\ UNCHANGED <<buf, ldr, pos, win, tgt, nreq, mcause, hits, unreq, cover, taskVars, evs, errs, ghost>>
@@ -225,6 +226,7 @@ WReq(w) ==
           /\ UNCHANGED <<buf, ldr, pos, win, tgt, mcause, hits, unreq, cover, evs, errs, ghost>>
      ELSE IF Mutant = "push_blocks"
      THEN /\ wpc[w] = "req"
+          \* dead-ok: the blocking push's branch, taken only by `mutant-push-blocks`
           /\ wpc' = [wpc EXCEPT ![w] = "slotwait"]
           /\ UNCHANGED <<buf, ldr, pos, win, req, tgt, nreq, mcause, hits, unreq, cover, taskVars, evs, errs, ghost>>
      ELSE /\ wpc' = [wpc EXCEPT ![w] = "fix"]

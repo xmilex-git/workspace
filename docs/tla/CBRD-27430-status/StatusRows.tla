@@ -113,6 +113,7 @@ SBegin(s) ==
   /\ rst' = [rst EXCEPT ![s] = "busy"]
   /\ rstart' = [rstart EXCEPT ![s] = q[s] + 1]
   /\ IF Mutant = "keep_text"
+       \* dead-ok: the `keep_text` mutant's branch of `SBegin`
        THEN UNCHANGED <<rtext, rkind>>
        ELSE rtext' = [rtext EXCEPT ![s] = q[s] + 1] /\ rkind' = [rkind EXCEPT ![s] = "name"]
   /\ UNCHANGED <<rlock, readerVars, listVars, since>>
@@ -191,6 +192,7 @@ RReply ==
   /\ rpc' = "idle"
   /\ IF lpc = "ask"
        THEN /\ IF Mutant = "no_sort"
+                 \* dead-ok: the `no_sort` mutant's branch of `RReply`
                  THEN \E p \in SUBSET Cand : IsPage(p, Cand) /\ pg' = p
                  ELSE pg' = SmallestPage(Cand)
             /\ more' = (Cardinality(Cand) > Page) /\ lpc' = "got"

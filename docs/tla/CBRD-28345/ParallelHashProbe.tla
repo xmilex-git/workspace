@@ -180,6 +180,7 @@ WorkerPhase1Finish(w) ==
   /\ (nextScan0 > NR \/ interrupt # "NONE")
   /\ wState' = [wState EXCEPT ![w] = "Done"]
   /\ IF Mutant = "worker_frees_ht0" THEN
+       \* dead-ok: mutant-only: `WorkerPhase1Finish` `Mutant = "worker_frees_ht0"` premature free branch
        /\ ht1Part' = -1
        /\ ht1Copies' = 0
      ELSE
@@ -197,6 +198,7 @@ WorkerError(w) ==
   /\ wCurRow' = [wCurRow EXCEPT ![w] = 0]
   /\ IF Mutant = "skip_worker_error" THEN
        \* Mutant: worker aborts silently without propagating error interrupt (dropping in-flight or next row)
+       \* dead-ok: mutant-only: `WorkerError` `Mutant = "skip_worker_error"` silent-abort branch
        /\ nextScan0' = IF phase = "Phase1" /\ wCurRow[w] = 0 /\ nextScan0 <= NR THEN nextScan0 + 1 ELSE nextScan0
        /\ UNCHANGED <<interrupt>>
      ELSE
@@ -251,6 +253,7 @@ WorkerStage1P2Row(w) ==
          /\ uafViolation' = (uafViolation \/ uaf)
          /\ IF p2 = 1 THEN
               /\ IF Mutant = "drop_stage1_to_stage2_spill" THEN
+                   \* dead-ok: mutant-only: `WorkerStage1P2Row` `Mutant = "drop_stage1_to_stage2_spill"` drop branch
                    UNCHANGED <<wSpill2, spill2Corrupted>>
                  ELSE
                    /\ wSpill2' = [wSpill2 EXCEPT ![w] = @ \cup {r}]

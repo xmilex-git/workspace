@@ -72,6 +72,7 @@ Arrive(x) ==
      ELSE IF ~known[x] /\ ReserveUsed < R
      THEN pc' = [pc EXCEPT ![x] = "login"] /\ res' = [res EXCEPT ![x] = TRUE] /\ UNCHANGED <<free, dbaBlocked, refusedNonDba>>
      ELSE IF Mode = "evict" /\ ~known[x] /\ Waiting # {} /\ ~\E y \in Conns : pc[y] = "over"
+     \* dead-ok: the login over the reserve and its outcomes: Mode "evict" only (a comparison option), exercised by `mutant-opt-evict*`.
      THEN pc' = [pc EXCEPT ![x] = "over"] /\ UNCHANGED <<free, dbaBlocked, refusedNonDba>>
      ELSE /\ pc' = [pc EXCEPT ![x] = "list"] /\ UNCHANGED <<free, refusedNonDba>>
           \* kept out by waiting non-DBAs alone: every reserve seat is held by one
@@ -79,6 +80,7 @@ Arrive(x) ==
   /\ UNCHANGED <<known, since, clock, dbaIn>>
   /\ (pc'[x] # "login") => UNCHANGED res
 
+\* dead-ok: Refuse: in the chosen Mode "return" only an SSL non-DBA beyond the cap is refused (`ReserveWait.ssl`, `mutant-opt-ret...
 Refuse(x) == /\ pc' = [pc EXCEPT ![x] = "out"] /\ refusedNonDba' = TRUE /\ res' = [res EXCEPT ![x] = FALSE]
 
 (* the login settles the reserve seat (css_settle_fold_seat) *)
@@ -92,9 +94,11 @@ Login(x) ==
      \* Mode "return": an SSL connection cannot go back to the broker and follows the cap of (1)
      ELSE IF Mode = "hold" \/ Mode = "evict"
              \/ ((Mode = "cap" \/ (Mode = "return" /\ x \in SSL)) /\ Cardinality(Waiting) < R - 1)
+     \* dead-ok: a non-DBA waiting in a reserve seat and its move to a normal seat: modes "hold", "cap", "evict" and SSL connections o...
      THEN /\ pc' = [pc EXCEPT ![x] = "waitR"] /\ since' = [since EXCEPT ![x] = clock + 1] /\ clock' = clock + 1
           /\ UNCHANGED <<known, res, free, refusedNonDba, dbaIn>>
      ELSE IF Mode = "return" /\ x \notin SSL
+     \* dead-ok: the return to the broker: Mode "return" and a cleartext connection only (dead in the SSL and comparison cfgs).
      THEN /\ pc' = [pc EXCEPT ![x] = "list"] /\ known' = [known EXCEPT ![x] = TRUE] /\ res' = [res EXCEPT ![x] = FALSE]
           /\ UNCHANGED <<since, free, clock, refusedNonDba, dbaIn>>
      ELSE Refuse(x) /\ UNCHANGED <<known, since, free, clock, dbaIn>>
@@ -106,10 +110,12 @@ OverLogin(x) ==
   /\ IF x \in Dbas /\ Waiting # {}
      THEN \E y \in Waiting :
             /\ \A z \in Waiting : since[y] <= since[z]
+            \* dead-ok: the login over the reserve and its outcomes: Mode "evict" only (a comparison option), exercised by `mutant-opt-evict*`.
             /\ pc' = [pc EXCEPT ![x] = "in", ![y] = "out"] /\ refusedNonDba' = TRUE /\ dbaIn' = TRUE
             /\ res' = [res EXCEPT ![x] = TRUE, ![y] = FALSE]
             /\ UNCHANGED <<known, since, free, clock>>
      ELSE IF x \in Dbas
+     \* dead-ok: the login over the reserve and its outcomes: Mode "evict" only (a comparison option), exercised by `mutant-opt-evict*`.
      THEN pc' = [pc EXCEPT ![x] = "list"] /\ UNCHANGED <<known, res, since, free, clock, refusedNonDba, dbaIn>>
      ELSE Refuse(x) /\ UNCHANGED <<known, since, free, clock, dbaIn>>
   /\ UNCHANGED dbaBlocked
@@ -117,6 +123,7 @@ OverLogin(x) ==
 (* a waiting non-DBA moves to a normal seat given back *)
 Promote(x) ==
   /\ pc[x] = "waitR" /\ NormalFree
+  \* dead-ok: a non-DBA waiting in a reserve seat and its move to a normal seat: modes "hold", "cap", "evict" and SSL connections o...
   /\ pc' = [pc EXCEPT ![x] = "in"] /\ free' = free - 1 /\ since' = [since EXCEPT ![x] = 0]
   /\ res' = [res EXCEPT ![x] = FALSE]
   /\ UNCHANGED <<known, clock, dbaBlocked, refusedNonDba, dbaIn>>

@@ -205,6 +205,7 @@ RefillNote(s) ==
        /\ ~(bcb[p] = "absent" /\ FrameAvail)
        /\ todo' = [todo EXCEPT ![s] = @ \ {p}]
        /\ IF Mutant = "skip_other_io" /\ bcb[p] = "io"
+            \* dead-ok: `RefillNote` branch of `mutant-skip-other-io` only
             THEN /\ gone' = [gone EXCEPT ![s] = @ \cup {p}]
                  /\ UNCHANGED win
             ELSE /\ win' = [win EXCEPT ![s] = @ \cup {p}]
@@ -249,6 +250,7 @@ DropAbsent(s) ==
   /\ pc[s] = "run"
   /\ \E p \in win[s] :
        /\ bcb[p] = "absent"
+       \* dead-ok: `DropAbsent` body: `mutant-drop-on-victim` only
        /\ win' = [win EXCEPT ![s] = @ \ {p}]
        /\ gone' = [gone EXCEPT ![s] = @ \cup {p}]
   /\ UNCHANGED <<bcb, owner, reader, bottom, inflight, cq, res, todo, got, fix, need, pc, wantp, early, errs, deallocd, uaf, dup, foreignDemote, recycled>>

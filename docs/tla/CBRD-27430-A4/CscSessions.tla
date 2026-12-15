@@ -143,6 +143,7 @@ Init ==
   /\ stale = FALSE /\ unstable = FALSE /\ rrBad = FALSE
   /\ viaOrphan = FALSE /\ daemonWaited = FALSE /\ busyEnd = FALSE
 
+\* dead-ok: `Goto` (operator line); its uses in mutant-only branches: the nesting abort of `Acquire` and `EndSess` (`retire_react...
 Goto(t, l) == pc' = [pc EXCEPT ![t] = l]
 
 (* ---- the activation bracket (client_session_context.cpp) ---- *)
@@ -151,6 +152,7 @@ Goto(t, l) == pc' = [pc EXCEPT ![t] = l]
 \* then install the thread_local
 Acquire(t, c, next) ==
   IF active[t] # 0
+  \* dead-ok: no correct-variant activation finds the thread inside a bracket (`R_bracket`: `active[t] = 0` at every acquire label)...
   THEN /\ nested' = TRUE /\ Goto(t, "abort")
        /\ UNCHANGED <<owner, active, uaf, daemonWaited>>
   ELSE /\ IF Mutant = "no_mutex" THEN UNCHANGED owner ELSE /\ owner[c] = 0 /\ owner' = [owner EXCEPT ![c] = t]
@@ -194,11 +196,13 @@ Deact(t, next) ==
 
 \* csc_deactivate, second step: unlock bracket_mutex
 Unlock(t, next, reread) ==
+  \* dead-ok: mutant-only (`no_mutex`)
   /\ IF Mutant = "no_mutex" THEN UNCHANGED owner ELSE owner' = [owner EXCEPT ![tgt[t]] = 0]
   /\ Goto(t, IF Mutant = "reread" THEN reread ELSE next)
 
 \* csc_deactivate as it was in the old implementation: ctx->orphaned is read again after the unlock
 Reread(t, next) ==
+  \* dead-ok: mutant-only action (`reread`, the old `csc_deactivate`); `mutant-reread` fires it
   /\ uaf' = (uaf \/ cst[tgt[t]] # "live")
   /\ orphL' = [orphL EXCEPT ![t] = orphan[tgt[t]]]
   /\ Goto(t, next)
@@ -221,12 +225,14 @@ EndSess(t, s, next) ==
   /\ cscp[s] # 0 /\ active[t] = cscp[s]
   /\ ref' = [ref EXCEPT ![s] = @ - 1]
   /\ IF ref[s] - 1 > 0
+     \* dead-ok: the attacher's end is always the session's last reference: it holds the bracket only after the tracer's `csc_deactiva...
      THEN /\ busyEnd' = TRUE /\ smx' = [smx EXCEPT ![s] = 0] /\ Goto(t, next)
           /\ UNCHANGED <<sst, cscp, orphan, nested>>
      ELSE /\ UNCHANGED busyEnd
           \* the last reference's holder is inside the adopted context: in A4 only a bracket holder ends a folded
           \* session (a wire client's session has no context, csc_p = NULL)
           /\ IF Mutant = "retire_reactivate"
+             \* dead-ok: mutant-only; `mutant-retire-reactivate` fires it
              THEN /\ nested' = TRUE /\ Goto(t, "abort")
                   /\ UNCHANGED <<sst, cscp, orphan, smx>>
              ELSE /\ orphan' = [orphan EXCEPT ![cscp[s]] = TRUE]
@@ -241,13 +247,16 @@ InvOf(s) == IF Mutant = "shared_tm" THEN sharedInv ELSE inv[s]
 MirOf(s) == IF Mutant = "shared_tm" THEN sharedMir ELSE rrMir[s]
 
 SetInv(s, v) ==
+  \* dead-ok: mutant-only; the `mutant-shared-tm-*` cfgs fire it
   IF Mutant = "shared_tm" THEN sharedInv' = v /\ UNCHANGED inv ELSE inv' = [inv EXCEPT ![s] = v] /\ UNCHANGED sharedInv
 SetMir(s, v) ==
+  \* dead-ok: `SetMir` `shared_tm` branch; mutant-only
   IF Mutant = "shared_tm" THEN sharedMir' = v /\ UNCHANGED rrMir ELSE rrMir' = [rrMir EXCEPT ![s] = v] /\ UNCHANGED sharedMir
 
 TmVars == <<inv, sharedInv, fresh, rrHeld, rrMir, sharedMir, stale, unstable, rrBad>>
 
 \* every touch of the context's state checks it is alive and owned (WS_ASSERT_OWNED; csc_current)
+\* dead-ok: `Touch` (operator line), `TXfer` context; `TXfer` is disabled with `Xfer = FALSE` (assumption A-XFER); `mutant-xfer`...
 Touch(t) == uaf' = (uaf \/ active[t] = 0 \/ cst[active[t]] # "live" \/ areaLive = FALSE)
            /\ areaUaf' = (areaUaf \/ ~areaLive)
 
@@ -272,6 +281,7 @@ NoBootLock == Mutant = "no_boot_lock" \/ ServerInit
 
 TBootLock(s) ==
   /\ pc[s] = "bootlk"
+  \* dead-ok: mutant-only; `mutant-no-boot-lock` fires it
   /\ IF NoBootLock THEN UNCHANGED bootMx ELSE bootMx = 0 /\ bootMx' = s
   /\ Goto(s, "area")
   /\ UNCHANGED <<cst, orphan, owner, active, sst, ref, smx, cscp, connRef, adopted, orphL, work, tgt, aRef,
@@ -295,6 +305,7 @@ TAreaMake(s) ==
                  clsH, pvH, torn, bootMx, sawArea, TmVars, uaf, nested, badFree, areaUaf,
                  viaOrphan, daemonWaited, busyEnd>>
 
+\* dead-ok: `ReleaseBoot` `no_boot_lock` branch; mutant-only
 ReleaseBoot(s) == IF NoBootLock THEN UNCHANGED bootMx ELSE bootMx' = 0
 
 \* db_restart_ex succeeds: boot_register_client creates the session with one reference (the conn's), the boot
@@ -336,6 +347,7 @@ WorkVars == <<cst, orphan, owner, active, sst, ref, smx, cscp, connRef, adopted,
               torn, bootMx, sawArea, areaCnt, areaLive, nested, viaOrphan, daemonWaited, busyEnd>>
 
 CanWork(s) == pc[s] = "work" /\ work[s] < MaxWork
+\* dead-ok: `Step` (operator line), `TXfer` context
 Step(s, l) == Goto(s, l) /\ work' = [work EXCEPT ![s] = @ + 1]
 
 \* db_execute_statement: db_invalidate_mvcc_snapshot_before_statement (RC) sets the session's flag
@@ -350,9 +362,11 @@ TStmt(s) ==
 \* enter_server: drop the snapshot when the session's flag is set, and clear the flag
 Enter(s) ==
   /\ IF InvOf(s)
+     \* dead-ok: the flag is consumed by the statement's first enter (`R_tm`: `inv[s]` only at `enter1`); in the `TEnter1` context it...
      THEN /\ unstable' = (unstable \/ fresh[s])
           /\ fresh' = [fresh EXCEPT ![s] = TRUE]
           /\ SetInv(s, FALSE)
+          \* dead-ok: `Enter` flag-set branch, `TEnter2` context; as line 348
           /\ UNCHANGED stale
      ELSE /\ stale' = (stale \/ ~fresh[s])
           /\ UNCHANGED <<unstable, fresh, inv, sharedInv>>
@@ -374,6 +388,7 @@ TEnter2(s) ==
 TRR(s) ==
   /\ CanWork(s)
   /\ IF MirOf(s)
+     \* dead-ok: `TRR` mirror-set branch (main cfg only); a second `tran_lock_rep_read` in one transaction needs two work steps; `MaxW...
      THEN rrBad' = (rrBad \/ ~rrHeld[s]) /\ UNCHANGED <<rrHeld, rrMir, sharedMir>>
      ELSE rrHeld' = [rrHeld EXCEPT ![s] = TRUE] /\ SetMir(s, TRUE) /\ UNCHANGED rrBad
   /\ Touch(s)
@@ -404,9 +419,11 @@ TRollback(s) ==
 \* a server-half allocation of a call freed by the client half after the call returns
 TXfer(s) ==
   /\ Xfer /\ CanWork(s)
+  \* dead-ok: disabled with `Xfer = FALSE` (assumption A-XFER); `mutant-xfer` fires it
   /\ badFree' = (badFree \/ RouteP(s, "sv") # RouteP(s, "cl"))
   /\ Touch(s)
   /\ Step(s, "work")
+  \* dead-ok: `TXfer`; as line 402
   /\ UNCHANGED <<WorkVars, clsH, pvH, TmVars>>
 
 \* a session call that takes the session mutex (session_check_session / session_state_destroy shape); only a
@@ -462,6 +479,7 @@ TLateOp(s) ==
   /\ pc[s] = "late_op"
   /\ smx[s] = 0
   /\ Goto(s, "deact")
+  \* dead-ok: mutant-only action (`sessop_unref`); `mutant-sessop-unref` reaches it
   /\ UNCHANGED <<cst, orphan, owner, active, sst, ref, smx, cscp, connRef, adopted, orphL, work, tgt, aRef,
                  clsH, pvH, torn, bootMx, sawArea, areaCnt, areaLive, TmVars, uaf, nested, badFree, areaUaf,
                  viaOrphan, daemonWaited, busyEnd>>
@@ -482,6 +500,7 @@ TUnlock(s) ==
 TReread(s) ==
   /\ pc[s] = "reread"
   /\ Reread(s, "del")
+  \* dead-ok: mutant-only action (`reread`)
   /\ UNCHANGED <<cst, orphan, owner, active, sst, ref, smx, cscp, connRef, adopted, work, tgt, aRef,
                  clsH, pvH, torn, bootMx, sawArea, areaCnt, areaLive, TmVars, nested, badFree, areaUaf,
                  viaOrphan, daemonWaited, busyEnd>>
@@ -547,9 +566,11 @@ ARead ==
 \* mutant: the reference goes before the bracket is taken
 AUnrefEarly ==
   /\ pc[A] = "a_unref0"
+  \* dead-ok: mutant-only action (`a_unref_early`); `mutant-attach-unref-early` fires it
   /\ ref' = [ref EXCEPT ![tgt[A]] = @ - 1]
   /\ aRef' = FALSE
   /\ Goto(A, "a_act")
+  \* dead-ok: `AUnrefEarly`; as line 545
   /\ UNCHANGED <<cst, orphan, owner, active, sst, smx, cscp, connRef, adopted, orphL, work, tgt,
                  clsH, pvH, torn, bootMx, sawArea, areaCnt, areaLive, TmVars, uaf, nested, badFree, areaUaf,
                  viaOrphan, daemonWaited, busyEnd>>
@@ -594,6 +615,7 @@ AUnlock ==
 AReread ==
   /\ pc[A] = "a_reread"
   /\ Reread(A, "a_del")
+  \* dead-ok: mutant-only action (`reread`)
   /\ UNCHANGED <<cst, orphan, owner, active, sst, ref, smx, cscp, connRef, adopted, work, tgt, aRef,
                  clsH, pvH, torn, bootMx, sawArea, areaCnt, areaLive, TmVars, nested, badFree, areaUaf,
                  viaOrphan, daemonWaited, busyEnd>>

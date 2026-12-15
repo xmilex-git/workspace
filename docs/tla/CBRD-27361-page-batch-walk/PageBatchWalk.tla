@@ -103,6 +103,7 @@ NotDoneMixed == ~(ph = "done" /\ sawChunk /\ sawRow /\ sawDrop)
 NotDoneAfterRemoval == ~(ph = "done" /\ sawChunk /\ \E p \in Pages : ~alive[p])
 
 \* ---------------------------------------------------------------- the scan
+\* dead-ok: `Emit`'s body under `EmitRow` (chain cfgs) and `ConsumeRow` (iter cfgs): TLC counts an operator's body per call site,...
 Emit(r) == /\ em' = [em EXCEPT ![r] = TRUE]
            /\ dup' = (dup \/ em[r])
            /\ stray' = (stray \/ ~IsAns(rec[r]))
@@ -126,17 +127,20 @@ NextFirst == /\ ph = "next" /\ ~started
 
 \* scan_batch_next_page with the page let go: fixed again to find its successor
 NextRefix == /\ ph = "next" /\ started /\ ~fixed
+             \* dead-ok: `NextRefix`, `CollectRefix`: iter mode only (chain cfgs, `uncovered-ok`): in chain mode the row path fixes the page a...
              /\ fixed' = TRUE /\ badFix' = (badFix \/ ~alive[cur]) /\ unfixedFlag' = FALSE
              /\ UNCHANGED <<rec, alive, learned, em, ph, cur, front, cstart, cend, npos, more, rpos,
                             ptrValid, started, uaf, dup, stray, sawChunk, sawRow, sawDrop>>
 
 \* the chunk's slots and flags are read only while a chunk is out; the model zeroes them after it
+\* dead-ok: `ClearChunk` under `ConsumeFallback` (mutant `fallback_after_consume` only) and under the other mode's `ChunkDone` ca...
 ClearChunk == cstart' = 0 /\ cend' = 0 /\ npos' = 0 /\ more' = FALSE /\ ptrValid' = FALSE
 
 \* heap_vpid_next from the held page, the next page fixed (OLD_PAGE_PREVENT_DEALLOC) before the held one
 \* is released (pgbuf_replace_watcher): both latched, one step
 Later == {q \in Pages : q > cur /\ alive[q]}
 Hop == IF Later = {}
+       \* dead-ok: `Hop`'s body under `NextHopLate` (mutant `unfix_before_next` only); evaluated under `NextHop`
        THEN /\ fixed' = FALSE /\ ph' = "done"
             /\ UNCHANGED <<cur, front, unfixedFlag>>
        ELSE /\ \E q \in Later : Least(q, Later) /\ cur' = q
@@ -149,18 +153,22 @@ NextHop == /\ ph = "next" /\ started /\ fixed /\ Mutant # "unfix_before_next"
 
 \* mutant: the held page released before its successor is found and fixed
 NextUnfixFirst == /\ ph = "next" /\ started /\ fixed /\ Mutant = "unfix_before_next"
+                  \* dead-ok: `NextUnfixFirst`: mutant `unfix_before_next` only
                   /\ fixed' = FALSE /\ ph' = "nexthop"
                   /\ UNCHANGED <<rec, alive, learned, em, cur, front, cstart, cend, npos, more, rpos,
                                  ptrValid, unfixedFlag, started, uaf, badFix, dup, stray,
                                  sawChunk, sawRow, sawDrop>>
 NextHopLate == /\ ph = "nexthop"
+               \* dead-ok: `NextHopLate`: mutant `unfix_before_next` only
                /\ badFix' = (badFix \/ ~alive[cur])
                /\ Hop
+               \* dead-ok: `NextHopLate`: mutant `unfix_before_next` only
                /\ UNCHANGED <<rec, alive, learned, em, cstart, cend, npos, more, rpos, ptrValid, started,
                               uaf, dup, stray, sawChunk, sawRow, sawDrop>>
 
 \* heap_page_collect_visible fixes the page when the watcher was let go (iter mode, after a chunk's rows went out)
 CollectRefix == /\ ph = "collect" /\ ~fixed
+                \* dead-ok: `NextRefix`, `CollectRefix`: iter mode only (chain cfgs, `uncovered-ok`): in chain mode the row path fixes the page a...
                 /\ fixed' = TRUE /\ badFix' = (badFix \/ ~alive[cur]) /\ unfixedFlag' = FALSE
                 /\ UNCHANGED <<rec, alive, learned, em, ph, cur, front, cstart, cend, npos, more, rpos,
                                ptrValid, started, uaf, dup, stray, sawChunk, sawRow, sawDrop>>
@@ -238,9 +246,11 @@ RunRefix == /\ ph = "runrefix"
 
 \* the chain's blocking node takes the chunk's rows from the page, in row order (one step per row: finer than
 \* the code, where the whole chunk is one step under the latch)
+\* dead-ok: `ChunkDone` under the other mode's end action (`EmitEnd` in chain cfgs, `ConsumeEnd` in iter cfgs)
 ChunkDone == /\ front' = npos /\ ph' = (IF more THEN "collect" ELSE "next") /\ ClearChunk
 ConsumeRow == /\ ph = "consume"
               /\ AnsIn(front, cend) # {}
+              \* dead-ok: `ConsumeRow`, `ConsumeEnd`: chain mode only (iter cfgs)
               /\ \E s \in AnsIn(front, cend) : Least(s, AnsIn(front, cend)) /\ Emit(<<cur, s>>) /\ front' = s
               /\ uaf' = (uaf \/ ~fixed \/ ~ptrValid)
               /\ sawChunk' = TRUE
@@ -249,10 +259,12 @@ ConsumeRow == /\ ph = "consume"
 ConsumeEnd == /\ ph = "consume"
               /\ AnsIn(front, cend) = {}
               /\ ChunkDone
+              \* dead-ok: `ConsumeRow`, `ConsumeEnd`: chain mode only (iter cfgs)
               /\ UNCHANGED <<rec, alive, learned, em, cur, fixed, rpos,
                              unfixedFlag, started, uaf, badFix, dup, stray, sawChunk, sawRow, sawDrop>>
 \* mutant: a node accumulates part of the chunk and then hands it back
 ConsumeFallback == /\ ph = "consume" /\ Mutant = "fallback_after_consume" /\ front > cstart
+                   \* dead-ok: `ConsumeFallback`: mutant `fallback_after_consume` only
                    /\ ph' = "row" /\ rpos' = cstart /\ ClearChunk
                    /\ UNCHANGED <<rec, alive, learned, em, cur, fixed, front,
                                   unfixedFlag, started, uaf, badFix, dup, stray, sawChunk, sawRow, sawDrop>>
@@ -260,18 +272,21 @@ ConsumeFallback == /\ ph = "consume" /\ Mutant = "fallback_after_consume" /\ fro
 \* environment-assumption mutant: an ordered fix on this thread under the blocking node lets the page go and fixes
 \* it again (qexec_batch_eligible () and the fixed-scan rules keep every such operator off a batch block)
 ConsumeDrop == /\ ph = "consume" /\ Mutant = "tail_drop" /\ ptrValid
+               \* dead-ok: `ConsumeDrop`: mutant `tail_drop` only (the environment assumption)
                /\ ptrValid' = FALSE /\ unfixedFlag' = TRUE /\ sawDrop' = TRUE
                /\ UNCHANGED <<rec, alive, learned, em, ph, cur, fixed, front, cstart, cend, npos, more, rpos,
                               started, uaf, badFix, dup, stray, sawChunk, sawRow>>
 
 \* scan_batch_iter_next: the kept rows' records copied out (scan_batch_copy_kept), then the page let go
 Copy == /\ ph = "copy"
+        \* dead-ok: `Copy`, `EmitRow`, `EmitEnd`: iter mode only (chain cfgs)
         /\ uaf' = (uaf \/ ~fixed \/ ~ptrValid)
         /\ fixed' = FALSE /\ ptrValid' = FALSE /\ ph' = "emit"
         /\ UNCHANGED <<rec, alive, learned, em, cur, front, cstart, cend, npos, more, rpos, unfixedFlag,
                        started, badFix, dup, stray, sawChunk, sawRow, sawDrop>>
 EmitRow == /\ ph = "emit"
            /\ AnsIn(front, cend) # {}
+           \* dead-ok: `Copy`, `EmitRow`, `EmitEnd`: iter mode only (chain cfgs)
            /\ \E s \in AnsIn(front, cend) : Least(s, AnsIn(front, cend)) /\ Emit(<<cur, s>>) /\ front' = s
            /\ sawChunk' = TRUE
            /\ UNCHANGED <<rec, alive, learned, ph, cur, fixed, cstart, cend, npos, more, rpos, ptrValid,
@@ -279,6 +294,7 @@ EmitRow == /\ ph = "emit"
 EmitEnd == /\ ph = "emit"
            /\ AnsIn(front, cend) = {}
            /\ ChunkDone
+           \* dead-ok: `Copy`, `EmitRow`, `EmitEnd`: iter mode only (chain cfgs)
            /\ UNCHANGED <<rec, alive, learned, em, cur, fixed, rpos,
                           unfixedFlag, started, uaf, badFix, dup, stray, sawChunk, sawRow, sawDrop>>
 
@@ -294,6 +310,7 @@ RowNext == /\ ph = "row" /\ fixed
            /\ \E s \in AnsIn(rpos, NS) :
                 /\ Least(s, AnsIn(rpos, NS)) /\ Emit(<<cur, s>>) /\ rpos' = s /\ front' = s
                 /\ \/ fixed' = FALSE /\ (Mode = "iter" \/ rec[<<cur, s>>] = "off")
+                   \* dead-ok: `RowNext`'s keep-the-page branch `fixed' = TRUE /\ Mode = "chain"`: chain mode only (iter cfgs)
                    \/ fixed' = TRUE /\ Mode = "chain"
            /\ sawRow' = TRUE
            /\ UNCHANGED <<rec, alive, learned, ph, cur, cstart, cend, npos, more, ptrValid, unfixedFlag,

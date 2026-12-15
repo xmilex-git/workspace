@@ -162,6 +162,7 @@ MasterSeesServerGone ==
 MasterEscalate(g) ==
     /\ Escalate = "kill_server"
     /\ MasterSeesServer /\ ent[g] = "dereg" /\ srvUp
+    \* dead-ok: `MasterEscalate`: `HaGroup.liveness-stop-assumed` is the option without it
     /\ srvUp' = FALSE
     /\ alive' = [h \in Groups |-> {}]
     /\ stopReq' = [h \in Groups |-> {}]
@@ -172,6 +173,7 @@ MasterEscalate(g) ==
 
 MasterCrash ==
     /\ mUp /\ mEp < MaxMCrash
+    \* dead-ok: `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an un...
     /\ mUp' = FALSE
     /\ ent' = [g \in Groups |-> "none"]
     /\ entGen' = IF GenReset THEN [g \in Groups |-> 0] ELSE entGen
@@ -182,6 +184,7 @@ MasterCrash ==
 
 MasterStart ==
     /\ ~mUp
+    \* dead-ok: `MasterCrash`, `MasterStart`: the liveness cfgs have no cub_master crash (a group left by it refuses starts for an un...
     /\ mUp' = TRUE /\ mEp' = mEp + 1
     /\ UNCHANGED <<ent, entGen, link, srvUp, sConn, alive, stopReq, toSrv, toMas, nFail, nSCrash, nUser, ev, quitRead>>
 
@@ -201,6 +204,7 @@ ServerRecv(g) ==
                THEN /\ alive' = [alive EXCEPT ![g] = @ \cup {[c |-> sConn, n |-> m.n]}]
                     /\ toMas' = MasQ(g, Msg("started", m.n))
                     /\ UNCHANGED <<stopReq, ev>>
+               \* dead-ok: the refusal of a start: reached only after a cub_master crash (`HaGroup.witness-refused`)
                ELSE /\ toMas' = MasQ(g, Msg("ended", m.n))      \* a group of that kind and peer still exists
                     /\ ev' = ev \cup {"refused"}
                     /\ UNCHANGED <<alive, stopReq>>
@@ -243,6 +247,7 @@ GroupQuits(g, id) ==
 \* the server sees the master's connection closed: its groups stop, as the processes did
 ServerSeesMasterGone ==
     /\ srvUp /\ link = "masGone"
+    \* dead-ok: `ServerSeesMasterGone`: same
     /\ link' = "none"
     /\ toSrv' = NoMsgs
     /\ stopReq' = IF Mutant = "no_stop_on_masgone" THEN stopReq ELSE alive

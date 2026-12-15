@@ -95,6 +95,7 @@ FreeSlots == Slots \ {slot[s] : s \in Sess}
 
 \* the session's connection ends; its slot is given back (the transaction table entry is freed at the end)
 Close(s, by) ==
+  \* dead-ok: the body of the operator `Close`: TLC counts its coverage at the uses (`ClientGone`, `Refuse`, `OpReply`, `StartEndPr...
   /\ st' = [st EXCEPT ![s] = "closed"]
   /\ slot' = [slot EXCEPT ![s] = NoS]
   /\ endedBy' = [endedBy EXCEPT ![s] = IF endedBy[s] = "none" THEN by ELSE endedBy[s]]
@@ -114,6 +115,7 @@ ClientGone(s) ==
   /\ st[s] = "open"
   /\ Close(s, "client")
   /\ IF Mutant = "release_on_close"
+       \* dead-ok: `ClientGone`'s branch of `mutant-release-on-close` only
        THEN /\ owner' = NoS
             /\ badLoss' = (badLoss \/ (owner # NoS /\ owner # s))
        ELSE UNCHANGED <<owner, badLoss>>
@@ -132,6 +134,7 @@ Send(s, k) ==
 
 \* a reply goes out; to a closed connection it is lost. An ok reply to a session that lost CDC is the ghost.
 Reply(s, ok) ==
+  \* dead-ok: the body of the operator `Reply`: counted at its uses (`StartClaim`, `OpReply`, `EndReq`, `StartEndPrev`)
   /\ okAfterLost' = (okAfterLost \/ (ok /\ st[s] = "open" /\ lost[s]))
 
 \* the refusal of a request of a session that does not own CDC: the session ends, its client reads -10 as develop's
@@ -151,6 +154,7 @@ StartClaim(s) ==
        ELSE /\ owner' = s
             /\ lost' = [y \in Sess |-> IF y = s THEN FALSE ELSE IF y = owner /\ st[y] = "open" THEN TRUE ELSE lost[y]]
             /\ IF EndsOldOwner /\ owner \notin {NoS, s}
+                 \* dead-ok: `StartClaim`'s branch of the mutants `end_by_id` and `end_by_slot` only
                  THEN /\ pend' = [pend EXCEPT ![s] = IF Mutant = "end_by_slot" THEN slot[owner] ELSE owner]
                       /\ pendWho' = [pendWho EXCEPT ![s] = owner]
                       /\ pc' = [pc EXCEPT ![s] = "startEnd"]
@@ -169,11 +173,13 @@ StartEndPrev(s) ==
          THEN IF \E y \in Sess : st[y] = "open" /\ slot[y] = h
                 THEN LET z == CHOOSE y \in Sess : st[y] = "open" /\ slot[y] = h IN
                        /\ Close(z, "takeover")
+                       \* dead-ok: `StartEndPrev`, which only the mutants `end_by_id` and `end_by_slot` enable (`uncovered-ok` in the pass cfgs)
                        /\ foreignEnd' = (foreignEnd \/ z # pendWho[s])
                        /\ ownerEnded' = (ownerEnded \/ z = owner)
                 ELSE UNCHANGED <<st, slot, endedBy, foreignEnd, ownerEnded>>
          ELSE IF h \in Sess /\ st[h] = "open"
                 THEN /\ Close(h, "takeover")
+                     \* dead-ok: `StartEndPrev`, which only the mutants `end_by_id` and `end_by_slot` enable (`uncovered-ok` in the pass cfgs)
                      /\ foreignEnd' = (foreignEnd \/ h # pendWho[s])
                      /\ ownerEnded' = (ownerEnded \/ h = owner)
                 ELSE UNCHANGED <<st, slot, endedBy, foreignEnd, ownerEnded>>
@@ -181,6 +187,7 @@ StartEndPrev(s) ==
   /\ pendWho' = [pendWho EXCEPT ![s] = NoS]
   /\ pc' = [pc EXCEPT ![s] = "idle"]
   /\ Reply(s, TRUE)
+  \* dead-ok: `StartEndPrev`, which only the mutants `end_by_id` and `end_by_slot` enable (`uncovered-ok` in the pass cfgs)
   /\ UNCHANGED <<owner, nreq, lost, badLoss>>
 
 (* FIND_LSA, GET_LOGINFO_METADATA, GET_LOGINFO: log_extract_owner_is_owner, then the work (the metadata waits

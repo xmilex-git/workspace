@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Helper for tools/tla/tla-check:
+  dead-check <tla_file> <dead_line1> [dead_line2 ...]
+      Prints unexplained <Module>.tla:<line> entries (one per line).
+      A dead line N is explained if:
+        - outside PlusCal translation: line N, line N-1, or the start (or start-1) of its
+          contiguous dead-line run carries `\\* dead-ok: <reason>`.
+        - inside `\\* BEGIN TRANSLATION`..`\\* END TRANSLATION`: the enclosing translated
+          action `<Label> ==` has `\\* dead-ok: <reason>` inside its PlusCal `<Label>:`
+          block (or immediately above `<Label>:`) or `\\* dead-ok: <Label> <reason>` above
+          `\\* BEGIN TRANSLATION`.
+  cache-key <dir> <cfg_file> <module> <toolchain_path> <apalache_types_path>
+      Computes a deterministic sha256 cache key over:
+        - transitive local .tla dependencies of <module>.tla (canonicalized so ordinary
+          full-line `\\*` comments not separating a `dead-ok:` from its expression do not
+          invalidate the cache),
+        - the .cfg file,
+        - verification-relevant sections of MAP.md (## Claim, ## Mutants, trace-exempt:),
+        - toolchain path, apalache-types script, and schema version.
+"""
+import hashlib
+import os
+import re
+import sys
+
+CACHE_SCHEMA = "tla-check-cache-v1"
+DEAD_OK_RE = re.compile(r"\\[*]\s*dead-ok:\s*\S")
+DIRECTIVE_RE = re.compile(
+    r"^\s*\\[*]\s*(?:dead-ok|apalache-type|timeout|expect|tlc|apalache|uncovered-ok|deadlock-off):"
+)
+PLAIN_COMMENT_RE = re.compile(r"^\s*\\[*]")
+
+
+def check_dead(tla_path, dead_lines):
+    mod = os.path.basename(tla_path)
+    with open(tla_path, encoding="utf-8", errors="replace") as f:
+        lines = [""] + f.read().splitlines()  # 1-indexed
+
+    begin_tr = None
+    end_tr = None
+    for idx, line in enumerate(lines[1:], 1):
+        if begin_tr is None and re.match(r"^\s*\\[*]\s*BEGIN TRANSLATION\b", line):
+            begin_tr = idx
+        elif begin_tr is not None and end_tr is None and re.match(r"^\s*\\[*]\s*END TRANSLATION\b", line):
+            end_tr = idx
+
+    # Build PlusCal label -> has_dead_ok map if translation block exists.
+    pcal_label_ok = set()
+    pcal_named_ok = set()
+    if begin_tr is not None:
+        pre = lines[1:begin_tr]
+        cur_label = None
+        for i, line in enumerate(pre, 1):
+            m_named = re.search(r"\\[*]\s*dead-ok:\s*([A-Za-z0-9_]+)\s+\S", line)
+            if m_named:
+                pcal_named_ok.add(m_named.group(1))
+            m_lbl = re.match(r"^\s*([A-Za-z0-9_]+)\s*:(?!=)", line)
+            if m_lbl and m_lbl.group(1) not in ("define", "variables", "variable", "begin", "fair", "process", "procedure", "macro"):
+                cur_label = m_lbl.group(1)
+                if DEAD_OK_RE.search(line) or (i > 1 and DEAD_OK_RE.search(pre[i - 2])):
+                    pcal_label_ok.add(cur_label)
+            elif re.match(r"^\s*end\s+(?:process|algorithm|procedure|macro)\b", line):
+                cur_label = None
+            if cur_label and DEAD_OK_RE.search(line):
+                pcal_label_ok.add(cur_label)
+
+    dead_set = set(dead_lines)
+    unexplained = []
+
+    for n in sorted(dead_set):
+        if n < 1 or n >= len(lines):
+            unexplained.append(f"{mod}:{n}")
+            continue
+        if begin_tr is not None and end_tr is not None and begin_tr < n < end_tr:
+            # Find enclosing translated action `Act ==`
+            act = None
+            for k in range(n, begin_tr, -1):
+                m_act = re.match(r"^([A-Za-z0-9_]+)\s*(?:\([^)]*\))?\s*==", lines[k])
+                if m_act:
+                    act = m_act.group(1)
+                    break
+            if act and (act in pcal_label_ok or act in pcal_named_ok):
+                continue
+            # Also accept direct inline/above dead-ok just in case
+            if DEAD_OK_RE.search(lines[n]) or (n > 1 and DEAD_OK_RE.search(lines[n - 1])):
+                continue
+            unexplained.append(f"{mod}:{n}" + (f"({act})" if act else ""))
+            continue
+
+        # Pure TLA+ line: check n, n-1, or walk up contiguous dead lines to start / start-1.
+        ok = False
+        k = n
+        while k >= 1:
+            if DEAD_OK_RE.search(lines[k]) or (k > 1 and DEAD_OK_RE.search(lines[k - 1])):
+                ok = True
+                break
+            if (k - 1) in dead_set:
+                k -= 1
+            else:
+                break
+        if not ok:
+            unexplained.append(f"{mod}:{n}")
+
+    return unexplained
+
+
+def local_tla_deps(spec_dir, root_module):
+    visited = set()
+    queue = [root_module]
+    while queue:
+        mod = queue.pop(0)
+        if mod in visited:
+            continue
+        path = os.path.join(spec_dir, f"{mod}.tla")
+        if not os.path.isfile(path):
+            continue
+        visited.add(mod)
+        text = open(path, encoding="utf-8", errors="replace").read()
+        # EXTENDS A, B, C
+        for m in re.finditer(r"^\s*EXTENDS\s+([^\n]+)", text, re.MULTILINE):
+            body = re.sub(r"\\[*].*", "", m.group(1))
+            for name in re.findall(r"[A-Za-z0-9_]+", body):
+                if os.path.isfile(os.path.join(spec_dir, f"{name}.tla")) and name not in visited:
+                    queue.append(name)
+        # [LOCAL] INSTANCE Mod
+        for m in re.finditer(r"\bINSTANCE\s+([A-Za-z0-9_]+)", text):
+            name = m.group(1)
+            if os.path.isfile(os.path.join(spec_dir, f"{name}.tla")) and name not in visited:
+                queue.append(name)
+    return sorted(visited)
+
+
+def canonicalize_tla(path):
+    """Strip ordinary full-line \\* comments outside (* ... *) blocks unless they immediately
+    follow a \\* dead-ok: directive (so separating a dead-ok from its expression invalidates cache)."""
+    out = []
+    in_block = 0
+    prev_was_dead_ok = False
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            stripped = line.rstrip("\r\n")
+            if in_block == 0 and "(*" not in stripped and "*)" not in stripped:
+                if DIRECTIVE_RE.match(stripped):
+                    out.append(stripped)
+                    prev_was_dead_ok = bool(DEAD_OK_RE.search(stripped))
+                    continue
+                if PLAIN_COMMENT_RE.match(stripped) and not prev_was_dead_ok:
+                    continue
+                out.append(stripped)
+                if stripped.strip():
+                    prev_was_dead_ok = False
+                continue
+            # Track (* ... *) nesting conservatively; keep block lines verbatim.
+            in_block += stripped.count("(*") - stripped.count("*)")
+            if in_block < 0:
+                in_block = 0
+            out.append(stripped)
+            prev_was_dead_ok = False
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def relevant_map_bytes(map_path):
+    if not os.path.isfile(map_path):
+        return b""
+    out = []
+    sec = ""
+    with open(map_path, encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            line = raw.rstrip("\r\n")
+            if line.startswith("## "):
+                sec = line
+            if re.match(r"^trace-exempt:\s*\S", line):
+                out.append(line)
+            elif sec.startswith("## Claim") or sec.startswith("## Mutants"):
+                out.append(line)
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def compute_cache_key(spec_dir, cfg_path, module, toolchain, apalache_types):
+    h = hashlib.sha256()
+    h.update(f"schema:{CACHE_SCHEMA}\n".encode())
+    h.update(f"toolchain:{toolchain}\n".encode())
+    if os.path.isfile(apalache_types):
+        h.update(b"apalache-types:")
+        h.update(open(apalache_types, "rb").read())
+    h.update(b"\ncfg:")
+    h.update(open(cfg_path, "rb").read())
+    h.update(b"\nmap:")
+    h.update(relevant_map_bytes(os.path.join(spec_dir, "MAP.md")))
+    for mod in local_tla_deps(spec_dir, module):
+        p = os.path.join(spec_dir, f"{mod}.tla")
+        h.update(f"\ntla:{mod}.tla\n".encode())
+        h.update(canonicalize_tla(p))
+    return h.hexdigest()
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("usage: tla-helper <dead-check|cache-key> ...", file=sys.stderr)
+        return 2
+    cmd = sys.argv[1]
+    if cmd == "dead-check":
+        tla_path = sys.argv[2]
+        dead_lines = [int(x) for x in sys.argv[3:] if x.isdigit()]
+        bad = check_dead(tla_path, dead_lines)
+        for item in bad:
+            print(item)
+        return 0
+    if cmd == "cache-key":
+        spec_dir, cfg_path, module, toolchain, apalache_types = sys.argv[2:7]
+        print(compute_cache_key(spec_dir, cfg_path, module, toolchain, apalache_types))
+        return 0
+    print(f"unknown command: {cmd}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

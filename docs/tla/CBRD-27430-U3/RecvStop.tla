@@ -61,6 +61,7 @@ StopRequest ==
     /\ rpc # "ended" /\ ~stop /\ ~halfStop /\ stops < MaxStops
     /\ stops' = stops + 1
     /\ IF Mutant = "shutdown_first"
+       \* dead-ok: the two sections of `RecvStop.mutant-shutdown-first` only (`StopRequest`'s first branch, `StopFlagLate`)
        THEN /\ halfStop' = TRUE
             /\ sock' = IF sock = "open" THEN "shut" ELSE sock
             /\ UNCHANGED stop
@@ -72,6 +73,7 @@ StopRequest ==
 \* mutant shutdown_first: the flag in a second step
 StopFlagLate ==
     /\ halfStop
+    \* dead-ok: the two sections of `RecvStop.mutant-shutdown-first` only (`StopRequest`'s first branch, `StopFlagLate`)
     /\ stop' = TRUE /\ halfStop' = FALSE
     /\ UNCHANGED <<sock, rpc, peerAlive, hdr, apc, stops, sent, copied, applied, falseDead, falseSleep, hold>>
 

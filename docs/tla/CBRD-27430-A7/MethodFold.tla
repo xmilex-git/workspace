@@ -229,9 +229,11 @@ TCall(s) ==
      THEN /\ sp' = [sp EXCEPT ![s] = IF dep[s] = 0 THEN "resume" ELSE "q2"]
           /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, wireFail, gateRefused, deepSeen, base, rightsOver>>
      ELSE IF Mutant = "gate_worker"
+     \* dead-ok: mutant-only branch
      THEN /\ gateRefused' = TRUE /\ sp' = [sp EXCEPT ![s] = IF dep[s] = 0 THEN "resume" ELSE "q2"]
           /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, wireFail, deepSeen, base, rightsOver>>
      ELSE IF Mutant = "wire"
+     \* dead-ok: mutant-only branch
      THEN /\ wireFail' = TRUE /\ sp' = [sp EXCEPT ![s] = IF dep[s] = 0 THEN "resume" ELSE "q2"]
           /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, gateRefused, deepSeen, base, rightsOver>>
      ELSE \E rights \in (IF dep[s] + 1 > DeepAt THEN BOOLEAN ELSE {FALSE}) :

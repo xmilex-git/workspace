@@ -112,6 +112,7 @@ Init ==
   /\ rexists = FALSE
   /\ rok = FALSE
   /\ rset = {}
+  \* dead-ok: dead only in the `BuildNote` instance of `Append` (the other instances evaluate them): `BuildNote` is the `per_row_re...
   /\ rshape = 0
   /\ rlsa = 0
   /\ rpend = FALSE
@@ -189,6 +190,7 @@ Alter ==
   /\ scope' = Rows
   /\ UNCHANGED <<heap, phase, iset, ishape, ilsa, hz, bextra, dok, dset, dshape, dlsa, cp, bk>> /\ UNCHANGED rcv
 
+\* dead-ok: `BuildNote` body, mutant only
 \* build-start record, then the scan and the page writes (no content redo); hz is the horizon
 BuildStart ==
   /\ rphase = "idle" /\ phase = "none"
@@ -298,6 +300,7 @@ BackupCopy ==
 MediaStart ==
   /\ rphase = "idle" /\ bk.st = "copied"
   /\ \E s \in bk.epos..len : rstop' = s
+  \* dead-ok: dead only in the `vidx` instance of `IdxRedo`: `VacuumLate` requires a committed index, so a `vidx` record always has...
   /\ rphase' = "replay"
   /\ rkind' = "media"
   /\ rpos' = bk.pos
@@ -308,6 +311,7 @@ MediaStart ==
   /\ rset' = bk.set
   /\ rshape' = bk.shape
   /\ rlsa' = bk.lsa
+  \* dead-ok: the C2 violation branch; reached only by mutants
   /\ rcpos' = bk.cpos
   /\ rcommitted' = (bk.phase = "committed")
   /\ rprepared' = (bk.phase = "prepared")
@@ -345,6 +349,7 @@ IdxRedo(rec, p, newset) ==
          /\ UNCHANGED <<rset, rcorrupt, rapplied>>
   ELSE IF rok /\ p <= rlsa
     THEN UNCHANGED <<rset, rcorrupt, rskipped, rapplied>>
+  \* dead-ok: the `replay_at_end` mutant branch
   ELSE IF rok /\ rset = rec.pset /\ rshape = rec.pshape
     THEN /\ rset' = newset
          /\ rapplied' = TRUE
@@ -361,6 +366,7 @@ ReplayStep ==
   /\ LET rec == log[rpos + 1]
          p == rpos + 1
      IN
+     \* dead-ok: the last ELSE: replay never reaches a `nop` or `note` slot in the correct variant (rstop <= len, `note` is mutant only)
      IF rec.k = "ins" THEN
             /\ rheap' = [rheap EXCEPT ![rec.r] = "live"]
             /\ IdxRedo(rec, p, rset \cup {rec.r})

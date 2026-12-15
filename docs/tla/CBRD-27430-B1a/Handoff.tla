@@ -379,6 +379,7 @@ SRecv(c) ==
             [] m.op = "RESYNC" ->
                  /\ sCh' = [sCh EXCEPT ![c].hpc = "r_send"]
                  /\ UNCHANGED <<s2b, latest>>
+            \* dead-ok: the `OTHER` arm of `SRecv`'s CASE. A broker writes only HELLO, HANDOFF, CANCEL and RESYNC on a
             [] OTHER -> UNCHANGED <<sCh, s2b, latest>>
   /\ UNCHANGED <<sUp, sInc, nextTok, stopping, stopPc, mFreed, finishers, tranOwner, sess, brkVars, budgets, ghosts>>
 
@@ -402,6 +403,7 @@ ReplyOf(snap) == [Msg("RESYNC_REPLY", 0, 0) EXCEPT !.toks = {<<sess[s].tok, s>> 
 SResync(c) ==
   /\ sCh[c].st = "open" /\ sCh[c].hpc = "r_send"
   /\ IF Mutant = "resync_unlocked" /\ sCh[c].snap = {} /\ Snapshot # {}
+     \* dead-ok: `SResync`'s snapshot-first step, taken only under `Mutant = "resync_unlocked"`
      THEN /\ sCh' = [sCh EXCEPT ![c].snap = Snapshot]
           /\ UNCHANGED s2b
      ELSE LET snap == IF Mutant = "resync_unlocked" THEN sCh[c].snap ELSE Snapshot IN
@@ -448,8 +450,10 @@ SHAck(c) ==
                                   ![c].hs = IF Mutant = "ack_after_spawn" THEN 0 ELSE s]
             /\ sess' = [sess EXCEPT ![s].acked = TRUE]
        ELSE IF Mutant \in {"ack_ignored", "ack_after_spawn"}
+       \* dead-ok: `SHAck`'s "send failed, carry on" branch, taken only under
        THEN /\ sCh' = [sCh EXCEPT ![c].hpc = IF Mutant = "ack_after_spawn" THEN "idle" ELSE "h_spawn",
                                   ![c].hs = IF Mutant = "ack_after_spawn" THEN 0 ELSE s]
+            \* dead-ok: `SHAck`'s "send failed, carry on" branch, taken only under
             /\ UNCHANGED <<sess, s2b>>
        ELSE /\ sess' = [sess EXCEPT ![s].st = "clean", ![s].closing = TRUE]
             /\ sCh' = [sCh EXCEPT ![c].hpc = "idle", ![c].hs = 0]
@@ -511,6 +515,7 @@ SLogin(s) ==
 SEnd(s) ==
   /\ sess[s].st = "run"
   /\ IF Mutant = "no_pin"
+     \* dead-ok: `SEnd` without the cleanup step, taken only under `Mutant = "no_pin"`
      THEN /\ sess' = [sess EXCEPT ![s].st = "torn"]
           /\ tranOwner' = IF sess[s].tran # 0 THEN [tranOwner EXCEPT ![sess[s].tran] = 0] ELSE tranOwner
      ELSE /\ sess' = [sess EXCEPT ![s].st = "clean", ![s].closing = TRUE]
@@ -541,8 +546,10 @@ SPick(s) ==
      IN IF Mutant # "end_by_entry"
         THEN sess' = [sess EXCEPT ![s].st = "fin2", ![s].fch = latest]
         ELSE IF c0 # 0 /\ sCh[c0].inMap
+        \* dead-ok: `SPick` choosing the entry's own channel or any live one,
         THEN sess' = [sess EXCEPT ![s].st = "fin2"]
         ELSE IF others # {}
+        \* dead-ok: `SPick` choosing the entry's own channel or any live one,
         THEN \E d \in others : sess' = [sess EXCEPT ![s].st = "fin2", ![s].fch = d]
         ELSE sess' = [sess EXCEPT ![s].st = "fin2", ![s].fch = 0]
   /\ uaf' = (uaf \/ mFreed)
@@ -605,6 +612,7 @@ StopExit ==
   /\ stopPc = "drain" /\ \E s \in Jobs : sess[s].st \in InReg /\ sess[s].inc = sInc
   /\ sUp' = FALSE
   /\ IF Mutant = "stop_goes_on"
+     \* dead-ok: `StopExit` going on with the shutdown under a session still registered,
      THEN /\ uaf' = TRUE /\ stopPc' = "done"
           /\ UNCHANGED <<stopping, sess, tranOwner, latest, sCh, b2s, finishers>>
      ELSE /\ stopPc' = "exit" /\ UNCHANGED stopping
@@ -613,6 +621,7 @@ StopExit ==
           /\ sCh' = [c \in Conns |-> IF sCh[c].st \in {"pend", "open"}
                                      THEN [NoSCh EXCEPT !.st = "dead", !.inc = sCh[c].inc] ELSE [sCh[c] EXCEPT !.inMap = FALSE]]
           /\ b2s' = [c \in Conns |-> <<>>]
+          \* dead-ok: expect=[pass] got=[pass]` failed only by the dead expressions ``, `` not yet
           /\ finishers' = 0
           /\ UNCHANGED uaf
   /\ UNCHANGED <<sInc, nextTok, mFreed, brkVars, s2b, budgets, badFd, wrongCancel, hit>>

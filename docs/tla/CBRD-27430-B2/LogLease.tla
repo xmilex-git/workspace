@@ -61,6 +61,7 @@ STry(s) ==
   /\ pc[s] = "try"
   /\ IF Mutant = "no_lease"
        THEN IF LocalFree(s)
+              \* dead-ok: mutant-only (`no_lease`)
               THEN pc' = [pc EXCEPT ![s] = "hold"] /\ UNCHANGED <<lock, idx>>
               ELSE idx[s] < NI /\ idx' = [idx EXCEPT ![s] = idx[s] + 1] /\ UNCHANGED <<lock, pc>>
        ELSE IF lock[idx[s]] = 0

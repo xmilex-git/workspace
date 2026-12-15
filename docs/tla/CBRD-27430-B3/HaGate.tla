@@ -176,12 +176,14 @@ HaVars == <<ph, ty, kept, cnt, inM, base, bref, upd, hu, roc, rocRef, rst, ref, 
 (* active -> to-be-standby: css_change_ha_server_state (STANDBY), first transit *)
 Demote1 ==
   /\ HaMoves /\ ~hbMid /\ ha \in {"active", "maint"}
+  \* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
   /\ ha' = "tbs" /\ hbMid' = TRUE
   /\ UNCHANGED <<gG, pendDis, pendEn>> /\ UNCHANGED HaVars
 
 (* ... and, still under the csect, to standby when no normal client is registered *)
 Demote2 ==
   /\ hbMid /\ ha = "tbs"
+  \* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
   /\ hbMid' = FALSE
   /\ IF Clients = {} THEN ha' = "standby" /\ pendDis' = TRUE ELSE UNCHANGED <<ha, pendDis>>
   /\ UNCHANGED <<gG, pendEn>> /\ UNCHANGED HaVars
@@ -189,23 +191,28 @@ Demote2 ==
 (* standby -> to-be-active -> active *)
 Promote1 ==
   /\ HaMoves /\ ~IsReplica /\ ~hbMid /\ ha = "standby"
+  \* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
   /\ ha' = "tba"
   /\ UNCHANGED <<gG, pendDis, pendEn, hbMid>> /\ UNCHANGED HaVars
 
 Promote2 ==
   /\ ~hbMid /\ ha = "tba"
+  \* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
   /\ ha' = "active" /\ pendEn' = TRUE
   /\ UNCHANGED <<gG, pendDis, hbMid>> /\ UNCHANGED HaVars
 
 (* standby -> maintenance *)
 Maint ==
   /\ HaMoves /\ ~hbMid /\ ha = "standby"
+  \* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
   /\ ha' = "maint" /\ pendEn' = TRUE
   /\ UNCHANGED <<gG, pendDis, hbMid>> /\ UNCHANGED HaVars
 
+\* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
 GateDis == /\ pendDis /\ gG' = 1 /\ pendDis' = FALSE
            /\ UNCHANGED <<ha, pendEn, hbMid>> /\ UNCHANGED HaVars
 (* logtb_enable_update leaves the gate of a read_only server set *)
+\* dead-ok: the HA state changer's steps, dead only in `nonha-readonly` (a server without HA takes no state change; `uncovered-ok...
 GateEn == /\ pendEn /\ gG' = (IF ROMode /\ Mutant # "enable_ignores_ro" THEN gG ELSE 0) /\ pendEn' = FALSE
           /\ UNCHANGED <<ha, pendDis, hbMid>> /\ UNCHANGED HaVars
 
@@ -244,6 +251,7 @@ Admit(s, d) ==
 Register(s) ==
   /\ ph[s] = "boot"
   /\ IF ha = "tbs" /\ Normal(ty[s])
+       \* dead-ok: the registration refused on to-be-standby, dead only in `nonha-readonly` (the state stays active)
        THEN /\ ph' = [ph EXCEPT ![s] = "off"]
             /\ ref' = [ref EXCEPT ![s] = IF Mutant = "reg_dbms" THEN "dbms" ELSE "retry"]
             /\ UNCHANGED <<cnt, base, bref, kept, gG, sessG, wResumed, roc, rocRef, rst, upd>>
@@ -257,6 +265,7 @@ Register(s) ==
             /\ roc' = [roc EXCEPT ![s] = FALSE] /\ rocRef' = [rocRef EXCEPT ![s] = FALSE]
             /\ rst' = [rst EXCEPT ![s] = FALSE] /\ upd' = [upd EXCEPT ![s] = FALSE]
             /\ IF Mutant = "shared_global"
+                 \* dead-ok: mutant-only branch (`shared_global`): the session writes the server's gate
                  THEN /\ gG' = (IF gG + Raise(ty[s]) > 2 * NS + 1 THEN gG ELSE gG + Raise(ty[s]))
                       /\ sessG' = (sessG \/ Raise(ty[s]) > 0)
                       /\ UNCHANGED cnt
@@ -277,6 +286,7 @@ MBegin(s) ==
   /\ ph[s] = "tran" /\ inM[s] = 0
   /\ inM' = [inM EXCEPT ![s] = 1]
   /\ IF Mutant = "shared_global"
+       \* dead-ok: mutant-only branch (`shared_global`): the session writes the server's gate
        THEN gG' = (IF gG > 2 * NS THEN gG ELSE gG + 1) /\ sessG' = TRUE /\ UNCHANGED cnt
        ELSE cnt' = [cnt EXCEPT ![s] = cnt[s] + 1] /\ UNCHANGED <<gG, sessG>>
   /\ UNCHANGED <<ha, pendDis, pendEn, hbMid, ph, ty, kept, base, bref, upd, hu, roc, rocRef, rst, ref>>
@@ -286,6 +296,7 @@ MEnd(s) ==
   /\ ph[s] = "tran" /\ inM[s] = 1
   /\ inM' = [inM EXCEPT ![s] = 0]
   /\ IF Mutant = "shared_global"
+       \* dead-ok: mutant-only branch (`shared_global`): the session writes the server's gate
        THEN gG' = (IF gG > 0 THEN gG - 1 ELSE 0) /\ sessG' = TRUE /\ UNCHANGED cnt
        ELSE cnt' = [cnt EXCEPT ![s] = IF cnt[s] > 0 THEN cnt[s] - 1 ELSE 0] /\ UNCHANGED <<gG, sessG>>
   /\ UNCHANGED <<ha, pendDis, pendEn, hbMid, ph, ty, kept, base, bref, upd, hu, roc, rocRef, rst, ref>>
@@ -359,9 +370,11 @@ Leave(s, y) ==
   /\ kept' = [kept EXCEPT ![s] = y]
   /\ rst' = [rst EXCEPT ![s] = FALSE]
   /\ IF ha = "tbs" /\ ~hbMid /\ Clients \subseteq {s} /\ Normal(ty[s])
+       \* dead-ok: the unregistering session's transit to standby, dead only in `nonha-readonly`
        THEN ha' = "standby" /\ pendDis' = TRUE
        ELSE UNCHANGED <<ha, pendDis>>
   /\ IF Mutant = "shared_global"
+       \* dead-ok: mutant-only branch (`shared_global`): the session writes the server's gate
        THEN UNCHANGED cnt             \* nothing lowers what the boot raised: the session's end calls no db_shutdown
        ELSE cnt' = [cnt EXCEPT ![s] = IF y THEN cnt[s] ELSE 0]
   /\ UNCHANGED <<gG, sessG>>

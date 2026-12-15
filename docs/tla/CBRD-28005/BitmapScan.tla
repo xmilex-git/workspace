@@ -214,6 +214,7 @@ MarkLoad(w) ==
   /\ ~aborted /\ Mutant = "nonatomic_or" /\ ldr[w] = NoRow
   /\ \E r \in pend[w] :
        /\ SectorOf(r) \in ListedSectors /\ ~lossy /\ r \notin Wide
+       \* dead-ok: `MarkLoad` body: the load-and-store form of a mark exists only under `mutant-nonatomic-or`; the design marks with one...
        /\ pend' = [pend EXCEPT ![w] = @ \ {r}]
        /\ ldr' = [ldr EXCEPT ![w] = r]
        /\ ld' = [ld EXCEPT ![w] = bm \cap WordRows(r)]
@@ -222,6 +223,7 @@ MarkLoad(w) ==
 
 MarkStore(w) ==
   /\ ~aborted /\ ldr[w] # NoRow
+  \* dead-ok: `MarkStore` body: the load-and-store form of a mark exists only under `mutant-nonatomic-or`; the design marks with on...
   /\ bm' = (bm \ WordRows(ldr[w])) \cup ld[w] \cup {ldr[w]}
   /\ ldr' = [ldr EXCEPT ![w] = NoRow]
   /\ ld' = [ld EXCEPT ![w] = {}]

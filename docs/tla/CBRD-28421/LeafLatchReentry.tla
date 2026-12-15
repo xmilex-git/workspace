@@ -105,6 +105,7 @@ CanGrant(t, p, m) ==
   \/ m = "R" /\ pmode[p] = "R" /\ (Waiters(p) = {} \/ Holds(t, p))
   \/ Holds(t, p) /\ pmode[p] = "W"
 
+\* dead-ok: `KeepWait`: frame condition under a body listed in this table; live, main, opt-datafilter, opt-preexec-subquery, opt-...
 KeepWait == wantP' = wantP /\ wantM' = wantM /\ qpos' = qpos /\ resume' = resume
 KeepScan == /\ tgt' = tgt /\ cur' = cur /\ need' = need /\ opt' = opt /\ kind' = kind /\ after' = after
             /\ merge' = merge
@@ -114,10 +115,12 @@ KeepGhost == /\ subqRuns' = subqRuns /\ subqUnneeded' = subqUnneeded /\ heapBefo
 \* an unconditional fix: granted at once, or the thread queues and sleeps
 Fix(t, p, m, next) ==
   IF CanGrant(t, p, m)
+  \* dead-ok: `Fix`: a fix the cfg cannot reach: the leaf after the merged pair needs 3 leaves (cfgs with `NLeaf = 2`)
   THEN /\ cnt' = [cnt EXCEPT ![t][p] = @ + 1]
        /\ pmode' = [pmode EXCEPT ![p] = IF @ = "N" THEN m ELSE @]
        /\ pc' = [pc EXCEPT ![t] = next]
        /\ KeepWait
+  \* dead-ok: `Fix`: a fix the cfg cannot reach: the leaf after the merged pair needs 3 leaves (cfgs with `NLeaf = 2`)
   ELSE /\ wantP' = [wantP EXCEPT ![t] = p]
        /\ wantM' = [wantM EXCEPT ![t] = m]
        /\ qpos' = [qpos EXCEPT ![t] = Cardinality(Waiters(p)) + 1]
@@ -132,11 +135,14 @@ Granted(t, PS) ==
   {u \in Threads : wantP[u] \in Freed(t, PS)
                    /\ (IsFirst(u, wantP[u]) \/ (FirstMode(wantP[u]) = "R" /\ wantM[u] = "R"))}
 Release(t, PS, next) ==
+  \* dead-ok: `Release`: the release before a nested statement (`DfUnfix`, `YUnfix`) or the handover of a path the cfg does not take
   /\ cnt' = [u \in Threads |-> [p \in Pages |->
                IF u = t /\ p \in PS THEN 0
                ELSE IF u \in Granted(t, PS) /\ wantP[u] = p THEN 1 ELSE cnt[u][p]]]
+  \* dead-ok: `Release`: the release before a nested statement (`DfUnfix`, `YUnfix`) or the handover of a path the cfg does not take
   /\ pmode' = [p \in Pages |->
                  IF p \in Freed(t, PS) THEN (IF Waiters(p) = {} THEN "N" ELSE FirstMode(p)) ELSE pmode[p]]
+  \* dead-ok: `Release`: the release before a nested statement (`DfUnfix`, `YUnfix`) or the handover of a path the cfg does not take
   /\ wantP' = [u \in Threads |-> IF u \in Granted(t, PS) THEN NoPage ELSE wantP[u]]
   /\ wantM' = [u \in Threads |-> IF u \in Granted(t, PS) THEN "-" ELSE wantM[u]]
   /\ pc' = [u \in Threads |-> IF u = t THEN next ELSE IF u \in Granted(t, PS) THEN resume[u] ELSE pc[u]]
@@ -146,6 +152,7 @@ Release(t, PS, next) ==
 \* one unfix: a page fixed twice by the thread stays latched
 Unfix(t, p, next) ==
   IF cnt[t][p] > 1
+  \* dead-ok: `Unfix`: the branch for a page the thread fixed twice: only the code mutant `reentry_under_leaf` re-fixes the outer l...
   THEN /\ cnt' = [cnt EXCEPT ![t][p] = @ - 1] /\ pmode' = pmode /\ pc' = [pc EXCEPT ![t] = next] /\ KeepWait
   ELSE Release(t, {p}, next)
 
@@ -167,6 +174,7 @@ QStart(q) ==
        /\ opt' = [opt EXCEPT ![q] = o]
        /\ kind' = [kind EXCEPT ![q] = k]
        /\ IF k = "subquery" /\ o = "preexec" /\ Mutant \notin {"reentry_under_leaf", "code"}
+          \* dead-ok: `QStart`: the branch of an option or kind the cfg does not run (one option per cfg; `opt-*` and `Kinds`)
           THEN /\ pc' = [pc EXCEPT ![q] = "nest"]
                /\ after' = [after EXCEPT ![q] = "o_root"]
                /\ subqUnneeded' = (subqUnneeded \/ ~n)
@@ -185,6 +193,7 @@ Nest(q) ==
   /\ cnt' = cnt /\ pmode' = pmode /\ KeepWait /\ KeepScan /\ KeepGhost
 Return(q) ==
   /\ pc[q] = "call" /\ pc[HelperOf(q)] \in {"h_ret", "h_fail"}
+  \* dead-ok: `Return`: the helper of a stored function comes back: cfgs that run kind "subquery" only
   /\ pc' = [pc EXCEPT ![q] = IF pc[HelperOf(q)] = "h_ret" THEN after[q] ELSE "q_err", ![HelperOf(q)] = "h_idle"]
   /\ subqRuns' = [subqRuns EXCEPT ![q] = IF pc[HelperOf(q)] = "h_ret" THEN @ + 1 ELSE @]
   /\ cnt' = cnt /\ pmode' = pmode /\ KeepWait /\ KeepScan
@@ -202,8 +211,10 @@ OEval(q) ==
   /\ IF ~need[q] \/ ((subqRuns[q] > 0 \/ Mode(q) = "preexec") /\ Mutant # "rerun_subq")
      THEN pc' = [pc EXCEPT ![q] = "o_done"] /\ after' = after
      ELSE IF Mode(q) = "code"
+     \* dead-ok: `OEval`: the branch of `Mode = "code"` (mutants only) or of an option the cfg does not run
      THEN pc' = [pc EXCEPT ![q] = "nest"] /\ after' = [after EXCEPT ![q] = "o_done"]
      ELSE IF Mode(q) = "datafilter"
+     \* dead-ok: `OEval`: the branch of `Mode = "code"` (mutants only) or of an option the cfg does not run
      THEN pc' = [pc EXCEPT ![q] = "df_unfix"] /\ after' = after
      ELSE pc' = [pc EXCEPT ![q] = "y_unfix"] /\ after' = after
   /\ cnt' = cnt /\ pmode' = pmode /\ KeepWait /\ KeepGhost
@@ -212,6 +223,7 @@ OEval(q) ==
 \* data filter: the key leaves the leaf first (for a scan that does not cover the query, through the heap)
 DfUnfix(q) ==
   /\ pc[q] = "df_unfix" /\ Unfix(q, tgt[q], "nest")
+  \* dead-ok: `DfUnfix`: option "datafilter", or a stored function under "preexec": cfgs that run neither
   /\ after' = [after EXCEPT ![q] = "done"]
   /\ heapBeforeFilter' = TRUE
   /\ tgt' = tgt /\ cur' = cur /\ need' = need /\ opt' = opt /\ kind' = kind /\ merge' = merge
@@ -221,6 +233,7 @@ DfUnfix(q) ==
 \* yield: release the leaf, run the subquery, locate the key again from the root
 YUnfix(q) ==
   /\ pc[q] = "y_unfix" /\ Unfix(q, tgt[q], "nest")
+  \* dead-ok: `YUnfix`: option "yield": the comparison cfg `opt-yield` only (round 2 chose "preexec")
   /\ after' = [after EXCEPT ![q] = "o_root"]
   /\ tgt' = tgt /\ cur' = cur /\ need' = need /\ opt' = opt /\ kind' = kind /\ merge' = merge /\ KeepGhost
 
@@ -322,6 +335,7 @@ Lead(t) ==
   ELSE {}
 GiveUp(t) ==
   /\ Timeouts /\ pc[t] = "wait" /\ gaveUp < MaxGiveUp
+  \* dead-ok: `GiveUp`: `Timeouts = FALSE` in the cfg (C5 is claimed with no waiter giving up); fires in the main cfg
   /\ cnt' = [u \in Threads |-> [p \in Pages |-> IF u \in Lead(t) /\ p = wantP[t] THEN 1 ELSE cnt[u][p]]]
   /\ wantP' = [u \in Threads |-> IF u = t \/ u \in Lead(t) THEN NoPage ELSE wantP[u]]
   /\ wantM' = [u \in Threads |-> IF u = t \/ u \in Lead(t) THEN "-" ELSE wantM[u]]

@@ -143,6 +143,7 @@ ScanVars == <<pc, C, s, P, curKey, started, force, result, err, gg>>
 Start ==
   /\ pc = "start"
   /\ IF Mutant = "noclear" /\ force
+       \* dead-ok: `Start`'s `noclear` branch: mutant `noclear` only
        THEN UNCHANGED <<pc, C, s, force>>       \* advance_over_filtered_keys sees the request and gives up again
        ELSE \E pos \in Below(T) :
               /\ pos[1] \notin wl
@@ -154,6 +155,7 @@ Resume ==
   /\ pc = "resume"
   /\ \E pos \in Below(curKey) :
        /\ pos[1] \notin wl
+       \* dead-ok: `Resume`: exclusive cfgs only — W = {1, 2} sits in the first leaf, so no started scan meets a leaf boundary at MaxWri...
        /\ C' = pos[1] /\ s' = pos[2] /\ force' = FALSE /\ pc' = "scan"
   /\ UNCHANGED <<P, curKey, started, result, err, gg>> /\ UNCHANGED WriterVars
   /\ events' = events \cup {"resume"}
@@ -164,6 +166,7 @@ ScanRecord ==
   /\ pc = "scan" /\ s >= 1
   /\ s' = s - 1
   /\ LET r == content[C][s] IN
+       \* dead-ok: the fence branch of `ScanRecord`: unfenced cfgs have no fence
        IF r = Fence THEN UNCHANGED <<curKey, started, result>>
        ELSE /\ curKey' = r
             /\ started' = (started \/ r \notin Filtered)
@@ -196,6 +199,7 @@ GapRequestP ==
 
 \* the restart request the caller acts on: btree_range_scan_resume once started, btree_range_scan_start before
 Restart ==
+  \* dead-ok: `Restart` at `GapLinked`'s call site (the normal path's BIGGER / NOTFOUND): not reached at MaxWrites 3; reached in `s...
   /\ force' = TRUE
   /\ IF started THEN pc' = "resume" /\ UNCHANGED curKey
                 ELSE pc' = "start" /\ curKey' = NoKey     \* the start branch clears cur_key
@@ -210,6 +214,7 @@ GapFixP ==
        THEN Restart /\ events' = events \cup {"gaprestart"}
      ELSE IF Fix = "restart" /\ ~started /\ curKey = NoKey
        THEN Restart /\ events' = events \cup {"special"}
+     \* dead-ok: `GapFixP`'s fix-C branch: exclusive cfgs only, as 157
      ELSE pc' = "gapc" /\ UNCHANGED <<curKey, force, events>>
   /\ UNCHANGED <<C, s, P, started, result, err, gg>> /\ UNCHANGED WriterVars
 
@@ -217,17 +222,21 @@ GapFixP ==
 GapLinked ==
   /\ pc = "gapc" /\ C \notin wl
   /\ IF Fix = "code" /\ ~started /\ curKey = NoKey
+       \* dead-ok: `GapLinked`'s `code` special case: `Fix = "code"` (mutants) only
        THEN /\ curKey' = Clone
             /\ events' = events \cup {"special"}
             /\ \E pos \in CodeSearch(C, P) :
+                 \* dead-ok: as 220
                  IF pos = <<0, 0>> THEN /\ force' = TRUE /\ pc' = "start" /\ UNCHANGED <<C, s>>
                  ELSE /\ C' = pos[1] /\ s' = pos[2] /\ pc' = "scan" /\ UNCHANGED force
             /\ UNCHANGED err
      ELSE IF curKey = Clone
        THEN \* the clone is compared without its bound: ER_TP_CANT_COERCE (release), assert (debug)
+            \* dead-ok: the bound-less comparison: `cur_key` is a clone only under `Fix = "code"` (violation ghost)
             /\ err' = TRUE /\ pc' = "done"
             /\ UNCHANGED <<C, s, curKey, force, events>>
      ELSE /\ \E pos \in NormalSearch(C, P, curKey) :
+               \* dead-ok: the normal path's restart (BIGGER / NOTFOUND): as 199; the whole normal path is dead in the exclusive cfgs, as 157
                IF pos = <<0, 0>> THEN Restart /\ UNCHANGED <<C, s>>
                ELSE /\ C' = pos[1] /\ s' = pos[2] /\ pc' = "scan" /\ UNCHANGED <<curKey, force>>
           /\ UNCHANGED <<err, events>>

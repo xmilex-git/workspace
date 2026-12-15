@@ -156,6 +156,7 @@ FreeK(k) == exh[k] = 0 /\ shk[k] = 0
 Holding == {"hold", "load", "pwait"}
 
 \* can a reader or writer waiter proceed on a BCB in state (md, wr, promotion pending pr)? a pending
+\* dead-ok: the call site in `LoadErr` (`MaxErr = 0`) or `Promote` (no `"P"`) in `env` and `cond`
 \* promotion keeps new readers out
 CompatM(m, md, wr, pr) ==
   IF m = "R" THEN md \in {"N", "R"} /\ ~pr
@@ -227,6 +228,7 @@ Init ==
   /\ areq = [b \in Bcbs |-> FALSE]
   /\ dealloc = [p \in Pages |-> FALSE]
   /\ shk = [k \in Bkts |-> 0]
+  \* dead-ok: `FixShared`, the `pin_after_latch` branch; mutant only; `mutant-pin-after-latch`
   /\ unf = [t \in Procs |-> -1]
 
 ------------------------------------------------------------------------------
@@ -244,6 +246,7 @@ RegAt(t, b) ==
   IF reg[t] = b
   THEN UNCHANGED <<avd, reg>>
   ELSE /\ avd' = [c \in Bcbs |-> avd[c] + (IF c = b THEN 1 ELSE 0)
+                                       \* dead-ok: `Pin`; a step of the mutant `pin_after_latch` only; `mutant-pin-after-latch`
                                        - (IF c = reg[t] /\ avd[c] > 0 THEN 1 ELSE 0)]
        /\ reg' = [reg EXCEPT ![t] = b]
 
@@ -253,6 +256,7 @@ RegLost(t) == rm[t] = "D" /\ reg[t] > 0 /\ vpid[reg[t]] # rp[t]
 \* the promoter to wake when a release leaves it the only holder with no write in progress
 PromPost(b, nf, wr) == IF prom[b] # 0 /\ nf = 1 /\ ~wr THEN {prom[b]} ELSE {}
 
+\* dead-ok: the call site in `Promote`'s waiting branch (`PromoteWait = TRUE`, comparison only); the `FixExcl` call sites fire in...
 \* a worker picks its next operation; a deallocation-preventing fix starts on a page its caller still
 \* sees linked (the caller holds the neighbor page that links it)
 Begin(t) ==
@@ -275,6 +279,7 @@ Finish(t) ==
                  fcnt, dirty, writing, wwait, touched, bver, diskVer, latest, exh, tmo, spur,
                  errs, envs, barge, prom, avd, reg, areq, dealloc, shk, unf>>
 
+\* dead-ok: `FixExcl`, a conditional READ (`Rc`) that fails on a WRITE holder; `Ops` has no `"Rc"`
 \* READ fix under the shared bucket latch: walk the chain, raise the count by CAS; a pending promotion
 \* keeps new readers out; the fix drops its deallocation-prevention registration
 FixShared(t) ==
@@ -290,6 +295,7 @@ FixShared(t) ==
           ELSE /\ mode' = [mode EXCEPT ![b] = "R"]
                /\ fcnt' = [fcnt EXCEPT ![b] = @ + 1]
                /\ hb' = [hb EXCEPT ![t] = b]
+               \* dead-ok: `FixExcl`, a conditional WRITE (`Wc`) that fails; `Ops` has no `"Wc"`
                /\ hm' = [hm EXCEPT ![t] = "R"]
                /\ pc' = [pc EXCEPT ![t] = "hold"]
                /\ barge' = (barge \/ \E w \in Waiters(b) : wm[w] = "W")
@@ -297,11 +303,13 @@ FixShared(t) ==
   /\ UNCHANGED <<rp, rm, ops, inq, wm, tk, posted, pv, cver, cpg, cerr, tick, vpid, dirty,
                  writing, wwait, touched, bver, diskVer, latest, exh, tmo, spur, errs, envs,
                  prom, areq, dealloc, shk, unf>>
+\* dead-ok: `FixExcl`, the synchronous flush (`C`); `cond` has no `"C"`
 
 \* mutant pin_after_latch: the CAS on the word alone, after the latch was released
 Pin(t) ==
   /\ pc[t] = "pin"
   /\ LET b == hb[t] IN
+       \* dead-ok: `FixExcl`, the synchronous flush (`C`); `cond` has no `"C"`
        /\ mode[b] \in {"N", "R"}
        /\ mode' = [mode EXCEPT ![b] = "R"]
        /\ fcnt' = [fcnt EXCEPT ![b] = @ + 1]
@@ -311,6 +319,7 @@ Pin(t) ==
   /\ UNCHANGED <<rp, rm, hb, ops, inq, wm, tk, posted, pv, cver, cpg, cerr, tick, vpid, dirty,
                  writing, wwait, touched, bver, diskVer, latest, exh, tmo, spur, errs, envs, barge,
                  prom, areq, dealloc, shk, unf>>
+\* dead-ok: `FixExcl`, the synchronous flush (`C`); `cond` has no `"C"`
 
 \* enqueue t on b waiting for mode m (under the exclusive bucket latch)
 Enqueue(t, b, m, setW) ==
@@ -367,6 +376,7 @@ FixExcl(t) ==
              ELSE \* "C": synchronous flush of p (pgbuf_bcb_safe_flush_internal)
                   IF ~dirty[b] /\ ~writing[b]
                   THEN /\ pc' = [pc EXCEPT ![t] = "idle"]
+                       \* dead-ok: `liveness` (`MaxOps = 1`): every miss finds a victim
                        /\ UNCHANGED <<mode, fcnt, hb, hm, inq, wm, tk, tick, posted, wwait, writing,
                                       dirty, cver, cpg, exh, pv, avd, reg, areq>>
                   ELSE IF writing[b]
@@ -393,13 +403,16 @@ FixExcl(t) ==
            ELSE /\ exh' = [exh EXCEPT ![k] = IF Mutant = "miss_no_latch" THEN 0 ELSE t]
                 /\ pc' = [pc EXCEPT ![t] = "miss"]
                 /\ UNCHANGED <<mode, fcnt, hb, hm, inq, wm, tk, tick, posted, wwait, writing, dirty,
+                               \* dead-ok: `MaxErr = 0` in `env` and `cond`
                                cver, cpg, pv, avd, reg, areq>>
   /\ UNCHANGED <<rp, rm, ops, cerr, vpid, touched, bver, diskVer, latest, tmo, spur, errs, envs,
                  barge, prom, dealloc, shk, unf>>
+\* dead-ok: `MaxErr = 0` in `env` and `cond`
 
 \* a deallocation-preventing fix back from its wait finds the BCB it registered on emptied by a failed
 \* read: it drops the registration and fails (D18); mutant regloss_retry: it searches again unprotected
 FixRegLost(t) ==
+  \* dead-ok: `MaxErr = 0` in `env` and `cond`
   /\ pc[t] = "fix" /\ RegLost(t)
   /\ Unreg(t)
   /\ pc' = [pc EXCEPT ![t] = IF Mutant = "regloss_retry" THEN "fix" ELSE "idle"]
@@ -411,28 +424,34 @@ FixRegLost(t) ==
 \* may be between its wakeup and its retry; mutant victim_ignores_avd: develop's rule)
 Victimizable(b) ==
   /\ (fcnt[b] = 0 /\ mode[b] = "N") \/ Mutant = "claim_ignores_fix"
+  \* dead-ok: `env` and `cond` have no `"P"`
   /\ Waiters(b) = {} \/ Mutant = "claim_ignores_waiters"
   /\ ~dirty[b] \/ Mutant = "claim_dirty"
   /\ ~writing[b]
+  \* dead-ok: `env` and `cond` have no `"P"`
   /\ avd[b] = 0 \/ Mutant = "victim_ignores_avd"
 
 \* the candidate's bucket latch is free (taken without waiting) or is the one already held
 CandLatchOk(t, b) ==
   vpid[b] = 0 \/ Bkt(vpid[b]) = Bkt(rp[t]) \/ FreeK(Bkt(vpid[b]))
 
+\* dead-ok: `env` and `cond` have no `"P"`
 \* the first victimizable BCB in t's LRU order (private lists differ per thread: odd threads
 \* walk down, even threads up); used only by the mutant victim_wait
 FirstVictim(t) ==
   {b \in Bcbs : Victimizable(b) /\
                 \A c \in Bcbs : Victimizable(c) => (IF t % 2 = 1 THEN c <= b ELSE b <= c)}
 
+\* dead-ok: `env` and `cond` have no `"P"`
 \* a fixer that missed takes a victim while holding its own bucket latch exclusive; any victimizable
 \* candidate whose bucket latch it gets without waiting (mutant victim_wait: the first one in its LRU
+\* dead-ok: `env` and `cond` have no `"P"`
 \* order, waiting for that candidate's latch); the claim resets the BCB's counts and flags
 \* (pgbuf_claim_move)
 MissClaim(t) ==
   /\ pc[t] = "miss"
   /\ \E b \in Bcbs :
+       \* dead-ok: `env` and `cond` have no `"P"`
        /\ CandLatchOk(t, b)
        /\ Victimizable(b)
        /\ Mutant = "victim_wait" => b \in FirstVictim(t)
@@ -468,6 +487,7 @@ MissGiveUp(t) ==
                  fcnt, dirty, writing, wwait, touched, bver, diskVer, latest, tmo, spur, errs,
                  envs, barge, prom, avd, reg, areq, dealloc, shk, unf>>
 
+\* dead-ok: `MaxSpur = 0`
 \* the read is done: a READ request turns the loader's WRITE into READ and posts the readers
 LoadEnd(t) ==
   /\ pc[t] = "load"
@@ -499,6 +519,7 @@ LoadErr(t) ==
        /\ Post(IF Mutant = "loaderr_no_post" THEN {} ELSE Waiters(b))
   /\ hb' = [hb EXCEPT ![t] = 0]
   /\ pc' = [pc EXCEPT ![t] = "idle"]
+  \* dead-ok: `MaxErr = 0` in `env` and `cond`
   /\ UNCHANGED <<rp, rm, hm, ops, inq, wm, tk, pv, cver, cpg, cerr, tick, dirty, writing, wwait,
                  touched, bver, diskVer, latest, exh, tmo, spur, envs, barge, prom, avd, reg, areq,
                  dealloc, shk, unf>>
@@ -516,6 +537,7 @@ Promote(t) ==
         /\ rm' = [rm EXCEPT ![t] = "W"]
         /\ IF fcnt[b] = 1 /\ (~writing[b] \/ Mutant = "write_ignores_writing")
            THEN /\ mode' = [mode EXCEPT ![b] = "W"]
+                \* dead-ok: `MaxErr = 0` in `env` and `cond`
                 /\ hm' = [hm EXCEPT ![t] = "W"]
                 /\ pv' = [pv EXCEPT ![t] = bver[b]]
                 /\ UNCHANGED <<fcnt, pc, inq, wm, tk, tick, posted, wwait, hb, prom>>
@@ -561,6 +583,7 @@ PromWake(t, spurious) ==
                  reg, areq, dealloc, shk, unf>>
 
 \* a waiting promoter's latch timeout or interrupt: clear the pending mark and wake the readers the mark
+\* dead-ok: `MaxEnv = 0`
 \* held off (mutant promote_cancel_no_post: does not wake them); the promotion fails with the READ kept,
 \* and its caller unfixes it and fixes WRITE (the caller's unfix merged into this step: the state between
 \* is an ordinary READ hold)

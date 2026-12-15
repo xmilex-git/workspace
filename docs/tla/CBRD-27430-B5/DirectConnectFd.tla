@@ -233,6 +233,7 @@ ChannelExitAfterTransfer(c) ==
   /\ chState' = [chState EXCEPT ![c] = "exited"]
   /\ IF Mutant = "double_close" THEN
        LET f == chOrigFd[c] g == chOrigGen[c] IN
+       \* dead-ok: mutant-only branch (`Mutant = "double_close"`) in `ChannelExitAfterTransfer`.
        /\ badClose' = (badClose \/ ~fdOpen[f] \/ fdGen[f] # g)
        /\ fdOpen' = IF fdOpen[f] /\ fdGen[f] = g THEN [fdOpen EXCEPT ![f] = FALSE] ELSE fdOpen
      ELSE

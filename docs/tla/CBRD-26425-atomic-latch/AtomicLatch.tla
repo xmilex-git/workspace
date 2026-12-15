@@ -115,6 +115,7 @@ Init == /\ word = Word("N", FALSE, 0)
         /\ valid = TRUE /\ errLeft = MaxErr /\ envLeft = MaxEnv
         /\ ioErr = [p \in Procs |-> FALSE] /\ pfPend = FALSE
 
+\* dead-ok: the `Go` / `Release` bodies, which TLC counts at their call sites; every call site that is live elsewhere evaluates t...
 Go(p, l) == pc' = [pc EXCEPT ![p] = l]
 
 -----------------------------------------------------------------------------
@@ -193,6 +194,7 @@ Use_(t) ==
 (* slow path: PGBUF_BCB_LOCK, then pgbuf_latch_bcb_upon_fix *)
 Lock_(p, from, to) ==
   /\ pc[p] = from /\ mtx = None
+  \* dead-ok: `/\ mtx' = p /\ Go(p, to)`
   /\ mtx' = p /\ Go(p, to)
   /\ UNCHANGED <<word, vpid, q, req, reqf, resumed, promoter, hold, want, rq, cnd,
                  lw, ehg, wi, budget, toLeft, dirty, flushing, async,
@@ -200,15 +202,18 @@ Lock_(p, from, to) ==
 
 \* block: pgbuf_block_bcb -> pgbuf_timed_sleep (thread_lock_entry, then BCB unlock)
 Block(t, nw, rf) ==
+  \* dead-ok: `/\ word' = nw`
   /\ word' = nw
   /\ q' = Append(q, t)
   /\ req' = [req EXCEPT ![t] = rq[t]] /\ reqf' = [reqf EXCEPT ![t] = rf]
   /\ resumed' = [resumed EXCEPT ![t] = FALSE]
   /\ mtx' = None /\ Go(t, "wait")
 
+\* dead-ok: `Grant(t, nw) == /\ word' = nw /\ hold' = [hold EXCEPT ![t] =`
 Grant(t, nw) == /\ word' = nw /\ hold' = [hold EXCEPT ![t] = @ + 1]
                 /\ mtx' = None /\ Go(t, "use")
 
+\* dead-ok: `Reject(t, nw) == /\ word' = nw /\ mtx' = None /\ Go(t, "idle`
 Reject(t, nw) == /\ word' = nw /\ mtx' = None /\ Go(t, "idle")
 
 MFix(t) ==
@@ -222,8 +227,10 @@ MFix(t) ==
      /\ IF ~(vpid = want[t] /\ valid)
           THEN \* not resident: claim this BCB if it can be victimized, else another BCB serves it
                IF w0.f = 0 /\ idle /\ q = <<>> /\ ~dirty /\ ~flushing
+                 \* dead-ok: `THEN /\ vpid' = want[t] /\ valid' = TRUE`
                  THEN /\ vpid' = want[t] /\ valid' = TRUE
                       /\ IF w0.w /\ H("H4")
+                           \* dead-ok: the H4 spin branches of `MFix` (claim and idle grant), taken only with `Code` containing "H4" (`code-h4`)
                            THEN /\ spin' = TRUE /\ Go(t, "spin")
                                 /\ UNCHANGED <<word, mtx, hold>>
                            ELSE /\ Grant(t, Word(rq[t], w0.w, 1)) /\ UNCHANGED spin
@@ -234,6 +241,7 @@ MFix(t) ==
              /\ IF idle
                   THEN \* idle grant: H4 force-expects waiter_exists = FALSE
                        /\ IF w0.w /\ H("H4")
+                            \* dead-ok: the H4 spin branches of `MFix` (claim and idle grant), taken only with `Code` containing "H4" (`code-h4`)
                             THEN /\ spin' = TRUE /\ Go(t, "spin")
                                  /\ word' = w0 /\ UNCHANGED <<mtx, hold>>
                             ELSE /\ Grant(t, Word(rq[t], w0.w, 1)) /\ UNCHANGED spin
@@ -244,21 +252,26 @@ MFix(t) ==
                                    THEN Grant(t, [w0 EXCEPT !.f = @ + 1])
                                         /\ UNCHANGED <<q, req, reqf, resumed, promoter>>
                                  ELSE IF cnd[t]
+                                   \* dead-ok: `THEN Reject(t, w0) /\ UNCHANGED <<q, req, reqf, resumed, pro`
                                    THEN Reject(t, w0) /\ UNCHANGED <<q, req, reqf, resumed, promoter, hold>>
                                  ELSE Block(t, [w0 EXCEPT !.w = bitOn], 1) /\ UNCHANGED <<promoter, hold>>
                           ELSE IF hold[t] > 0 /\ w0.m = "W"
                             THEN Grant(t, [w0 EXCEPT !.f = @ + 1])
+                                 \* dead-ok: `/\ UNCHANGED <<q, req, reqf, resumed, promoter>>`
                                  /\ UNCHANGED <<q, req, reqf, resumed, promoter>>
                           ELSE IF hold[t] > 0 /\ w0.f = hold[t]
                             THEN \* READ holder alone asks WRITE: in-place upgrade
                                  Grant(t, Word("W", w0.w, IF H("H3") THEN 1 ELSE w0.f + 1))
+                                 \* dead-ok: `/\ UNCHANGED <<q, req, reqf, resumed, promoter>>`
                                  /\ UNCHANGED <<q, req, reqf, resumed, promoter>>
                           ELSE IF cnd[t]
                             THEN Reject(t, [w0 EXCEPT !.w = TRUE])
+                                 \* dead-ok: `/\ UNCHANGED <<q, req, reqf, resumed, promoter, hold>>`
                                  /\ UNCHANGED <<q, req, reqf, resumed, promoter, hold>>
                           ELSE IF hold[t] > 0
                             THEN \* promote_needed: give the read fixes back and wait for WRITE
                                  /\ Block(t, [w0 EXCEPT !.f = @ - hold[t], !.w = bitOn], 1 + hold[t])
+                                 \* dead-ok: `/\ hold' = [hold EXCEPT ![t] = 0]`
                                  /\ hold' = [hold EXCEPT ![t] = 0]
                                  /\ UNCHANGED promoter
                           ELSE Block(t, [w0 EXCEPT !.w = bitOn], 1) /\ UNCHANGED <<promoter, hold>>
@@ -271,14 +284,18 @@ PrFix_(t) ==
   /\ LET headPromoter == q # <<>> /\ promoter[Head(q)]
      IN IF word.f = hold[t]
           THEN IF word.w /\ headPromoter
+                 \* dead-ok: `THEN mtx' = None /\ Go(t, "idle") /\ UNCHANGED <<word, q, re`
                  THEN mtx' = None /\ Go(t, "idle") /\ UNCHANGED <<word, q, req, reqf, resumed, promoter, hold>>
                  ELSE /\ word' = [word EXCEPT !.m = "W"] /\ mtx' = None /\ Go(t, "idle")
                       /\ UNCHANGED <<q, req, reqf, resumed, promoter, hold>>
           ELSE IF headPromoter
+                 \* dead-ok: `THEN mtx' = None /\ Go(t, "idle") /\ UNCHANGED <<word, q, re`
                  THEN mtx' = None /\ Go(t, "idle") /\ UNCHANGED <<word, q, req, reqf, resumed, promoter, hold>>
                  ELSE \* pgbuf_block_bcb (as_promote): first in the queue
+                      \* dead-ok: `/\ word' = [word EXCEPT !.f = @ - hold[t],`
                       /\ word' = [word EXCEPT !.f = @ - hold[t],
                                               !.w = IF Mutant = "block_no_bit" THEN @ ELSE TRUE]
+                      \* dead-ok: `/\ q' = <<t>> \o q`
                       /\ q' = <<t>> \o q
                       /\ req' = [req EXCEPT ![t] = "W"] /\ reqf' = [reqf EXCEPT ![t] = hold[t]]
                       /\ resumed' = [resumed EXCEPT ![t] = FALSE]
@@ -307,9 +324,11 @@ Woken_(t) ==
 \* re-takes the entry lock the same way
 Timeout_(t) ==
   /\ pc[t] = "wait" /\ toLeft > 0 /\ ~EntryLocked(t)
+  \* dead-ok: `/\ toLeft' = toLeft - 1`
   /\ toLeft' = toLeft - 1
   /\ promoter' = [promoter EXCEPT ![t] = FALSE]
   /\ IF resumed[t]
+       \* dead-ok: `THEN /\ hold' = [hold EXCEPT ![t] = reqf[t]] /\ Go(t, "use")`
        THEN /\ hold' = [hold EXCEPT ![t] = reqf[t]] /\ Go(t, "use") /\ UNCHANGED req
        ELSE /\ req' = [req EXCEPT ![t] = "N"] /\ Go(t, "to_lock") /\ UNCHANGED hold
   /\ UNCHANGED <<word, mtx, vpid, q, reqf, resumed, want, rq, cnd,
@@ -323,8 +342,10 @@ Timeout_(t) ==
 \* resume_status = SUSPENDED at 7392) without it too.
 TimedOut_(t) ==
   /\ H("A") /\ pc[t] = "wait" /\ ~resumed[t] /\ toLeft > 0 /\ ~EntryLocked(t)
+  \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
   /\ toLeft' = toLeft - 1
   /\ Go(t, "to_chk")
+  \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
   /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promoter, hold, want, rq, cnd,
                  lw, ehg, wi, budget, dirty, flushing, async,
                  wrongUse, spin, doubleLock, healFired, negFcnt>>
@@ -332,9 +353,11 @@ TimedOut_(t) ==
 ToChk_(t) ==
   /\ pc[t] = "to_chk"
   /\ IF resumed[t]
+       \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
        THEN /\ hold' = [hold EXCEPT ![t] = reqf[t]] /\ promoter' = [promoter EXCEPT ![t] = FALSE]
             /\ Go(t, "use")
        ELSE /\ \E l \in {"to_set", "to_retry"} : Go(t, l)
+            \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
             /\ UNCHANGED <<hold, promoter>>
   /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, want, rq, cnd,
                  lw, ehg, wi, budget, toLeft, dirty, flushing, async,
@@ -342,28 +365,35 @@ ToChk_(t) ==
 
 ToSet_(t) ==
   /\ pc[t] = "to_set"
+  \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
   /\ req' = [req EXCEPT ![t] = "N"] /\ promoter' = [promoter EXCEPT ![t] = FALSE]
   /\ Go(t, "to_lock")
+  \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
   /\ UNCHANGED <<word, mtx, vpid, q, reqf, resumed, hold, want, rq, cnd,
                  lw, ehg, wi, budget, toLeft, dirty, flushing, async,
                  wrongUse, spin, doubleLock, healFired, negFcnt>>
 
 ToRetry_(t) ==
   /\ pc[t] = "to_retry"
+  \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
   /\ resumed' = [resumed EXCEPT ![t] = FALSE]
   /\ Go(t, "wait")
+  \* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
   /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, promoter, hold, want, rq, cnd,
                  lw, ehg, wi, budget, toLeft, dirty, flushing, async,
                  wrongUse, spin, doubleLock, healFired, negFcnt>>
 
+\* dead-ok: the `Go` / `Release` bodies, which TLC counts at their call sites; every call site that is live elsewhere evaluates t...
 Release(p, to) == mtx' = None /\ Go(p, to)
 
 (* pgbuf_timed_sleep_error_handling *)
 Eh_(t) ==
   /\ pc[t] = "eh"
   /\ IF q = <<>>
+       \* dead-ok: `THEN Release(t, "idle") /\ UNCHANGED q`
        THEN Release(t, "idle") /\ UNCHANGED q
        ELSE IF Head(q) # t
+         \* dead-ok: `THEN q' = RemoveAll(q, t) /\ Release(t, "idle")`
          THEN q' = RemoveAll(q, t) /\ Release(t, "idle")
          ELSE q' = Tail(q) /\ mtx' = mtx /\ Go(t, "eh_loop")
   /\ UNCHANGED <<word, vpid, req, reqf, resumed, promoter, hold, want, rq, cnd,
@@ -375,16 +405,20 @@ Eh_(t) ==
 EhLoop_(t) ==
   /\ pc[t] = "eh_loop"
   /\ IF q = <<>>
+       \* dead-ok: `THEN Release(t, "idle") /\ UNCHANGED <<word, q, resumed, ehg`
        THEN Release(t, "idle") /\ UNCHANGED <<word, q, resumed, ehg>>
        ELSE LET c == Head(q) IN
             IF H("H2")
+              \* dead-ok: the H2 split CAS of `EhLoop` and `EhLk` (with its wrapper), only with `Code` containing "H2" (`code-h2`)
               THEN /\ ehg' = [ehg EXCEPT ![t] = word.m = "R" /\ req[c] = "R"]
                    /\ IF word.m = "R" /\ req[c] = "R"
+                        \* dead-ok: the H2 split CAS of `EhLoop` and `EhLk` (with its wrapper), only with `Code` containing "H2" (`code-h2`)
                         THEN word' = [word EXCEPT !.f = @ + reqf[c]]
                         ELSE UNCHANGED word
                    /\ Go(t, "eh_lk") /\ UNCHANGED <<mtx, q, resumed>>
               ELSE /\ UNCHANGED ehg
                    /\ IF word.m = "R" /\ req[c] = "R"
+                        \* dead-ok: `THEN /\ word' = [word EXCEPT !.f = @ + reqf[c]]`
                         THEN /\ word' = [word EXCEPT !.f = @ + reqf[c]]
                              /\ q' = Tail(q) /\ resumed' = [resumed EXCEPT ![c] = TRUE]
                              /\ Go(t, "eh_loop") /\ UNCHANGED mtx
@@ -397,6 +431,7 @@ EhLk_(t) ==
   /\ pc[t] = "eh_lk"
   /\ LET c == Head(q) IN
      IF ehg[t] /\ req[c] = "R"
+       \* dead-ok: the H2 split CAS of `EhLoop` and `EhLk` (with its wrapper), only with `Code` containing "H2" (`code-h2`)
        THEN /\ q' = Tail(q) /\ resumed' = [resumed EXCEPT ![c] = TRUE]
             /\ Go(t, "eh_loop") /\ UNCHANGED mtx
        ELSE Release(t, "idle") /\ UNCHANGED <<q, resumed>>
@@ -420,6 +455,7 @@ Unfix_(t) ==
 UfUnl_(t) ==
   /\ pc[t] = "uf_unl"
   /\ IF word.f - 1 < 0
+       \* dead-ok: the `fcnt < 0` branch of `UfUnl` (`negFcnt` violation ghost; reached with H3, `code-h3`)
        THEN /\ word' = Word("N", FALSE, 0) /\ negFcnt' = TRUE
             /\ Go(t, IF Mutant = "unlatch_no_wakeup" THEN "uf_async" ELSE "wk")
        ELSE /\ word' = [word EXCEPT !.f = @ - 1, !.m = IF word.f - 1 = 0 THEN "N" ELSE @]
@@ -432,6 +468,7 @@ UfUnl_(t) ==
                  wrongUse, spin, doubleLock, healFired>>
 
 (* pgbuf_wakeup_reader_writer: one waiter per step *)
+\* dead-ok: `WkEnd(t) == /\ word' = IF RWWaiting THEN word ELSE [word EXC`
 WkEnd(t) == /\ word' = IF RWWaiting THEN word ELSE [word EXCEPT !.w = FALSE]
             /\ Go(t, "uf_async")
 
@@ -441,13 +478,16 @@ Wk_(t) ==
        THEN WkEnd(t) /\ UNCHANGED <<q, wi, lw>>
        ELSE LET e == q[wi[t]] IN
             IF req[e] = "N"
+              \* dead-ok: `THEN q' = RemoveAt(q, wi[t]) /\ UNCHANGED <<word, wi, lw, pc`
               THEN q' = RemoveAt(q, wi[t]) /\ UNCHANGED <<word, wi, lw, pc>>
             ELSE IF req[e] = "F"
+              \* dead-ok: `THEN wi' = [wi EXCEPT ![t] = @ + 1] /\ UNCHANGED <<word, q, `
               THEN wi' = [wi EXCEPT ![t] = @ + 1] /\ UNCHANGED <<word, q, lw, pc>>
             ELSE IF word.m = "N" \/ (word.m = "R" /\ req[e] = "R")
               THEN \* thread_lock_entry (e) taken here, inside the CAS loop
                    lw' = [lw EXCEPT ![t] = word] /\ Go(t, "wk_cas") /\ UNCHANGED <<word, q, wi>>
             ELSE IF word.m = "R"
+              \* dead-ok: `THEN wi' = [wi EXCEPT ![t] = @ + 1] /\ UNCHANGED <<word, q, `
               THEN wi' = [wi EXCEPT ![t] = @ + 1] /\ UNCHANGED <<word, q, lw, pc>>
             ELSE WkEnd(t) /\ UNCHANGED <<q, wi, lw>>
   /\ UNCHANGED <<mtx, vpid, req, reqf, resumed, promoter, hold, want, rq, cnd,
@@ -459,6 +499,7 @@ WkCas_(t) ==
   /\ pc[t] = "wk_cas"
   /\ LET e == q[wi[t]] IN
      IF word # lw[t]
+       \* dead-ok: the `doubleLock` violation ghost of `WkCas` (reached by `mutant-lf-fix-ignores-bit`)
        THEN /\ doubleLock' = TRUE /\ Go(t, "dead")
             /\ UNCHANGED <<word, q, resumed>>
        ELSE /\ word' = Word(req[e], word.w, word.f + reqf[e])
@@ -474,6 +515,7 @@ WkCas_(t) ==
 WakeFlushWaiters(noClear) ==
   LET isF(e) == req[e] = "F" /\ e \in Flushers
       q2 == SelectSeq(q, LAMBDA e : ~isF(e))
+  \* dead-ok: `IN /\ q' = q2`
   IN /\ q' = q2
      /\ resumed' = [e \in Procs |-> IF e \in Range(q) /\ isF(e) THEN TRUE ELSE resumed[e]]
      /\ word' = IF ~noClear /\ ~(\E i \in 1..Len(q2) : req[q2[i]] \in {"R", "W"})
@@ -483,14 +525,17 @@ WakeFlushWaiters(noClear) ==
    the page copy (tde_encrypt_data_page, dwb_set_data_on_next_slot), which may fail
    and return with the BCB still locked; the caller unlocks *)
 StartFlush(p, next) ==
+  \* dead-ok: `\/ /\ flushing' = TRUE /\ dirty' = FALSE /\ async' = FALSE`
   \/ /\ flushing' = TRUE /\ dirty' = FALSE /\ async' = FALSE
      /\ Release(p, "fl_io") /\ UNCHANGED <<errLeft, word, q, resumed>>
   \/ /\ errLeft > 0 /\ errLeft' = errLeft - 1
      /\ IF H("E")
+          \* dead-ok: the `"E"` branch of `StartFlush` (an early flush error leaves FLUSHING set), only with `Code` containing "E" (`code-e`)
           THEN /\ flushing' = TRUE /\ dirty' = FALSE /\ async' = FALSE
                /\ UNCHANGED <<word, q, resumed>>
           ELSE \* fix: what the I/O error path does (page_buffer.c:11079-11088):
                \* pgbuf_bcb_mark_was_not_flushed (was_dirty), pgbuf_wake_flush_waiters
+               \* dead-ok: `/\ async' = FALSE /\ UNCHANGED <<flushing, dirty>>`
                /\ async' = FALSE /\ UNCHANGED <<flushing, dirty>>
                /\ WakeFlushWaiters(Mutant = "flush_wake_no_clear")
      /\ Release(p, next)
@@ -514,12 +559,16 @@ UfAsync(t) ==
 FzDec(f) ==
   /\ pc[f] = "fz_dec"
   /\ IF ~dirty
+       \* dead-ok: `THEN Release(f, "fz_next") /\ UNCHANGED <<word, q, req, resu`
        THEN Release(f, "fz_next") /\ UNCHANGED <<word, q, req, resumed, flushing, dirty, async, errLeft>>
        ELSE IF ~flushing /\ word.m \in {"N", "R"}
+         \* dead-ok: `THEN StartFlush(f, "fz_next") /\ UNCHANGED req`
          THEN StartFlush(f, "fz_next") /\ UNCHANGED req
        ELSE IF f \in Daemons
+         \* dead-ok: `THEN Release(f, "fz_next") /\ UNCHANGED <<word, q, req, resu`
          THEN Release(f, "fz_next") /\ UNCHANGED <<word, q, req, resumed, flushing, dirty, async, errLeft>>
          ELSE \* write-latched or being flushed: wait for the flush as PGBUF_LATCH_FLUSH
+              \* dead-ok: `/\ word' = [word EXCEPT !.w = TRUE]`
               /\ word' = [word EXCEPT !.w = TRUE]
               /\ async' = (async \/ ~flushing)
               /\ q' = Append(q, f) /\ req' = [req EXCEPT ![f] = "F"]
@@ -532,13 +581,17 @@ FzDec(f) ==
 \* on an I/O error, pgbuf_bcb_mark_was_not_flushed (DIRTY back), and wake the FLUSH waiters
 FlDone(p) ==
   /\ pc[p] = "fl_done"
+  \* dead-ok: `/\ flushing' = FALSE`
   /\ flushing' = FALSE
   /\ dirty' = (dirty \/ ioErr[p])
   /\ IF ioErr[p] /\ Mutant = "flerr_no_wake"
+       \* dead-ok: the `flerr_no_wake` mutant branch of `FlDone` (`mutant-flerr-no-wake`)
        THEN UNCHANGED <<q, resumed, word>>
        ELSE WakeFlushWaiters(Mutant = "flush_wake_no_clear")
+  \* dead-ok: `/\ ioErr' = [ioErr EXCEPT ![p] = FALSE]`
   /\ ioErr' = [ioErr EXCEPT ![p] = FALSE]
   /\ Release(p, IF p \in Flushers THEN "fz_next" ELSE "idle")
+  \* dead-ok: `/\ UNCHANGED <<vpid, req, reqf, promoter, hold, want, rq, cn`
   /\ UNCHANGED <<vpid, req, reqf, promoter, hold, want, rq, cnd, lw, ehg, wi, budget, toLeft,
                  async, wrongUse, spin, doubleLock, healFired, negFcnt,
                  valid, errLeft, envLeft, pfPend>>
@@ -548,6 +601,7 @@ FlDone(p) ==
 \* daemon without relocking it (pgbuf_Pool.flushed_bcbs->produce)
 FlIo(p) ==
   /\ pc[p] = "fl_io"
+  \* dead-ok: `/\ \/ /\ Go(p, "fl_relock") /\ UNCHANGED <<ioErr, errLeft, p`
   /\ \/ /\ Go(p, "fl_relock") /\ UNCHANGED <<ioErr, errLeft, pfPend>>
      \/ /\ errLeft > 0 /\ errLeft' = errLeft - 1
         /\ ioErr' = [ioErr EXCEPT ![p] = TRUE] /\ Go(p, "fl_relock") /\ UNCHANGED pfPend
@@ -562,8 +616,10 @@ FlIo(p) ==
    claims it, MFix), pgbuf_bcb_mark_was_flushed, pgbuf_wake_flush_waiters *)
 PostFlush ==
   /\ pfPend /\ mtx = None
+  \* dead-ok: `/\ pfPend' = FALSE /\ flushing' = FALSE`
   /\ pfPend' = FALSE /\ flushing' = FALSE
   /\ WakeFlushWaiters(Mutant = "flush_wake_no_clear")
+  \* dead-ok: `/\ UNCHANGED <<mtx, vpid, req, reqf, promoter, hold, want, r`
   /\ UNCHANGED <<mtx, vpid, req, reqf, promoter, hold, want, rq, cnd, lw, ehg, wi, budget, toLeft,
                  dirty, async, pc, wrongUse, spin, doubleLock, healFired, negFcnt,
                  valid, errLeft, envLeft, ioErr>>
@@ -577,6 +633,7 @@ Inval ==
   /\ envLeft > 0 /\ mtx = None /\ valid
   /\ word.f = 0 /\ ~flushing /\ ~async
   /\ (q = <<>> \/ ~dirty)   \* discard: not fixed by any (no waiter); pgbuf_invalidate: not dirty
+  \* dead-ok: `/\ envLeft' = envLeft - 1 /\ valid' = FALSE /\ dirty' = FALS`
   /\ envLeft' = envLeft - 1 /\ valid' = FALSE /\ dirty' = FALSE
   /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promoter, hold, want, rq, cnd,
                  lw, ehg, wi, budget, toLeft, flushing, async, pc,
@@ -584,6 +641,7 @@ Inval ==
 
 \* fault: the FLUSH waiter is interrupted (pgbuf_block_bcb, resume_status not RESUMED)
 FzIntr_(f) == /\ pc[f] = "fz_wait" /\ ~resumed[f] /\ toLeft > 0
+             \* dead-ok: `/\ toLeft' = toLeft - 1 /\ Go(f, "fz_ilock")`
              /\ toLeft' = toLeft - 1 /\ Go(f, "fz_ilock")
              /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promoter, hold, want, rq, cnd,
                             lw, ehg, wi, budget, dirty, flushing, async,
@@ -594,24 +652,30 @@ FzIrm_(f) ==
   /\ pc[f] = "fz_irm"
   /\ IF f \in Range(q)
        THEN LET q2 == RemoveAll(q, f) IN
+            \* dead-ok: `/\ q' = q2`
             /\ q' = q2
             /\ word' = IF Mutant # "flush_intr_no_clear"
                            /\ ~(\E i \in 1..Len(q2) : req[q2[i]] \in {"R", "W"})
                           THEN [word EXCEPT !.w = FALSE] ELSE word
+       \* dead-ok: `ELSE UNCHANGED <<q, word>>`
        ELSE UNCHANGED <<q, word>>
   /\ Release(f, "fz_next")
+  \* dead-ok: `/\ UNCHANGED <<vpid, req, reqf, resumed, promoter, hold, wan`
   /\ UNCHANGED <<vpid, req, reqf, resumed, promoter, hold, want, rq, cnd,
                  lw, ehg, wi, budget, toLeft, dirty, flushing, async,
                  wrongUse, spin, doubleLock, healFired, negFcnt>>
 
 FzWait_(f) == /\ pc[f] = "fz_wait" /\ resumed[f] /\ Go(f, "fz_next")
+             \* dead-ok: `/\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promo`
              /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promoter, hold, want, rq, cnd,
                             lw, ehg, wi, budget, toLeft, dirty, flushing, async,
                             wrongUse, spin, doubleLock, healFired, negFcnt>>
 
 FzNext_(f) == /\ pc[f] = "fz_next"
+             \* dead-ok: `/\ budget' = [budget EXCEPT ![f] = @ - 1]`
              /\ budget' = [budget EXCEPT ![f] = @ - 1]
              /\ Go(f, IF budget[f] > 1 THEN "fz_lock" ELSE "Done")
+             \* dead-ok: `/\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promo`
              /\ UNCHANGED <<word, mtx, vpid, q, req, reqf, resumed, promoter, hold, want, rq, cnd,
                             lw, ehg, wi, toLeft, dirty, flushing, async,
                             wrongUse, spin, doubleLock, healFired, negFcnt>>
@@ -626,8 +690,10 @@ LfVpid(t) == LfVpid_(t) /\ UNCHANGED extra
 LfCas(t) == LfCas_(t) /\ UNCHANGED extra
 LfRecheck(t) == LfRecheck_(t) /\ UNCHANGED extra
 Use(t) == Use_(t) /\ UNCHANGED extra
+\* dead-ok: `PrFix(t) == PrFix_(t) /\ UNCHANGED extra`
 PrFix(t) == PrFix_(t) /\ UNCHANGED extra
 Woken(t) == Woken_(t) /\ UNCHANGED extra
+\* dead-ok: `TimedOut`, `ToChk`, `ToSet`, `ToRetry` and their wrappers: the timed-out branch as the code has it, only with `Code`...
 ToChk(t) == ToChk_(t) /\ UNCHANGED extra
 ToSet(t) == ToSet_(t) /\ UNCHANGED extra
 ToRetry(t) == ToRetry_(t) /\ UNCHANGED extra
@@ -638,6 +704,7 @@ Unfix(t) == Unfix_(t) /\ UNCHANGED extra
 UfUnl(t) == UfUnl_(t) /\ UNCHANGED extra
 Wk(t) == Wk_(t) /\ UNCHANGED extra
 WkCas(t) == WkCas_(t) /\ UNCHANGED extra
+\* dead-ok: `Timeout(t) == Timeout_(t) /\ UNCHANGED extra`
 Timeout(t) == Timeout_(t) /\ UNCHANGED extra
 TimedOut(t) == TimedOut_(t) /\ UNCHANGED extra
 FzIrm(f) == FzIrm_(f) /\ UNCHANGED extra

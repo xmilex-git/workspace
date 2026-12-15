@@ -234,6 +234,7 @@ BeginStmt(s) ==
 BeginRel(s) ==
   /\ st[s] = "att" /\ act[s] /\ req[s] = "none" /\ (tran[s] \/ fresh[s])
   /\ (~Refused(s) \/ Mutant # "refuse_commit")
+  \* dead-ok: `BeginRel`'s `req'` inside `ENABLED BeginRel(s)`; not dead: `EndTranOpen` evaluates the action under ENABLED (as `Mem...
   /\ req' = [req EXCEPT ![s] = "rel"]
   /\ UNCHANGED <<fresh, st, act, tran, hit, due, pin, loose, tidx, over, rp, drop, rt, rc, sess, kept, dropping, ref, cscp,
                  cur, ctx, ghost>>
@@ -381,6 +382,7 @@ Disconnect(s) ==
 Expire(s) ==
   /\ UseExpire
   /\ sess[s] /\ ref[s] = 0
+  \* dead-ok: `Expire`'s effects; dead only in `MemoryImpl.refines` and `MemoryImpl.live` (`UseExpire = FALSE`: `Memory` has no exp...
   /\ sess' = [sess EXCEPT ![s] = FALSE]
   /\ kept' = [kept EXCEPT ![s] = FALSE]
   /\ cscp' = [cscp EXCEPT ![s] = 0]

@@ -158,11 +158,13 @@ Init ==
 (* Helper: move_top_error_message_to_this() + set_code(ERROR_INTERRUPTED_FROM_WORKER_THREAD) *)
 
 RecordWorkerErr(errState) ==
+  \* dead-ok: RecordWorkerErr` body when called from the `ScanFuncMode = "code_oom_only"` branch at line 311 (exercised by `mutant-...
   /\ interrupt' = "WORKER_ERR"
   /\ firstErrValid' =
        IF firstErrValid /= "none" THEN firstErrValid
        ELSE IF errState = "err_set" THEN "valid"
        ELSE "empty"
+  \* dead-ok: RecordWorkerErr` body when called from the `ScanFuncMode = "code_oom_only"` branch at line 311 (exercised by `mutant-...
   /\ emptyErrMoved' = (emptyErrMoved \/ errState /= "err_set")
 
 -----------------------------------------------------------------------------
@@ -305,10 +307,12 @@ WorkerAllocScanFuncOom(w) ==
   /\ ScanFuncMode /= "code_leak_only"
   /\ IF ScanFuncMode = "code_oom_only" THEN
        \* Pre-fix code: dereferences m_scan_func_ptr[i] without NULL check
+       \* dead-ok: ScanFuncMode = "code_oom_only"` pre-fix NULL dereference branch (exercised by `mutant-code-scanfunc-oom.cfg`).
        /\ nullDerefScanFunc' = TRUE
        /\ wpc' = [wpc EXCEPT ![w] = "fin_scan_func"]
        /\ wInitFailed' = [wInitFailed EXCEPT ![w] = TRUE]
        /\ RecordWorkerErr(IF useSysMalloc THEN "err_unset" ELSE "err_set")
+       \* dead-ok: ScanFuncMode = "code_oom_only"` pre-fix NULL dereference branch (exercised by `mutant-code-scanfunc-oom.cfg`).
        /\ anyScanFuncOom' = TRUE
        /\ anySnapInitFail' = (anySnapInitFail \/ resultType = "XASL_SNAPSHOT")
      ELSE
@@ -460,6 +464,7 @@ WorkerFinXasl(w) ==
        UNCHANGED wScansOpen
   /\ IF ~usesClone /\ ~wXasl[w] /\ GuardDecacheFlag = "none" THEN
        \* Pre-fix code: XASL_SET_FLAG(m_xasl, XASL_DECACHE_CLONE) dereferences NULL m_xasl!
+       \* dead-ok: GuardDecacheFlag = "none"` pre-fix `XASL_SET_FLAG(m_xasl, XASL_DECACHE_CLONE)` NULL dereference branch (exercised by...
        nullDerefXasl' = TRUE
      ELSE
        UNCHANGED nullDerefXasl
@@ -482,12 +487,14 @@ WorkerFinBacking(w) ==
             /\ wCloneHeld' = [wCloneHeld EXCEPT ![w] = FALSE]
             /\ wCacheFixed' = [wCacheFixed EXCEPT ![w] = FALSE]
           ELSE
+            \* dead-ok: Mutant = "skip_retire_clone"` branch (exercised by `mutant-skip-retire-clone.cfg`).
             UNCHANGED <<wCloneHeld, wCacheFixed>>
        /\ UNCHANGED wUnpackHeld
      ELSE
        /\ IF Mutant /= "skip_free_unpack" THEN
             wUnpackHeld' = [wUnpackHeld EXCEPT ![w] = FALSE]
           ELSE
+            \* dead-ok: Mutant = "skip_free_unpack"` branch (exercised by `mutant-skip-free-unpack.cfg`).
             UNCHANGED wUnpackHeld
        /\ UNCHANGED <<wCloneHeld, wCacheFixed>>
   /\ IF resultType = "BUILDVALUE_OPT" /\ Mutant /= "skip_signal_done" THEN

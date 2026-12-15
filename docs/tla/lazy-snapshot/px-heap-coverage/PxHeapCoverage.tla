@@ -130,6 +130,7 @@ QueryStart ==
 \* PR #8438: init_on_main calls logtb_get_mvcc_snapshot before file_get_all_data_sectors
 LeaderSnap ==
   /\ qstarted /\ SnapshotAt = "collect" /\ lsnap = "idle" /\ Mutant # "collect_without_build"
+  \* dead-ok: `LeaderSnap`'s effect in `rr` and `code-rr` (REPEATABLE READ: the snapshot exists from `QueryStart`) and `code-rc` (d...
   /\ lsnap' = "built"
   /\ snap' = Build
   /\ UNCHANGED <<dataVars, readCnt, qstarted, opened, bitmap, owner, started, left, done, foreign>>
@@ -140,6 +141,7 @@ Collect ==
   /\ SnapshotAt = "collect" => lsnap = "built"
   /\ opened' = TRUE
   /\ IF Mutant = "collect_misses_page"
+       \* dead-ok: `Collect`'s `collect_misses_page` mutant branch; `mutant-collect-misses-page` fires it
        THEN \E b \in SUBSET {p \in Pg : state[p] = "heap"} : bitmap' = b
        ELSE bitmap' = {p \in Pg : state[p] = "heap"}
   /\ \E o \in [Pg -> Workers] : owner' = o

@@ -95,6 +95,7 @@ begin
     or
       skip;
     end either;
+  \* dead-ok: the `goto W_read` of `mutant-retry-on-error` only.
   W_read:
     \* heap_attrinfo_read_dbvalues into the worker's attribute cache
     if cur[self] \in bad[self] then
@@ -107,6 +108,7 @@ begin
     else
       cache[self] := cur[self];
     end if;
+  \* dead-ok: fatal' = TRUE`, the ghost of C1; dead because C1 holds.
   W_fetch:
     \* fetch_val_list from the cache, then the row goes to the result handler
     if cache[self] = 0 then
@@ -117,6 +119,7 @@ begin
       if failed[self] then afterErr := TRUE end if;
       goto W_next;
     end if;
+  \* dead-ok: W_err` without the holder and the interrupt, `mutant-no-handoff` only.
   W_err:
     \* drain_slot_oids on S_ERROR: the error moves to the holder, the interrupt is set
     if Mutant # "no_handoff" then

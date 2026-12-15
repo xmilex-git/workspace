@@ -156,6 +156,7 @@ OwnNextValue(s) ==
    the thread itself until page_latch_timeout_in_msecs (optdebug: assert; release: the statement fails) *)
 OwnSelfWait(s) ==
   /\ pc = "eval" /\ CanOwn /\ held = Pg(s)
+  \* dead-ok: `OwnSelfWait`'s effect; violation ghost: the statement writes only when its block waits per row (`CanOwn` needs `wait...
   /\ selfWait' = TRUE /\ pc' = "done" /\ held' = 0 /\ cp' = 0
   /\ UNCHANGED <<cls, opener, innermost, waits, mode, i, ver, startVer, cver, own, nOwn, oth, ot, nOther,
                  stale, lostCache, ownSeen, otherSeen, ordCopyRead>>
