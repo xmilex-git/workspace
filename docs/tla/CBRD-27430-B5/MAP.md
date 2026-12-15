@@ -84,6 +84,13 @@ Two standalone models:
 | `DirectConnectFd.mutant-direct-session-end` | C2 | `registry_session_finished` sends `SESSION_END` for a `direct` session | `NoDirectSessionEnd` |
 | `DirectConnectFd.mutant-leak-num-conn` | C2 | forgets `css_decrement_num_conn` on reject/spawn failure | `NoOrphanSessionAtFree` |
 
+`no_stop_recheck` and `old_transfer_before_reg` have a second protection in the code (#728, cubrid-tla P74):
+`stop_log_writers ()` waits until the registry is empty before `adopt.stop.finished`
+(`src/connection/adoption.cpp:3059` at `cas-fold-v2` `ce364a1380`, added by `62771feb1f` for a peer's log receiver),
+so a session the planted commit registers after `StopWaitReg` holds the stop there and the manager is never freed
+under it. Both patches also remove that wait (`while (false && !m->registry.empty ())`); `NoManagerUaf` holds by either
+protection.
+
 Removed (2026-12-13, #706, the principle "a model wider than the code is fixed, and a mutant other code masks leaves
 the model"): `old_shortcut` (thin and driver) and `no_clear_on_end`, an interrupt left on a session with no request
 and no upload. `cas_process_request` clears the session transaction's interrupt before every request that finds no
