@@ -76,7 +76,7 @@ Stop, change nothing more, and report with the evidence:
 
 ## Transition (temporary)
 
-Two gha-ci switches are under way (ADR 0093). Until a switch's sign is seen, its subsection below overrides the rules it names. The first time this skill sees a sign, it sends `[<route>] 진행: 새 gha-ci 모드 관측` with the sign and where it was seen to the orchestrator under `cubrid-orchestrate` (the session its orchestrator file names, cubrid-orchestrate P38; the user otherwise), and that subsection is deleted from every skill at once (`cubrid-orchestrate/principles.md`, "A transition rule is deleted the moment the new mode is seen"); each PITFALLS `- Rule:` only the subsection carries becomes `- Retired rule (ADR 0093):`, case kept.
+Two gha-ci switches are under way (ADR 0093). Until a switch's sign is seen, its subsection below overrides the rules it names. The first time this skill sees a sign, it reports `[<route>] 진행: 새 gha-ci 모드 관측` with the sign and where it was seen — under `cubrid-orchestrate` as its turn's report (cubrid-orchestrate P42), to the user otherwise —, and that subsection is deleted from every skill at once (`cubrid-orchestrate/principles.md`, "A transition rule is deleted the moment the new mode is seen"); each PITFALLS `- Rule:` only the subsection carries becomes `- Retired rule (ADR 0093):`, case kept.
 
 ### Until merged runs (CUBRIDQA-1741)
 
