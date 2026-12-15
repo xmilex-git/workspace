@@ -84,8 +84,9 @@ probabilistic case (CBRD-27293: pre NOK in 2 of 3 CTP runs) is not added. A run 
 runner fails it — a NOK line or a core; CTP reruns a failed shell case, so the `.result` alone can read OK.
 Mechanisms existing shell TCs use, and their limits: parameters and restarts, concurrent sessions,
 bounded loops, `fault_injection_test` (random aborts on btree/log paths only), `kill -STOP` (stops a
-client such as cub_cas, never a server thread), `checkpoint_sleep_msecs` (slows every build alike); no TC
-attaches gdb. A race that needs a server thread held inside a short wait is R6 when none of these can
+client such as cub_cas, never a server thread), `checkpoint_sleep_msecs` (slows every build alike),
+`fault_injection_ids` with a fault injection code (an error at a fixed point); never a ptrace tool such as
+gdb (P20). A race that needs a server thread held inside a short wait is R6 when none of these can
 widen that wait (CBRD-27293: backup checkpoint flush wait vs shutdown wakeup).
 R4 is decided by **reading the code**, never by the issue type alone: CBRD-27181 (LIKE fast path)
 is an "improvement" whose changed function compares strings, so it is R5, not R4 (user, 2026-10-08).
