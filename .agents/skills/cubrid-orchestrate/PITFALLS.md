@@ -287,7 +287,13 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user, to the orchestrator session
 
 ### P48 — fold lanes kept writing harness scripts after the user moved fold checks to unit tests
-- Rule: Every fold (map #618) handoff block says that checks are `unit_tests/fold` or `unit_tests/tla_paths` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removes the harness and `just hygiene-check` refuses new files there.
+- Rule: Every fold (map #618) handoff block says that checks are `unit_tests/fold` or `unit_tests/tla_paths` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removed the harness and `just hygiene-check` refuses new files there.
 - Applies at: Handoff step 5
 - Case (2026-12-16): `tools/fold-v2/harness/` still held 74 entries after #697 had closed, and on 12-15/16 ws-680 (r680 smoke and trace), ws-731 (r731 probes), ws-689 (r689 ends.sh) and ws-684 (fp684 paths) added more; the orchestrator then opened #739 to put a per-run `CUBRID_TMP` into 101 harness scripts. The user: "하네스랑 유닛테스트랑 왜 두개가 공존해? 유닛 테스트만 남기라고 했을텐데?" #739 was turned into removing the harness.
+- Source: the user, to the orchestrator session
+
+### P49 — an agy session held the orchestrator's messages until its whole task ended
+- Rule: An `hc send` to an agy session that is `working` is queued under its input box and reaches the model only when the turn ends, and an agy turn can be the whole task; every send to a working agy session is followed by `hc keys <route> alt+m` and a read that shows the text above `Generating`.
+- Applies at: Channels (agy session)
+- Case (2026-12-16 02:30–03:07): the #740 merge into #739 and the #730/#732 check sat queued in ws-739 for about 40 minutes while it migrated harness tests under its old step list; the user: "머하는데 아직도안됨?" `hc keys ws-739 alt+m` delivered both at once.
 - Source: the user, to the orchestrator session
