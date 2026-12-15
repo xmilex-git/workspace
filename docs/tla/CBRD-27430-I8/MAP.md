@@ -218,7 +218,7 @@ is booted in-process and each model session is served by session threads that ru
 requests the test writes (PREPARE for `BeginStmt`, END_TRAN for `BeginRel`); a unit of the model is 256 MB counted in
 the context's parser blocks, the broker limits are `Soft`/`Hard` units and a half. Step sites: `mem.request`
 (`cas_server_memory_request_begin`), `mem.refused` (`cas_dispatch.c`), `mem.hit` (`enter_server`), `mem.reply`
-(`cas_server_memory_hard_reply`), `csc.retire*`. Found by them and fixed in the code (fork `8da0327495`): the hard
+(`cas_server_memory_hard_reply`), `csc.retire*`. Found by them and fixed in the code (fork `5371eb21cb`): the hard
 reply's rollback called the server with the limit still armed and raised `mem_hard_hit` and the interrupt again
 (`witness-hard-fail`: hit TRUE in the code after the reply, FALSE in the model); `session_memory_hard_take` now
 disarms the limit for the rest of the request.
