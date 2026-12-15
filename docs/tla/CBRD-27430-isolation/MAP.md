@@ -37,8 +37,9 @@ Decisions (orchestrator, grill round 1 answers 2026-12-14):
 - Q5 (user 2026-12-14): no per-database connection count and no connections-per-second limit; the server's
   `max_clients` bounds a database's sessions (CBRD-27430-seats).
 - Q6 (user 2026-12-14): the broker conf's `ACCESS_CONTROL`, `ACCESS_CONTROL_FILE`, `ACCESS_CONTROL_DEFAULT_POLICY` are
-  the only source; the server parameters `cas_access_control*` go. How the server reads the table is round 2 Q8
-  (open). Not modeled here: the check is one step of a session before its login, outside the dispatch.
+  the only source; the server parameters `cas_access_control*` go. Q8 (orchestrator 2026-12-15, (B)): a session attaches its
+  broker's shared memory for its one check before login and calls develop's `access_control_check_right` (ADR 0061
+  고침 2026-12-15); `CBRD-27430-B2` `AclTable` goes. Not modeled here: the check is one step of a session before its login, outside the dispatch.
 
 The lane is keyed by the database the connection is routed to: an SSL health check (#674, fork `c5bfd9b0c5`,
 `ssl_health_check_db`) is resolved to its route before it enters a lane, as a plain connection's name is read by the
