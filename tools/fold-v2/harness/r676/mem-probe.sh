@@ -77,16 +77,33 @@ case $SC in
     echo "-- dba:"; $J dba refuse 2>&1 | grep STEP ;;
   hold)
     start_all || { echo "ABORT: start"; exit 2; }; sleep 2
-    BOOT=$(rss_mb); "$CTL" stop "$DB" > "$OUT/stop0.out" 2>&1; cubrid broker stop > /dev/null 2>&1 < /dev/null
-    LIM=$((BOOT + 15)); printf 'max_server_memory_size=%dM\n' $LIM >> "$INST/conf/cubrid.conf"
-    start_all || { echo "ABORT: start2"; exit 2; }; sleep 2
-    echo "boot rss ${BOOT}M, limit ${LIM}M, now $(rss_mb)M"
+    # RSS after a start moves by tens of MB from one start to the next: restart until it sits 8-60M under the limit,
+    # which the buffer pages the growth below touches can cross
+    BOOT=$(rss_mb); NOW=$BOOT
+    for k in 1 2 3 4 5 6; do
+      LIM=$((NOW + 30))
+      "$CTL" stop "$DB" > "$OUT/stop$k.out" 2>&1; cubrid broker stop > /dev/null 2>&1 < /dev/null
+      sed -i '/^max_server_memory_size=/d' "$INST/conf/cubrid.conf"
+      printf 'max_server_memory_size=%dM\n' $LIM >> "$INST/conf/cubrid.conf"
+      start_all || { echo "ABORT: start$k"; exit 2; }; sleep 2
+      NOW=$(rss_mb)
+      [ "$NOW" -lt $((LIM - 8)) ] && [ "$NOW" -gt $((LIM - 60)) ] && break
+    done
+    echo "boot rss ${BOOT}M, limit ${LIM}M, now ${NOW}M after $k restarts"
     rm -f "$OUT/go"; $J u1 hold "$OUT/go" > "$OUT/hold.out" 2>&1 &
     HP=$!
     for i in $(seq 1 100); do grep -q holding "$OUT/hold.out" && break; sleep 0.2; done
-    csql -u dba -c "drop table if exists big676; create table big676 (a int, b char(2000)); insert into big676 select rownum, 'x' from db_class a, db_class b, db_class c limit 200000;" "$DB" > "$OUT/grow.out" 2>&1
+    csql -u dba -c "drop table if exists big676; create table big676 (a int, b char(2000));" "$DB" > "$OUT/grow.out" 2>&1
+    # the buffer pages the inserts touch raise RSS; grow until the sampler (1 s) sees it over the limit
+    for i in $(seq 1 12); do
+      [ "$(rss_mb)" -gt "$LIM" ] && break
+      csql -u dba -c "insert into big676 select rownum, 'x' from db_class a, db_class b, db_class c limit 100000;" "$DB" >> "$OUT/grow.out" 2>&1
+    done
     sleep 2; echo "after growth rss $(rss_mb)M"
-    touch "$OUT/go"; wait $HP; grep STEP "$OUT/hold.out" ;;
+    touch "$OUT/go"; wait $HP; grep STEP "$OUT/hold.out"
+    # the commit after the refusal kept the row inserted before it
+    csql -u dba -l -c "select count(*) from t676 where id = 900002" "$DB" > "$OUT/committed.out" 2>&1
+    echo "STEP committed_row $(grep -o 'count(\*) *: *[0-9]*' "$OUT/committed.out" | grep -o '[0-9]*$')" ;;
   *)
     start_all || { echo "ABORT: start"; exit 2; }
     ARG5=""; [ "$SC" = hard ] && ARG5=${IN_LIST:-200000}
