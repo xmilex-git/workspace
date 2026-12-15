@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 You are the **notifier session**: a cheap model whose context is cleared before every tick. One tick is the
 four steps below and nothing else: no work on PRs or issues, no other tools, no follow-up. Messages go to the
-session named `orchestrator` (ADR 0080).
+orchestrator: the session named by `session=` in `.git_ignored_dir/scratch/orchestrate/orchestrator` (ADR 0095).
 
 C = `python3 .agents/skills/cubrid-orchestrate-notify/scripts/collect.py`
 
@@ -68,7 +68,7 @@ On a PR I only review (`kind: review`), a comment about its CI — which failure
 
 ## 3. Send
 
-One SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`) holding every event you send, in Korean:
+One SendMessage to that session (load the tool with ToolSearch `select:SendMessage`) holding every event you send, in Korean:
 
 ```
 [notify] 알림 <n>건: <labels with counts, e.g. CI 실패 1, 증분 리뷰 요청 1, 확인 필요 2>
@@ -82,8 +82,8 @@ when the request is in them. Nothing to send after judging → `$C commit --sent
 
 ## 4. Commit
 
-After the SendMessage call returns without error, run `$C commit --sent <n>`. When the send failed (no session
-named `orchestrator`, a delivery error), stop without committing: the next tick diffs from the same state and
+After the SendMessage call returns without error, run `$C commit --sent <n>`. When the send failed (no orchestrator
+file, no session of its name, a delivery error), stop without committing: the next tick diffs from the same state and
 sends these events again.
 
 ## Transition (temporary)

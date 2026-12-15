@@ -31,7 +31,9 @@ while true; do
   esac
   echo "$(date '+%F %T') notifier=$st misses=$misses$note"
   if [ "$misses" -ge 3 ]; then
-    hc send orchestrator "[tick] notifier stuck: notifier is $st for $misses ticks" >/dev/null 2>&1
+    # the orchestrator is whichever session last ran claim.sh (cubrid-orchestrate P38)
+    orch=$(sed -n 's/^hc=//p' "$state_dir/orchestrator" 2>/dev/null)
+    hc send "$orch" "[tick] notifier stuck: notifier is $st for $misses ticks" >/dev/null 2>&1
   fi
   sleep "$every"
 done

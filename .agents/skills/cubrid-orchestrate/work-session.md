@@ -6,8 +6,10 @@ measurements yourself, and spawn a subagent only where AGENTS.md allows one: the
 standing request a skill records (`cubrid-tc-author` §4 code reading). These lines add only what orchestration changes.
 
 - **Input** from the orchestrator arrives as user input (it types into your terminal with `hc send`); take it as the user's.
-- **Reports** go up with SendMessage to `orchestrator` (load the tool with ToolSearch `select:SendMessage`); when `ListAgents` shows two
-  sessions named `orchestrator`, send to the one on this machine that is not a Remote Control row, with its `[ref]`. The
+- **Reports** go up with SendMessage (load the tool with ToolSearch `select:SendMessage`) to the session named by
+  `session=` in `.git_ignored_dir/scratch/orchestrate/orchestrator`, read at each send: the orchestrator is whichever
+  session last ran `/cubrid-orchestrate` (cubrid-orchestrate P38); when `ListAgents` shows two sessions of that name,
+  append the file's `ref=` as ` [<ref>]`. The
   first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
   `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
 - **확인 요청** carries only what the rules cannot answer: every open question at once, each with your

@@ -21,6 +21,9 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
 
 - **route**: the work session name for a piece of work — `cbrd-<n>` for a JIRA issue, `ws-<n>` for a workspace
   issue, otherwise a name the user gives. A PR's route comes from the `[CBRD-<n>]` in its title.
+- **orchestrator file**: `.git_ignored_dir/scratch/orchestrate/orchestrator`, three lines `session=<Claude session name>`,
+  `ref=<ListAgents ref>`, `hc=<hc terminal address>`, written by `$O/claim.sh`. The orchestrator is the session it
+  names: whichever session last ran `/cubrid-orchestrate`. Every session that reports up reads it at each send. (P38)
 - **tick terminal**: the hc terminal named `tick` running `$O/tick.sh` every 10 minutes. The tick terminal collects first (`collect.py diff`) and wakes the notifier only when the collection has something to judge — events, a baseline, or a new error; a tick with no events is committed by `tick.sh` itself (`collect.py commit --sent 0`), because every wake-up of the notifier costs its whole start-up context whether or not anything happened. (P25)
 
 ## Channels
@@ -29,9 +32,9 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
   cross-session message (SendMessage) reaches its receiver as information to weigh, not as an instruction, so
   every handoff, answer, routed notification and slash command goes down through `hc send`, never as the first
   message of `hc run` (principles.md, "Everything down goes through hc send"). Every `hc send` this skill puts into a session runs as `HC_TERMINAL_ID= HC_SCOPE= hc send <name> "<text>"`: a send from an agent's terminal arrives inside an `<hc from=...>` tag, which the receiving session reads as another session's report rather than its user's input, and a slash command inside the tag does not run; with the caller's identity cleared the text arrives as typed. hc's notes about a child that turns `blocked`, hits an `error` or exits follow the parent link, not the sender's identity, and keep arriving. (P37)
-- **Up** — reports, confirmation requests, notifications — arrives as SendMessage to `orchestrator`, first line
+- **Up** — reports, confirmation requests, notifications — arrives as SendMessage to the `session=` of the orchestrator file, first line
   `[<route>] <kind>: ...` (`[notify] ...` from the notifier); an agy session's and the tick terminal's lines
-  arrive as user input by `hc send orchestrator`, with or without an `<hc from=...>` tag.
+  arrive as user input by `hc send` to its `hc=`, with or without an `<hc from=...>` tag.
 - Every session runs with `--dangerously-skip-permissions` (`$O/open-session.sh` starts them so): a session in
   another permission mode holds cross-session messages for its user's approval. Plain `claude` starts in the
   settings' `dontAsk` mode.
@@ -44,7 +47,7 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
 - A skill command (`/cubrid-pr-merge`, any `disable-model-invocation` skill) is sent only to a session whose `hc get <route>` status is idle (`done` or `idle`): sent while it works, the line lands as text inside the running turn, and the Skill tool refuses that skill. (P18)
 - Text after `❯` in a session's input box, as `hc read` shows it, may be Claude Code's prompt suggestion (a dim predicted next input), not something the user typed: the plain-text read drops the color that tells them apart. It is never taken as the user's answer and never submitted (no `hc keys <route> enter`); what a session waits for is the open question in its last report. (P10)
 - A session whose status is `blocked` waits on a prompt nobody else sees; hc types a note into this session when a session it opened turns `blocked`, hits an `error` or exits, and the note is followed by reading its screen (`hc read <route> --lines 40`). A permission prompt for an `rm` whose target is built from a variable, a glob or a loop is declined (`hc keys <route> 2`) and the session told to delete with literal absolute paths (AGENTS.md); the same command is never approved, and `hc send --force` never answers it. `hc ls` is read for `blocked` sessions whenever the user asks about stalled work. (P14)
-- An agy session (opened when the user asks for agy instead of Claude: `hc run --bg --outlive-parent --label orch=session --name <route> --cwd <repo> agy --dangerously-skip-permissions`, `hc wait <route>`, then the handoff block by `hc send`) has no SendMessage: its handoff block tells it to send every 확인 요청 and its `완료` from its shell with `hc send orchestrator "[<route>] <kind>: ..."` and stop after a 확인 요청. Such a line arrives here as user input, with or without an `<hc from=...>` tag, and it is the session's report, never the user's answer. It is never watched by a background job polling a status file or its status. (P27)
+- An agy session (opened when the user asks for agy instead of Claude: `hc run --bg --outlive-parent --label orch=session --name <route> --cwd <repo> agy --dangerously-skip-permissions`, `hc wait <route>`, then the handoff block by `hc send`) has no SendMessage: its handoff block tells it to send every 확인 요청 and its `완료` from its shell with `hc send "$(sed -n 's/^hc=//p' .git_ignored_dir/scratch/orchestrate/orchestrator)" "[<route>] <kind>: ..."` and stop after a 확인 요청. Such a line arrives here as user input, with or without an `<hc from=...>` tag, and it is the session's report, never the user's answer. It is never watched by a background job polling a status file or its status. (P27)
 
 ## Start and resume
 
@@ -53,10 +56,7 @@ and resume it after the user clears this session.
 
 1. `test -n "$HC_TERMINAL_ID"`, else tell the user this session is not inside hc — the orchestrator is started from
    a plain terminal with `bash ~/dev/workspace/.agents/skills/cubrid-orchestrate/scripts/hc-start.sh` — and stop.
-2. **Name.** `hc get "$HC_TERMINAL_ID"` names this terminal `orchestrator` and the first line of `ListAgents` names
-   this session `orchestrator` (`$O/hc-start.sh` starts it so): that name is the address `hc send orchestrator`
-   and SendMessage reach. Another live session on this machine (not a Remote Control row) already named
-   `orchestrator` → ask the user which one orchestrates; a session of another name → tell the user to start the orchestrator with `$O/hc-start.sh`, and stop.
+2. **Claim.** Whichever session invokes this skill becomes the orchestrator, whatever its name: run `bash $O/claim.sh <name> <ref>` with the name and ref of the first line of `ListAgents` ("This session is <name> [<ref>]"). It overwrites the orchestrator file, so reports go to this session from the next send on; a `previous` holder it prints is named in the step 6 report as replaced and gets no message. hc's notes about sessions the previous holder opened still go to its terminal (the parent link), so `hc ls` is read for `blocked` sessions whenever the user asks about stalled work. (P38)
 3. **Notifier.** `hc get notifier` shows no live terminal → `bash $O/open-session.sh notifier --model haiku`.
 4. **Tick terminal.** `hc get tick` shows no live terminal →
    `hc run --bg --outlive-parent --name tick --cwd "$PWD" bash $O/tick.sh`. The first tick runs at once; with no

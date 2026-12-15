@@ -43,5 +43,5 @@ zsh-nix 거부(0080의 P1 우회)와 `/clear --wait` 정지(P2)도 hc에는 없�
   멀티플렉서든 작업 호스팅에 쓰지 않는다.
 - 오케스트레이터가 상태를 따로 두지 않는다는 0080의 결과는 그대로다. 살아 있는 세션은 hc가 안다
   (`hc ls --label orch=session`, `open-session.sh`가 붙이는 라벨).
-- 오케스트레이터 세션의 이름 확인은 `/rename` 대신 `hc-start.sh`가 정한 이름(`orchestrator`)을 확인하는 것이다.
+- 오케스트레이터 세션의 이름 확인은 `/rename` 대신 `hc-start.sh`가 정한 이름(`orchestrator`)을 확인하는 것이다. (ADR 0095가 대체: 스킬을 부른 세션이 오케스트레이터다.)
 - 일시정지했던 세션은 같은 route 이름의 새 hc 세션을 열어 auto-memory 상태로 이어 간다(Q4).
