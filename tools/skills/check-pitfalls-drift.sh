@@ -9,5 +9,10 @@ done < <(/usr/bin/grep '^- Rule: ' "$d/PITFALLS.md")
 for p in $(cat $others | /usr/bin/grep -oE '\(P[0-9]+\)' | tr -d '()' | sort -u); do
   /usr/bin/grep -qE "^### $p —" "$d/PITFALLS.md" || { echo "NO ENTRY for $p"; rc=1; }
 done
+dups=$(/usr/bin/grep -oE '^### P[0-9]+' "$d/PITFALLS.md" | sort | uniq -d)
+if [ -n "$dups" ]; then
+  echo "DUPLICATE headings: $dups"
+  rc=1
+fi
 echo "rules: $(/usr/bin/grep -c '^- Rule: ' "$d/PITFALLS.md"), refs: $(cat $others | /usr/bin/grep -oE '\(P[0-9]+\)' | sort -u | wc -l), SKILL.md bytes: $(wc -c < "$d/SKILL.md")"
 exit $rc

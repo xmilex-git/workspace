@@ -39,7 +39,7 @@ just ctp <suite> <DIR> [<DIR> ...]                # subset (scenario-relative di
 just ctp-rerun <PR | CircleCI job | gha-ci run URL>   # exactly what failed in CI
 ```
 
-A work item with an open PR gets its whole-suite run from the PR's CI (`/run all`), never from a local whole-suite `just ctp <suite>`; locally it runs subsets (the touched directories, `just ctp-rerun` of CI failures), and only work without a PR runs a whole suite here. (P21)
+A work item with an open PR gets its whole-suite run from the PR's CI (`/run all`), never from a local whole-suite `just ctp <suite>`; locally it runs subsets (the touched directories, `just ctp-rerun` of CI failures), and only work without a PR runs a whole suite here. (P27)
 
 `sql_by_cci` runs the sql cases through CTP's CCI driver: a case compares against its `.answer_cci`
 when one exists, else its `.answer`. It takes the sql testcase ref and dirs, shards like sql, and

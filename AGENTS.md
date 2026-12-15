@@ -66,16 +66,11 @@ reports as not found.
 
 ## House rules
 
-- **Never write scratch to `/tmp` or `$TMPDIR`** (the host's `/tmp` is tmpfs-backed and OOMs).
-  CTP runs live under `/home/<user>/ctp-run-out/<tooling-repo>/` (see `ctp-run` above: pruned per run, `just ctp-prune` for old runs); use this tooling repository's `.git_ignored_dir/scratch/` for other local tooling artifacts. See `.agents/AGENTS.md` / `.claude/CLAUDE.md` for the full policy.
-- The locale `*.so` artifacts and `.git_ignored_dir/` are git-ignored and must never be committed.
-- **`rm -rf` takes only literal paths written out in full** — every target an absolute path typed as a
-  plain string in the command itself. No variables (not even `${X:?}`-guarded), no globs, no command
-  substitution, no loops or `xargs` building the list. Many targets → list them literally; a volatile
-  CTP dir that plain rm cannot delete → `podman unshare rm -rf <the same literal path>`. The user
-  denies any other form (2026-10-08).
-- Read `.agents/AGENTS.md` (also available through the `.claude/CLAUDE.md` symlink) before making code changes —
-  they encode the behavioral guidelines this repo's owner expects.
+- **Never write scratch to `/tmp` or `$TMPDIR`** (tmpfs-backed, OOMs). Keep CTP runs under `/home/<user>/ctp-run-out/<tooling-repo>/` and all other scratch/probe DBs under `.git_ignored_dir/scratch/<task>/`.
+- **Keep the repository root clean**: never run `cubrid createdb`, `cubrid loaddb`, `cubrid server`, or `csql` with the repo root as cwd — always `cd` into a subdir under `.git_ignored_dir/scratch/<task>/` (or pass explicit non-root volume/log paths) so DB volumes, `*_cubridlog_*.err`, `csql.err`, and `core.*` never land in the repo root.
+- **Never commit generated or local artifacts**: `.git_ignored_dir/`, `.claude/locale/*.so`, `__pycache__/`, `*.pyc`, and stray root files are git-ignored. Run `just hygiene-check` to verify cleanliness and skill drift.
+- **`rm -rf` takes only literal absolute paths** written out in full in the command — no variables (not even `${X:?}`), no globs, no command substitution, no loops or `xargs`. List multiple targets literally; for rootless-overlay dirs plain `rm` cannot remove, use `podman unshare rm -rf <literal path>`.
+- Read `.agents/AGENTS.md` (symlinked as `.claude/CLAUDE.md`) for operating principles, verification gates, and coding/review rules.
 
 ## Agent skills
 

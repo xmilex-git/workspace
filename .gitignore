@@ -13,13 +13,22 @@ porting_plan.md
 # cwd of whatever ran them. Build output, never source.
 java/*.class
 
-# csql/server error logs dropped into the cwd by a stray csql or server run.
+# csql/server error logs, cores, and stray DB volumes dropped into cwd
 csql.err
 csql.access
+*_cubridlog_*.err
+*_loaddb.log
+core.*
+*_keys
 *_lginf
 *_lgat
-*_lgar_t
+*_lgar*
 *_vinf
+*_x0*
+
+# Python bytecode
+__pycache__/
+*.py[cod]
 
 */secrets/*
 

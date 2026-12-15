@@ -834,3 +834,46 @@ tla-check +DIRS:
 [doc("Self-test the TLA+ toolchain on the cubrid-tla examples")]
 tla-selftest:
     "{{justfile_directory()}}/tools/tla/tla-check" --prove "{{justfile_directory()}}"/.agents/skills/cubrid-tla/examples/*/
+
+# Read-only workspace hygiene check: stray root files, tracked .pyc, skill PITFALLS drift, and .git_ignored_dir usage.
+[doc("Read-only workspace hygiene audit (root clutter, tracked .pyc, skill drift, scratch size)")]
+hygiene-check:
+    #!/usr/bin/env bash
+    set -eu
+    root="{{justfile_directory()}}"
+    rc=0
+    echo "=== 1. Workspace root stray artifacts ==="
+    untracked=$(git -C "$root" ls-files --others --exclude-standard --directory | /usr/bin/grep -v '/' || true)
+    stray=$(find "$root" -mindepth 1 -maxdepth 1 \( -name 'core.*' -o -name 'csql.err' -o -name 'csql.access' -o -name '*_cubridlog_*.err' -o -name '*_loaddb.log' -o -name '*_lgat' -o -name '*_keys' \) 2>/dev/null || true)
+    if [ -n "$untracked" ] || [ -n "$stray" ]; then
+        echo "[WARN] stray files in repo root:"
+        printf '%s\n%s\n' "$untracked" "$stray" | /usr/bin/grep -v '^$' | sort -u | head -n 30
+        rc=1
+    else
+        echo "[OK] repo root clean"
+    fi
+    echo "=== 2. Tracked Python bytecode ==="
+    pyc=$(git -C "$root" ls-files '*.pyc' '*.pyo' || true)
+    if [ -n "$pyc" ]; then
+        echo "[WARN] tracked bytecode:"
+        printf '%s\n' "$pyc"
+        rc=1
+    else
+        echo "[OK] no tracked .pyc/.pyo"
+    fi
+    echo "=== 3. Skill PITFALLS drift ==="
+    drift=0
+    for pf in "$root"/.agents/skills/*/PITFALLS.md; do
+        d=$(dirname "$pf")
+        if ! bash "$root/tools/skills/check-pitfalls-drift.sh" "$d" >/dev/null 2>&1; then
+            echo "[WARN] drift in $(basename "$d")"
+            bash "$root/tools/skills/check-pitfalls-drift.sh" "$d" || true
+            drift=1
+            rc=1
+        fi
+    done
+    [ "$drift" = 0 ] && echo "[OK] all skills pass check-pitfalls-drift.sh"
+    echo "=== 4. .git_ignored_dir disk usage (top 5 scratch) ==="
+    du -sh "$root/.git_ignored_dir" 2>/dev/null || true
+    du -sh "$root/.git_ignored_dir/scratch"/* 2>/dev/null | sort -hr | head -n 5 || true
+    exit "$rc"

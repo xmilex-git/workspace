@@ -136,7 +136,7 @@ using 10, 100, 50, 200;`).
   the traced Case 9 queries carried `NO_PARALLEL_HEAP_SCAN`, the name CBRD-26722 replaced with
   `NO_PARALLEL_SCAN` → the engine ignored it, the answer's `rewritten query` printed only `ORDERED USE_HASH
   NO_PARALLEL_HASH_JOIN`, and the output was right only because `NO_PARALLEL_HASH_JOIN` keeps the driving
-  scan serial too → `NO_PARALLEL_SCAN` (P15). The same session's shell case (private-ex #5512) carried the
+  scan serial too → `NO_PARALLEL_SCAN` (P22). The same session's shell case (private-ex #5512) carried the
   old name in four statements, serial only because its tables sat under `parallel_scan_page_threshold`.
 
 ## Rule 2 — The data must change the output when the path is wrong
