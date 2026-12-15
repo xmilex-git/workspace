@@ -24,8 +24,12 @@ Every model of code that exists is tied to it by trace validation: an instrument
 - The instrumentation diff only adds lines: before the build `git diff | grep -E '^-[^-]'` prints nothing, and a bulk edit (`sed s/A/B/`) is applied to the added lines only, never to the file. (P78)
 - A review traces a build only through log lines compiled into a scratch build of the reviewed sha (TLATRACE events at the model's step sites, the transaction read from a local `tran_index`, one thread's back-to-back events folded into one model step by a converter kept in the spec directory); a CI tarball is not traced through kernel uprobes (`perf probe -x`, `perf record -a`), which panicked the shared host kernel on 2026-12-10 (AGENTS.md). (P97)
 - Build optdebug through `cubrid-build` with a dedicated prefix; run through `cubrid-server-control`
-  on a claimed port; stop the server and release the port after. Stop the server before rebuilding
-  its install (a server on a rebuilt install leaves a master the wrapper cannot stop).
+  on a claimed port with a per-run `CUBRID_TMP` outside `/tmp` (never sharing `/tmp` adoption sockets);
+  stop the server and release the port after. Stop the server before rebuilding its install (a server
+  on a rebuilt install leaves a master the wrapper cannot stop). Trace instrumentation and recording
+  scripts live in the scratch run directory and are thrown away with the worktree — never committed
+  under `tools/fold-v2/harness/` (#739); in map #618, repeatable checks live in `unit_tests/fold` and
+  `unit_tests/tla_paths`.
 
 ## 2. Record runs that cover the map
 

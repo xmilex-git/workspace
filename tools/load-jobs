@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# usage: tools/load-jobs <build|unit> <requested_jobs>
+# Prints an effective parallelism count capped by the host's 1-minute load average
+# (from /proc/loadavg) relative to nproc, and logs the decision to stderr.
+# Set LOAD_THROTTLE=0 to keep requested_jobs unchanged.
+set -eu
+
+kind="${1:?usage: load-jobs <build|unit> <requested>}"
+req="${2:?usage: load-jobs <build|unit> <requested>}"
+[[ "$req" =~ ^[0-9]+$ ]] && [ "$req" -ge 1 ] || req=1
+
+if [ "${LOAD_THROTTLE:-1}" = 0 ]; then
+  echo "[load-jobs] throttle disabled (LOAD_THROTTLE=0): $kind -j $req" >&2
+  echo "$req"
+  exit 0
+fi
+
+cores="$(nproc 2>/dev/null || echo 8)"
+load_raw="${LOAD_AVG_OVERRIDE:-$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo 0)}"
+load_int="$(awk -v l="$load_raw" 'BEGIN { printf "%d\n", int(l + 0.5) }')"
+
+eff="$(awk -v kind="$kind" -v req="$req" -v c="$cores" -v l="$load_int" '
+BEGIN {
+  if (l < c * 0.5) {
+    cap = req
+  } else if (l < c) {
+    free = c - l
+    if (kind == "unit") {
+      cap = int(free / 2)
+      if (cap < 2) cap = 2
+    } else {
+      cap = free
+      if (cap < 4) cap = 4
+    }
+  } else if (l < c * 1.5) {
+    if (kind == "unit") {
+      cap = 2
+    } else {
+      cap = int(c / 8)
+      if (cap < 2) cap = 2
+    }
+  } else {
+    cap = (kind == "unit") ? 1 : 2
+  }
+  if (cap > req) cap = req
+  if (cap < 1) cap = 1
+  print cap
+}')"
+
+if [ "$eff" -lt "$req" ]; then
+  echo "[load-jobs] load=${load_raw} (cores=${cores}): ${kind} -j ${req} -> ${eff} (throttled)" >&2
+else
+  echo "[load-jobs] load=${load_raw} (cores=${cores}): ${kind} -j ${eff}" >&2
+fi
+echo "$eff"

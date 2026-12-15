@@ -9,7 +9,7 @@ as one loop over a single spec directory, `docs/tla/<CBRD-key or slug>/`:
 - **The model is the design tree's ledger.** A settled decision is written into the spec the same
   round (an action, a guard, a claim row in MAP.md). An open decision is a constant or a
   nondeterministic choice, so TLC explores every option still on the table.
-- **Facts come from TLC, not from the user.** Before each round, run `tools/tla/tla-check` on the
+- **Facts come from TLC, not from the user.** Before each round, run `tools/tla/tla-check` (intermediate mode + cache; skips scale/Apalache until `--final`) on the
   directory. An option whose variant violates a locked claim is struck from the round with its
   counterexample cited; a recommended answer names the cfg that supports it.
 - **A counterexample becomes a question.** When the correct variant fails, the next round asks the
@@ -22,10 +22,10 @@ as one loop over a single spec directory, `docs/tla/<CBRD-key or slug>/`:
   precise goes into GLOSSARY.md at once (domain-modeling).
 - **ADRs.** A decision that meets domain-modeling's three ADR conditions cites the spec directory,
   the claim it settles and the `RESULT: OK` run that verified it.
-- **Path tests.** Only in a large program that already carries its own unit-test suite (the CAS fold map #618): when the design is implemented, its verified spec's witness, mutant and liveness cfgs become path tests in the engine's `unit_tests/tla_paths/` in the same change (cubrid-unit-test `TLA-PATHS.md`), and the spec's cfgs are written so that their paths can be followed by threads of the code. Any other design ends with CTP testcases (`cubrid-tc-author`) and no path or unit tests. (P1)
+- **Path tests.** Only in a large program that already carries its own unit-test suite (the CAS fold map #618): when the design is implemented, its verified spec's witness, mutant and liveness cfgs become path tests in the engine's `unit_tests/tla_paths/` and its behavioral/smoke checks go into `unit_tests/fold/` in the same change (cubrid-unit-test `TLA-PATHS.md`; never shell scripts under `tools/fold-v2/harness/`, #739), and the spec's cfgs are written so that their paths can be followed by threads of the code. Any other design ends with CTP testcases (`cubrid-tc-author`) and no path or unit tests. (P1)
 
-The session is done when the grilling frontier is empty, `tools/tla/tla-check docs/tla/<key>/`
-prints `RESULT: OK` (every claim with its mutant, IndInv inductive; with `--prove` and its TLAPS
+The session is done when the grilling frontier is empty, `tools/tla/tla-check --final docs/tla/<key>/`
+prints `RESULT: OK` (every claim with its mutant, scale and IndInv inductive; with `--prove` and its TLAPS
 obligations all proved only when the user asked for a proof, cubrid-tla P48), MAP.md has no
 blank row, and the user confirms the shared understanding. The verified spec is the abstract spec
 the implementation must later refine (cubrid-tla step 9).

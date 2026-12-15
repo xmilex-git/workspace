@@ -15,7 +15,7 @@ whose sentence is added to this file (or the reference file it belongs to) in th
 
 ## Terms
 
-- **Verified model**: a spec directory for which `tools/tla/tla-check <dir>` prints `RESULT: OK`, or whose record is that run plus the per-module runs of P76.
+- **Verified model**: a spec directory for which `tools/tla/tla-check --final <dir>` prints `RESULT: OK` (default `tools/tla/tla-check <dir>` runs the fast intermediate pass — main, mutant, witness, trace, reject — skipping `scale` and Apalache/inductive cfgs until `--final` before landing), or whose record is that run plus the per-module runs of P76.
 - **Claim** `C<n>`: a falsifiable sentence the change or design promises, with its source.
 - **Refinement map**: every model step named at a code site with the protection that makes it one step. Model-checking proves the model; the map and **trace validation** (a recorded run of the real build accepted by the spec) tie it to the code.
 - **Mutant**: a known-wrong variant the properties must reject. **Witness**: an outcome that must be reachable. A pass with a **surviving mutant** or an unexplained **dead expression** is **vacuous**: it proves nothing until the mutant fails or the expression fires.
@@ -25,7 +25,7 @@ whose sentence is added to this file (or the reference file it belongs to) in th
 ## Toolchain
 
 - `just tla-install` once per host (TLC + PlusCal 1.8.0, Apalache 0.62.4, tlapm 1.6.0-pre; pinned in `tools/tla/tools.nix`, GC root `.git_ignored_dir/tla/tools`).
-- `tools/tla/tla-check [--prove] [--only GLOB] [--workers N] [--heap SIZE] DIR...` translates PlusCal, runs every cfg (Apalache cfgs in the background beside TLC), proves with `--prove` only, and checks the directory's completeness; its header lists every cfg line it reads. Evidence: `.git_ignored_dir/scratch/tla/<dir>-<stamp>/`; read the `PASS`/`FAIL` lines and the last line. `--only` ends in `RESULT: PARTIAL`.
+- `tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] DIR...` translates PlusCal, runs cfgs against their `\* expect:` lines, checks directory completeness (always requiring `scale` and inductive cfgs to exist), caches per-cfg PASS verdicts under `.git_ignored_dir/tla/cache/` keyed by `(dependent .tla specs, cfg, MAP Claim/Mutants/trace-exempt, toolchain)` so unchanged cfgs cite the previous run (`--fresh` forces a rerun), and proves with `--prove` only. Default (intermediate) mode skips `*.scale-*`, `*.apalache-*`, and `*.inductive-*` cfgs; `--final` runs everything (required once before landing). Evidence: `.git_ignored_dir/scratch/tla/<dir>-<stamp>/`; read the `PASS`/`FAIL` lines and the last line. `--only` ends in `RESULT: PARTIAL`.
 - `tools/tla/apalache-split DIR CFG K/N [CONJ...]` checks one group of IndInv's conjuncts (`INDUCTIVE.md`); `tools/tla/trace2tla` turns `TLATRACE` log lines into a data module (`TRACE.md`); `just tla-selftest` runs `examples/` after any change to `tools/tla/` or this skill.
 - TLC, Apalache and tlapm run only through `tools/tla/tla-check`, whose verdict is read per cfg and per obligation, never from a tool's exit status. (P1)
 - TLAPS runs only when the user's own message asks for a proof ("TLAPS", "증명해줘", "명확히 검증해줘"); a generic "TLA+로 검증", a skill, a ticket or a review step is not that request, and without it no proof module is written and the report says TLAPS 요청 없음. (P48)
@@ -136,10 +136,10 @@ Spec traps — each a wrong verdict TLC or Apalache reports silently, or a parse
 
 ### 5. Check, then hunt
 
-Run `tools/tla/tla-check <dir>`; iterate until `RESULT: OK`. A pass is suspect until the model fails on demand, so attack it — each attack adds a cfg that passes or produces a finding:
+Run `tools/tla/tla-check <dir>` during iteration (intermediate mode + per-cfg cache) and `tools/tla/tla-check --final <dir>` once before landing; iterate until `RESULT: OK`. A pass is suspect until the model fails on demand, so attack it — each attack adds a cfg that passes or produces a finding:
 
 1. **Mutation.** For every guard, ordering, latch hold and check in the mapped code, add the mutant that removes it. A guard whose removal violates nothing is a surviving mutant: a property is missing (add it) or the guard is not needed (a finding or a question). A mutant that survives because a second code site restores the property removes both protections, and MAP.md names the second site at `file:line`: the claim then holds by either one. (P74)
-2. **Dead expressions.** `tla-check` lists sub-expressions TLC never evaluated; MAP.md explains each as a mutant-only branch, a violation ghost, or a hole in the model. A dead expression that maps to code is explained by the code fact that makes it unreachable (`file:line`), or the model grows until it fires; "not reached at these bounds" counts only after a larger bound leaves it dead too. (P12)
+2. **Dead expressions.** `tla-check` lists sub-expressions TLC never evaluated; explain each inline in `<Module>.tla` with `\* dead-ok: <reason>` on that line, immediately above it (or above a contiguous dead block; for PlusCal translated lines, inside or above the enclosing label block above `\* BEGIN TRANSLATION`) — never by fragile `<Module>.tla:<line>` numbers in `MAP.md` (#739). A dead expression that maps to code is explained by the code fact that makes it unreachable (`file:line`), or the model grows until it fires; "not reached at these bounds" counts only after a larger bound leaves it dead too. (P12)
 3. **Atomicity.** Split every step adjacent to shared state once more; a pass that holds only with the coarser step means the code relies on a protection the map must name.
 4. **Faults.** Enable each fault at every point the code can raise it.
 5. **Scale.** A property that fails only at N+1 is a finding.
@@ -164,7 +164,7 @@ Time budget — the B1a check of P62 took four hours because each round waited f
 1. Write IndInv with its well-formedness conjuncts, then launch every group at once as background jobs — `TMO=1200 tools/tla/apalache-split <dir> <Cfg> K/N` for K = 1..N, N ≈ conjuncts / 6 — and classify each group the moment it ends (`PASS`, `CTI` with its State0 → State1 diff, `ERROR ... timeout`). Independent work continues meanwhile; no group is waited on.
 2. A group that times out at 1200 s is relaunched as transition parts in parallel: read `Found N transitions` from its log and run `TF='0->0|1->(k|k+8|k+16|...)'` for k = 0..7, each its own background job; a part's timeout is a smaller part, never a pass.
 3. After a fix, rerun by name only the conjuncts the fix added or changed (`apalache-split <dir> <Cfg> 1/1 Inv7 Inv12`); a strengthened IndInv keeps every other group's pass.
-4. `tools/tla/tla-check <dir>` runs once, after every group has passed. A conjunct that passes only as transition parts becomes its own `apalache-<n>.cfg` per part with `--tuning-options=search.transitionFilter=...` on its `\* apalache:` line, so the record run is parallel too; a cfg that needs more than 1800 s carries a `\* timeout:` line.
+4. `tools/tla/tla-check --final <dir>` runs once before landing, after every group has passed (reusing cached main/mutant/witness/trace cfgs). A conjunct that passes only as transition parts becomes its own `apalache-<n>.cfg` per part with `--tuning-options=search.transitionFilter=...` on its `\* apalache:` line, so the record run is parallel too; a cfg that needs more than 1800 s carries a `\* timeout:` line.
 
 ### 7. Counterexamples
 
@@ -202,4 +202,4 @@ TLA+ 검증: <통과 | 실패 | 미완> — <spec dir>
 - 반례: <없음 | 분류와 재현 여부>
 ```
 
-Completion: `tools/tla/tla-check <dir>` prints `RESULT: OK` (or `RESULT: FAILED` only on the code cfgs of confirmed holes, each a MAP.md finding with its runtime reproduction), MAP.md has no row left blank, every counterexample is classified, trace validation is done or `trace-exempt` with its reason, and the block above names the bounds and what the model does not cover.
+Completion: `tools/tla/tla-check --final <dir>` prints `RESULT: OK` (or `RESULT: FAILED` only on the code cfgs of confirmed holes, each a MAP.md finding with its runtime reproduction), MAP.md has no row left blank, every counterexample is classified, trace validation is done or `trace-exempt` with its reason, and the block above names the bounds and what the model does not cover.

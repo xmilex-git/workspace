@@ -112,7 +112,8 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
 | `JOBS=8 WORKSPACE=<wt> [FOLD_PORT_BASE=… FOLD_BROKER_BASE=… FOLD_PORT_SLOTS=…] just unit-build [optdebug\|release\|coverage] ["OOS TLA_PATHS FOLD"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: `-DUNIT_TESTS=ON`; fold roots go under `~/fu/<wt>/<mode>` |
 | `WORKSPACE=<wt> just unit-test [mode] [ctest args]` | `ctest --no-tests=error` with the unit install's environment; `MEMCHECK=1` adds the glibc checks and the system malloc |
 | `WORKSPACE=<wt> just unit-map` | the coverage map of every item (`build_unit_coverage`) → `.git_ignored_dir/unit-map/<wt>/<commit>.json` |
-| `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items the change `<base>..HEAD` touches (`SELECT.md`) |
+| `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items the change `<base>..HEAD` touches (`SELECT.md`); `-j`/`UNIT_JOBS` auto-throttle by host load (`tools/load-jobs`) |
+| `WORKSPACE=<wt> just gate-plan <old-base> <new-base> [head]` | after a pre-landing rebase, prints `[RERUN]` and `[REUSE + EVIDENCE]` (`diff --stat`, `libcubrid` fingerprint) to paste into the landing report (#739/#740) |
 
 - A unit build that has `unit_tests/fold` items gets the ports its lane claimed, `FOLD_PORT_BASE=<first cubrid_port_id> FOLD_BROKER_BASE=<first broker port> [FOLD_PORT_SLOTS=<n>]` before `just unit-build` (slot k uses `cubrid_port_id` base + k and the broker ports from base + 100 k, each a row of the port registry, all outside `net.ipv4.ip_local_port_range`); the recipe refuses a fold build without them or without their claim rows, and the ports stay in the tree's ctest items, so `unit-test`, `unit-select` and `unit-map` need nothing more. (P26)
 - A lane runs its unit items in parallel: it claims 4 consecutive port slots (`just port-claim` four times, `cubrid_port_id` base..base+3 with broker blocks base+100 k, which `port-claim`'s 20000 + 100 × index layout gives for consecutive ports), builds with `FOLD_PORT_SLOTS=4`, and runs `just unit-test` / `unit-select` at the default `UNIT_JOBS=8`; `ctest -j 1` and a single slot are only for reproducing one item, and an item that fails only under `-j` is fixed (its fixture, its lock or its timeout, #710), never run serially to pass. (P36)
@@ -142,8 +143,9 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
   names the item, both results and the commit.
 - The revert of a fix keeps what the fix's test calls (a `bridge_*`, a hook, a new declaration): the fix's logic is reverted inside the functions, never by reverting its whole source diff, which leaves the test unable to build. (P20)
 - A mutant or a revert made by hand is undone with a command that gives the restored file a new modification time (`git apply -R`, `git checkout -- <file>`, or a `cp` without `-p` followed by `touch`), and the unit tree is rebuilt before any item runs: ninja rebuilds by time, so a source restored with `cp -p` keeps its older time, the mutant object stays newer than it, and every later run of that tree, a full gate run included, tests the mutant. (P49)
-- The memory check runs the change's items once more as their `_mc` twins (or `MEMCHECK=1 just unit-test`); it
-  adds to the smoke's memory check (AGENTS.md), never replaces it.
+- The memory check runs the change's items once more as their `_mc` twins (or `MEMCHECK=1 just unit-test`); in the
+  CAS fold map (#618) the `_mc` twins are the memory check (no separate shell smoke harness under
+  `tools/fold-v2/harness/`, #739); outside #618 it adds to the smoke's memory check (AGENTS.md), never replaces it.
 
 ## Selective run
 
@@ -152,6 +154,7 @@ alone from the diff which items run and prints how many each case chose: a chang
 its items through the build graph and the labels, a changed engine function the items that executed it in the newest
 coverage map of an ancestor commit, and a function more than 30 % of the items execute (the boot path) one item per
 label. The agent runs that one line and takes its result; no rule outside the tool adds items to it.
+- After a pre-landing rebase (`<old-base>` → `<new-base>`), follow `WORKSPACE=<wt> just gate-plan <old-base> <new-base>` verbatim (rerun only what `[RERUN]` lists and paste `[REUSE + EVIDENCE]` into the landing report, #739/#740).
 - A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a ticket's last
   commit, at a map's final gate, when the change touches a build file outside a `unit_tests` module (exit 3), and
   when the map is rebuilt; otherwise the selected items are the unit-test evidence of the change.

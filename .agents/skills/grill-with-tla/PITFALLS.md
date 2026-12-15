@@ -5,7 +5,7 @@ Each `P<n>` is one rule. The **Rule** line is the exact sentence SKILL.md carrie
 paid for the rule.
 
 ### P1 — the grilled spec becomes path tests only in the CAS fold program
-- Rule: Only in a large program that already carries its own unit-test suite (the CAS fold map #618): when the design is implemented, its verified spec's witness, mutant and liveness cfgs become path tests in the engine's `unit_tests/tla_paths/` in the same change (cubrid-unit-test `TLA-PATHS.md`), and the spec's cfgs are written so that their paths can be followed by threads of the code. Any other design ends with CTP testcases (`cubrid-tc-author`) and no path or unit tests.
+- Rule: Only in a large program that already carries its own unit-test suite (the CAS fold map #618): when the design is implemented, its verified spec's witness, mutant and liveness cfgs become path tests in the engine's `unit_tests/tla_paths/` and its behavioral/smoke checks go into `unit_tests/fold/` in the same change (cubrid-unit-test `TLA-PATHS.md`; never shell scripts under `tools/fold-v2/harness/`, #739), and the spec's cfgs are written so that their paths can be followed by threads of the code. Any other design ends with CTP testcases (`cubrid-tc-author`) and no path or unit tests.
 - Applies at: SKILL.md Path tests
 - Case (2026-12-10, #698): the user, "tla 만들면 unittest도 추가하게 스킬도 고쳐"; the pilot on `docs/tla/CBRD-27430-slot` showed
   that a model step one thread of the code cannot take (a releaser that starts its next request before its own

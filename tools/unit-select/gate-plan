@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""usage: tools/unit-select/gate-plan <workspace> <old-base> <new-base> [head]
+
+Decides what a lane must rerun vs what it can reuse after rebasing onto <new-base>
+(when its previous gate passed at <old-base>). Prints one copy-pasteable block with
+[RERUN] and [REUSE + EVIDENCE] (diff --stat, source diff count, libcubrid sha256).
+
+Exit codes:
+  0  plan printed cleanly
+  2  usage or git error
+"""
+import hashlib
+import os
+import subprocess
+import sys
+
+
+BUILD_CFG_EXACT = {
+    "CMakeLists.txt",
+    "CMakePresets.json",
+    "VERSION",
+    "BUILD_NUMBER",
+    "cubrid-cci",
+    "cubrid-jdbc",
+    "cubridmanager",
+}
+BUILD_CFG_PREFIXES = ("cmake/", "3rdparty/", "src/config/")
+ENGINE_SRC_PREFIXES = (
+    "src/",
+    "cm_common/",
+    "sa/",
+    "cs/",
+    "broker/",
+    "pl_engine/",
+    "conf/",
+    "msg/",
+    "locales/",
+    "timezones/",
+)
+
+
+def git(ws, *args):
+    r = subprocess.run(
+        ["git", "-C", ws] + list(args),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        universal_newlines=True,
+    )
+    if r.returncode != 0:
+        sys.stderr.write("gate-plan: git %s failed: %s\n" % (" ".join(args), r.stderr.strip()))
+        sys.exit(2)
+    return r.stdout
+
+
+def classify_path(p):
+    if p in BUILD_CFG_EXACT or p.startswith(BUILD_CFG_PREFIXES):
+        return "build_cfg"
+    if p.endswith("/CMakeLists.txt") and not p.startswith("unit_tests/"):
+        return "build_cfg"
+    if p.startswith("unit_tests/"):
+        return "unit_tests"
+    if p.startswith(ENGINE_SRC_PREFIXES):
+        return "engine_src"
+    return "other"
+
+
+def sha256_file(path):
+    if not os.path.isfile(path):
+        return None
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
+def lib_fingerprints(ws):
+    wt = os.path.basename(os.path.abspath(ws))
+    home = os.path.expanduser("~")
+    out = []
+    for label, p in [
+        ("optdebug", os.path.join(home, "optdebug", "CUBRID-" + wt, "lib", "libcubrid.so")),
+        ("release", os.path.join(home, "release", "CUBRID-" + wt, "lib", "libcubrid.so")),
+        ("unit-optdebug", os.path.join(home, "optdebug", "CUBRID-" + wt + "-unit", "lib", "libcubrid.so")),
+        ("unit-release", os.path.join(home, "release", "CUBRID-" + wt + "-unit", "lib", "libcubrid.so")),
+    ]:
+        fp = sha256_file(p)
+        if fp:
+            out.append("%s=%s" % (label, fp))
+    return ", ".join(out) if out else "no local install found"
+
+
+def main():
+    if len(sys.argv) < 4 or len(sys.argv) > 5:
+        sys.stderr.write("usage: gate-plan <workspace> <old-base> <new-base> [head]\n")
+        return 2
+    ws = sys.argv[1]
+    old_base = git(ws, "rev-parse", "--short", sys.argv[2]).strip()
+    new_base = git(ws, "rev-parse", "--short", sys.argv[3]).strip()
+    head_arg = sys.argv[4] if len(sys.argv) == 5 else "HEAD"
+    head = git(ws, "rev-parse", "--short", head_arg).strip()
+
+    old_full = git(ws, "rev-parse", sys.argv[2]).strip()
+    new_full = git(ws, "rev-parse", sys.argv[3]).strip()
+    head_full = git(ws, "rev-parse", head_arg).strip()
+
+    commits = [c for c in git(ws, "rev-list", "--oneline", "%s..%s" % (old_full, new_full)).splitlines() if c]
+    incoming = [f for f in git(ws, "diff", "--name-only", "%s..%s" % (old_full, new_full)).splitlines() if f]
+    mine = [f for f in git(ws, "diff", "--name-only", "%s..%s" % (new_full, head_full)).splitlines() if f]
+    if head_arg == "HEAD":
+        dirty = [f for f in git(ws, "diff", "--name-only").splitlines() if f]
+        mine = sorted(set(mine) | set(dirty))
+
+    inc_cat = {"engine_src": [], "build_cfg": [], "unit_tests": [], "other": []}
+    for f in incoming:
+        inc_cat[classify_path(f)].append(f)
+
+    mine_cat = {"engine_src": [], "build_cfg": [], "unit_tests": [], "other": []}
+    for f in mine:
+        mine_cat[classify_path(f)].append(f)
+
+    overlap = sorted(set(incoming) & set(mine))
+    overlap_engine = [f for f in overlap if classify_path(f) in ("engine_src", "build_cfg")]
+    overlap_tla = [
+        f for f in overlap
+        if f.startswith("unit_tests/tla_paths/") and f != "unit_tests/tla_paths/CMakeLists.txt"
+    ]
+    mine_has_engine = bool(mine_cat["engine_src"] or mine_cat["build_cfg"])
+    inc_has_engine = bool(inc_cat["engine_src"] or inc_cat["build_cfg"])
+
+    stat_lines = git(ws, "diff", "--stat", "--stat-width=100", "%s..%s" % (old_full, new_full)).splitlines()
+    if len(stat_lines) > 12:
+        stat_summary = stat_lines[:10] + ["  ... (%d more files)" % (len(stat_lines) - 11), stat_lines[-1]]
+    else:
+        stat_summary = stat_lines or ["  (0 files changed)"]
+
+    rerun = []
+    reuse = []
+
+    if old_full == new_full:
+        reuse.append("ALL prior gate results at %s (incoming diff is 0 commits / 0 files)" % old_base)
+    elif not inc_has_engine:
+        # Incoming touched zero src/ and zero build_cfg (unit_tests/ or docs/ only): libcubrid is bit-identical.
+        reuse.append(
+            "optdebug/release install builds (`just incr`) — evidence: incoming engine_src=0, build_cfg=0 (diff --stat above)"
+        )
+        reuse.append(
+            "smoke + memory check (`MALLOC_CHECK_=3`) — evidence: engine binaries unchanged (libcubrid: %s)"
+            % lib_fingerprints(ws)
+        )
+        reuse.append("`tla-check` results — evidence: incoming engine_src=0 (per-cfg cache confirms)")
+        if inc_cat["unit_tests"]:
+            ut_list = ", ".join(inc_cat["unit_tests"][:5])
+            if len(inc_cat["unit_tests"]) > 5:
+                ut_list += " (+%d more)" % (len(inc_cat["unit_tests"]) - 5)
+            rerun.append(
+                "`just unit-build optdebug` (+ `release` if unit_tests C++ changed) at rebased HEAD (cubrid-unit-test P43) — incoming unit_tests: %s"
+                % ut_list
+            )
+            if overlap:
+                rerun.append(
+                    "`just unit-select %s optdebug` — unit_tests overlap (%s) rebased onto new base"
+                    % (new_base, ", ".join(overlap[:4]))
+                )
+            else:
+                reuse.append(
+                    "lane's prior `unit-select` results for %s..%s — evidence: 0 overlapping files, incoming engine_src=0"
+                    % (new_base, head)
+                )
+                rerun.append(
+                    "run only the newly incoming unit items in %s..%s (skip unchanged lane items)"
+                    % (old_base, new_base)
+                )
+        else:
+            reuse.append(
+                "`unit-build` & `unit-select` — evidence: incoming touched neither engine_src nor unit_tests (%d other file(s))"
+                % len(inc_cat["other"])
+            )
+    else:
+        # Incoming touched engine_src or build_cfg.
+        reasons = []
+        if inc_cat["engine_src"]:
+            reasons.append("incoming src=%d (%s)" % (len(inc_cat["engine_src"]), ", ".join(inc_cat["engine_src"][:4])))
+        if inc_cat["build_cfg"]:
+            reasons.append("incoming build_cfg=%d (%s)" % (len(inc_cat["build_cfg"]), ", ".join(inc_cat["build_cfg"][:4])))
+        if overlap_engine:
+            reasons.append("engine overlap=%d (%s)" % (len(overlap_engine), ", ".join(overlap_engine[:4])))
+        why = "; ".join(reasons)
+
+        if mine_has_engine:
+            rerun.append("`just incr optdebug` and `just incr release` — %s" % why)
+            rerun.append("lane smoke + memory check on updated optdebug install — libcubrid changed (%s)" % why)
+        else:
+            reuse.append(
+                "non-unit `just incr` / smoke — lane's own diff (%s..%s) has 0 engine_src and 0 build_cfg files (unit-only change)"
+                % (new_base, head)
+            )
+        rerun.append("`just unit-build optdebug` and `just unit-build release` at rebased HEAD (cubrid-unit-test P43)")
+        rerun.append(
+            "`just unit-select %s optdebug` (and `release` if required) — tests lane diff %s..%s against new base (NOT a full suite unless unit-select exits 3)"
+            % (new_base, new_base, head)
+        )
+        if overlap_tla or overlap_engine:
+            rerun.append("`tools/tla/mutant-paths` for overlapping engine/tla_paths modules")
+        else:
+            reuse.append("`tla-check` and unrelated `mutant-paths` — 0 engine/tla_paths overlap (tla-check cache verifies)")
+
+    print("=== GATE PLAN (rebase %s -> %s, head %s) ===" % (old_base, new_base, head))
+    print(
+        "Incoming: %d commit(s), %d file(s) [engine_src=%d, build_cfg=%d, unit_tests=%d, other=%d]"
+        % (
+            len(commits),
+            len(incoming),
+            len(inc_cat["engine_src"]),
+            len(inc_cat["build_cfg"]),
+            len(inc_cat["unit_tests"]),
+            len(inc_cat["other"]),
+        )
+    )
+    print(
+        "Lane (%s..%s): %d file(s) [engine_src=%d, build_cfg=%d, unit_tests=%d, other=%d] | overlap=%d"
+        % (
+            new_base,
+            head,
+            len(mine),
+            len(mine_cat["engine_src"]),
+            len(mine_cat["build_cfg"]),
+            len(mine_cat["unit_tests"]),
+            len(mine_cat["other"]),
+            len(overlap),
+        )
+    )
+    if overlap:
+        print("Overlap files: %s" % ", ".join(overlap[:10]))
+    print("libcubrid fingerprint: %s" % lib_fingerprints(ws))
+    print("diff --stat (%s..%s):" % (old_base, new_base))
+    for l in stat_summary:
+        print("  %s" % l)
+    print("")
+    print("[RERUN]")
+    if rerun:
+        for item in rerun:
+            print("  - %s" % item)
+    else:
+        print("  - (none)")
+    print("[REUSE + EVIDENCE]")
+    if reuse:
+        for item in reuse:
+            print("  - %s" % item)
+    else:
+        print("  - (none)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

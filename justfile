@@ -95,8 +95,9 @@ build mode="debug" version=ver: _submodules
     . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
     ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
     mkdir -p "$dest"
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
     ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
-                && cmake --build "build_preset_$mode" -j {{jobs}} --target install )
+                && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
     just install-locale "$dest"
@@ -136,7 +137,8 @@ incr mode="release": _submodules
         echo "build_preset_$mode has no JDBC targets (configured without cubrid-jdbc/src, or dropped above) — configuring"
         ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" )
     fi
-    ( cd "$ws" && cmake --build "build_preset_$mode" -j {{jobs}} --target install )
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
+    ( cd "$ws" && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing)." >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
     echo "installed (incremental) $mode ($ws) -> $dest"
@@ -178,8 +180,9 @@ rebuild mode="debug" version=ver: _submodules
     . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
     ( cd "$ws" && rm -rf "build_preset_$mode" )
     mkdir -p "$dest"
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
     ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
-                && cmake --build "build_preset_$mode" -j {{jobs}} --target install )
+                && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
     just install-locale "$dest"
@@ -352,7 +355,9 @@ unit-build mode="optdebug" MODULES="": _submodules
     mkdir -p "$dest/databases"
     # unit_tests/oos reads $CUBRID at configure time and its fixtures edit $CUBRID/conf: always this install
     export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
-    ( cd "$ws" && cmake --preset "$preset" $CI_GCC_CMAKE_ARGS -B "build_unit_$mode" "${opts[@]}" -DCMAKE_INSTALL_PREFIX="$dest"                 && cmake --build "build_unit_$mode" -j {{jobs}} --target install )
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
+    ( cd "$ws" && cmake --preset "$preset" $CI_GCC_CMAKE_ARGS -B "build_unit_$mode" "${opts[@]}" -DCMAKE_INSTALL_PREFIX="$dest" \
+                && cmake --build "build_unit_$mode" -j "$eff_jobs" --target install )
     just install-locale "$dest"
     # the engine's own defaults, as every incremental install (unit-select) leaves them: the campaign conf turns the
     # double write buffer off and hid a leaked transaction (cubrid-unit-test P35)
@@ -374,7 +379,8 @@ unit-test mode="optdebug" *ARGS:
         # the server reads CUBRID_<PARAMETER> at every parameter load: no conf edit
         export MALLOC_CHECK_=3 MALLOC_PERTURB_=165 CUBRID_USE_SYSTEM_MALLOC=yes
     fi
-    ctest --test-dir "$ws/build_unit_$mode" --no-tests=error --output-on-failure -j "${UNIT_JOBS:-8}" "${@:2}"
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" unit "${UNIT_JOBS:-8}")"
+    ctest --test-dir "$ws/build_unit_$mode" --no-tests=error --output-on-failure -j "$eff_jobs" "${@:2}"
 
 [doc("Coverage map of every ctest entry of build_unit_coverage, for unit-select")]
 [positional-arguments]
@@ -391,7 +397,8 @@ unit-map *ARGS:
     . "{{justfile_directory()}}/tools/ci-gcc/env.sh" >/dev/null
     [ -z "$(git -C "$ws" status --porcelain --untracked-files=no -- src unit_tests)" ] \
         || { echo "ERROR: commit the change first: a map belongs to a commit (src/ or unit_tests/ differ from HEAD)." >&2; exit 1; }
-    cmake --build "$ws/build_unit_coverage" -j {{jobs}} --target install > "$ws/build_unit_coverage/unit-map.build.log" 2>&1 \
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
+    cmake --build "$ws/build_unit_coverage" -j "$eff_jobs" --target install > "$ws/build_unit_coverage/unit-map.build.log" 2>&1 \
         || { echo "ERROR: coverage build failed: $ws/build_unit_coverage/unit-map.build.log" >&2; exit 1; }
     # -R <regex>: only those items, a partial map laid over the full one by unit-select (an uncovered function's new test)
     name="$(git -C "$ws" rev-parse HEAD)"; case " $* " in *" -R "*) name="$name.partial";; esac
@@ -421,7 +428,8 @@ unit-select BASE mode="optdebug":
     # unit-build's environment: a CMakeLists changed since the last configure reconfigures here, and the items keep this PATH
     dest="$HOME/{{mode}}/CUBRID-$(basename "$ws")-unit"
     export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
-    cmake --build "$ws/build_unit_{{mode}}" -j {{jobs}} --target install > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
+    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
+    cmake --build "$ws/build_unit_{{mode}}" -j "$eff_jobs" --target install > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
         || { echo "ERROR: unit build failed: $ws/build_unit_{{mode}}/unit-select.build.log" >&2; exit 1; }
     t0=$(date +%s.%N)
     # the tree's ctest list, labels and build graph decide the selection with the map (SELECT.md)
@@ -441,6 +449,15 @@ unit-select BASE mode="optdebug":
       3) echo "the change requires a full run" ; just workspace="$ws" unit-test "{{mode}}" ;;
       *) exit $rc ;;
     esac
+
+# Decide what to rerun vs reuse after rebasing onto NEW_BASE (when the previous gate passed at OLD_BASE).
+[doc("Plan rerun vs reuse after rebase: just gate-plan <old-base> <new-base> [head]")]
+gate-plan OLD_BASE NEW_BASE HEAD="HEAD":
+    #!/usr/bin/env bash
+    set -eu
+    ws="{{workspace}}"
+    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
+    exec "{{justfile_directory()}}/tools/unit-select/gate-plan" "$ws" "{{OLD_BASE}}" "{{NEW_BASE}}" "{{HEAD}}"
 
 # ---------------------------------------------------------------------------
 # CTP — one entry point, every suite, always inside podman.
@@ -839,7 +856,7 @@ tla-check +DIRS:
 # Run the cubrid-tla skill's examples: the toolchain and the wrapper's verdict logic must both hold, tlapm included.
 [doc("Self-test the TLA+ toolchain on the cubrid-tla examples")]
 tla-selftest:
-    "{{justfile_directory()}}/tools/tla/tla-check" --prove "{{justfile_directory()}}"/.agents/skills/cubrid-tla/examples/*/
+    "{{justfile_directory()}}/tools/tla/tla-check" --final --fresh --prove "{{justfile_directory()}}"/.agents/skills/cubrid-tla/examples/*/
 
 # Link tools/hooks/cubrid-code-style-pre-push.sh as pre-push of the engine repo's common git dir, so every
 # worktree of it runs the CI code-style check before a push (bypass: CUBRID_SKIP_STYLE=1).
@@ -857,8 +874,8 @@ install-engine-hooks repo=(env_var("HOME") / "dev/cubrid-worktree/develop"):
     ln -sfn "$src" "$hook"
     ls -l "$hook"
 
-# Read-only workspace hygiene check: stray root files, tracked .pyc, skill PITFALLS drift, and .git_ignored_dir usage.
-[doc("Read-only workspace hygiene audit (root clutter, tracked .pyc, skill drift, scratch size)")]
+# Read-only workspace hygiene check: stray root files, tracked .pyc, skill PITFALLS drift, retired harness, and .git_ignored_dir usage.
+[doc("Read-only workspace hygiene audit (root clutter, tracked .pyc, skill drift, retired harness, scratch size)")]
 hygiene-check:
     #!/usr/bin/env bash
     set -eu
@@ -895,7 +912,19 @@ hygiene-check:
         fi
     done
     [ "$drift" = 0 ] && echo "[OK] all skills pass check-pitfalls-drift.sh"
-    echo "=== 4. .git_ignored_dir disk usage (top 5 scratch) ==="
+    echo "=== 4. Retired fold-v2 harness ==="
+    harness=$({
+        git -C "$root" ls-files -- tools/fold-v2/harness
+        git -C "$root" ls-files --others --exclude-standard -- tools/fold-v2/harness
+    } | /usr/bin/grep -v '^$' | sort -u || true)
+    if [ -n "$harness" ]; then
+        echo "[WARN] files under retired tools/fold-v2/harness/ (add unit_tests/fold or unit_tests/tla_paths items instead, #739):"
+        printf '%s\n' "$harness" | head -n 30
+        rc=1
+    else
+        echo "[OK] tools/fold-v2/harness/ absent"
+    fi
+    echo "=== 5. .git_ignored_dir disk usage (top 5 scratch) ==="
     du -sh "$root/.git_ignored_dir" 2>/dev/null || true
     du -sh "$root/.git_ignored_dir/scratch"/* 2>/dev/null | sort -hr | head -n 5 || true
     exit "$rc"
