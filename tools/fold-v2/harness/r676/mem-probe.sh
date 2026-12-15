@@ -19,6 +19,7 @@ INST=${1:?install}; TAG=${2:?tag}; SC=${3:?scenario}; EXTRA=${4:-}
 WS=/home/cubrid/dev/workspace
 CTL=$WS/.claude/skills/cubrid-server-control/scripts/cubrid-server-ctl.sh
 OUT=$WS/.git_ignored_dir/scratch/ws676/mem-$TAG-$SC; mkdir -p "$OUT/java" "$OUT/db" "$OUT/sql_log" "$OUT/error_log"
+cd "$OUT" || exit 2	# csql and cubrid write csql.err/csql.access into the cwd: never the repo root
 DB=mem676
 export CUBRID="$INST" CUBRID_DATABASES="$OUT/db" PATH="$INST/bin:$PATH" LD_LIBRARY_PATH="$INST/lib:${LD_LIBRARY_PATH:-}"
 [ "$(command -v cubrid)" = "$INST/bin/cubrid" ] || { echo "ABORT: cubrid is $(command -v cubrid)"; exit 2; }
