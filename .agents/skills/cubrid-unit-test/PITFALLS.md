@@ -491,3 +491,15 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   COLLATE utf8_en_ci`, then an iso88591 value with a utf8 collation that took the server down, -20004). The release
   unit tree, built afresh from the source, was not affected.
 - Source: ws-722
+
+### P50 — a long worktree name broke every tla path test at Init
+- Rule: A lane's worktree name keeps the path items' adoption socket under the 108 bytes of `sun_path`: until #733 lands, twelve path tests (`test_master_adopt_paths` among them) set `CUBRID_TMP` to `$CUBRID_DATABASES/t`, so the socket is `~/<mode>/CUBRID-<worktree>-unit/databases/tla/<db>/t/CUBRID_adopt_<db>`, and with a worktree name longer than 15 characters `cubconn::adoption::start` fails before `socket ()` and every item of those tests diverges at step 1 (Init); a run whose tla items all diverge at Init is read as this, never as the change. (P50)
+- Applies at: Build and run
+- Case (2026-12-15, #733): ws-676 built fork `799d70c342` in a worktree `cas-fold-v2-676-base` to rerun #732 on the
+  base. 186 of 2114 items failed; every `tla_*` one of the master-adopt binary (MasterAdopt, RemoteChannel,
+  RemoteAdmit, AdmissionPush, HaGate, Handoff, AutoSession and their Trace and Paths items) diverged at step 1 (Init):
+  "the adoption manager, the tool's port or the descriptor numbers could not be set up". strace showed no AF_UNIX
+  `socket`; gdb at `adoption.cpp:2731` showed the socket path
+  `/home/cubrid/optdebug/CUBRID-cas-fold-v2-676-base-unit/databases/tla/remotepathsdb/t/CUBRID_adopt_remotepathsdb`,
+  112 bytes. The same items pass in `cas-fold-v2-676` (107 bytes).
+- Source: ws-676
