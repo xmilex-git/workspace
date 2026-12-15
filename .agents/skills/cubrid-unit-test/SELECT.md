@@ -129,3 +129,13 @@ whole suite on its exit 3) against the new one, item seconds summed from the map
 The whole suite on #678 took 3082 s (2174 items). Selection takes 25–113 s and about 4.9 GB, most of it loading the
 788 MB map. A header shared by every tla binary (`model_path.hpp`) still selects all 1648 tla items: they all include
 it, and no sample applies to a test file. A function just under the share (`lock_init_entry`, 632 of 2120) runs whole.
+
+Revert check (`tools/unit-select/miss-check`, fork `07240c2f7c` + labels, 2120 items): of the fixes since the map whose
+`src/` part reverts cleanly at the tip, three ran (`14a1dcfbec` no longer builds reverted; `5371eb21cb`, `2917335825`
+do not revert). `95e1b44083` (#724): 408 selected, its test `test_fold_handle_bound` (and `_mc`) failed in both runs,
+nothing missed. `7175208360` (193 selected) and `7c443280d4` (179 selected): no failure the revert caused, in either
+run. The whole suite also failed `test_fold_kill_transaction_killendsstatementwaitingforrowlock_mc` (twice),
+`test_fold_ha_slaveserverdiesandcomesback_mc` and `tla_HaGroupImplTrace.witness-trace-mem-limit-n2_mc`, and a selected
+run `test_fold_broker_wait_mc`: at the unreverted tip `918776f7f9` the first two failed again (1 of 3 runs, one by
+timeout), and the tla item passed 3 of 3 there and 5 of 5 with `7175208360` reverted, so they are flaky items, not
+misses. Whole suite 1695–1769 s, selected runs 338–655 s.
