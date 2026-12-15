@@ -43,3 +43,25 @@ reply id 4911146451 (GitHub wraps it in COMMENTED review 6328253643), head 58ab6
 		 && is_ordered_list_source (arg->spec_list->s.list_node.xasl_node))
 ```
 고친 뒤에는 위 insert 를 세 번 돌려 AUTO_INCREMENT 서명이 `PARALLEL(1)` 직렬 정답과 같은지, trace 의 `SCAN (hash_probe: #1)` 줄에서 `input: exchange queue` 가 빠지는지 보면 되고, heap 이 구동하는 같은 hash join 에는 그 줄이 남아야 합니다. 이 insert 를 #5040 에 Case 로 더해 두는 것도 어떨까요? 어느 쪽으로 할지는 판단에 맡기겠습니다.
+
+## r3 2026-12-15: CUBRID/cubrid#9212 (head 68d67c9b2f0a2a8f115827a180eeea1cb340c8d9) -- posted APPROVE 6345002091
+
+event: APPROVE
+
+### top-level
+
+ec2cc94a4, 68d67c9b2 두 커밋을 다시 읽고 이 PR debug 빌드(68d67c9b2, CS, 10만 행)에서 세 번씩 돌렸습니다. 정렬된 뷰가 구동하는 hash join INSERT, 같은 조인 위 `rownum`과 `row_number() over ()`가 모두 `row_number() over (order by a, id)`와 같은 서명(333340552025067)을 내고, INSERT trace의 `SCAN (hash_probe: #1)` 줄에는 병렬 줄이 없습니다.
+같은 INSERT 끝에 `order by x.a, x.id`를 붙이면 probe 줄이 `parallel workers: 2 ... input: exchange queue`로 남고 서명도 같아서, 자기 ORDER BY로 출력을 정하는 블록에 exchange를 남기는 것도 확인했습니다. COUNT, SUM이 같은 조인을 읽으면 정렬된 list scan은 `parallel workers: 4 ... gather: buildvalue`로 병렬 그대로입니다.
+두 번 참조한 CTE 본문을 직렬로 두는 판단도 공유 결과를 순서에 기대는 다른 독자가 읽을 수 있으니 맞다고 봅니다.
+
+## r3 2026-12-15: CUBRID/cubrid-testcases#5040 (head 1b6057d05bd69d04f3595ce8665f6ad6ea9c07f2) -- posted APPROVE 6345002286
+
+event: APPROVE
+
+### top-level
+
+추가된 Case 11~15를 읽었습니다. Case 11, 12는 `PARALLEL(1)` 쌍둥이, Case 13은 `NO_PARALLEL_SCAN` 쌍둥이와 같은 값을 내고, Case 14, 15 trace가 probe 줄의 exchange 부재와 `skip order by: true`를 답안에 고정합니다. gha-ci 런 49441563253(엔진 68d67c9b2, `tc/pr-9212` 1b6057d0)에서 `cbrd_28710.sql`이 ok입니다.
+
+## CUBRID/cubrid-testcases-private-ex#5790 (r3)
+
+리뷰 없음: draft, develop 대비 변경 파일 0개.
