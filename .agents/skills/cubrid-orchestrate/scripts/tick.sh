@@ -5,7 +5,8 @@
 set -uo pipefail
 every="${1:-600}"; misses=0
 here="$(cd "$(dirname "$0")" && pwd)"
-C="python3 $here/../../cubrid-orchestrate-notify/scripts/collect.py"
+# the repo venv (just venv): an hc terminal has no direnv, and the system python3 3.6 lacks zoneinfo (P39)
+C="$here/../../../../.venv/bin/python3 $here/../../cubrid-orchestrate-notify/scripts/collect.py"
 state_dir="${ORCH_STATE_DIR:-$here/../../../../.git_ignored_dir/scratch/orchestrate}"
 while true; do
   st=$(hc get notifier 2>/dev/null | jq -r 'if .state == "live" then (.status.state // "starting") else "missing" end')
@@ -17,7 +18,7 @@ while true; do
       out=$($C diff 2>/dev/null); rc=$?
       if [ "$rc" -eq 0 ] && jq -e '.baseline == false and (.events | length) == 0' <<<"$out" >/dev/null 2>&1; then
         $C commit --sent 0 >/dev/null 2>&1; misses=0; note=" events=0 (notifier not woken)"
-      elif [ "$rc" -ne 0 ] && jq -e '.repeat == true' <<<"$out" >/dev/null 2>&1; then
+      elif [ "$rc" -ne 0 ] && [ -n "$out" ] && jq -e '.repeat == true' <<<"$out" >/dev/null 2>&1; then  # jq 1.6 -e passes empty input
         misses=0; note=" collect error repeated (notifier not woken)"
       else
         # the notifier collects again itself: a first error must reach it as new, not as a repeat of this run's

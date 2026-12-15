@@ -24,7 +24,7 @@ name `notifier`, model haiku), **work session**, **첫 리뷰 요청**, **증분
 - **orchestrator file**: `.git_ignored_dir/scratch/orchestrate/orchestrator`, three lines `session=<Claude session name>`,
   `ref=<ListAgents ref>`, `hc=<hc terminal address>`, written by `$O/claim.sh`. The orchestrator is the session it
   names: whichever session last ran `/cubrid-orchestrate`. Every session that reports up reads it at each send. (P38)
-- **tick terminal**: the hc terminal named `tick` running `$O/tick.sh` every 10 minutes. The tick terminal collects first (`collect.py diff`) and wakes the notifier only when the collection has something to judge — events, a baseline, or a new error; a tick with no events is committed by `tick.sh` itself (`collect.py commit --sent 0`), because every wake-up of the notifier costs its whole start-up context whether or not anything happened. (P25)
+- **tick terminal**: the hc terminal named `tick` running `$O/tick.sh` every 10 minutes. The tick terminal collects first (`collect.py diff`) and wakes the notifier only when the collection has something to judge — events, a baseline, or a new error; a tick with no events is committed by `tick.sh` itself (`collect.py commit --sent 0`), because every wake-up of the notifier costs its whole start-up context whether or not anything happened. (P25) `tick.sh` runs `collect.py` on the repo's `.venv` python and wakes the notifier on any collect failure whose output is not the collector's own JSON: an hc terminal starts bash without direnv, so plain `python3` is the system 3.6 without `zoneinfo`, and jq 1.6 `-e` on the empty output passed as a repeated error that never woke anyone. (P39)
 
 ## Channels
 

@@ -230,3 +230,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Start and resume step 2, Terms (orchestrator file), Channels (Up), `scripts/claim.sh`, `scripts/tick.sh`, work-session.md, `cubrid-orchestrate-notify` Send
 - Case (2026-12-15): `/cubrid-orchestrate` invoked in session `workspace-79` (hc terminal `t1f`, started by teamclaude, not `hc-start.sh`) stopped at step 2 because neither name was `orchestrator`, and told the user to restart through `hc-start.sh`. The user: "orchestrator 대신, 현재 세션에 이름을 어딘가에 적어놓고 그것만 쓰고, 어떤 세션에서 이 스킬을 호출할 경우 그 세션이 이제 오케스트레이터인걸로 하게." The fixed name became the orchestrator file that `claim.sh` writes (ADR 0095).
 - Source: the user, to the orchestrator session
+
+### P39 — the tick terminal's collector crashed on the system python and the tick called it a repeated error
+- Rule: `tick.sh` runs `collect.py` on the repo's `.venv` python and wakes the notifier on any collect failure whose output is not the collector's own JSON: an hc terminal starts bash without direnv, so plain `python3` is the system 3.6 without `zoneinfo`, and jq 1.6 `-e` on the empty output passed as a repeated error that never woke anyone.
+- Applies at: Terms (tick terminal), `scripts/tick.sh`
+- Case (2026-12-15): the first hc tick at 18:01 logged `notifier=idle misses=0 collect error repeated (notifier not woken)` (the herdr-era tick at 17:52 the same), while a `collect.py diff` from a Claude Bash tool returned rc 0 with events (PR 9217 review by shparkcubrid). In the tick terminal `python3` was `/usr/bin/python3` 3.6.8 (`ModuleNotFoundError: No module named 'zoneinfo'`, traceback to stderr, stdout empty), and `jq -e '.repeat == true' <<<""` exits 0 under jq 1.6, so every tick took the crash for a repeat and the notifier slept. The user: "이런 보고가 있는데 잘 되는 중이냐??"
+- Source: the user, to the orchestrator session
