@@ -562,3 +562,12 @@ its provisional status is carried into what it decides.
   turned batching off. The decompile: once a join waited for I/O, batching stays on for the statement across
   re-executions. Offered A (keep the review fix), B (off only after 4 all-hit batches in a row, recommended), C
   (after one miss, on until the statement ends). The user: "C: 한 번 miss 뒤 문장 끝까지 켬".
+
+## A review's regression check may time on this host when the perf servers are closed
+
+- **Rule:** when a review session needs wall time to confirm a regression it found and the perf servers are
+  outside their hours, it measures on this host instead of waiting: host load recorded before and after, base and
+  head alternated, three repetitions each, the median compared against the spread. A load too high for that
+  (well above the cores the run needs) waits for the perf servers. Recommend measuring here when the load allows.
+- **Case (2026-12-15):** PR 8848 review found +33% / +28% instructions regressions and planned to wait for the
+  13:00 perf servers. The user: "여기 부하 괜찮으면 이 환경 3회 반복측정으로 답해도돼".
