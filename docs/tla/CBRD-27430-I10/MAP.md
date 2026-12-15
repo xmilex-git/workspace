@@ -4,7 +4,7 @@ Map [CAS 폴드 재이식 지도](https://github.com/xmilex-git/workspace/issues
 [I10 — 같은 문장이 서버를 거듭 죽일 때 그 문장을 막는다](https://github.com/xmilex-git/workspace/issues/678).
 Code: fork branch `cas-fold-v2` at `799d70c342` (worktree `~/dev/cubrid-worktree/cas-fold-v2-678`).
 
-trace-exempt: design before implementation (#678 grilling, 2026-12-15); trace validation of the implementing build replaces this line when the code lands.
+Trace validation: a run of the instrumented build of `7291fb590e` (below, `## Trace validation`).
 
 On develop a defect of the client half (parser, semantic check, optimizer, the client side of execution) ended a
 CAS process and its broker started another; the server lived. In the fold that code runs in the server's session
@@ -43,23 +43,23 @@ faults before it is blocked).
 
 ## Refinement map
 
-The code does not exist yet; the rows name the code sites the implementation must take. Each row's step boundary is
-the one the implementation must keep, and the trace validation of the implementing build will check it.
+Code: fork `cas-fold-v2` at `799d70c342` plus the I10 commit on `wip/678-crash-block`. The path tests
+(`unit_tests/tla_paths/test_crash_block_paths.cpp`, `CBRD-27430-I10/*.path`) drive each row in its thread.
 
-| Model | Code (to be written at `799d70c342`) | One step because |
+| Model | Code | One step because |
 |---|---|---|
-| `Start(t, s)` | `cas_function.c` `fn_prepare_internal` before `ux_prepare` (both calls), `fn_execute_batch` before the batch runs: the statement's hash looked up in the boot table; refused → the new error, no compilation | the table is immutable after boot: one read of thread-local and constant data |
-| `Enter(t)`, `Exit(t)` | `network_interface_cl.c` `enter_server` / `exit_server`: `fold_request_depth` 0 → 1 and 1 → 0 (thread_local) | one store of the thread's own variable, read only by its own handler |
+| `Start(t, s)` | `cas_function.c` `fn_prepare_internal`, at both prepares (the client's text or its query-replace replacement, and the fallback to the client's text): `cas_server_crash_blocked (effective_sql, effective_size - 1, false)` (`cas_server_support.cpp` `cas_crash_block_find`, then `er_set` of `ER_CRASH_BLOCKED_STATEMENT`) → `prepare_refused` (the request's error as `ux_prepare`'s failures set it), else `CRASH_SQL_BEGIN` publishes the statement (`cas_server_crash_sql_begin`) and `ux_prepare` compiles it; `fn_execute_batch`: `cas_server_crash_blocked (batch, batch_size, true)` → the error, nothing of the batch runs, else the request is published. A refused replacement takes the replace-failure path: -1433 is not transient (`qr_exec_error_tier`), so the rule is disabled and the client's own text is checked and prepared | the table (`cas_Block_table`) is written only by the boot before the first session: one read of constant data; the statement is published only after the check, so a refused statement is never in the thread's crash slot |
+| `Enter(t)`, `Exit(t)` | `network_interface_cl.c` `enter_server` / `exit_server`: `fold_request_depth` 0 → 1 and 1 → 0 (thread_local); `fold_in_client_half` reads it | one store of the thread's own variable, read only by its own handler |
 | `Finish(t)` | `cas_function.c` `CRASH_SQL_END ()` → `cas_server_crash_sql_end` (the published length cleared) | the handler of the same thread cannot run between the thread's own stores |
-| `Fault(t)` | `server.c` `crash_handler` entered on the faulting thread (`register_fatal_signal_handler`, synchronous signals); with the disposition already `SIG_DFL`, the kernel ends the process | delivery of the signal; the handler's first reads are the thread's own `fold_request_depth`, its own crash slot (`cas_Crash_slot`) and `siginfo->si_code` / `si_pid` |
-| `Write(t)` | `crash_handler`, before `os_set_signal_handler (signo, SIG_DFL)`: when the thread is in the client half with a published statement and the fault is real, the hash of the statement's bytes is computed and one `write ()` of the whole line goes to the record's file descriptor opened at boot (`O_APPEND`), then `fsync` | one `write ()` of a line shorter than a page: a process that dies after it returned has the whole line in the file; a death before it has none of it |
-| `Reset(t)` | `crash_handler`: `os_set_signal_handler (signo, SIG_DFL)` | one `sigaction` |
-| `Return(t)` | `crash_handler` returns after `er_print_crash_callstack` (I9's dump included); the faulting instruction runs again under `SIG_DFL` | the process ends |
-| `UserSignal(t)` | `crash_handler`: `si_code <= 0` and not the thread's own `abort ()` → no line | (only the mutant writes) |
+| `Fault(t)` | `server.c` `crash_handler` (release, and every signal but SIGABRT on optdebug) or `abort_handler` (SIGABRT on optdebug) entered on the faulting thread; with the disposition already `SIG_DFL`, the kernel ends the process | delivery of the signal |
+| `Write(t)` | `error_manager.c` `er_crash_block_record`: a fault of the thread's own (`si_code > 0`, or SIGABRT with `SI_TKILL` from its own pid) calls the hook `cas_server_support.cpp` `cas_server_crash_block_record`: in the client half (`fold_in_client_half`) with a published statement it reads the statement through `cas_server_crash_copy`, hashes its bytes (FNV-1a, 64 bits; before the first NUL, or the whole `execute_batch` request) and makes one `write ()` of the whole line to the descriptor the boot opened (`O_APPEND`), then `fsync`; step site `block.write` | one `write ()` of a line shorter than a page: a process that dies after it returned has the whole line in the file; a death before it has none of it |
+| `Reset(t)` | `error_manager.c` `er_crash_set_default`, after `er_crash_block_record`: `os_set_signal_handler (sig, SIG_DFL)`; step site `block.reset`. `crash_handler` calls `er_crash_set_default`; `abort_handler` calls `er_crash_block_record` at its start and sets `SIG_DFL` later (after its 30 s park of a second abort, or after the dump) | one `sigaction` |
+| `Return(t)` | `crash_handler` returns after `er_print_crash_callstack` (I9's dump included); the faulting instruction runs again under `SIG_DFL` (`abort_handler`: `abort ()` under `SIG_DFL`) | the process ends |
+| `UserSignal(t)` | `er_crash_block_record` with `si_code <= 0` other than the thread's own `abort ()`: no line (`crash_handler` returns at once on `si_code <= 0` but for SIGABRT) | (only the mutant writes) |
 | `Kill` | `kill -9`, the OOM killer, `_exit` of a fatal-error path (`logpb_fatal_error`), power loss | no handler runs |
-| `Boot` | `boot_sr.c` server start: the record read, its lines of this build counted per hash, the table built and the blocked statements written to the error log, before `css` admits sessions; the record's file descriptor opened for the handler | single-threaded boot before any session thread |
+| `Boot` | `cas_server_support.cpp` `cas_server_speaker_boot_init` (from `adoption.cpp` `start`, before its accept thread admits a session) → `cas_server_crash_block_boot`: the path `<log_Path>/<log_Prefix>_crash_block`, the build `<rel_version_string>-<rel_build_type>` (a space as `_`), then `cas_crash_block_load`: lines of this build counted per hash, the hashes with `CAS_CRASH_BLOCK_LIMIT` (2) lines into the sorted table, each written to the error log (`ER_NOTIFICATION_SEVERITY`), the record opened for the handler; then `er_set_crash_block_hook` | the server's boot thread before any session thread |
 | `Delete(s)` | the operator edits the record file while the server is down | outside the server |
-| `Upgrade` | the operator starts another build (the line's build id differs) | outside the server |
+| `Upgrade` | the operator starts another build (the line's build field differs) | outside the server |
 
 ## Fault model
 
@@ -78,6 +78,7 @@ the one the implementation must keep, and the trace validation of the implementi
 | a second fault | another thread faults while a handler runs: before the disposition is reset it runs its own handler (`Fault` → `Write`), after it the process ends | `Fault` with `disp` either way; witnesses `two-lines`, `concurrent-loss` |
 | a fault inside the handler's own write | the signal is blocked during its own handler (no `SA_NODEFER`): the kernel ends the process | `Kill` |
 | memory another thread broke | any thread faults anywhere | `RandomFaults = TRUE` (`CrashBlock.random.cfg`, `scale-3`, witness `innocent-line`) |
+| a statement that may give a password | I9 does not publish it (`cas_function.c` `crash_sql_may_hold_password`: `password`, `dblink` in the text), so its thread has no statement for the handler | no line: a published-statement precondition of `Write` (Q9's class: not covered) |
 
 Environment assumptions: none for liveness (all claims are safety). A restart (`Boot`) comes from cub_master in HA
 (`master_heartbeat.c` "Restart the process") or the operator.
@@ -113,43 +114,66 @@ Environment assumptions: none for liveness (all claims are safety). A restart (`
 | `witness-two-lines` | two concurrent recorded faults leave two lines for one death |
 | `witness-concurrent-loss` | the Q8 counterexample: a recorded fault's line lost when an unrecorded fault's handler ends the server first |
 
-## Dead expressions
+## Trace validation
 
-| Line(s) of `CrashBlock.tla` | Why |
-|---|---|
-| `CrashBlock.tla:167`, `CrashBlock.tla:169`, `CrashBlock.tla:170` — `Write`'s `attrib_all` branch (`who`'s `rec'`, `wrote'`, `lines'`) | mutant-only branch (`mutant-attrib-all`) |
-| `CrashBlock.tla:196`, `CrashBlock.tla:197` — `UserSignal`'s body | mutant-only action (`mutant-user-signal`; `uncovered-ok` in the pass cfgs) |
+The scratch worktree `cas-fold-v2-678-trace` (`7291fb590e` with `tools/fold-v2/harness/r678/trace/instrument.py`
+applied: added lines only) logs a `TLATRACE` event inside each step: `Boot` at the end of `cas_crash_block_load`
+(the build, the refused hashes), `Start` where a statement is published (`cas_server_crash_sql_begin`, r=0) or
+refused (`cas_server_crash_blocked`, r=1), `Enter` / `Exit` at `fold_request_depth` 0 → 1 and 1 → 0 of a thread with
+a published statement, `Finish` at `cas_server_crash_sql_end` of a published statement, `Fault` / `Write` (w = a
+line written) around the hook in `er_crash_block_record`, `Reset` after `SIG_DFL` in `er_crash_set_default`,
+`Return` before `crash_handler` returns; seq starts at the boot's time in microseconds, so successive server
+processes order. `tools/fold-v2/harness/r678/trace/run.sh` (optdebug, real faults by gdb) writes `Kill` and `Delete`
+itself: boot; S1 runs; S1's compile faults in the client half twice (cub_master starts the server again each time);
+S1 refused, S2 runs; S2's execution faults in the server half; kill -9; S1's lines removed; boot; S1 runs; stop.
+`traces/convert.py` numbers threads, statements and builds by first appearance (4 threads, 2 statements, 1 build).
 
-## Bounds
+| cfg | run | verdict |
+|---|---|---|
+| `CrashBlockTrace.witness-trace-run` | `traces/run.log` (103 events: Boot 5, Start 11, Enter 33, Exit 32, Finish 7, Fault 3, Write 3 (w=1 twice, w=0 once), Reset 3, Return 3, Kill 2, Delete 1) | accepted (depth 104) |
+| `CrashBlockTrace.reject-server-half-line` | the server-half fault's Write flipped to w=1 | refused at the flipped event (depth 72) |
+| `CrashBlockTrace.reject-refused-ran` | the refusal's Start flipped to r=0 | refused at the flipped event (depth 38) |
+| `CrashBlockTrace.reject-reset-first` | the first crash's Reset moved before its Write (seq swapped) | refused (depth 28) |
 
-Main: 2 session threads, 3 statements (1 client-half defect, 1 server-half defect, 1 innocent), 2 builds, `Th = 2`,
-3 deaths. `random`: the same with random faults. `scale-3`: 3 threads, 3 deaths, no random faults (3 threads with
-random faults and 4 deaths did not finish in 7200 s, run 20261215-102332). `IndInv` by Apalache (`CrashBlockInd.apalache-indinv`)
-over every `Th >= 1` and `MaxDeaths`, with the role sets fixed.
+Not in a recorded run: `Upgrade` (a second build on the same database; the operator's action outside the server,
+covered by the path test of `witness-unblocked` and `mutant-all-builds`, which load the record under two build
+names) and `UserSignal` (mutant-only). The run makes one fault per server lifetime: a fault under the default
+action ends the process with no handler and logs nothing.
 
-## Result
+## Path tests
+
+`unit_tests/tla_paths/test_crash_block_paths.cpp` with `CBRD-27430-I10/CrashBlock.<cfg>.path` (generated by
+`tools/tla/tla2path` from the run of `## Result
 
 2026-12-15 `tools/tla/tla-check docs/tla/CBRD-27430-I10` → `RESULT: OK`, run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-I10-20261215-123112-893943`.
+`.git_ignored_dir/scratch/tla/CBRD-27430-I10-20261215-140957-1615254` (after the implementation: the mutant
+branches of `attrib_all` and `UserSignal` count their lines in `lines` as the code writes them, which the path tests
+showed; the design's record run was `CBRD-27430-I10-20261215-123112-893943`).
 
 | cfg | verdict | distinct / total states | depth |
 |---|---|---|---|
 | `CrashBlock` | pass | 71300 / 262462 | 33 |
 | `CrashBlock.random` | pass | 6221277 / 22730669 | 36 |
 | `CrashBlock.scale-3` | pass | 1918011 / 10356929 | 44 |
-| `mutant-count-server`, `mutant-attrib-all`, `mutant-user-signal` | violation `LineFromOwnFault` | 113 / 319, 72 / 187, 26 / 32 | 6, 6, 4 |
-| `mutant-all-builds` | violation `BlockedMeans` | 1004 / 2801 | 10 |
-| `mutant-no-check` | violation `NoBlockedRuns` | 819 / 2222 | 10 |
-| `mutant-reset-first` | violation `OwnLineFirst` | 240 / 688 | 7 |
+| `mutant-count-server`, `mutant-attrib-all`, `mutant-user-signal` | violation `LineFromOwnFault` | 114 / 321, 77 / 203, 26 / 32 | 6, 6, 4 |
+| `mutant-all-builds` | violation `BlockedMeans` | 747 / 1977 | 10 |
+| `mutant-no-check` | violation `NoBlockedRuns` | 907 / 2487 | 10 |
+| `mutant-reset-first` | violation `OwnLineFirst` | 179 / 499 | 7 |
 | 6 witnesses (`refused`, `innocent-line`, `unblocked`, `server-half`, `two-lines`, `concurrent-loss`) | each its expected violation | — | 5–14 |
+| `CrashBlockTrace.witness-trace-run` | accepted | 104 | 104 |
+| `CrashBlockTrace.reject-*` (3) | refused | 38, 28, 72 | — |
 | `CrashBlockInd.apalache-indinv` | pass (Apalache, `IndInv` inductive over every `Th >= 1`, `MaxDeaths`, `RandomFaults`) | — | 1 |
 
-TLAPS 요청 없음. trace-exempt (design before implementation; the implementation adds trace validation).
+TLAPS 요청 없음. Trace validation on the instrumented optdebug build of engine `7291fb590e` (scratch worktree
+`cas-fold-v2-678-trace`, `## Trace validation`). Path tests: 24 items pass, `tools/tla/mutant-paths` `RESULT: OK`
+(paths generated from run `CBRD-27430-I10-20261215-135124-1483621`, the same `CrashBlock.tla`).
 Spec sha256 (`summary.txt`):
 
 ```
-db36ddea3489457d64b15d6d00eded7966efdc83f0900e812f1420c2dbcdcde8  CrashBlock.tla
+c2d1ec988db47c8d0de4d5013bcda41508ad1b0e1549bac99c86f4a2618ae31b  CrashBlock.tla
 d3e3cc90cca89ab745cc6e4a0eaa14a416a139a04a227df9a64f6c0a39d279ec  CrashBlockInd.tla
+3b8e98aec310305a8d47cf3d33b4426bdc635e1e4bc79e6c5caa42093ff50ff2  CrashBlockTrace.tla
+01fd3a9aa2ae49544e1cd382c4adeb62c91b1ff8e8786d6cbc476efb77e13b36  CrashBlockTraceData.tla
 dd0ccf51b17306b0b43dd3c249c3638a12723c98d8201cf8eff00a15bd1c60db  CrashBlock.cfg
 da73b418ea799544da5453c0960a48bc725c67463a1215ddd1d866a0c626f622  CrashBlockInd.apalache-indinv.cfg
 ```

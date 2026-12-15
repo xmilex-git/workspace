@@ -167,7 +167,7 @@ Write(t) ==
             IN /\ rec' = [s \in S |-> [b \in B |-> IF b = build /\ \E u \in who : st[u] = s
                                                     THEN rec[s][b] + 1 ELSE rec[s][b]]]
                /\ wrote' = (wrote \/ who # {})
-               /\ lines' = lines + 1
+               /\ lines' = lines + Cardinality({st[u] : u \in who})
        ELSE IF attr[t]
               THEN /\ rec' = AddLine(rec, st[t])
                    /\ wrote' = TRUE
@@ -193,8 +193,8 @@ Return(t) ==
 \* a signal a user sent (kill -SEGV / -ABRT: si_code <= 0): the handler records nothing (ADR 0088 decision 5)
 UserSignal(t) ==
   /\ up /\ Mutant = "user_signal" /\ pc[t] = "cli"
-  /\ rec' = AddLine(rec, st[t])
-  /\ UNCHANGED <<up, pc, st, attr, disp, fc, build, blocked, need, wrote, lost, deaths, refused, lines, dflBy, lostOwn>>
+  /\ rec' = AddLine(rec, st[t]) /\ lines' = lines + 1
+  /\ UNCHANGED <<up, pc, st, attr, disp, fc, build, blocked, need, wrote, lost, deaths, refused, dflBy, lostOwn>>
 
 \* kill -9, the OOM killer, a fatal-error exit of another path: the server is gone with no handler
 Kill ==
