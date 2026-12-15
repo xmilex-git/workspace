@@ -7,6 +7,10 @@
 #   refuse       max_server_memory_size below the booted server's RSS: non-DBA connect refused (-1434), DBA runs
 #   hold         the limit crossed while a non-DBA session holds a transaction: execute -1434, commit OK
 #   startup      max_server_memory_size below data_buffer_size + log_buffer_size: the server does not start
+#   yield        a broker reset yields two idle AUTO sessions: one is claimed warm by its next statement, the other's
+#                client leaves and the session control daemon expires it (session_state_timeout=60, up to 130 s)
+# TRACE=1: the install is an instrumented trace build; its TLATRACE events go to $OUT/trace.raw, converted into
+#          $OUT/trace.log (docs/tla/CBRD-27430-I8/traces/events.py)
 # Port claim ws676s1 (cubrid_port_id 1702, broker 20200, shm 20290-20291). Restores the install's confs.
 set -u
 INST=${1:?install}; TAG=${2:?tag}; SC=${3:?scenario}; EXTRA=${4:-}
@@ -33,6 +37,7 @@ case $SC in
   hard) HARD=${EXTRA:-8M} ;;
   refuse|startup) printf 'data_buffer_size=64M\nlog_buffer_size=4M\n' >> "$INST/conf/cubrid.conf" ;;
   hold) printf 'data_buffer_size=256M\nlog_buffer_size=4M\n' >> "$INST/conf/cubrid.conf" ;;
+  yield) printf 'session_state_timeout=60\n' >> "$INST/conf/cubrid.conf" ;;
 esac
 cat > "$INST/conf/cubrid_broker.conf" <<EOC
 [broker]
@@ -64,6 +69,11 @@ start_all() {
   cubrid broker start > "$OUT/broker-start.out" 2>&1 < /dev/null; sleep 2
 }
 rss_mb() { awk '/VmRSS/{r=$2}/VmSwap/{s=$2}END{print int((r+s)/1024)}' /proc/$(pgrep -u "$USER" -f "cub_server $DB\$" | head -1)/status; }
+if [ "${TRACE:-0}" = 1 ]; then
+  : > "$OUT/trace.raw"
+  export CUBRID_TLA_TRACE_I8="$OUT/trace.raw"
+  trap 'cleanup; python3 -I $WS/docs/tla/CBRD-27430-I8/traces/events.py "$OUT/trace.raw" "$OUT/trace.log"' EXIT
+fi
 echo "TAG $TAG scenario $SC memcheck ${MEMCHECK:-0} fingerprint $(sha256sum $INST/lib/libcubrid.so.11.5 | cut -c1-12)"
 case $SC in
   startup)
@@ -104,6 +114,17 @@ case $SC in
     # the commit after the refusal kept the row inserted before it
     csql -u dba -l -c "select count(*) from t676 where id = 900002" "$DB" > "$OUT/committed.out" 2>&1
     echo "STEP committed_row $(grep -o 'count(\*) *: *[0-9]*' "$OUT/committed.out" | grep -o '[0-9]*$')" ;;
+  yield)
+    start_all || { echo "ABORT: start"; exit 2; }
+    rm -f "$OUT/go"
+    $J u1 idle "$OUT/go" > "$OUT/idle.out" 2>&1 & IP=$!
+    $J dba abandon "$OUT/go" > "$OUT/abandon.out" 2>&1 & AP=$!
+    for i in $(seq 1 100); do grep -q ready "$OUT/idle.out" && grep -q ready "$OUT/abandon.out" && break; sleep 0.2; done
+    cubrid broker reset m676 > "$OUT/reset.out" 2>&1 < /dev/null; sleep 2
+    touch "$OUT/go"; wait $IP $AP
+    grep -h STEP "$OUT/idle.out" "$OUT/abandon.out"
+    for i in $(seq 1 130); do grep -q 'a=Expire' "$OUT/trace.raw" 2>/dev/null && break; sleep 1; done
+    echo "STEP expired $(grep -c 'a=Expire' "$OUT/trace.raw" 2>/dev/null)" ;;
   *)
     start_all || { echo "ABORT: start"; exit 2; }
     ARG5=""; [ "$SC" = hard ] && ARG5=${IN_LIST:-200000}

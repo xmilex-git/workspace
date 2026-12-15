@@ -7,6 +7,8 @@
 //   hold  : connects, inserts in an open transaction, waits for the file named by the 6th argument, then tries an
 //           execute and a commit.
 //   psize : runs a few statements and sleeps 5 s so that broker status can read the row.
+//   idle, abandon : a statement and a commit, then waits for the file named by the 6th argument; idle goes on (its
+//           yielded session is claimed warm), abandon exits and leaves its kept session to expire.
 import java.sql.*;
 
 public class Mem676 {
@@ -62,6 +64,14 @@ public class Mem676 {
       for (int i = 0; i < 600 && !f.exists (); i++) Thread.sleep (100);
       try { s.execute ("select 1 from db_root"); step ("execute", "OK"); } catch (SQLException e) { step ("execute", err (e)); }
       try { c.commit (); step ("commit", "OK"); } catch (SQLException e) { step ("commit", err (e)); }
+    } else if (mode.equals ("idle") || mode.equals ("abandon")) {
+      // a yield (broker reset) comes while the session is idle; idle then runs a statement (a warm claim),
+      // abandon leaves its kept session to the session control daemon
+      s.executeQuery ("select count(*) from dba.t676").close (); c.commit ();
+      step ("ready", "OK");
+      java.io.File f = new java.io.File (a[5]);
+      for (int i = 0; i < 600 && !f.exists (); i++) Thread.sleep (100);
+      if (mode.equals ("abandon")) { step ("abandoned", "OK"); System.exit (0); }
     } else if (mode.equals ("psize")) {
       for (int i = 0; i < 20; i++) { s.executeQuery ("select count(*) from dba.t676 where id > " + i).close (); }
       c.commit ();

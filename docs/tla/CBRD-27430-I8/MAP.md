@@ -143,6 +143,89 @@ tran indexes, `MaxMem = 4`. `nosoft`: `Soft = 0`. IndInv by Apalache over `Soft 
 which Apalache does not take, so it is checked by TLC on every reachable state of the main and scale cfgs and is not
 an IndInv conjunct; for `Mutant = "none"` it is the guard of `EndTran` read back.
 
+## Implementation model (MemoryImpl)
+
+`MemoryImpl.tla` is the implementation of fork `wip/676` `71c6cc57df`, one action per section of the code, and refines
+`Memory` (`HardCheck = "self"`, `SoftAction = "yield"`) through `M == INSTANCE Memory WITH ...` at its end
+(`MemoryImpl.refines.cfg`, `PROPERTY Refines`). The steps the design takes in one and the code in several (the hard
+check, the reply, the five sections of a retirement, the claim and its activation) are stuttering steps of `Memory`
+except the one named in the last column.
+
+| Action | Code | Protection | Memory step |
+|---|---|---|---|
+| `Connect(s)` | `driver_session.cpp` `driver_session_run`: a fresh `client_session_context`, `csc_activate`, `db_restart_ex`, `session_adopt_client_context`; the login refusal after `registered = true` (`BOOT_NORMAL_CLIENT_TYPE`, not a utility, not DBA, `session_server_memory_refuses`) | the session thread alone until the session is published | `Connect` |
+| `Claim(s)` | `session.c` `session_claim_kept_context` (`csc_kept && ref_count == 0`, then `csc_kept = false`, `ref_count++`); with a context the thread swaps to it, without one (`cold_resume`) `apply_kept_session_id` and a fresh login that `session_check_session` attaches | `state_p->mutex` | `Connect` |
+| `Act(s)` | `driver_session.cpp` `csc_activate (ctx)` after the swap: the bracket mutex, held by the old thread until its `csc_deactivate` | `ctx->bracket_mutex` | stutter |
+| `BeginStmt(s)` | `cas_dispatch.c` `cas_process_request`: `cas_server_memory_refuses_statement` (PREPARE, EXECUTE, PREPARE_AND_EXECUTE, EXECUTE_BATCH, EXECUTE_ARRAY) and `cas_server_memory_request_begin` arming the hard limit | the session thread alone | `StartStmt` |
+| `BeginRel(s)`, `ReplyRel(s)` | END_TRAN: `cas_server_memory_request_begin` gives it hard limit 0; `fn_end_tran` → `ux_end_tran` sets `con_status` out of transaction (`fresh` goes) | the session thread alone | stutter, `EndTran` (stutter when only `fresh` goes) |
+| `Grow(s)` | `parse_tree.c` `pt_count_block_bytes`, the workspace heap, the reply buffer (`csc_memory_bytes`) | the session thread alone | `Grow` |
+| `Hit(s)` | `network_interface_cl.c` `enter_server`'s self check (`mem_hard_hit`, `logtb_set_tran_index_interrupt`), or `session_memory_hard_take`'s `used > limit` before the reply | the session thread alone | `Check` |
+| `ReplyStmt(s)` | `cas_dispatch.c` after `server_fn`: `cas_server_memory_hard_reply` (rollback, -1433, `mem_reclaim_due`), else the request's reply | the session thread alone | `Fail` (hit) or `EndOk` |
+| `Reclaim(s)` | `driver_session.cpp` `request_loop`: `connection_is_detachable () && cas_server_memory_reclaim_due ()`, `registry_auto_reclaim`, break | the session thread alone | `Reclaim` |
+| `Yield(s)` | `registry_auto_finish` of a yield for a seat or a broker reset; `drop_context = yielded && (reclaim \|\| cas_server_memory_over_soft ())` | the session thread alone | `Yield` |
+| `DropBegin(s)` | `session.c` `session_drop_client_context_begin`: `csc_dropping = true` | `state_p->mutex` | stutter |
+| `KeepPub(s)` | `session.c` `xsession_end_session` keep (`:1024`): `csc_kept = csc_p != NULL && !csc_dropping` | `state_p->mutex` | stutter |
+| `FreeConn(s)` | `driver_session.cpp` retire: `boot_unregister_client`, `css_free_conn` (`ref_count--`, the seat) | `state_p->mutex` (ref), `css_Conn_rule_lock` (seat) | stutter |
+| `Deact(s)` | `csc_deactivate`; the daemon's `csc_retire_and_delete` waiting on the bracket mutex of a context it retired goes on | `ctx->bracket_mutex` | stutter |
+| `DropEnd(s)` | `session.c` `session_drop_client_context_end` (owned = `csc_dropping && csc_p == ctx`: `csc_p = NULL`, `csc_kept = true`), then `csc_retire_and_delete` of an owned context | `state_p->mutex`, then the bracket | `ResetDone` |
+| `Disconnect(s)` | the driver's CON_CLOSE: rollback, `ux_end_session` without keep, the context retired with the session | the session thread alone | `Disconnect` |
+| `Expire(s)` | `session.c` the session control daemon: `session_remove_expired_sessions` → `session_state_uninit` → `csc_retire_and_delete` of `csc_p` (waits for the bracket) | `sessions.states_hashmap`, `state_p->mutex`, the bracket | none: checked with `UseExpire = TRUE` against the implementation's invariants only |
+| `Sample` | `session.c` `session_server_memory_execute` (the "server-memory" daemon, 1 s) | `session_Server_memory_kb` (atomic) | `Sample` |
+
+`fresh` is the CAS state of a connection, in-transaction from its start (`cas_server_support.cpp:316`, as `cas_common_main.c:136` for a CAS) until an END_TRAN or the rollback of a hard-limit reply (`ux_end_tran (..., true, ...)`): `connection_is_detachable` is false meanwhile, so a session neither reclaims nor yields between its connection and its first END_TRAN.
+
+Implementation invariants: `OneOwner` (C7 on the code: one thread in a context's bracket, a serving thread's context
+live, no use after free, no double delete), `KeptBounded` (C10), `CtxOwned`, `NoLeak` (a live context belongs to a
+session or a thread), and the claims C1, C2, C4, C6 on the code's steps. Liveness `SoftBack` (C8) and `HardStops` (C9)
+under weak fairness of the session thread's own steps (`Hit`, `ReplyStmt`, `Reclaim`, the five retirement sections),
+`MemoryImpl.live.cfg`, one session.
+
+| Mutant cfg | Claim | Code defect | Expect |
+|---|---|---|---|
+| `MemoryImpl.mutant-no-refuse-connect` | C1 | the login refusal | violation `NoRefusedWork` |
+| `MemoryImpl.mutant-no-refuse-stmt` | C1 | `cas_server_memory_refuses_statement` | violation `NoRefusedWork` |
+| `MemoryImpl.mutant-refuse-commit` | C2 | END_TRAN refused | violation `EndTranOpen` |
+| `MemoryImpl.mutant-no-end-check` | C4 | `session_memory_hard_take`'s `used > limit` | violation `NoOkOverHard` |
+| `MemoryImpl.mutant-no-check` | C4, C9 | both checks | violation `NoOkOverHard` |
+| `MemoryImpl.mutant-reclaim-in-tran` | C6 | `connection_is_detachable` before the reclaim | violation `ReclaimSafe` |
+| `MemoryImpl.mutant-yield-keeps-over` | C10 | `cas_server_memory_over_soft` in `drop_context` | violation `KeptBounded` |
+| `MemoryImpl.mutant-publish-before-reset` | C7 | `!csc_dropping` in the keep publish: a claim takes the context the retirement then deletes | violation `OneOwner` |
+| `MemoryImpl.mutant-delete-unowned` | C7 | the owned test of `session_drop_client_context_end`: a context the daemon retired is deleted again | violation `OneOwner` |
+
+| Witness cfg | Outcome |
+|---|---|
+| `MemoryImpl.witness-hard-fail` | a hard-limit failure makes the reclaim due |
+| `MemoryImpl.witness-cold-resume` | a session reclaimed without its context is claimed, logged in afresh and runs a transaction |
+| `MemoryImpl.witness-claim-before-deact` | a claim comes before the old thread left the bracket; the new thread waits for it |
+| `MemoryImpl.witness-expired-while-dropping` | the daemon removes the session while its retirement drops the context |
+| `MemoryImpl.witness-kept-warm` | a session yielded under its soft limit is kept with its context and memory |
+| `MemoryImpl.witness-finished` | every session ends |
+
+Dead expressions of the implementation model:
+
+| Line | Expression | Why |
+|---|---|---|
+| `MemoryImpl.tla:237` | `BeginRel`'s `req'` inside `ENABLED BeginRel(s)` | not dead: `EndTranOpen` evaluates the action under ENABLED (as `Memory.tla:198`); `BeginRel` fires |
+| `MemoryImpl.tla:383`, `MemoryImpl.tla:384`, `MemoryImpl.tla:385`, `MemoryImpl.tla:386`, `MemoryImpl.tla:387`, `MemoryImpl.tla:388`, `MemoryImpl.tla:389`, `MemoryImpl.tla:390` | `Expire`'s effects | dead only in `MemoryImpl.refines` and `MemoryImpl.live` (`UseExpire = FALSE`: `Memory` has no expiry); the main, witness and mutant cfgs fire it |
+
+Over-approximation of the code: `Yield` of a session over its soft limit at a safe point. With fixed limits the code
+reclaims right after the reply that took the session over (`request_loop`), before it can yield; the state is reached
+when `broker_changer` lowers `APPL_SERVER_MAX_SIZE` under an idle session (the new limit reaches `cas_session_cfg`
+with the next copy of the configuration), which is the case `drop_context`'s `cas_server_memory_over_soft ()` serves.
+
+Path tests (fork `unit_tests/tla_paths/test_memory_paths.cpp`, `CBRD-27430-I8/*.path`, `mutants/*.patch`): the server
+is booted in-process and each model session is served by session threads that run `cas_process_request` on the
+requests the test writes (PREPARE for `BeginStmt`, END_TRAN for `BeginRel`); a unit of the model is 256 MB counted in
+the context's parser blocks, the broker limits are `Soft`/`Hard` units and a half. Step sites: `mem.request`
+(`cas_server_memory_request_begin`), `mem.refused` (`cas_dispatch.c`), `mem.hit` (`enter_server`), `mem.reply`
+(`cas_server_memory_hard_reply`), `csc.retire*`. Found by them and fixed in the code (fork `8da0327495`): the hard
+reply's rollback called the server with the limit still armed and raised `mem_hard_hit` and the interrupt again
+(`witness-hard-fail`: hit TRUE in the code after the reply, FALSE in the model); `session_memory_hard_take` now
+disarms the limit for the rest of the request.
+
+Bounds: `S = {s1, s2}`, `Dba = {s2}`, `T = {1, 2}`, `Soft = 1`, `Hard = 2`, `MaxMem = 3`, `MaxCtx = 3` (a context number
+is reused once deleted and referenced by no one). Liveness: one session, `MaxCtx = 2`.
+
 ## Result
 
 2026-12-15 (after implementation round Q1), `tools/tla/tla-check docs/tla/CBRD-27430-I8` → `RESULT: OK`; run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I8-20261215-104039-199140` (the earlier `RESULT: OK` run `CBRD-27430-I8-20261215-103135-133639` is superseded: it checked the reset at every yield). TLAPS 요청 없음. Trace validation: trace-exempt (design before implementation). Engine sha read: fork `cas-fold-v2` `799d70c342`.
