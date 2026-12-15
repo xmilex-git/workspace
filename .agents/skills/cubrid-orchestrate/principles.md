@@ -612,3 +612,16 @@ its provisional status is carried into what it decides.
   "금지하고 Fault injection으로만 테스트하게 정정 인정. 우리쪽 규칙도 바꾸자"; on races no fault injection forces:
   "https://jira.cubrid.org/browse/CBRD-28909 여기서 생길걸?" (fault injection sync points). The 12-14 stance is
   superseded.
+
+## A design point may be met by an existing mechanism instead of the design's new protocol
+
+- **Rule:** when the fold design (`docs/research/cbrd-27430-2tier-thin-client-design-2026-11-23.md`, "all of it before
+  the merge") calls for a new wire frame or driver change, and an existing server mechanism gives the same effect to
+  the drivers as they are (here: closing idle sessions of a rejected type so that altHosts moves them), the existing
+  mechanism wins; the departure from the design is written into #662's spec-change list and an ADR with its example.
+  It is still the user's call each time it departs from the design's text.
+- **How to apply:** bring such a departure to the user with the develop / fold-now / proposal example; recommend the
+  existing mechanism when it needs no driver change and no new frame.
+- **Answers it came from (2026-12-15):** #680 I12 grill Q1–Q3 (ws-680): HA notification by closing idle sessions of a
+  rejected type through `handle_reset`, no redirect (ADR 0078 ack-slot rejection + altHosts instead), sessions in a
+  transaction reset at its end as on develop — the user chose "B: 유휴 연결 닫기".
