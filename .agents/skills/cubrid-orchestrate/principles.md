@@ -530,3 +530,23 @@ its provisional status is carried into what it decides.
   old rules removed at once without asking.
 - **Case (2026-12-14):** while the skills were being rewritten for gha-ci merged runs with state-keyed
   transition rules, the user: "merged develop << 이걸 발견하는 순간, 예전 원칙들은 지우고 skill을 깔끔하게 유지하라".
+
+## A fold design item develop never had is dropped when other decisions already serve its purpose
+
+- **Rule:** a "new" mechanism the fold design (ADR 0084) lists but develop never had — a new admission limit, a new
+  allocation area, a new reserve — is dropped, and ADR 0084 corrected, when the purpose it serves is already met by
+  an existing develop parameter or by a decision of the same ticket; "the whole design before merge" covers the
+  design's goals, not every mechanism it named. Recommend dropping it, with the parameter or decision that covers it.
+- **Case (2026-12-14):** #675 I3 Q5, the per-DB connections-per-second limit: one DB's burst no longer blocks
+  another through per-DB dispatch lanes (Q1) and a per-DB JOB_QUEUE_SIZE bound (Q4), and per-DB connection counts
+  are each server's `max_clients`. The user: "만들지 않음".
+
+## Operator configuration keeps develop's source of truth
+
+- **Rule:** a setting an operator writes in develop's conf (cubrid_broker.conf, cubrid.conf) keeps working from
+  that conf in the fold; a fold design that moved it to a new parameter, so that a develop conf silently stops
+  applying it (security above all), is reversed to read develop's conf, and the new parameter is removed. Recommend
+  develop's conf as the only source.
+- **Case (2026-12-14):** #675 I3 Q6: ADR 0061 had moved access control to server parameters `cas_access_control*`;
+  a probe showed a develop broker conf with ACCESS_CONTROL=ON rejects an unlisted IP (-10018) on develop and lets it
+  in on the fold. The user: "develop 브로커 conf로".
