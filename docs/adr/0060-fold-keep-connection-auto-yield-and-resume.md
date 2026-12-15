@@ -39,3 +39,5 @@ CAS 폴드(CBRD-27430, PR 7837)에서 `KEEP_CONNECTION=AUTO` 브로커의 세션
 - Consequences 의 "양보가 아닌 연결 종료(드라이버 close, 소켓 오류)는 `cas.c`처럼 롤백하고 세션을 끝낸다." — 어느 종료가 세션을 보관하고 어느 종료가 끝내는지는 그 티켓의 grill 에서 develop 의 종료 경우별 재현으로 정한다. 정해지면 이 절에 적는다.
 
 결정 1(재개 인증은 develop 의 세션 secret)과 결정 2(양보 프로토콜)는 그대로다. 모델은 `docs/tla/CBRD-27430-B1b` 의 보관·claim step 을 ON 으로 넓힌다.
+
+정해짐(2026-12-16, #689 grill, ADR 0097): 서버나 브로커가 안전한 자리에서 연결을 닫으면(자리 양보는 AUTO만, `cubrid broker reset`, 세션 메모리 회수, HA 유휴 종료, 경계 reset) KEEP 모드와 상관없이 세션을 보관한다. 드라이버의 close, 소켓 오류, `KILL TRANSACTION`, 트랜잭션 밖 `SESSION_TIMEOUT`은 롤백하고 세션을 끝낸다. ON 연결도 secret 을 받는다. develop 재현 표는 ADR 0097 에 있다.
