@@ -37,7 +37,7 @@ drops at the demotion and `demote_dec_first` guards).
 | `cnt` | `lk_Fp_close_count[hash (class)]` (`lock_fp_close_count` :666) | a `std::atomic<int>`: every load, `fetch_add` and `fetch_sub` is its own step |
 | `counted[t]` | the local `fp_counted` of `lock_internal_perform_lock_object` :4803 | thread-local |
 | `sawZero[t]`, `obs[t]` | the result of the load at :4155 / :4199, and `*entry_out`, `*is_fastpath_out` | thread-local |
-| `scan[t]`, `rscan` | the loop index of `lock_fp_transfer_all` :4261 (a set in the model: any order) | thread-local |
+| `scan[t]`, `rscan` | the loop index of `lock_fp_transfer_all` :4261: the hold lists still to visit, taken in the order of the transaction indexes (`Idx`, `FirstOf`: "t<k>" is the transaction of index k) | thread-local |
 | `pdec` | the `fetch_sub` of `lock_free_entry` :13454 for the non2pl entries a section freed (`lock_update_non2pl_list` :6297, `lock_remove_non2pl` :6229), still to come | the model drops them in one step at the section's end; the code drops each right after its grant, inside the section. In that window the section only goes on granting sleepers: a strong one holds its own count (`StrongOwned`), so the counter is not 0, and a weak one conflicts with no fastpath entry |
 | `Request` + first half of `lock_fp_try_grant` | `pthread_mutex_lock (hold_mutex)` :4132 | only t holds its own hold_mutex for more than one step, so taking it never waits on a state the model distinguishes |
 | `FRead` | `lock_fp_close_count (oid).load ()` :4155 / :4199 | one atomic load, inside hold_mutex |
@@ -139,19 +139,19 @@ Every mutant runs on `Trans = {t1, t2}`, `MaxOps = 2`. `PoC` marks the behavior 
 
 Dead in every pass cfg:
 
-- ClassLockFp.tla:299, ClassLockFp.tla:300, ClassLockFp.tla:301 — `SCount`'s branch for a request on the old path. A request reaches `SCount` only when it raises the counter, and one that raises is never on the old path (`fp_closes` excludes the shortcut, lock_manager.c:4970; IndInv `CountShape`). Fired only by the mutant `h1_no_transfer_existing_holder`.
-- ClassLockFp.tla:434 — `End` for a request that raised nothing: such a request goes straight to `idle` (`EndPc`), a reduction of the model.
-- ClassLockFp.tla:464, ClassLockFp.tla:465 — `UGo` when the unlocked read saw no fastpath entry: `URead` sends that release straight to `ur_lock` (IndInv `FpWhere`: `u_go` implies `rf`).
-- ClassLockFp.tla:551, ClassLockFp.tla:552, ClassLockFp.tla:553, ClassLockFp.tla:563, ClassLockFp.tla:564 — the wrong order of the mutant `demote_dec_first`.
+- ClassLockFp.tla:313, ClassLockFp.tla:314, ClassLockFp.tla:315 — `SCount`'s branch for a request on the old path. A request reaches `SCount` only when it raises the counter, and one that raises is never on the old path (`fp_closes` excludes the shortcut, lock_manager.c:4970; IndInv `CountShape`). Fired only by the mutant `h1_no_transfer_existing_holder`.
+- ClassLockFp.tla:449 — `End` for a request that raised nothing: such a request goes straight to `idle` (`EndPc`), a reduction of the model.
+- ClassLockFp.tla:479, ClassLockFp.tla:480 — `UGo` when the unlocked read saw no fastpath entry: `URead` sends that release straight to `ur_lock` (IndInv `FpWhere`: `u_go` implies `rf`).
+- ClassLockFp.tla:566, ClassLockFp.tla:567, ClassLockFp.tla:568, ClassLockFp.tla:578, ClassLockFp.tla:579 — the wrong order of the mutant `demote_dec_first`.
 
 Dead in some pass cfgs and fired by another (the cfg's `uncovered-ok` lines name the action and the cfg that fires it):
 
-- ClassLockFp.tla:284, ClassLockFp.tla:309, ClassLockFp.tla:310, ClassLockFp.tla:311, ClassLockFp.tla:350, ClassLockFp.tla:351, ClassLockFp.tla:352, ClassLockFp.tla:368, ClassLockFp.tla:369 — a request covered by, or converting, the transaction's shared entry (`XLock`, the holder branches of `Decide`): needs two requests of one transaction, fired by `ClassLockFp.two`.
-- ClassLockFp.tla:391, ClassLockFp.tla:392, ClassLockFp.tla:393, ClassLockFp.tla:394, ClassLockFp.tla:395, ClassLockFp.tla:492, ClassLockFp.tla:534, ClassLockFp.tla:535, ClassLockFp.tla:536, ClassLockFp.tla:537, ClassLockFp.tla:538 — a non2pl entry and the drop of its count (`GUnlock`, `URLock`, `UFin`): needs a grant and an early release, fired by `ClassLockFp.two`.
-- ClassLockFp.tla:455, ClassLockFp.tla:456, ClassLockFp.tla:472, ClassLockFp.tla:473, ClassLockFp.tla:480, ClassLockFp.tla:481, ClassLockFp.tla:482, ClassLockFp.tla:483, ClassLockFp.tla:484 — the early release of a fastpath entry (`UTLock`, `UTMove`): fired by `ClassLockFp.two`.
-- ClassLockFp.tla:548, ClassLockFp.tla:549, ClassLockFp.tla:554, ClassLockFp.tla:555, ClassLockFp.tla:556, ClassLockFp.tla:557, ClassLockFp.tla:565, ClassLockFp.tla:566, ClassLockFp.tla:567, ClassLockFp.tla:568, ClassLockFp.tla:569, ClassLockFp.tla:570 — a demotion (`DLock`, `DDec`): fired by `ClassLockFp.two`.
-- ClassLockFp.tla:576, ClassLockFp.tla:577, ClassLockFp.tla:578, ClassLockFp.tla:579, ClassLockFp.tla:584, ClassLockFp.tla:585, ClassLockFp.tla:586, ClassLockFp.tla:592, ClassLockFp.tla:593, ClassLockFp.tla:596, ClassLockFp.tla:598, ClassLockFp.tla:599, ClassLockFp.tla:600, ClassLockFp.tla:601, ClassLockFp.tla:602, ClassLockFp.tla:603, ClassLockFp.tla:609, ClassLockFp.tla:610, ClassLockFp.tla:611, ClassLockFp.tla:616, ClassLockFp.tla:617, ClassLockFp.tla:618 — the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
-- ClassLockFp.tla:624, ClassLockFp.tla:625, ClassLockFp.tla:629, ClassLockFp.tla:630 — the other class of the partition (`EnvRaise`, `EnvDrop`): fired by `ClassLockFp.env`.
+- ClassLockFp.tla:298, ClassLockFp.tla:323, ClassLockFp.tla:324, ClassLockFp.tla:325, ClassLockFp.tla:365, ClassLockFp.tla:366, ClassLockFp.tla:367, ClassLockFp.tla:383, ClassLockFp.tla:384 — a request covered by, or converting, the transaction's shared entry (`XLock`, the holder branches of `Decide`): needs two requests of one transaction, fired by `ClassLockFp.two`.
+- ClassLockFp.tla:406, ClassLockFp.tla:407, ClassLockFp.tla:408, ClassLockFp.tla:409, ClassLockFp.tla:410, ClassLockFp.tla:507, ClassLockFp.tla:549, ClassLockFp.tla:550, ClassLockFp.tla:551, ClassLockFp.tla:552, ClassLockFp.tla:553 — a non2pl entry and the drop of its count (`GUnlock`, `URLock`, `UFin`): needs a grant and an early release, fired by `ClassLockFp.two`.
+- ClassLockFp.tla:470, ClassLockFp.tla:471, ClassLockFp.tla:487, ClassLockFp.tla:488, ClassLockFp.tla:495, ClassLockFp.tla:496, ClassLockFp.tla:497, ClassLockFp.tla:498, ClassLockFp.tla:499 — the early release of a fastpath entry (`UTLock`, `UTMove`): fired by `ClassLockFp.two`.
+- ClassLockFp.tla:563, ClassLockFp.tla:564, ClassLockFp.tla:569, ClassLockFp.tla:570, ClassLockFp.tla:571, ClassLockFp.tla:572, ClassLockFp.tla:580, ClassLockFp.tla:581, ClassLockFp.tla:582, ClassLockFp.tla:583, ClassLockFp.tla:584, ClassLockFp.tla:585 — a demotion (`DLock`, `DDec`): fired by `ClassLockFp.two`.
+- ClassLockFp.tla:591, ClassLockFp.tla:592, ClassLockFp.tla:593, ClassLockFp.tla:594, ClassLockFp.tla:599, ClassLockFp.tla:600, ClassLockFp.tla:601, ClassLockFp.tla:607, ClassLockFp.tla:608, ClassLockFp.tla:612, ClassLockFp.tla:614, ClassLockFp.tla:615, ClassLockFp.tla:616, ClassLockFp.tla:617, ClassLockFp.tla:618, ClassLockFp.tla:619, ClassLockFp.tla:625, ClassLockFp.tla:626, ClassLockFp.tla:627, ClassLockFp.tla:632, ClassLockFp.tla:633, ClassLockFp.tla:634 — the reader (`KStart` … `KDec`): fired by `ClassLockFp.reader` and `ClassLockFp.scale-3-reader`.
+- ClassLockFp.tla:640, ClassLockFp.tla:641, ClassLockFp.tla:645, ClassLockFp.tla:646 — the other class of the partition (`EnvRaise`, `EnvDrop`): fired by `ClassLockFp.env`.
 
 ## Bounds
 
@@ -213,7 +213,60 @@ Actions no recorded run reaches:
 - `Decide`'s start-over branch (a guest thread of a parallel query meeting its owner's blocked class entry), the
   allocation failures, `EnvRaise`/`EnvDrop` (no strong request on a class of the same partition). Covered by TLC only.
 
+## Path tests
+
+The fork's `unit_tests/tla_paths/CBRD-27430-fp684/` holds one path per witness, mutant, trace witness and reject cfg
+(31 paths, 62 ctest items with the `_mc` variants), driven by `unit_tests/tla_paths/test_class_lock_fp_paths.cpp`
+on an in-process server (database `lfppathsdb`): t1, t2, ... are actor threads with transactions in the order of
+their names, k is the reader. A step ends at a `LOCK_FP_STEP` site of `lock_manager.c` (compiled only under
+`CUBRID_UNIT_TEST_ENABLED`, and only for the driven class):
+
+| Model step | Site |
+|---|---|
+| `Request`, `FLock` | `lockfp.locked`, after `pthread_mutex_lock (hold_mutex)` in `lock_fp_try_grant` |
+| `FRead` | `lockfp.read`, after the load in `lock_fp_reads_zero`; a request the code reads no count for (strong, a regrant of the held mode, an entry in the holder list) takes no step there |
+| `FDecide` | `lockfp.refused` before `lock_fp_try_grant` returns false; a fastpath grant returns to the driver |
+| `SCount`, `RLock`, `XLock` | `lockfp.raised`, `lockfp.res`, `lockfp.xres` |
+| `RScan`, `KScan` | `lockfp.scanned` after the hold list of a driven transaction (the choice `lockfp.scan`); the last, empty `RScan` takes no step |
+| `Decide`, `Wake` | `lockfp.ret` (a counted request) or the return; `sleep` is the thread in `lock_suspend`; a retry is `lockfp.retry` |
+| `GiveUp`, `GiveUpClean` | `lock_force_thread_timeout_lock` by the driver, then `lockfp.uread` of the cleanup, then the return |
+| `URead`, `UGo`, `URLock`, `URInc`, `URDec` | `lockfp.uread`, `lockfp.ugone`, `lockfp.unlinked`, `lockfp.n2counted` (after the new non2pl entry is linked), `lockfp.freed` (a freed entry's count dropped) |
+| `DLock`, `DDec` | `lockfp.lowered`, `lockfp.ddone` |
+| `KStart`, `KLock`, `KRead` | `lockfp.kraised`, `lockfp.kres`, `lockfp.kread` |
+
+What the model leaves open is planted through choices: `lockfp.fp_no_entry` and `lockfp.no_entry` (no lock entry
+could be allocated, `FDecide`'s and `Decide`'s error branches) and `lockfp.retry` (another thread of the transaction
+waited on the resource: `Decide`'s start-over). The witness and mutant cfgs run under `ACTION_CONSTRAINT Followable`:
+the model lets `FDecide` send a regrant of a held fastpath entry to the resource, which the code cannot (no
+allocation, so nothing fails). The scan order is in `RScan` and `KScan` themselves (TLA-PATHS P24: TLC reports a
+violation reached by a step the action constraint refuses); the six recorded runs are still accepted with it.
+
+`res_inside_hold` expects a deadlock: its path is left when, with no site parking the actors, every request returns
+or waits in `lock_suspend`. `tools/tla/mutant-paths`: `RESULT: OK`, 15 of 15 killed (`release_no_recheck` by
+`lock_unlock_all`'s own check of an entry the release left).
+
 ## Result
+
+2026-12-16, with the path tests (scan in index order, `Followable`, `TranNames` typed for Apalache):
+`tools/tla/tla-check --workers 12 docs/tla/CBRD-27430-fp684`: `RESULT: OK`, 37 cfgs passed, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-fp684-20261215-231517-3148326`.
+
+| cfg | Distinct states | Depth |
+|---|---|---|
+| `ClassLockFp` | 5,187,412 | 72 |
+| `ClassLockFp.two` | 2,843,074 | 75 |
+| `ClassLockFp.reader` | 1,850,294 | 70 |
+| `ClassLockFp.env` | 807,178 | 65 |
+| `ClassLockFp.scale-3-reader` | 42,251,872 | 80 |
+| 15 mutant cfgs (`ACTION_CONSTRAINT Followable`) | each ends in its expected violation or deadlock (111 to 71,246 states) | 6 to 19 |
+| 8 witness cfgs (`ACTION_CONSTRAINT Followable`) | each reaches its outcome (2,348 to 559,931 states) | 10 to 20 |
+| `ClassLockFp.apalache-indinv` | pass, 2766 s | — |
+| 6 `ClassLockFpTrace.witness-trace-*` | accepted | 56 to 204 |
+| 2 `ClassLockFpTrace.reject-*` | refused | 45, 67 |
+
+Spec sha256: `ClassLockFp.tla` 92d84772a85940afaf6881c7fed14e179d558ab023babf72db2d6192ac4be5af (the trace modules are
+unchanged). Engine: fork `cas-fold-v2-fp684` 268a7fee2e on `cas-fold-v2` 3c1cdf1ace (1284854774 the fastpath, the same
+patch as f36ddbc682; 447e8b7706 the path tests; 268a7fee2e code style).
 
 2026-12-08 `tools/tla/tla-check docs/tla/CBRD-27430-fp684`: `RESULT: OK`, 37 cfgs passed, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-fp684-20261207-235957-985494`.

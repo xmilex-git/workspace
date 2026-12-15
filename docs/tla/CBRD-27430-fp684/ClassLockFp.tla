@@ -224,6 +224,14 @@ Ghosts == <<slowWeak, leak, moved, reopened>>
 
 Holds(t) == fp[t] # "none" \/ shg[t] # "none"
 
+\* a scan visits the hold lists in transaction order (lock_fp_transfer_all's loop over the transaction indexes): "t<k>" is
+\* the transaction of index k, as the recorded runs name them; the transactions are symmetric, so naming them in index
+\* order loses no interleaving
+\* @type: Seq(Str);
+TranNames == <<"t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9">>
+Idx(t) == CHOOSE i \in 1..9 : TranNames[i] = t
+FirstOf(S, x) == \A y \in S : Idx(x) <= Idx(y)
+
 \* where a request that is over goes: only one that raised the counter has something left to do
 EndPc(t) == IF counted[t] THEN "end" ELSE "idle"
 \* a strong request by a transaction whose entry holds no count raises the counter (once)
@@ -259,17 +267,23 @@ FRead(t) ==
     /\ UNCHANGED <<req, obs, retried, counted, flag, fp, TabVars, n2, cnt, pdec, scan, ret, nxt, ops, rf, kind,
                    EnvVars, RdVars, Ghosts>>
 
+\* what FDecide finds, and whether the fastpath may grant the request
+Found(t) == IF fp[t] # "none" THEN "fp" ELSE IF shg[t] # "none" THEN "sh" ELSE "none"
+FastOK(t) ==
+    LET zero == sawZero[t] \/ Mutant = "no_counter_check"
+    IN /\ Mutant # "always_slow"
+       /\ Weak(req[t])
+       /\ \/ Found(t) = "none" /\ zero
+          \/ Found(t) = "fp" /\ (Sup(req[t], fp[t]) = fp[t] \/ zero)
+
 \* the find and the fastpath grant, then pthread_mutex_unlock (hold_mutex)
 FDecide(t) ==
     /\ pc[t] = "f_dec"
     /\ LET m == req[t]
            zero == sawZero[t] \/ Mutant = "no_counter_check"
-           o == IF fp[t] # "none" THEN "fp" ELSE IF shg[t] # "none" THEN "sh" ELSE "none"
+           o == Found(t)
            nm == Sup(m, fp[t])
-           fast == /\ Mutant # "always_slow"
-                   /\ Weak(m)
-                   /\ \/ o = "none" /\ zero
-                      \/ o = "fp" /\ (nm = fp[t] \/ zero)
+           fast == FastOK(t)
        IN /\ obs' = [obs EXCEPT ![t] = o]
           /\ \/ /\ fast
                 /\ fp' = [fp EXCEPT ![t] = nm]
@@ -326,6 +340,7 @@ RScan(t) ==
        THEN /\ pc' = [pc EXCEPT ![t] = "decide"]
             /\ UNCHANGED <<scan, fp, shg, moved>>
        ELSE \E u \in scan[t] :
+            /\ FirstOf(scan[t], u)
             /\ HoldFree(u) \/ Mutant = "scan_no_hold_mutex"
             /\ scan' = [scan EXCEPT ![t] = scan[t] \ {u}]
             /\ IF fp[u] # "none"
@@ -592,6 +607,7 @@ KScan ==
        THEN /\ rpc' = "k_read"
             /\ UNCHANGED <<rscan, fp, shg, moved>>
        ELSE \E u \in rscan :
+            /\ FirstOf(rscan, u)
             /\ HoldFree(u)
             /\ rscan' = rscan \ {u}
             /\ IF fp[u] # "none"
@@ -650,6 +666,10 @@ Next ==
     \/ Terminating
 
 Spec == Init /\ [][Next]_vars
+
+\* the paths a path test drives (ACTION_CONSTRAINT of the witness and mutant cfgs): a fastpath entry the transaction
+\* already holds is regranted without an allocation, so FDecide cannot refuse it
+Followable == \A t \in Trans : (pc[t] = "f_dec" /\ Found(t) = "fp" /\ FastOK(t)) => pc'[t] # "r_lock"
 
 \* ================================================================ properties
 PcLabels == {"idle", "f_lock", "f_read", "f_dec", "s_cnt", "x_lock", "r_lock", "r_scan", "decide", "g_unl", "sleep",
