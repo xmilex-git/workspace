@@ -1,0 +1,41 @@
+TLATRACE seq=1 a=EndReq p=c1
+TLATRACE seq=2 a=IdleCheck p=c1 refused=0
+TLATRACE seq=3 a=BeginReq p=c1 ok=1
+TLATRACE seq=4 a=EndTran p=c1 reset=0
+TLATRACE seq=5 a=EndReq p=c1
+TLATRACE seq=6 a=IdleCheck p=c1 refused=0
+TLATRACE seq=7 a=BeginReq p=c1 ok=1
+TLATRACE seq=8 a=EndTran p=c1 reset=0
+TLATRACE seq=9 a=EndReq p=c1
+TLATRACE seq=10 a=IdleCheck p=c1 refused=0
+TLATRACE seq=11 a=EndReq p=c2
+TLATRACE seq=12 a=IdleCheck p=c2 refused=0
+TLATRACE seq=13 a=BeginReq p=c2 ok=1
+TLATRACE seq=14 a=EndTran p=c2 reset=0
+TLATRACE seq=15 a=EndReq p=c2
+TLATRACE seq=16 a=IdleCheck p=c2 refused=0
+TLATRACE seq=17 a=BeginReq p=c2 ok=1
+TLATRACE seq=18 a=EndTran p=c2 reset=0
+TLATRACE seq=19 a=EndReq p=c2
+TLATRACE seq=20 a=IdleCheck p=c2 refused=0
+TLATRACE seq=21 a=Write p=- st=1
+TLATRACE seq=22 a=Push p=-
+TLATRACE seq=23 a=Take p=- st=1
+TLATRACE seq=24 a=Ack p=-
+TLATRACE seq=25 a=Close p=c2
+TLATRACE seq=26 a=RecvAck p=- st=1
+TLATRACE seq=27 a=Close p=c1
+TLATRACE seq=28 a=Park p=c1 ok=0
+TLATRACE seq=29 a=Write p=- st=0
+TLATRACE seq=30 a=Push p=-
+TLATRACE seq=31 a=Take p=- st=0
+TLATRACE seq=32 a=Ack p=-
+TLATRACE seq=33 a=RecvAck p=- st=0
+TLATRACE seq=34 a=Park p=c2 ok=1
+TLATRACE seq=35 a=Admit p=c2 ok=1
+TLATRACE seq=36 a=EndReq p=c2
+TLATRACE seq=37 a=IdleCheck p=c2 refused=0
+TLATRACE seq=38 a=BeginReq p=c2 ok=1
+TLATRACE seq=39 a=EndTran p=c2 reset=0
+TLATRACE seq=40 a=EndReq p=c2
+TLATRACE seq=41 a=IdleCheck p=c2 refused=0
