@@ -351,8 +351,9 @@ DropEnd(s) ==
         /\ kept' = [kept EXCEPT ![s] = IF owned THEN TRUE ELSE @]
         /\ ctx' = IF delete THEN [ctx EXCEPT ![c] = Retire(c)] ELSE ctx
         /\ ghost' = Flag("doubleFree", delete /\ ctx[c] = "gone")
-        /\ pin' = [pin EXCEPT ![s] = IF owned \/ ~sess[s] THEN 0 ELSE @]
-        /\ loose' = [loose EXCEPT ![s] = IF owned \/ ~sess[s] THEN 0 ELSE @]
+        \* the memory goes with the context, unless a thread still in its bracket keeps it (a claim, Mutant only)
+        /\ pin' = [pin EXCEPT ![s] = IF (owned \/ ~sess[s]) /\ ~InBracket(c) THEN 0 ELSE @]
+        /\ loose' = [loose EXCEPT ![s] = IF (owned \/ ~sess[s]) /\ ~InBracket(c) THEN 0 ELSE @]
   /\ dropping' = [dropping EXCEPT ![s] = FALSE]
   /\ rp' = [rp EXCEPT ![s] = "-"]
   /\ drop' = [drop EXCEPT ![s] = FALSE]

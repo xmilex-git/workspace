@@ -1,0 +1,13 @@
+TLATRACE seq=1 a=Sample p=0 over=1
+TLATRACE seq=2 a=Connect p=1
+TLATRACE seq=3 a=BeginRel p=1
+TLATRACE seq=4 a=ReplyRel p=1
+TLATRACE seq=5 a=BeginStmt p=1
+TLATRACE seq=6 a=ReplyStmt p=1 hit=0
+TLATRACE seq=7 a=BeginStmt p=1
+TLATRACE seq=8 a=ReplyStmt p=1 hit=0
+TLATRACE seq=9 a=BeginRel p=1
+TLATRACE seq=10 a=ReplyRel p=1
+TLATRACE seq=11 a=BeginStmt p=1
+TLATRACE seq=12 a=ReplyStmt p=1 hit=0
+TLATRACE seq=13 a=Disconnect p=1

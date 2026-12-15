@@ -1,0 +1,3375 @@
+TLATRACE seq=1 a=Connect p=1
+TLATRACE seq=2 a=BeginRel p=1
+TLATRACE seq=3 a=ReplyRel p=1
+TLATRACE seq=4 a=BeginStmt p=1
+TLATRACE seq=5 a=ReplyStmt p=1 hit=0
+TLATRACE seq=6 a=BeginStmt p=1
+TLATRACE seq=7 a=ReplyStmt p=1 hit=0
+TLATRACE seq=8 a=BeginRel p=1
+TLATRACE seq=9 a=ReplyRel p=1
+TLATRACE seq=10 a=BeginStmt p=1
+TLATRACE seq=11 a=ReplyStmt p=1 hit=0
+TLATRACE seq=12 a=BeginStmt p=1
+TLATRACE seq=13 a=ReplyStmt p=1 hit=0
+TLATRACE seq=14 a=BeginStmt p=1
+TLATRACE seq=15 a=ReplyStmt p=1 hit=0
+TLATRACE seq=16 a=BeginStmt p=1
+TLATRACE seq=17 a=ReplyStmt p=1 hit=0
+TLATRACE seq=18 a=BeginRel p=1
+TLATRACE seq=19 a=ReplyRel p=1
+TLATRACE seq=20 a=BeginStmt p=1
+TLATRACE seq=21 a=ReplyStmt p=1 hit=0
+TLATRACE seq=22 a=BeginStmt p=1
+TLATRACE seq=23 a=ReplyStmt p=1 hit=0
+TLATRACE seq=24 a=BeginStmt p=1
+TLATRACE seq=25 a=ReplyStmt p=1 hit=0
+TLATRACE seq=26 a=BeginRel p=1
+TLATRACE seq=27 a=ReplyRel p=1
+TLATRACE seq=28 a=BeginStmt p=1
+TLATRACE seq=29 a=ReplyStmt p=1 hit=0
+TLATRACE seq=30 a=BeginStmt p=1
+TLATRACE seq=31 a=ReplyStmt p=1 hit=0
+TLATRACE seq=32 a=BeginStmt p=1
+TLATRACE seq=33 a=ReplyStmt p=1 hit=0
+TLATRACE seq=34 a=BeginRel p=1
+TLATRACE seq=35 a=ReplyRel p=1
+TLATRACE seq=36 a=BeginStmt p=1
+TLATRACE seq=37 a=ReplyStmt p=1 hit=0
+TLATRACE seq=38 a=BeginStmt p=1
+TLATRACE seq=39 a=ReplyStmt p=1 hit=0
+TLATRACE seq=40 a=BeginStmt p=1
+TLATRACE seq=41 a=ReplyStmt p=1 hit=0
+TLATRACE seq=42 a=BeginRel p=1
+TLATRACE seq=43 a=ReplyRel p=1
+TLATRACE seq=44 a=BeginStmt p=1
+TLATRACE seq=45 a=ReplyStmt p=1 hit=0
+TLATRACE seq=46 a=BeginStmt p=1
+TLATRACE seq=47 a=ReplyStmt p=1 hit=0
+TLATRACE seq=48 a=BeginStmt p=1
+TLATRACE seq=49 a=ReplyStmt p=1 hit=0
+TLATRACE seq=50 a=BeginRel p=1
+TLATRACE seq=51 a=ReplyRel p=1
+TLATRACE seq=52 a=BeginStmt p=1
+TLATRACE seq=53 a=ReplyStmt p=1 hit=0
+TLATRACE seq=54 a=BeginStmt p=1
+TLATRACE seq=55 a=ReplyStmt p=1 hit=0
+TLATRACE seq=56 a=BeginStmt p=1
+TLATRACE seq=57 a=ReplyStmt p=1 hit=0
+TLATRACE seq=58 a=BeginRel p=1
+TLATRACE seq=59 a=ReplyRel p=1
+TLATRACE seq=60 a=BeginStmt p=1
+TLATRACE seq=61 a=ReplyStmt p=1 hit=0
+TLATRACE seq=62 a=BeginStmt p=1
+TLATRACE seq=63 a=ReplyStmt p=1 hit=0
+TLATRACE seq=64 a=BeginStmt p=1
+TLATRACE seq=65 a=ReplyStmt p=1 hit=0
+TLATRACE seq=66 a=BeginRel p=1
+TLATRACE seq=67 a=ReplyRel p=1
+TLATRACE seq=68 a=BeginStmt p=1
+TLATRACE seq=69 a=ReplyStmt p=1 hit=0
+TLATRACE seq=70 a=BeginStmt p=1
+TLATRACE seq=71 a=ReplyStmt p=1 hit=0
+TLATRACE seq=72 a=BeginStmt p=1
+TLATRACE seq=73 a=ReplyStmt p=1 hit=0
+TLATRACE seq=74 a=BeginRel p=1
+TLATRACE seq=75 a=ReplyRel p=1
+TLATRACE seq=76 a=BeginStmt p=1
+TLATRACE seq=77 a=ReplyStmt p=1 hit=0
+TLATRACE seq=78 a=BeginStmt p=1
+TLATRACE seq=79 a=ReplyStmt p=1 hit=0
+TLATRACE seq=80 a=BeginStmt p=1
+TLATRACE seq=81 a=ReplyStmt p=1 hit=0
+TLATRACE seq=82 a=BeginRel p=1
+TLATRACE seq=83 a=ReplyRel p=1
+TLATRACE seq=84 a=BeginStmt p=1
+TLATRACE seq=85 a=ReplyStmt p=1 hit=0
+TLATRACE seq=86 a=BeginStmt p=1
+TLATRACE seq=87 a=ReplyStmt p=1 hit=0
+TLATRACE seq=88 a=BeginStmt p=1
+TLATRACE seq=89 a=ReplyStmt p=1 hit=0
+TLATRACE seq=90 a=BeginRel p=1
+TLATRACE seq=91 a=ReplyRel p=1
+TLATRACE seq=92 a=BeginStmt p=1
+TLATRACE seq=93 a=ReplyStmt p=1 hit=0
+TLATRACE seq=94 a=BeginStmt p=1
+TLATRACE seq=95 a=ReplyStmt p=1 hit=0
+TLATRACE seq=96 a=BeginStmt p=1
+TLATRACE seq=97 a=ReplyStmt p=1 hit=0
+TLATRACE seq=98 a=BeginRel p=1
+TLATRACE seq=99 a=ReplyRel p=1
+TLATRACE seq=100 a=BeginStmt p=1
+TLATRACE seq=101 a=ReplyStmt p=1 hit=0
+TLATRACE seq=102 a=BeginStmt p=1
+TLATRACE seq=103 a=ReplyStmt p=1 hit=0
+TLATRACE seq=104 a=BeginStmt p=1
+TLATRACE seq=105 a=ReplyStmt p=1 hit=0
+TLATRACE seq=106 a=BeginRel p=1
+TLATRACE seq=107 a=ReplyRel p=1
+TLATRACE seq=108 a=BeginStmt p=1
+TLATRACE seq=109 a=ReplyStmt p=1 hit=0
+TLATRACE seq=110 a=BeginStmt p=1
+TLATRACE seq=111 a=ReplyStmt p=1 hit=0
+TLATRACE seq=112 a=BeginStmt p=1
+TLATRACE seq=113 a=ReplyStmt p=1 hit=0
+TLATRACE seq=114 a=BeginRel p=1
+TLATRACE seq=115 a=ReplyRel p=1
+TLATRACE seq=116 a=BeginStmt p=1
+TLATRACE seq=117 a=ReplyStmt p=1 hit=0
+TLATRACE seq=118 a=BeginStmt p=1
+TLATRACE seq=119 a=ReplyStmt p=1 hit=0
+TLATRACE seq=120 a=BeginStmt p=1
+TLATRACE seq=121 a=ReplyStmt p=1 hit=0
+TLATRACE seq=122 a=BeginRel p=1
+TLATRACE seq=123 a=ReplyRel p=1
+TLATRACE seq=124 a=BeginStmt p=1
+TLATRACE seq=125 a=ReplyStmt p=1 hit=0
+TLATRACE seq=126 a=BeginStmt p=1
+TLATRACE seq=127 a=ReplyStmt p=1 hit=0
+TLATRACE seq=128 a=BeginStmt p=1
+TLATRACE seq=129 a=ReplyStmt p=1 hit=0
+TLATRACE seq=130 a=BeginRel p=1
+TLATRACE seq=131 a=ReplyRel p=1
+TLATRACE seq=132 a=BeginStmt p=1
+TLATRACE seq=133 a=ReplyStmt p=1 hit=0
+TLATRACE seq=134 a=BeginStmt p=1
+TLATRACE seq=135 a=ReplyStmt p=1 hit=0
+TLATRACE seq=136 a=BeginStmt p=1
+TLATRACE seq=137 a=ReplyStmt p=1 hit=0
+TLATRACE seq=138 a=BeginRel p=1
+TLATRACE seq=139 a=ReplyRel p=1
+TLATRACE seq=140 a=BeginStmt p=1
+TLATRACE seq=141 a=ReplyStmt p=1 hit=0
+TLATRACE seq=142 a=BeginStmt p=1
+TLATRACE seq=143 a=ReplyStmt p=1 hit=0
+TLATRACE seq=144 a=BeginStmt p=1
+TLATRACE seq=145 a=ReplyStmt p=1 hit=0
+TLATRACE seq=146 a=BeginRel p=1
+TLATRACE seq=147 a=ReplyRel p=1
+TLATRACE seq=148 a=BeginStmt p=1
+TLATRACE seq=149 a=ReplyStmt p=1 hit=0
+TLATRACE seq=150 a=BeginStmt p=1
+TLATRACE seq=151 a=ReplyStmt p=1 hit=0
+TLATRACE seq=152 a=BeginStmt p=1
+TLATRACE seq=153 a=ReplyStmt p=1 hit=0
+TLATRACE seq=154 a=BeginRel p=1
+TLATRACE seq=155 a=ReplyRel p=1
+TLATRACE seq=156 a=Reclaim p=1
+TLATRACE seq=157 a=DropBegin p=1
+TLATRACE seq=158 a=KeepPub p=1 kept=0
+TLATRACE seq=159 a=FreeConn p=1
+TLATRACE seq=160 a=Deact p=1
+TLATRACE seq=161 a=DropEnd p=1 owned=1
+TLATRACE seq=162 a=Claim p=1 warm=0
+TLATRACE seq=163 a=BeginStmt p=1
+TLATRACE seq=164 a=ReplyStmt p=1 hit=0
+TLATRACE seq=165 a=BeginStmt p=1
+TLATRACE seq=166 a=ReplyStmt p=1 hit=0
+TLATRACE seq=167 a=BeginStmt p=1
+TLATRACE seq=168 a=ReplyStmt p=1 hit=0
+TLATRACE seq=169 a=BeginRel p=1
+TLATRACE seq=170 a=ReplyRel p=1
+TLATRACE seq=171 a=BeginStmt p=1
+TLATRACE seq=172 a=ReplyStmt p=1 hit=0
+TLATRACE seq=173 a=BeginStmt p=1
+TLATRACE seq=174 a=ReplyStmt p=1 hit=0
+TLATRACE seq=175 a=BeginStmt p=1
+TLATRACE seq=176 a=ReplyStmt p=1 hit=0
+TLATRACE seq=177 a=BeginRel p=1
+TLATRACE seq=178 a=ReplyRel p=1
+TLATRACE seq=179 a=BeginStmt p=1
+TLATRACE seq=180 a=ReplyStmt p=1 hit=0
+TLATRACE seq=181 a=BeginStmt p=1
+TLATRACE seq=182 a=ReplyStmt p=1 hit=0
+TLATRACE seq=183 a=BeginStmt p=1
+TLATRACE seq=184 a=ReplyStmt p=1 hit=0
+TLATRACE seq=185 a=BeginRel p=1
+TLATRACE seq=186 a=ReplyRel p=1
+TLATRACE seq=187 a=BeginStmt p=1
+TLATRACE seq=188 a=ReplyStmt p=1 hit=0
+TLATRACE seq=189 a=BeginStmt p=1
+TLATRACE seq=190 a=ReplyStmt p=1 hit=0
+TLATRACE seq=191 a=BeginStmt p=1
+TLATRACE seq=192 a=ReplyStmt p=1 hit=0
+TLATRACE seq=193 a=BeginRel p=1
+TLATRACE seq=194 a=ReplyRel p=1
+TLATRACE seq=195 a=BeginStmt p=1
+TLATRACE seq=196 a=ReplyStmt p=1 hit=0
+TLATRACE seq=197 a=BeginStmt p=1
+TLATRACE seq=198 a=ReplyStmt p=1 hit=0
+TLATRACE seq=199 a=BeginStmt p=1
+TLATRACE seq=200 a=ReplyStmt p=1 hit=0
+TLATRACE seq=201 a=BeginRel p=1
+TLATRACE seq=202 a=ReplyRel p=1
+TLATRACE seq=203 a=BeginStmt p=1
+TLATRACE seq=204 a=ReplyStmt p=1 hit=0
+TLATRACE seq=205 a=BeginStmt p=1
+TLATRACE seq=206 a=ReplyStmt p=1 hit=0
+TLATRACE seq=207 a=BeginStmt p=1
+TLATRACE seq=208 a=ReplyStmt p=1 hit=0
+TLATRACE seq=209 a=BeginRel p=1
+TLATRACE seq=210 a=ReplyRel p=1
+TLATRACE seq=211 a=BeginStmt p=1
+TLATRACE seq=212 a=ReplyStmt p=1 hit=0
+TLATRACE seq=213 a=BeginStmt p=1
+TLATRACE seq=214 a=ReplyStmt p=1 hit=0
+TLATRACE seq=215 a=BeginStmt p=1
+TLATRACE seq=216 a=ReplyStmt p=1 hit=0
+TLATRACE seq=217 a=BeginRel p=1
+TLATRACE seq=218 a=ReplyRel p=1
+TLATRACE seq=219 a=BeginStmt p=1
+TLATRACE seq=220 a=ReplyStmt p=1 hit=0
+TLATRACE seq=221 a=BeginStmt p=1
+TLATRACE seq=222 a=ReplyStmt p=1 hit=0
+TLATRACE seq=223 a=BeginStmt p=1
+TLATRACE seq=224 a=ReplyStmt p=1 hit=0
+TLATRACE seq=225 a=BeginRel p=1
+TLATRACE seq=226 a=ReplyRel p=1
+TLATRACE seq=227 a=BeginStmt p=1
+TLATRACE seq=228 a=ReplyStmt p=1 hit=0
+TLATRACE seq=229 a=BeginStmt p=1
+TLATRACE seq=230 a=ReplyStmt p=1 hit=0
+TLATRACE seq=231 a=BeginStmt p=1
+TLATRACE seq=232 a=ReplyStmt p=1 hit=0
+TLATRACE seq=233 a=BeginRel p=1
+TLATRACE seq=234 a=ReplyRel p=1
+TLATRACE seq=235 a=BeginStmt p=1
+TLATRACE seq=236 a=ReplyStmt p=1 hit=0
+TLATRACE seq=237 a=BeginStmt p=1
+TLATRACE seq=238 a=ReplyStmt p=1 hit=0
+TLATRACE seq=239 a=BeginStmt p=1
+TLATRACE seq=240 a=ReplyStmt p=1 hit=0
+TLATRACE seq=241 a=BeginRel p=1
+TLATRACE seq=242 a=ReplyRel p=1
+TLATRACE seq=243 a=BeginStmt p=1
+TLATRACE seq=244 a=ReplyStmt p=1 hit=0
+TLATRACE seq=245 a=BeginStmt p=1
+TLATRACE seq=246 a=ReplyStmt p=1 hit=0
+TLATRACE seq=247 a=BeginStmt p=1
+TLATRACE seq=248 a=ReplyStmt p=1 hit=0
+TLATRACE seq=249 a=BeginRel p=1
+TLATRACE seq=250 a=ReplyRel p=1
+TLATRACE seq=251 a=BeginStmt p=1
+TLATRACE seq=252 a=ReplyStmt p=1 hit=0
+TLATRACE seq=253 a=BeginStmt p=1
+TLATRACE seq=254 a=ReplyStmt p=1 hit=0
+TLATRACE seq=255 a=BeginStmt p=1
+TLATRACE seq=256 a=ReplyStmt p=1 hit=0
+TLATRACE seq=257 a=BeginRel p=1
+TLATRACE seq=258 a=ReplyRel p=1
+TLATRACE seq=259 a=BeginStmt p=1
+TLATRACE seq=260 a=ReplyStmt p=1 hit=0
+TLATRACE seq=261 a=BeginStmt p=1
+TLATRACE seq=262 a=ReplyStmt p=1 hit=0
+TLATRACE seq=263 a=BeginStmt p=1
+TLATRACE seq=264 a=ReplyStmt p=1 hit=0
+TLATRACE seq=265 a=BeginRel p=1
+TLATRACE seq=266 a=ReplyRel p=1
+TLATRACE seq=267 a=BeginStmt p=1
+TLATRACE seq=268 a=ReplyStmt p=1 hit=0
+TLATRACE seq=269 a=BeginStmt p=1
+TLATRACE seq=270 a=ReplyStmt p=1 hit=0
+TLATRACE seq=271 a=BeginStmt p=1
+TLATRACE seq=272 a=ReplyStmt p=1 hit=0
+TLATRACE seq=273 a=BeginRel p=1
+TLATRACE seq=274 a=ReplyRel p=1
+TLATRACE seq=275 a=BeginStmt p=1
+TLATRACE seq=276 a=ReplyStmt p=1 hit=0
+TLATRACE seq=277 a=BeginStmt p=1
+TLATRACE seq=278 a=ReplyStmt p=1 hit=0
+TLATRACE seq=279 a=BeginStmt p=1
+TLATRACE seq=280 a=ReplyStmt p=1 hit=0
+TLATRACE seq=281 a=BeginRel p=1
+TLATRACE seq=282 a=ReplyRel p=1
+TLATRACE seq=283 a=BeginStmt p=1
+TLATRACE seq=284 a=ReplyStmt p=1 hit=0
+TLATRACE seq=285 a=BeginStmt p=1
+TLATRACE seq=286 a=ReplyStmt p=1 hit=0
+TLATRACE seq=287 a=BeginStmt p=1
+TLATRACE seq=288 a=ReplyStmt p=1 hit=0
+TLATRACE seq=289 a=BeginRel p=1
+TLATRACE seq=290 a=ReplyRel p=1
+TLATRACE seq=291 a=BeginStmt p=1
+TLATRACE seq=292 a=ReplyStmt p=1 hit=0
+TLATRACE seq=293 a=BeginStmt p=1
+TLATRACE seq=294 a=ReplyStmt p=1 hit=0
+TLATRACE seq=295 a=BeginStmt p=1
+TLATRACE seq=296 a=ReplyStmt p=1 hit=0
+TLATRACE seq=297 a=BeginRel p=1
+TLATRACE seq=298 a=ReplyRel p=1
+TLATRACE seq=299 a=BeginStmt p=1
+TLATRACE seq=300 a=ReplyStmt p=1 hit=0
+TLATRACE seq=301 a=BeginStmt p=1
+TLATRACE seq=302 a=ReplyStmt p=1 hit=0
+TLATRACE seq=303 a=BeginStmt p=1
+TLATRACE seq=304 a=ReplyStmt p=1 hit=0
+TLATRACE seq=305 a=BeginRel p=1
+TLATRACE seq=306 a=ReplyRel p=1
+TLATRACE seq=307 a=BeginStmt p=1
+TLATRACE seq=308 a=ReplyStmt p=1 hit=0
+TLATRACE seq=309 a=BeginStmt p=1
+TLATRACE seq=310 a=ReplyStmt p=1 hit=0
+TLATRACE seq=311 a=BeginStmt p=1
+TLATRACE seq=312 a=ReplyStmt p=1 hit=0
+TLATRACE seq=313 a=BeginRel p=1
+TLATRACE seq=314 a=ReplyRel p=1
+TLATRACE seq=315 a=Reclaim p=1
+TLATRACE seq=316 a=DropBegin p=1
+TLATRACE seq=317 a=KeepPub p=1 kept=0
+TLATRACE seq=318 a=FreeConn p=1
+TLATRACE seq=319 a=Deact p=1
+TLATRACE seq=320 a=DropEnd p=1 owned=1
+TLATRACE seq=321 a=Claim p=1 warm=0
+TLATRACE seq=322 a=BeginStmt p=1
+TLATRACE seq=323 a=ReplyStmt p=1 hit=0
+TLATRACE seq=324 a=BeginStmt p=1
+TLATRACE seq=325 a=ReplyStmt p=1 hit=0
+TLATRACE seq=326 a=BeginStmt p=1
+TLATRACE seq=327 a=ReplyStmt p=1 hit=0
+TLATRACE seq=328 a=BeginRel p=1
+TLATRACE seq=329 a=ReplyRel p=1
+TLATRACE seq=330 a=BeginStmt p=1
+TLATRACE seq=331 a=ReplyStmt p=1 hit=0
+TLATRACE seq=332 a=BeginStmt p=1
+TLATRACE seq=333 a=ReplyStmt p=1 hit=0
+TLATRACE seq=334 a=BeginStmt p=1
+TLATRACE seq=335 a=ReplyStmt p=1 hit=0
+TLATRACE seq=336 a=BeginRel p=1
+TLATRACE seq=337 a=ReplyRel p=1
+TLATRACE seq=338 a=BeginStmt p=1
+TLATRACE seq=339 a=ReplyStmt p=1 hit=0
+TLATRACE seq=340 a=BeginStmt p=1
+TLATRACE seq=341 a=ReplyStmt p=1 hit=0
+TLATRACE seq=342 a=BeginStmt p=1
+TLATRACE seq=343 a=ReplyStmt p=1 hit=0
+TLATRACE seq=344 a=BeginRel p=1
+TLATRACE seq=345 a=ReplyRel p=1
+TLATRACE seq=346 a=BeginStmt p=1
+TLATRACE seq=347 a=ReplyStmt p=1 hit=0
+TLATRACE seq=348 a=BeginStmt p=1
+TLATRACE seq=349 a=ReplyStmt p=1 hit=0
+TLATRACE seq=350 a=BeginStmt p=1
+TLATRACE seq=351 a=ReplyStmt p=1 hit=0
+TLATRACE seq=352 a=BeginRel p=1
+TLATRACE seq=353 a=ReplyRel p=1
+TLATRACE seq=354 a=BeginStmt p=1
+TLATRACE seq=355 a=ReplyStmt p=1 hit=0
+TLATRACE seq=356 a=BeginStmt p=1
+TLATRACE seq=357 a=ReplyStmt p=1 hit=0
+TLATRACE seq=358 a=BeginStmt p=1
+TLATRACE seq=359 a=ReplyStmt p=1 hit=0
+TLATRACE seq=360 a=BeginRel p=1
+TLATRACE seq=361 a=ReplyRel p=1
+TLATRACE seq=362 a=BeginStmt p=1
+TLATRACE seq=363 a=ReplyStmt p=1 hit=0
+TLATRACE seq=364 a=BeginStmt p=1
+TLATRACE seq=365 a=ReplyStmt p=1 hit=0
+TLATRACE seq=366 a=BeginStmt p=1
+TLATRACE seq=367 a=ReplyStmt p=1 hit=0
+TLATRACE seq=368 a=BeginRel p=1
+TLATRACE seq=369 a=ReplyRel p=1
+TLATRACE seq=370 a=BeginStmt p=1
+TLATRACE seq=371 a=ReplyStmt p=1 hit=0
+TLATRACE seq=372 a=BeginStmt p=1
+TLATRACE seq=373 a=ReplyStmt p=1 hit=0
+TLATRACE seq=374 a=BeginStmt p=1
+TLATRACE seq=375 a=ReplyStmt p=1 hit=0
+TLATRACE seq=376 a=BeginRel p=1
+TLATRACE seq=377 a=ReplyRel p=1
+TLATRACE seq=378 a=BeginStmt p=1
+TLATRACE seq=379 a=ReplyStmt p=1 hit=0
+TLATRACE seq=380 a=BeginStmt p=1
+TLATRACE seq=381 a=ReplyStmt p=1 hit=0
+TLATRACE seq=382 a=BeginStmt p=1
+TLATRACE seq=383 a=ReplyStmt p=1 hit=0
+TLATRACE seq=384 a=BeginRel p=1
+TLATRACE seq=385 a=ReplyRel p=1
+TLATRACE seq=386 a=BeginStmt p=1
+TLATRACE seq=387 a=ReplyStmt p=1 hit=0
+TLATRACE seq=388 a=BeginStmt p=1
+TLATRACE seq=389 a=ReplyStmt p=1 hit=0
+TLATRACE seq=390 a=BeginStmt p=1
+TLATRACE seq=391 a=ReplyStmt p=1 hit=0
+TLATRACE seq=392 a=BeginRel p=1
+TLATRACE seq=393 a=ReplyRel p=1
+TLATRACE seq=394 a=BeginStmt p=1
+TLATRACE seq=395 a=ReplyStmt p=1 hit=0
+TLATRACE seq=396 a=BeginStmt p=1
+TLATRACE seq=397 a=ReplyStmt p=1 hit=0
+TLATRACE seq=398 a=BeginStmt p=1
+TLATRACE seq=399 a=ReplyStmt p=1 hit=0
+TLATRACE seq=400 a=BeginRel p=1
+TLATRACE seq=401 a=ReplyRel p=1
+TLATRACE seq=402 a=BeginStmt p=1
+TLATRACE seq=403 a=ReplyStmt p=1 hit=0
+TLATRACE seq=404 a=BeginStmt p=1
+TLATRACE seq=405 a=ReplyStmt p=1 hit=0
+TLATRACE seq=406 a=BeginStmt p=1
+TLATRACE seq=407 a=ReplyStmt p=1 hit=0
+TLATRACE seq=408 a=BeginRel p=1
+TLATRACE seq=409 a=ReplyRel p=1
+TLATRACE seq=410 a=BeginStmt p=1
+TLATRACE seq=411 a=ReplyStmt p=1 hit=0
+TLATRACE seq=412 a=BeginStmt p=1
+TLATRACE seq=413 a=ReplyStmt p=1 hit=0
+TLATRACE seq=414 a=BeginStmt p=1
+TLATRACE seq=415 a=ReplyStmt p=1 hit=0
+TLATRACE seq=416 a=BeginRel p=1
+TLATRACE seq=417 a=ReplyRel p=1
+TLATRACE seq=418 a=BeginStmt p=1
+TLATRACE seq=419 a=ReplyStmt p=1 hit=0
+TLATRACE seq=420 a=BeginStmt p=1
+TLATRACE seq=421 a=ReplyStmt p=1 hit=0
+TLATRACE seq=422 a=BeginStmt p=1
+TLATRACE seq=423 a=ReplyStmt p=1 hit=0
+TLATRACE seq=424 a=BeginRel p=1
+TLATRACE seq=425 a=ReplyRel p=1
+TLATRACE seq=426 a=BeginStmt p=1
+TLATRACE seq=427 a=ReplyStmt p=1 hit=0
+TLATRACE seq=428 a=BeginStmt p=1
+TLATRACE seq=429 a=ReplyStmt p=1 hit=0
+TLATRACE seq=430 a=BeginStmt p=1
+TLATRACE seq=431 a=ReplyStmt p=1 hit=0
+TLATRACE seq=432 a=BeginRel p=1
+TLATRACE seq=433 a=ReplyRel p=1
+TLATRACE seq=434 a=BeginStmt p=1
+TLATRACE seq=435 a=ReplyStmt p=1 hit=0
+TLATRACE seq=436 a=BeginStmt p=1
+TLATRACE seq=437 a=ReplyStmt p=1 hit=0
+TLATRACE seq=438 a=BeginStmt p=1
+TLATRACE seq=439 a=ReplyStmt p=1 hit=0
+TLATRACE seq=440 a=BeginRel p=1
+TLATRACE seq=441 a=ReplyRel p=1
+TLATRACE seq=442 a=BeginStmt p=1
+TLATRACE seq=443 a=ReplyStmt p=1 hit=0
+TLATRACE seq=444 a=BeginStmt p=1
+TLATRACE seq=445 a=ReplyStmt p=1 hit=0
+TLATRACE seq=446 a=BeginStmt p=1
+TLATRACE seq=447 a=ReplyStmt p=1 hit=0
+TLATRACE seq=448 a=BeginRel p=1
+TLATRACE seq=449 a=ReplyRel p=1
+TLATRACE seq=450 a=BeginStmt p=1
+TLATRACE seq=451 a=ReplyStmt p=1 hit=0
+TLATRACE seq=452 a=BeginStmt p=1
+TLATRACE seq=453 a=ReplyStmt p=1 hit=0
+TLATRACE seq=454 a=BeginStmt p=1
+TLATRACE seq=455 a=ReplyStmt p=1 hit=0
+TLATRACE seq=456 a=BeginRel p=1
+TLATRACE seq=457 a=ReplyRel p=1
+TLATRACE seq=458 a=BeginStmt p=1
+TLATRACE seq=459 a=ReplyStmt p=1 hit=0
+TLATRACE seq=460 a=BeginStmt p=1
+TLATRACE seq=461 a=ReplyStmt p=1 hit=0
+TLATRACE seq=462 a=BeginStmt p=1
+TLATRACE seq=463 a=ReplyStmt p=1 hit=0
+TLATRACE seq=464 a=BeginRel p=1
+TLATRACE seq=465 a=ReplyRel p=1
+TLATRACE seq=466 a=BeginStmt p=1
+TLATRACE seq=467 a=ReplyStmt p=1 hit=0
+TLATRACE seq=468 a=BeginStmt p=1
+TLATRACE seq=469 a=ReplyStmt p=1 hit=0
+TLATRACE seq=470 a=BeginStmt p=1
+TLATRACE seq=471 a=ReplyStmt p=1 hit=0
+TLATRACE seq=472 a=BeginRel p=1
+TLATRACE seq=473 a=ReplyRel p=1
+TLATRACE seq=474 a=Reclaim p=1
+TLATRACE seq=475 a=DropBegin p=1
+TLATRACE seq=476 a=KeepPub p=1 kept=0
+TLATRACE seq=477 a=FreeConn p=1
+TLATRACE seq=478 a=Deact p=1
+TLATRACE seq=479 a=DropEnd p=1 owned=1
+TLATRACE seq=480 a=Claim p=1 warm=0
+TLATRACE seq=481 a=BeginStmt p=1
+TLATRACE seq=482 a=ReplyStmt p=1 hit=0
+TLATRACE seq=483 a=BeginStmt p=1
+TLATRACE seq=484 a=ReplyStmt p=1 hit=0
+TLATRACE seq=485 a=BeginStmt p=1
+TLATRACE seq=486 a=ReplyStmt p=1 hit=0
+TLATRACE seq=487 a=BeginRel p=1
+TLATRACE seq=488 a=ReplyRel p=1
+TLATRACE seq=489 a=BeginStmt p=1
+TLATRACE seq=490 a=ReplyStmt p=1 hit=0
+TLATRACE seq=491 a=BeginStmt p=1
+TLATRACE seq=492 a=ReplyStmt p=1 hit=0
+TLATRACE seq=493 a=BeginStmt p=1
+TLATRACE seq=494 a=ReplyStmt p=1 hit=0
+TLATRACE seq=495 a=BeginRel p=1
+TLATRACE seq=496 a=ReplyRel p=1
+TLATRACE seq=497 a=BeginStmt p=1
+TLATRACE seq=498 a=ReplyStmt p=1 hit=0
+TLATRACE seq=499 a=BeginStmt p=1
+TLATRACE seq=500 a=ReplyStmt p=1 hit=0
+TLATRACE seq=501 a=BeginStmt p=1
+TLATRACE seq=502 a=ReplyStmt p=1 hit=0
+TLATRACE seq=503 a=BeginRel p=1
+TLATRACE seq=504 a=ReplyRel p=1
+TLATRACE seq=505 a=BeginStmt p=1
+TLATRACE seq=506 a=ReplyStmt p=1 hit=0
+TLATRACE seq=507 a=BeginStmt p=1
+TLATRACE seq=508 a=ReplyStmt p=1 hit=0
+TLATRACE seq=509 a=BeginStmt p=1
+TLATRACE seq=510 a=ReplyStmt p=1 hit=0
+TLATRACE seq=511 a=BeginRel p=1
+TLATRACE seq=512 a=ReplyRel p=1
+TLATRACE seq=513 a=BeginStmt p=1
+TLATRACE seq=514 a=ReplyStmt p=1 hit=0
+TLATRACE seq=515 a=BeginStmt p=1
+TLATRACE seq=516 a=ReplyStmt p=1 hit=0
+TLATRACE seq=517 a=BeginStmt p=1
+TLATRACE seq=518 a=ReplyStmt p=1 hit=0
+TLATRACE seq=519 a=BeginRel p=1
+TLATRACE seq=520 a=ReplyRel p=1
+TLATRACE seq=521 a=BeginStmt p=1
+TLATRACE seq=522 a=ReplyStmt p=1 hit=0
+TLATRACE seq=523 a=BeginStmt p=1
+TLATRACE seq=524 a=ReplyStmt p=1 hit=0
+TLATRACE seq=525 a=BeginStmt p=1
+TLATRACE seq=526 a=ReplyStmt p=1 hit=0
+TLATRACE seq=527 a=BeginRel p=1
+TLATRACE seq=528 a=ReplyRel p=1
+TLATRACE seq=529 a=BeginStmt p=1
+TLATRACE seq=530 a=ReplyStmt p=1 hit=0
+TLATRACE seq=531 a=BeginStmt p=1
+TLATRACE seq=532 a=ReplyStmt p=1 hit=0
+TLATRACE seq=533 a=BeginStmt p=1
+TLATRACE seq=534 a=ReplyStmt p=1 hit=0
+TLATRACE seq=535 a=BeginRel p=1
+TLATRACE seq=536 a=ReplyRel p=1
+TLATRACE seq=537 a=BeginStmt p=1
+TLATRACE seq=538 a=ReplyStmt p=1 hit=0
+TLATRACE seq=539 a=BeginStmt p=1
+TLATRACE seq=540 a=ReplyStmt p=1 hit=0
+TLATRACE seq=541 a=BeginStmt p=1
+TLATRACE seq=542 a=ReplyStmt p=1 hit=0
+TLATRACE seq=543 a=BeginRel p=1
+TLATRACE seq=544 a=ReplyRel p=1
+TLATRACE seq=545 a=BeginStmt p=1
+TLATRACE seq=546 a=ReplyStmt p=1 hit=0
+TLATRACE seq=547 a=BeginStmt p=1
+TLATRACE seq=548 a=ReplyStmt p=1 hit=0
+TLATRACE seq=549 a=BeginStmt p=1
+TLATRACE seq=550 a=ReplyStmt p=1 hit=0
+TLATRACE seq=551 a=BeginRel p=1
+TLATRACE seq=552 a=ReplyRel p=1
+TLATRACE seq=553 a=BeginStmt p=1
+TLATRACE seq=554 a=ReplyStmt p=1 hit=0
+TLATRACE seq=555 a=BeginStmt p=1
+TLATRACE seq=556 a=ReplyStmt p=1 hit=0
+TLATRACE seq=557 a=BeginStmt p=1
+TLATRACE seq=558 a=ReplyStmt p=1 hit=0
+TLATRACE seq=559 a=BeginRel p=1
+TLATRACE seq=560 a=ReplyRel p=1
+TLATRACE seq=561 a=BeginStmt p=1
+TLATRACE seq=562 a=ReplyStmt p=1 hit=0
+TLATRACE seq=563 a=BeginStmt p=1
+TLATRACE seq=564 a=ReplyStmt p=1 hit=0
+TLATRACE seq=565 a=BeginStmt p=1
+TLATRACE seq=566 a=ReplyStmt p=1 hit=0
+TLATRACE seq=567 a=BeginRel p=1
+TLATRACE seq=568 a=ReplyRel p=1
+TLATRACE seq=569 a=BeginStmt p=1
+TLATRACE seq=570 a=ReplyStmt p=1 hit=0
+TLATRACE seq=571 a=BeginStmt p=1
+TLATRACE seq=572 a=ReplyStmt p=1 hit=0
+TLATRACE seq=573 a=BeginStmt p=1
+TLATRACE seq=574 a=ReplyStmt p=1 hit=0
+TLATRACE seq=575 a=BeginRel p=1
+TLATRACE seq=576 a=ReplyRel p=1
+TLATRACE seq=577 a=BeginStmt p=1
+TLATRACE seq=578 a=ReplyStmt p=1 hit=0
+TLATRACE seq=579 a=BeginStmt p=1
+TLATRACE seq=580 a=ReplyStmt p=1 hit=0
+TLATRACE seq=581 a=BeginStmt p=1
+TLATRACE seq=582 a=ReplyStmt p=1 hit=0
+TLATRACE seq=583 a=BeginRel p=1
+TLATRACE seq=584 a=ReplyRel p=1
+TLATRACE seq=585 a=BeginStmt p=1
+TLATRACE seq=586 a=ReplyStmt p=1 hit=0
+TLATRACE seq=587 a=BeginStmt p=1
+TLATRACE seq=588 a=ReplyStmt p=1 hit=0
+TLATRACE seq=589 a=BeginStmt p=1
+TLATRACE seq=590 a=ReplyStmt p=1 hit=0
+TLATRACE seq=591 a=BeginRel p=1
+TLATRACE seq=592 a=ReplyRel p=1
+TLATRACE seq=593 a=BeginStmt p=1
+TLATRACE seq=594 a=ReplyStmt p=1 hit=0
+TLATRACE seq=595 a=BeginStmt p=1
+TLATRACE seq=596 a=ReplyStmt p=1 hit=0
+TLATRACE seq=597 a=BeginStmt p=1
+TLATRACE seq=598 a=ReplyStmt p=1 hit=0
+TLATRACE seq=599 a=BeginRel p=1
+TLATRACE seq=600 a=ReplyRel p=1
+TLATRACE seq=601 a=BeginStmt p=1
+TLATRACE seq=602 a=ReplyStmt p=1 hit=0
+TLATRACE seq=603 a=BeginStmt p=1
+TLATRACE seq=604 a=ReplyStmt p=1 hit=0
+TLATRACE seq=605 a=BeginStmt p=1
+TLATRACE seq=606 a=ReplyStmt p=1 hit=0
+TLATRACE seq=607 a=BeginRel p=1
+TLATRACE seq=608 a=ReplyRel p=1
+TLATRACE seq=609 a=BeginStmt p=1
+TLATRACE seq=610 a=ReplyStmt p=1 hit=0
+TLATRACE seq=611 a=BeginStmt p=1
+TLATRACE seq=612 a=ReplyStmt p=1 hit=0
+TLATRACE seq=613 a=BeginStmt p=1
+TLATRACE seq=614 a=ReplyStmt p=1 hit=0
+TLATRACE seq=615 a=BeginRel p=1
+TLATRACE seq=616 a=ReplyRel p=1
+TLATRACE seq=617 a=BeginStmt p=1
+TLATRACE seq=618 a=ReplyStmt p=1 hit=0
+TLATRACE seq=619 a=BeginStmt p=1
+TLATRACE seq=620 a=ReplyStmt p=1 hit=0
+TLATRACE seq=621 a=BeginStmt p=1
+TLATRACE seq=622 a=ReplyStmt p=1 hit=0
+TLATRACE seq=623 a=BeginRel p=1
+TLATRACE seq=624 a=ReplyRel p=1
+TLATRACE seq=625 a=BeginStmt p=1
+TLATRACE seq=626 a=ReplyStmt p=1 hit=0
+TLATRACE seq=627 a=BeginStmt p=1
+TLATRACE seq=628 a=ReplyStmt p=1 hit=0
+TLATRACE seq=629 a=BeginStmt p=1
+TLATRACE seq=630 a=ReplyStmt p=1 hit=0
+TLATRACE seq=631 a=BeginRel p=1
+TLATRACE seq=632 a=ReplyRel p=1
+TLATRACE seq=633 a=Reclaim p=1
+TLATRACE seq=634 a=DropBegin p=1
+TLATRACE seq=635 a=KeepPub p=1 kept=0
+TLATRACE seq=636 a=FreeConn p=1
+TLATRACE seq=637 a=Deact p=1
+TLATRACE seq=638 a=DropEnd p=1 owned=1
+TLATRACE seq=639 a=Claim p=1 warm=0
+TLATRACE seq=640 a=BeginStmt p=1
+TLATRACE seq=641 a=ReplyStmt p=1 hit=0
+TLATRACE seq=642 a=BeginStmt p=1
+TLATRACE seq=643 a=ReplyStmt p=1 hit=0
+TLATRACE seq=644 a=BeginStmt p=1
+TLATRACE seq=645 a=ReplyStmt p=1 hit=0
+TLATRACE seq=646 a=BeginRel p=1
+TLATRACE seq=647 a=ReplyRel p=1
+TLATRACE seq=648 a=BeginStmt p=1
+TLATRACE seq=649 a=ReplyStmt p=1 hit=0
+TLATRACE seq=650 a=BeginStmt p=1
+TLATRACE seq=651 a=ReplyStmt p=1 hit=0
+TLATRACE seq=652 a=BeginStmt p=1
+TLATRACE seq=653 a=ReplyStmt p=1 hit=0
+TLATRACE seq=654 a=BeginRel p=1
+TLATRACE seq=655 a=ReplyRel p=1
+TLATRACE seq=656 a=BeginStmt p=1
+TLATRACE seq=657 a=ReplyStmt p=1 hit=0
+TLATRACE seq=658 a=BeginStmt p=1
+TLATRACE seq=659 a=ReplyStmt p=1 hit=0
+TLATRACE seq=660 a=BeginStmt p=1
+TLATRACE seq=661 a=ReplyStmt p=1 hit=0
+TLATRACE seq=662 a=BeginRel p=1
+TLATRACE seq=663 a=ReplyRel p=1
+TLATRACE seq=664 a=BeginStmt p=1
+TLATRACE seq=665 a=ReplyStmt p=1 hit=0
+TLATRACE seq=666 a=BeginStmt p=1
+TLATRACE seq=667 a=ReplyStmt p=1 hit=0
+TLATRACE seq=668 a=BeginStmt p=1
+TLATRACE seq=669 a=ReplyStmt p=1 hit=0
+TLATRACE seq=670 a=BeginRel p=1
+TLATRACE seq=671 a=ReplyRel p=1
+TLATRACE seq=672 a=BeginStmt p=1
+TLATRACE seq=673 a=ReplyStmt p=1 hit=0
+TLATRACE seq=674 a=BeginStmt p=1
+TLATRACE seq=675 a=ReplyStmt p=1 hit=0
+TLATRACE seq=676 a=BeginStmt p=1
+TLATRACE seq=677 a=ReplyStmt p=1 hit=0
+TLATRACE seq=678 a=BeginRel p=1
+TLATRACE seq=679 a=ReplyRel p=1
+TLATRACE seq=680 a=BeginStmt p=1
+TLATRACE seq=681 a=ReplyStmt p=1 hit=0
+TLATRACE seq=682 a=BeginStmt p=1
+TLATRACE seq=683 a=ReplyStmt p=1 hit=0
+TLATRACE seq=684 a=BeginStmt p=1
+TLATRACE seq=685 a=ReplyStmt p=1 hit=0
+TLATRACE seq=686 a=BeginRel p=1
+TLATRACE seq=687 a=ReplyRel p=1
+TLATRACE seq=688 a=BeginStmt p=1
+TLATRACE seq=689 a=ReplyStmt p=1 hit=0
+TLATRACE seq=690 a=BeginStmt p=1
+TLATRACE seq=691 a=ReplyStmt p=1 hit=0
+TLATRACE seq=692 a=BeginStmt p=1
+TLATRACE seq=693 a=ReplyStmt p=1 hit=0
+TLATRACE seq=694 a=BeginRel p=1
+TLATRACE seq=695 a=ReplyRel p=1
+TLATRACE seq=696 a=BeginStmt p=1
+TLATRACE seq=697 a=ReplyStmt p=1 hit=0
+TLATRACE seq=698 a=BeginStmt p=1
+TLATRACE seq=699 a=ReplyStmt p=1 hit=0
+TLATRACE seq=700 a=BeginStmt p=1
+TLATRACE seq=701 a=ReplyStmt p=1 hit=0
+TLATRACE seq=702 a=BeginRel p=1
+TLATRACE seq=703 a=ReplyRel p=1
+TLATRACE seq=704 a=BeginStmt p=1
+TLATRACE seq=705 a=ReplyStmt p=1 hit=0
+TLATRACE seq=706 a=BeginStmt p=1
+TLATRACE seq=707 a=ReplyStmt p=1 hit=0
+TLATRACE seq=708 a=BeginStmt p=1
+TLATRACE seq=709 a=ReplyStmt p=1 hit=0
+TLATRACE seq=710 a=BeginRel p=1
+TLATRACE seq=711 a=ReplyRel p=1
+TLATRACE seq=712 a=BeginStmt p=1
+TLATRACE seq=713 a=ReplyStmt p=1 hit=0
+TLATRACE seq=714 a=BeginStmt p=1
+TLATRACE seq=715 a=ReplyStmt p=1 hit=0
+TLATRACE seq=716 a=BeginStmt p=1
+TLATRACE seq=717 a=ReplyStmt p=1 hit=0
+TLATRACE seq=718 a=BeginRel p=1
+TLATRACE seq=719 a=ReplyRel p=1
+TLATRACE seq=720 a=BeginStmt p=1
+TLATRACE seq=721 a=ReplyStmt p=1 hit=0
+TLATRACE seq=722 a=BeginStmt p=1
+TLATRACE seq=723 a=ReplyStmt p=1 hit=0
+TLATRACE seq=724 a=BeginStmt p=1
+TLATRACE seq=725 a=ReplyStmt p=1 hit=0
+TLATRACE seq=726 a=BeginRel p=1
+TLATRACE seq=727 a=ReplyRel p=1
+TLATRACE seq=728 a=BeginStmt p=1
+TLATRACE seq=729 a=ReplyStmt p=1 hit=0
+TLATRACE seq=730 a=BeginStmt p=1
+TLATRACE seq=731 a=ReplyStmt p=1 hit=0
+TLATRACE seq=732 a=BeginStmt p=1
+TLATRACE seq=733 a=ReplyStmt p=1 hit=0
+TLATRACE seq=734 a=BeginRel p=1
+TLATRACE seq=735 a=ReplyRel p=1
+TLATRACE seq=736 a=BeginStmt p=1
+TLATRACE seq=737 a=ReplyStmt p=1 hit=0
+TLATRACE seq=738 a=BeginStmt p=1
+TLATRACE seq=739 a=ReplyStmt p=1 hit=0
+TLATRACE seq=740 a=BeginStmt p=1
+TLATRACE seq=741 a=ReplyStmt p=1 hit=0
+TLATRACE seq=742 a=BeginRel p=1
+TLATRACE seq=743 a=ReplyRel p=1
+TLATRACE seq=744 a=BeginStmt p=1
+TLATRACE seq=745 a=ReplyStmt p=1 hit=0
+TLATRACE seq=746 a=BeginStmt p=1
+TLATRACE seq=747 a=ReplyStmt p=1 hit=0
+TLATRACE seq=748 a=BeginStmt p=1
+TLATRACE seq=749 a=ReplyStmt p=1 hit=0
+TLATRACE seq=750 a=BeginRel p=1
+TLATRACE seq=751 a=ReplyRel p=1
+TLATRACE seq=752 a=BeginStmt p=1
+TLATRACE seq=753 a=ReplyStmt p=1 hit=0
+TLATRACE seq=754 a=BeginStmt p=1
+TLATRACE seq=755 a=ReplyStmt p=1 hit=0
+TLATRACE seq=756 a=BeginStmt p=1
+TLATRACE seq=757 a=ReplyStmt p=1 hit=0
+TLATRACE seq=758 a=BeginRel p=1
+TLATRACE seq=759 a=ReplyRel p=1
+TLATRACE seq=760 a=BeginStmt p=1
+TLATRACE seq=761 a=ReplyStmt p=1 hit=0
+TLATRACE seq=762 a=BeginStmt p=1
+TLATRACE seq=763 a=ReplyStmt p=1 hit=0
+TLATRACE seq=764 a=BeginStmt p=1
+TLATRACE seq=765 a=ReplyStmt p=1 hit=0
+TLATRACE seq=766 a=BeginRel p=1
+TLATRACE seq=767 a=ReplyRel p=1
+TLATRACE seq=768 a=BeginStmt p=1
+TLATRACE seq=769 a=ReplyStmt p=1 hit=0
+TLATRACE seq=770 a=BeginStmt p=1
+TLATRACE seq=771 a=ReplyStmt p=1 hit=0
+TLATRACE seq=772 a=BeginStmt p=1
+TLATRACE seq=773 a=ReplyStmt p=1 hit=0
+TLATRACE seq=774 a=BeginRel p=1
+TLATRACE seq=775 a=ReplyRel p=1
+TLATRACE seq=776 a=BeginStmt p=1
+TLATRACE seq=777 a=ReplyStmt p=1 hit=0
+TLATRACE seq=778 a=BeginStmt p=1
+TLATRACE seq=779 a=ReplyStmt p=1 hit=0
+TLATRACE seq=780 a=BeginStmt p=1
+TLATRACE seq=781 a=ReplyStmt p=1 hit=0
+TLATRACE seq=782 a=BeginRel p=1
+TLATRACE seq=783 a=ReplyRel p=1
+TLATRACE seq=784 a=BeginStmt p=1
+TLATRACE seq=785 a=ReplyStmt p=1 hit=0
+TLATRACE seq=786 a=BeginStmt p=1
+TLATRACE seq=787 a=ReplyStmt p=1 hit=0
+TLATRACE seq=788 a=BeginStmt p=1
+TLATRACE seq=789 a=ReplyStmt p=1 hit=0
+TLATRACE seq=790 a=BeginRel p=1
+TLATRACE seq=791 a=ReplyRel p=1
+TLATRACE seq=792 a=Reclaim p=1
+TLATRACE seq=793 a=DropBegin p=1
+TLATRACE seq=794 a=KeepPub p=1 kept=0
+TLATRACE seq=795 a=FreeConn p=1
+TLATRACE seq=796 a=Deact p=1
+TLATRACE seq=797 a=DropEnd p=1 owned=1
+TLATRACE seq=798 a=Claim p=1 warm=0
+TLATRACE seq=799 a=BeginStmt p=1
+TLATRACE seq=800 a=ReplyStmt p=1 hit=0
+TLATRACE seq=801 a=BeginStmt p=1
+TLATRACE seq=802 a=ReplyStmt p=1 hit=0
+TLATRACE seq=803 a=BeginStmt p=1
+TLATRACE seq=804 a=ReplyStmt p=1 hit=0
+TLATRACE seq=805 a=BeginRel p=1
+TLATRACE seq=806 a=ReplyRel p=1
+TLATRACE seq=807 a=BeginStmt p=1
+TLATRACE seq=808 a=ReplyStmt p=1 hit=0
+TLATRACE seq=809 a=BeginStmt p=1
+TLATRACE seq=810 a=ReplyStmt p=1 hit=0
+TLATRACE seq=811 a=BeginStmt p=1
+TLATRACE seq=812 a=ReplyStmt p=1 hit=0
+TLATRACE seq=813 a=BeginRel p=1
+TLATRACE seq=814 a=ReplyRel p=1
+TLATRACE seq=815 a=BeginStmt p=1
+TLATRACE seq=816 a=ReplyStmt p=1 hit=0
+TLATRACE seq=817 a=BeginStmt p=1
+TLATRACE seq=818 a=ReplyStmt p=1 hit=0
+TLATRACE seq=819 a=BeginStmt p=1
+TLATRACE seq=820 a=ReplyStmt p=1 hit=0
+TLATRACE seq=821 a=BeginRel p=1
+TLATRACE seq=822 a=ReplyRel p=1
+TLATRACE seq=823 a=BeginStmt p=1
+TLATRACE seq=824 a=ReplyStmt p=1 hit=0
+TLATRACE seq=825 a=BeginStmt p=1
+TLATRACE seq=826 a=ReplyStmt p=1 hit=0
+TLATRACE seq=827 a=BeginStmt p=1
+TLATRACE seq=828 a=ReplyStmt p=1 hit=0
+TLATRACE seq=829 a=BeginRel p=1
+TLATRACE seq=830 a=ReplyRel p=1
+TLATRACE seq=831 a=BeginStmt p=1
+TLATRACE seq=832 a=ReplyStmt p=1 hit=0
+TLATRACE seq=833 a=BeginStmt p=1
+TLATRACE seq=834 a=ReplyStmt p=1 hit=0
+TLATRACE seq=835 a=BeginStmt p=1
+TLATRACE seq=836 a=ReplyStmt p=1 hit=0
+TLATRACE seq=837 a=BeginRel p=1
+TLATRACE seq=838 a=ReplyRel p=1
+TLATRACE seq=839 a=BeginStmt p=1
+TLATRACE seq=840 a=ReplyStmt p=1 hit=0
+TLATRACE seq=841 a=BeginStmt p=1
+TLATRACE seq=842 a=ReplyStmt p=1 hit=0
+TLATRACE seq=843 a=BeginStmt p=1
+TLATRACE seq=844 a=ReplyStmt p=1 hit=0
+TLATRACE seq=845 a=BeginRel p=1
+TLATRACE seq=846 a=ReplyRel p=1
+TLATRACE seq=847 a=BeginStmt p=1
+TLATRACE seq=848 a=ReplyStmt p=1 hit=0
+TLATRACE seq=849 a=BeginStmt p=1
+TLATRACE seq=850 a=ReplyStmt p=1 hit=0
+TLATRACE seq=851 a=BeginStmt p=1
+TLATRACE seq=852 a=ReplyStmt p=1 hit=0
+TLATRACE seq=853 a=BeginRel p=1
+TLATRACE seq=854 a=ReplyRel p=1
+TLATRACE seq=855 a=BeginStmt p=1
+TLATRACE seq=856 a=ReplyStmt p=1 hit=0
+TLATRACE seq=857 a=BeginStmt p=1
+TLATRACE seq=858 a=ReplyStmt p=1 hit=0
+TLATRACE seq=859 a=BeginStmt p=1
+TLATRACE seq=860 a=ReplyStmt p=1 hit=0
+TLATRACE seq=861 a=BeginRel p=1
+TLATRACE seq=862 a=ReplyRel p=1
+TLATRACE seq=863 a=BeginStmt p=1
+TLATRACE seq=864 a=ReplyStmt p=1 hit=0
+TLATRACE seq=865 a=BeginStmt p=1
+TLATRACE seq=866 a=ReplyStmt p=1 hit=0
+TLATRACE seq=867 a=BeginStmt p=1
+TLATRACE seq=868 a=ReplyStmt p=1 hit=0
+TLATRACE seq=869 a=BeginRel p=1
+TLATRACE seq=870 a=ReplyRel p=1
+TLATRACE seq=871 a=BeginStmt p=1
+TLATRACE seq=872 a=ReplyStmt p=1 hit=0
+TLATRACE seq=873 a=BeginStmt p=1
+TLATRACE seq=874 a=ReplyStmt p=1 hit=0
+TLATRACE seq=875 a=BeginStmt p=1
+TLATRACE seq=876 a=ReplyStmt p=1 hit=0
+TLATRACE seq=877 a=BeginRel p=1
+TLATRACE seq=878 a=ReplyRel p=1
+TLATRACE seq=879 a=BeginStmt p=1
+TLATRACE seq=880 a=ReplyStmt p=1 hit=0
+TLATRACE seq=881 a=BeginStmt p=1
+TLATRACE seq=882 a=ReplyStmt p=1 hit=0
+TLATRACE seq=883 a=BeginStmt p=1
+TLATRACE seq=884 a=ReplyStmt p=1 hit=0
+TLATRACE seq=885 a=BeginRel p=1
+TLATRACE seq=886 a=ReplyRel p=1
+TLATRACE seq=887 a=BeginStmt p=1
+TLATRACE seq=888 a=ReplyStmt p=1 hit=0
+TLATRACE seq=889 a=BeginStmt p=1
+TLATRACE seq=890 a=ReplyStmt p=1 hit=0
+TLATRACE seq=891 a=BeginStmt p=1
+TLATRACE seq=892 a=ReplyStmt p=1 hit=0
+TLATRACE seq=893 a=BeginRel p=1
+TLATRACE seq=894 a=ReplyRel p=1
+TLATRACE seq=895 a=BeginStmt p=1
+TLATRACE seq=896 a=ReplyStmt p=1 hit=0
+TLATRACE seq=897 a=BeginStmt p=1
+TLATRACE seq=898 a=ReplyStmt p=1 hit=0
+TLATRACE seq=899 a=BeginStmt p=1
+TLATRACE seq=900 a=ReplyStmt p=1 hit=0
+TLATRACE seq=901 a=BeginRel p=1
+TLATRACE seq=902 a=ReplyRel p=1
+TLATRACE seq=903 a=BeginStmt p=1
+TLATRACE seq=904 a=ReplyStmt p=1 hit=0
+TLATRACE seq=905 a=BeginStmt p=1
+TLATRACE seq=906 a=ReplyStmt p=1 hit=0
+TLATRACE seq=907 a=BeginStmt p=1
+TLATRACE seq=908 a=ReplyStmt p=1 hit=0
+TLATRACE seq=909 a=BeginRel p=1
+TLATRACE seq=910 a=ReplyRel p=1
+TLATRACE seq=911 a=BeginStmt p=1
+TLATRACE seq=912 a=ReplyStmt p=1 hit=0
+TLATRACE seq=913 a=BeginStmt p=1
+TLATRACE seq=914 a=ReplyStmt p=1 hit=0
+TLATRACE seq=915 a=BeginStmt p=1
+TLATRACE seq=916 a=ReplyStmt p=1 hit=0
+TLATRACE seq=917 a=BeginRel p=1
+TLATRACE seq=918 a=ReplyRel p=1
+TLATRACE seq=919 a=BeginStmt p=1
+TLATRACE seq=920 a=ReplyStmt p=1 hit=0
+TLATRACE seq=921 a=BeginStmt p=1
+TLATRACE seq=922 a=ReplyStmt p=1 hit=0
+TLATRACE seq=923 a=BeginStmt p=1
+TLATRACE seq=924 a=ReplyStmt p=1 hit=0
+TLATRACE seq=925 a=BeginRel p=1
+TLATRACE seq=926 a=ReplyRel p=1
+TLATRACE seq=927 a=BeginStmt p=1
+TLATRACE seq=928 a=ReplyStmt p=1 hit=0
+TLATRACE seq=929 a=BeginStmt p=1
+TLATRACE seq=930 a=ReplyStmt p=1 hit=0
+TLATRACE seq=931 a=BeginStmt p=1
+TLATRACE seq=932 a=ReplyStmt p=1 hit=0
+TLATRACE seq=933 a=BeginRel p=1
+TLATRACE seq=934 a=ReplyRel p=1
+TLATRACE seq=935 a=BeginStmt p=1
+TLATRACE seq=936 a=ReplyStmt p=1 hit=0
+TLATRACE seq=937 a=BeginStmt p=1
+TLATRACE seq=938 a=ReplyStmt p=1 hit=0
+TLATRACE seq=939 a=BeginStmt p=1
+TLATRACE seq=940 a=ReplyStmt p=1 hit=0
+TLATRACE seq=941 a=BeginRel p=1
+TLATRACE seq=942 a=ReplyRel p=1
+TLATRACE seq=943 a=BeginStmt p=1
+TLATRACE seq=944 a=ReplyStmt p=1 hit=0
+TLATRACE seq=945 a=BeginStmt p=1
+TLATRACE seq=946 a=ReplyStmt p=1 hit=0
+TLATRACE seq=947 a=BeginStmt p=1
+TLATRACE seq=948 a=ReplyStmt p=1 hit=0
+TLATRACE seq=949 a=BeginRel p=1
+TLATRACE seq=950 a=ReplyRel p=1
+TLATRACE seq=951 a=Reclaim p=1
+TLATRACE seq=952 a=DropBegin p=1
+TLATRACE seq=953 a=KeepPub p=1 kept=0
+TLATRACE seq=954 a=FreeConn p=1
+TLATRACE seq=955 a=Deact p=1
+TLATRACE seq=956 a=DropEnd p=1 owned=1
+TLATRACE seq=957 a=Claim p=1 warm=0
+TLATRACE seq=958 a=BeginStmt p=1
+TLATRACE seq=959 a=ReplyStmt p=1 hit=0
+TLATRACE seq=960 a=BeginStmt p=1
+TLATRACE seq=961 a=ReplyStmt p=1 hit=0
+TLATRACE seq=962 a=BeginStmt p=1
+TLATRACE seq=963 a=ReplyStmt p=1 hit=0
+TLATRACE seq=964 a=BeginRel p=1
+TLATRACE seq=965 a=ReplyRel p=1
+TLATRACE seq=966 a=BeginStmt p=1
+TLATRACE seq=967 a=ReplyStmt p=1 hit=0
+TLATRACE seq=968 a=BeginStmt p=1
+TLATRACE seq=969 a=ReplyStmt p=1 hit=0
+TLATRACE seq=970 a=BeginStmt p=1
+TLATRACE seq=971 a=ReplyStmt p=1 hit=0
+TLATRACE seq=972 a=BeginRel p=1
+TLATRACE seq=973 a=ReplyRel p=1
+TLATRACE seq=974 a=BeginStmt p=1
+TLATRACE seq=975 a=ReplyStmt p=1 hit=0
+TLATRACE seq=976 a=BeginStmt p=1
+TLATRACE seq=977 a=ReplyStmt p=1 hit=0
+TLATRACE seq=978 a=BeginStmt p=1
+TLATRACE seq=979 a=ReplyStmt p=1 hit=0
+TLATRACE seq=980 a=BeginRel p=1
+TLATRACE seq=981 a=ReplyRel p=1
+TLATRACE seq=982 a=BeginStmt p=1
+TLATRACE seq=983 a=ReplyStmt p=1 hit=0
+TLATRACE seq=984 a=BeginStmt p=1
+TLATRACE seq=985 a=ReplyStmt p=1 hit=0
+TLATRACE seq=986 a=BeginStmt p=1
+TLATRACE seq=987 a=ReplyStmt p=1 hit=0
+TLATRACE seq=988 a=BeginRel p=1
+TLATRACE seq=989 a=ReplyRel p=1
+TLATRACE seq=990 a=BeginStmt p=1
+TLATRACE seq=991 a=ReplyStmt p=1 hit=0
+TLATRACE seq=992 a=BeginStmt p=1
+TLATRACE seq=993 a=ReplyStmt p=1 hit=0
+TLATRACE seq=994 a=BeginStmt p=1
+TLATRACE seq=995 a=ReplyStmt p=1 hit=0
+TLATRACE seq=996 a=BeginRel p=1
+TLATRACE seq=997 a=ReplyRel p=1
+TLATRACE seq=998 a=BeginStmt p=1
+TLATRACE seq=999 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1000 a=BeginStmt p=1
+TLATRACE seq=1001 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1002 a=BeginStmt p=1
+TLATRACE seq=1003 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1004 a=BeginRel p=1
+TLATRACE seq=1005 a=ReplyRel p=1
+TLATRACE seq=1006 a=BeginStmt p=1
+TLATRACE seq=1007 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1008 a=BeginStmt p=1
+TLATRACE seq=1009 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1010 a=BeginStmt p=1
+TLATRACE seq=1011 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1012 a=BeginRel p=1
+TLATRACE seq=1013 a=ReplyRel p=1
+TLATRACE seq=1014 a=BeginStmt p=1
+TLATRACE seq=1015 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1016 a=BeginStmt p=1
+TLATRACE seq=1017 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1018 a=BeginStmt p=1
+TLATRACE seq=1019 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1020 a=BeginRel p=1
+TLATRACE seq=1021 a=ReplyRel p=1
+TLATRACE seq=1022 a=BeginStmt p=1
+TLATRACE seq=1023 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1024 a=BeginStmt p=1
+TLATRACE seq=1025 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1026 a=BeginStmt p=1
+TLATRACE seq=1027 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1028 a=BeginRel p=1
+TLATRACE seq=1029 a=ReplyRel p=1
+TLATRACE seq=1030 a=BeginStmt p=1
+TLATRACE seq=1031 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1032 a=BeginStmt p=1
+TLATRACE seq=1033 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1034 a=BeginStmt p=1
+TLATRACE seq=1035 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1036 a=BeginRel p=1
+TLATRACE seq=1037 a=ReplyRel p=1
+TLATRACE seq=1038 a=BeginStmt p=1
+TLATRACE seq=1039 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1040 a=BeginStmt p=1
+TLATRACE seq=1041 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1042 a=BeginStmt p=1
+TLATRACE seq=1043 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1044 a=BeginRel p=1
+TLATRACE seq=1045 a=ReplyRel p=1
+TLATRACE seq=1046 a=BeginStmt p=1
+TLATRACE seq=1047 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1048 a=BeginStmt p=1
+TLATRACE seq=1049 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1050 a=BeginStmt p=1
+TLATRACE seq=1051 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1052 a=BeginRel p=1
+TLATRACE seq=1053 a=ReplyRel p=1
+TLATRACE seq=1054 a=BeginStmt p=1
+TLATRACE seq=1055 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1056 a=BeginStmt p=1
+TLATRACE seq=1057 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1058 a=BeginStmt p=1
+TLATRACE seq=1059 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1060 a=BeginRel p=1
+TLATRACE seq=1061 a=ReplyRel p=1
+TLATRACE seq=1062 a=BeginStmt p=1
+TLATRACE seq=1063 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1064 a=BeginStmt p=1
+TLATRACE seq=1065 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1066 a=BeginStmt p=1
+TLATRACE seq=1067 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1068 a=BeginRel p=1
+TLATRACE seq=1069 a=ReplyRel p=1
+TLATRACE seq=1070 a=BeginStmt p=1
+TLATRACE seq=1071 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1072 a=BeginStmt p=1
+TLATRACE seq=1073 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1074 a=BeginStmt p=1
+TLATRACE seq=1075 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1076 a=BeginRel p=1
+TLATRACE seq=1077 a=ReplyRel p=1
+TLATRACE seq=1078 a=BeginStmt p=1
+TLATRACE seq=1079 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1080 a=BeginStmt p=1
+TLATRACE seq=1081 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1082 a=BeginStmt p=1
+TLATRACE seq=1083 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1084 a=BeginRel p=1
+TLATRACE seq=1085 a=ReplyRel p=1
+TLATRACE seq=1086 a=BeginStmt p=1
+TLATRACE seq=1087 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1088 a=BeginStmt p=1
+TLATRACE seq=1089 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1090 a=BeginStmt p=1
+TLATRACE seq=1091 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1092 a=BeginRel p=1
+TLATRACE seq=1093 a=ReplyRel p=1
+TLATRACE seq=1094 a=BeginStmt p=1
+TLATRACE seq=1095 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1096 a=BeginStmt p=1
+TLATRACE seq=1097 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1098 a=BeginStmt p=1
+TLATRACE seq=1099 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1100 a=BeginRel p=1
+TLATRACE seq=1101 a=ReplyRel p=1
+TLATRACE seq=1102 a=BeginStmt p=1
+TLATRACE seq=1103 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1104 a=BeginStmt p=1
+TLATRACE seq=1105 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1106 a=BeginStmt p=1
+TLATRACE seq=1107 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1108 a=BeginRel p=1
+TLATRACE seq=1109 a=ReplyRel p=1
+TLATRACE seq=1110 a=Reclaim p=1
+TLATRACE seq=1111 a=DropBegin p=1
+TLATRACE seq=1112 a=KeepPub p=1 kept=0
+TLATRACE seq=1113 a=FreeConn p=1
+TLATRACE seq=1114 a=Deact p=1
+TLATRACE seq=1115 a=DropEnd p=1 owned=1
+TLATRACE seq=1116 a=Claim p=1 warm=0
+TLATRACE seq=1117 a=BeginStmt p=1
+TLATRACE seq=1118 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1119 a=BeginStmt p=1
+TLATRACE seq=1120 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1121 a=BeginStmt p=1
+TLATRACE seq=1122 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1123 a=BeginRel p=1
+TLATRACE seq=1124 a=ReplyRel p=1
+TLATRACE seq=1125 a=BeginStmt p=1
+TLATRACE seq=1126 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1127 a=BeginStmt p=1
+TLATRACE seq=1128 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1129 a=BeginStmt p=1
+TLATRACE seq=1130 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1131 a=BeginRel p=1
+TLATRACE seq=1132 a=ReplyRel p=1
+TLATRACE seq=1133 a=BeginStmt p=1
+TLATRACE seq=1134 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1135 a=BeginStmt p=1
+TLATRACE seq=1136 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1137 a=BeginStmt p=1
+TLATRACE seq=1138 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1139 a=BeginRel p=1
+TLATRACE seq=1140 a=ReplyRel p=1
+TLATRACE seq=1141 a=BeginStmt p=1
+TLATRACE seq=1142 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1143 a=BeginStmt p=1
+TLATRACE seq=1144 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1145 a=BeginStmt p=1
+TLATRACE seq=1146 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1147 a=BeginRel p=1
+TLATRACE seq=1148 a=ReplyRel p=1
+TLATRACE seq=1149 a=BeginStmt p=1
+TLATRACE seq=1150 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1151 a=BeginStmt p=1
+TLATRACE seq=1152 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1153 a=BeginStmt p=1
+TLATRACE seq=1154 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1155 a=BeginRel p=1
+TLATRACE seq=1156 a=ReplyRel p=1
+TLATRACE seq=1157 a=BeginStmt p=1
+TLATRACE seq=1158 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1159 a=BeginStmt p=1
+TLATRACE seq=1160 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1161 a=BeginStmt p=1
+TLATRACE seq=1162 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1163 a=BeginRel p=1
+TLATRACE seq=1164 a=ReplyRel p=1
+TLATRACE seq=1165 a=BeginStmt p=1
+TLATRACE seq=1166 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1167 a=BeginStmt p=1
+TLATRACE seq=1168 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1169 a=BeginStmt p=1
+TLATRACE seq=1170 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1171 a=BeginRel p=1
+TLATRACE seq=1172 a=ReplyRel p=1
+TLATRACE seq=1173 a=BeginStmt p=1
+TLATRACE seq=1174 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1175 a=BeginStmt p=1
+TLATRACE seq=1176 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1177 a=BeginStmt p=1
+TLATRACE seq=1178 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1179 a=BeginRel p=1
+TLATRACE seq=1180 a=ReplyRel p=1
+TLATRACE seq=1181 a=BeginStmt p=1
+TLATRACE seq=1182 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1183 a=BeginStmt p=1
+TLATRACE seq=1184 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1185 a=BeginStmt p=1
+TLATRACE seq=1186 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1187 a=BeginRel p=1
+TLATRACE seq=1188 a=ReplyRel p=1
+TLATRACE seq=1189 a=BeginStmt p=1
+TLATRACE seq=1190 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1191 a=BeginStmt p=1
+TLATRACE seq=1192 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1193 a=BeginStmt p=1
+TLATRACE seq=1194 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1195 a=BeginRel p=1
+TLATRACE seq=1196 a=ReplyRel p=1
+TLATRACE seq=1197 a=BeginStmt p=1
+TLATRACE seq=1198 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1199 a=BeginStmt p=1
+TLATRACE seq=1200 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1201 a=BeginStmt p=1
+TLATRACE seq=1202 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1203 a=BeginRel p=1
+TLATRACE seq=1204 a=ReplyRel p=1
+TLATRACE seq=1205 a=BeginStmt p=1
+TLATRACE seq=1206 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1207 a=BeginStmt p=1
+TLATRACE seq=1208 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1209 a=BeginStmt p=1
+TLATRACE seq=1210 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1211 a=BeginRel p=1
+TLATRACE seq=1212 a=ReplyRel p=1
+TLATRACE seq=1213 a=BeginStmt p=1
+TLATRACE seq=1214 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1215 a=BeginStmt p=1
+TLATRACE seq=1216 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1217 a=BeginStmt p=1
+TLATRACE seq=1218 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1219 a=BeginRel p=1
+TLATRACE seq=1220 a=ReplyRel p=1
+TLATRACE seq=1221 a=BeginStmt p=1
+TLATRACE seq=1222 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1223 a=BeginStmt p=1
+TLATRACE seq=1224 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1225 a=BeginStmt p=1
+TLATRACE seq=1226 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1227 a=BeginRel p=1
+TLATRACE seq=1228 a=ReplyRel p=1
+TLATRACE seq=1229 a=BeginStmt p=1
+TLATRACE seq=1230 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1231 a=BeginStmt p=1
+TLATRACE seq=1232 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1233 a=BeginStmt p=1
+TLATRACE seq=1234 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1235 a=BeginRel p=1
+TLATRACE seq=1236 a=ReplyRel p=1
+TLATRACE seq=1237 a=BeginStmt p=1
+TLATRACE seq=1238 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1239 a=BeginStmt p=1
+TLATRACE seq=1240 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1241 a=BeginStmt p=1
+TLATRACE seq=1242 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1243 a=BeginRel p=1
+TLATRACE seq=1244 a=ReplyRel p=1
+TLATRACE seq=1245 a=BeginStmt p=1
+TLATRACE seq=1246 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1247 a=BeginStmt p=1
+TLATRACE seq=1248 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1249 a=BeginStmt p=1
+TLATRACE seq=1250 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1251 a=BeginRel p=1
+TLATRACE seq=1252 a=ReplyRel p=1
+TLATRACE seq=1253 a=BeginStmt p=1
+TLATRACE seq=1254 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1255 a=BeginStmt p=1
+TLATRACE seq=1256 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1257 a=BeginStmt p=1
+TLATRACE seq=1258 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1259 a=BeginRel p=1
+TLATRACE seq=1260 a=ReplyRel p=1
+TLATRACE seq=1261 a=BeginStmt p=1
+TLATRACE seq=1262 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1263 a=BeginStmt p=1
+TLATRACE seq=1264 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1265 a=BeginStmt p=1
+TLATRACE seq=1266 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1267 a=BeginRel p=1
+TLATRACE seq=1268 a=ReplyRel p=1
+TLATRACE seq=1269 a=Reclaim p=1
+TLATRACE seq=1270 a=DropBegin p=1
+TLATRACE seq=1271 a=KeepPub p=1 kept=0
+TLATRACE seq=1272 a=FreeConn p=1
+TLATRACE seq=1273 a=Deact p=1
+TLATRACE seq=1274 a=DropEnd p=1 owned=1
+TLATRACE seq=1275 a=Claim p=1 warm=0
+TLATRACE seq=1276 a=BeginStmt p=1
+TLATRACE seq=1277 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1278 a=BeginStmt p=1
+TLATRACE seq=1279 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1280 a=BeginStmt p=1
+TLATRACE seq=1281 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1282 a=BeginRel p=1
+TLATRACE seq=1283 a=ReplyRel p=1
+TLATRACE seq=1284 a=BeginStmt p=1
+TLATRACE seq=1285 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1286 a=BeginStmt p=1
+TLATRACE seq=1287 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1288 a=BeginStmt p=1
+TLATRACE seq=1289 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1290 a=BeginRel p=1
+TLATRACE seq=1291 a=ReplyRel p=1
+TLATRACE seq=1292 a=BeginStmt p=1
+TLATRACE seq=1293 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1294 a=BeginStmt p=1
+TLATRACE seq=1295 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1296 a=BeginStmt p=1
+TLATRACE seq=1297 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1298 a=BeginRel p=1
+TLATRACE seq=1299 a=ReplyRel p=1
+TLATRACE seq=1300 a=BeginStmt p=1
+TLATRACE seq=1301 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1302 a=BeginStmt p=1
+TLATRACE seq=1303 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1304 a=BeginStmt p=1
+TLATRACE seq=1305 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1306 a=BeginRel p=1
+TLATRACE seq=1307 a=ReplyRel p=1
+TLATRACE seq=1308 a=BeginStmt p=1
+TLATRACE seq=1309 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1310 a=BeginStmt p=1
+TLATRACE seq=1311 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1312 a=BeginStmt p=1
+TLATRACE seq=1313 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1314 a=BeginRel p=1
+TLATRACE seq=1315 a=ReplyRel p=1
+TLATRACE seq=1316 a=BeginStmt p=1
+TLATRACE seq=1317 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1318 a=BeginStmt p=1
+TLATRACE seq=1319 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1320 a=BeginStmt p=1
+TLATRACE seq=1321 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1322 a=BeginRel p=1
+TLATRACE seq=1323 a=ReplyRel p=1
+TLATRACE seq=1324 a=BeginStmt p=1
+TLATRACE seq=1325 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1326 a=BeginStmt p=1
+TLATRACE seq=1327 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1328 a=BeginStmt p=1
+TLATRACE seq=1329 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1330 a=BeginRel p=1
+TLATRACE seq=1331 a=ReplyRel p=1
+TLATRACE seq=1332 a=BeginStmt p=1
+TLATRACE seq=1333 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1334 a=BeginStmt p=1
+TLATRACE seq=1335 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1336 a=BeginStmt p=1
+TLATRACE seq=1337 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1338 a=BeginRel p=1
+TLATRACE seq=1339 a=ReplyRel p=1
+TLATRACE seq=1340 a=BeginStmt p=1
+TLATRACE seq=1341 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1342 a=BeginStmt p=1
+TLATRACE seq=1343 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1344 a=BeginStmt p=1
+TLATRACE seq=1345 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1346 a=BeginRel p=1
+TLATRACE seq=1347 a=ReplyRel p=1
+TLATRACE seq=1348 a=BeginStmt p=1
+TLATRACE seq=1349 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1350 a=BeginStmt p=1
+TLATRACE seq=1351 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1352 a=BeginStmt p=1
+TLATRACE seq=1353 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1354 a=BeginRel p=1
+TLATRACE seq=1355 a=ReplyRel p=1
+TLATRACE seq=1356 a=BeginStmt p=1
+TLATRACE seq=1357 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1358 a=BeginStmt p=1
+TLATRACE seq=1359 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1360 a=BeginStmt p=1
+TLATRACE seq=1361 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1362 a=BeginRel p=1
+TLATRACE seq=1363 a=ReplyRel p=1
+TLATRACE seq=1364 a=BeginStmt p=1
+TLATRACE seq=1365 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1366 a=BeginStmt p=1
+TLATRACE seq=1367 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1368 a=BeginStmt p=1
+TLATRACE seq=1369 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1370 a=BeginRel p=1
+TLATRACE seq=1371 a=ReplyRel p=1
+TLATRACE seq=1372 a=BeginStmt p=1
+TLATRACE seq=1373 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1374 a=BeginStmt p=1
+TLATRACE seq=1375 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1376 a=BeginStmt p=1
+TLATRACE seq=1377 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1378 a=BeginRel p=1
+TLATRACE seq=1379 a=ReplyRel p=1
+TLATRACE seq=1380 a=BeginStmt p=1
+TLATRACE seq=1381 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1382 a=BeginStmt p=1
+TLATRACE seq=1383 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1384 a=BeginStmt p=1
+TLATRACE seq=1385 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1386 a=BeginRel p=1
+TLATRACE seq=1387 a=ReplyRel p=1
+TLATRACE seq=1388 a=BeginStmt p=1
+TLATRACE seq=1389 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1390 a=BeginStmt p=1
+TLATRACE seq=1391 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1392 a=BeginStmt p=1
+TLATRACE seq=1393 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1394 a=BeginRel p=1
+TLATRACE seq=1395 a=ReplyRel p=1
+TLATRACE seq=1396 a=BeginStmt p=1
+TLATRACE seq=1397 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1398 a=BeginStmt p=1
+TLATRACE seq=1399 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1400 a=BeginStmt p=1
+TLATRACE seq=1401 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1402 a=BeginRel p=1
+TLATRACE seq=1403 a=ReplyRel p=1
+TLATRACE seq=1404 a=BeginStmt p=1
+TLATRACE seq=1405 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1406 a=BeginStmt p=1
+TLATRACE seq=1407 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1408 a=BeginStmt p=1
+TLATRACE seq=1409 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1410 a=BeginRel p=1
+TLATRACE seq=1411 a=ReplyRel p=1
+TLATRACE seq=1412 a=BeginStmt p=1
+TLATRACE seq=1413 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1414 a=BeginStmt p=1
+TLATRACE seq=1415 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1416 a=BeginStmt p=1
+TLATRACE seq=1417 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1418 a=BeginRel p=1
+TLATRACE seq=1419 a=ReplyRel p=1
+TLATRACE seq=1420 a=BeginStmt p=1
+TLATRACE seq=1421 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1422 a=BeginStmt p=1
+TLATRACE seq=1423 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1424 a=BeginStmt p=1
+TLATRACE seq=1425 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1426 a=BeginRel p=1
+TLATRACE seq=1427 a=ReplyRel p=1
+TLATRACE seq=1428 a=Reclaim p=1
+TLATRACE seq=1429 a=DropBegin p=1
+TLATRACE seq=1430 a=KeepPub p=1 kept=0
+TLATRACE seq=1431 a=FreeConn p=1
+TLATRACE seq=1432 a=Deact p=1
+TLATRACE seq=1433 a=DropEnd p=1 owned=1
+TLATRACE seq=1434 a=Claim p=1 warm=0
+TLATRACE seq=1435 a=BeginStmt p=1
+TLATRACE seq=1436 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1437 a=BeginStmt p=1
+TLATRACE seq=1438 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1439 a=BeginStmt p=1
+TLATRACE seq=1440 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1441 a=BeginRel p=1
+TLATRACE seq=1442 a=ReplyRel p=1
+TLATRACE seq=1443 a=BeginStmt p=1
+TLATRACE seq=1444 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1445 a=BeginStmt p=1
+TLATRACE seq=1446 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1447 a=BeginStmt p=1
+TLATRACE seq=1448 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1449 a=BeginRel p=1
+TLATRACE seq=1450 a=ReplyRel p=1
+TLATRACE seq=1451 a=BeginStmt p=1
+TLATRACE seq=1452 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1453 a=BeginStmt p=1
+TLATRACE seq=1454 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1455 a=BeginStmt p=1
+TLATRACE seq=1456 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1457 a=BeginRel p=1
+TLATRACE seq=1458 a=ReplyRel p=1
+TLATRACE seq=1459 a=BeginStmt p=1
+TLATRACE seq=1460 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1461 a=BeginStmt p=1
+TLATRACE seq=1462 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1463 a=BeginStmt p=1
+TLATRACE seq=1464 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1465 a=BeginRel p=1
+TLATRACE seq=1466 a=ReplyRel p=1
+TLATRACE seq=1467 a=BeginStmt p=1
+TLATRACE seq=1468 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1469 a=BeginStmt p=1
+TLATRACE seq=1470 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1471 a=BeginStmt p=1
+TLATRACE seq=1472 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1473 a=BeginRel p=1
+TLATRACE seq=1474 a=ReplyRel p=1
+TLATRACE seq=1475 a=BeginStmt p=1
+TLATRACE seq=1476 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1477 a=BeginStmt p=1
+TLATRACE seq=1478 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1479 a=BeginStmt p=1
+TLATRACE seq=1480 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1481 a=BeginRel p=1
+TLATRACE seq=1482 a=ReplyRel p=1
+TLATRACE seq=1483 a=BeginStmt p=1
+TLATRACE seq=1484 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1485 a=BeginStmt p=1
+TLATRACE seq=1486 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1487 a=BeginStmt p=1
+TLATRACE seq=1488 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1489 a=BeginRel p=1
+TLATRACE seq=1490 a=ReplyRel p=1
+TLATRACE seq=1491 a=BeginStmt p=1
+TLATRACE seq=1492 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1493 a=BeginStmt p=1
+TLATRACE seq=1494 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1495 a=BeginStmt p=1
+TLATRACE seq=1496 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1497 a=BeginRel p=1
+TLATRACE seq=1498 a=ReplyRel p=1
+TLATRACE seq=1499 a=BeginStmt p=1
+TLATRACE seq=1500 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1501 a=BeginStmt p=1
+TLATRACE seq=1502 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1503 a=BeginStmt p=1
+TLATRACE seq=1504 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1505 a=BeginRel p=1
+TLATRACE seq=1506 a=ReplyRel p=1
+TLATRACE seq=1507 a=BeginStmt p=1
+TLATRACE seq=1508 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1509 a=BeginStmt p=1
+TLATRACE seq=1510 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1511 a=BeginStmt p=1
+TLATRACE seq=1512 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1513 a=BeginRel p=1
+TLATRACE seq=1514 a=ReplyRel p=1
+TLATRACE seq=1515 a=BeginStmt p=1
+TLATRACE seq=1516 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1517 a=BeginStmt p=1
+TLATRACE seq=1518 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1519 a=BeginStmt p=1
+TLATRACE seq=1520 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1521 a=BeginRel p=1
+TLATRACE seq=1522 a=ReplyRel p=1
+TLATRACE seq=1523 a=BeginStmt p=1
+TLATRACE seq=1524 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1525 a=BeginStmt p=1
+TLATRACE seq=1526 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1527 a=BeginStmt p=1
+TLATRACE seq=1528 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1529 a=BeginRel p=1
+TLATRACE seq=1530 a=ReplyRel p=1
+TLATRACE seq=1531 a=BeginStmt p=1
+TLATRACE seq=1532 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1533 a=BeginStmt p=1
+TLATRACE seq=1534 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1535 a=BeginStmt p=1
+TLATRACE seq=1536 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1537 a=BeginRel p=1
+TLATRACE seq=1538 a=ReplyRel p=1
+TLATRACE seq=1539 a=BeginStmt p=1
+TLATRACE seq=1540 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1541 a=BeginStmt p=1
+TLATRACE seq=1542 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1543 a=BeginStmt p=1
+TLATRACE seq=1544 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1545 a=BeginRel p=1
+TLATRACE seq=1546 a=ReplyRel p=1
+TLATRACE seq=1547 a=BeginStmt p=1
+TLATRACE seq=1548 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1549 a=BeginStmt p=1
+TLATRACE seq=1550 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1551 a=BeginStmt p=1
+TLATRACE seq=1552 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1553 a=BeginRel p=1
+TLATRACE seq=1554 a=ReplyRel p=1
+TLATRACE seq=1555 a=BeginStmt p=1
+TLATRACE seq=1556 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1557 a=BeginStmt p=1
+TLATRACE seq=1558 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1559 a=BeginStmt p=1
+TLATRACE seq=1560 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1561 a=BeginRel p=1
+TLATRACE seq=1562 a=ReplyRel p=1
+TLATRACE seq=1563 a=BeginStmt p=1
+TLATRACE seq=1564 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1565 a=BeginStmt p=1
+TLATRACE seq=1566 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1567 a=BeginStmt p=1
+TLATRACE seq=1568 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1569 a=BeginRel p=1
+TLATRACE seq=1570 a=ReplyRel p=1
+TLATRACE seq=1571 a=BeginStmt p=1
+TLATRACE seq=1572 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1573 a=BeginStmt p=1
+TLATRACE seq=1574 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1575 a=BeginStmt p=1
+TLATRACE seq=1576 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1577 a=BeginRel p=1
+TLATRACE seq=1578 a=ReplyRel p=1
+TLATRACE seq=1579 a=BeginStmt p=1
+TLATRACE seq=1580 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1581 a=BeginStmt p=1
+TLATRACE seq=1582 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1583 a=BeginStmt p=1
+TLATRACE seq=1584 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1585 a=BeginRel p=1
+TLATRACE seq=1586 a=ReplyRel p=1
+TLATRACE seq=1587 a=Reclaim p=1
+TLATRACE seq=1588 a=DropBegin p=1
+TLATRACE seq=1589 a=KeepPub p=1 kept=0
+TLATRACE seq=1590 a=FreeConn p=1
+TLATRACE seq=1591 a=Deact p=1
+TLATRACE seq=1592 a=DropEnd p=1 owned=1
+TLATRACE seq=1593 a=Claim p=1 warm=0
+TLATRACE seq=1594 a=BeginStmt p=1
+TLATRACE seq=1595 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1596 a=BeginStmt p=1
+TLATRACE seq=1597 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1598 a=BeginStmt p=1
+TLATRACE seq=1599 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1600 a=BeginRel p=1
+TLATRACE seq=1601 a=ReplyRel p=1
+TLATRACE seq=1602 a=BeginStmt p=1
+TLATRACE seq=1603 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1604 a=BeginStmt p=1
+TLATRACE seq=1605 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1606 a=BeginStmt p=1
+TLATRACE seq=1607 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1608 a=BeginRel p=1
+TLATRACE seq=1609 a=ReplyRel p=1
+TLATRACE seq=1610 a=BeginStmt p=1
+TLATRACE seq=1611 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1612 a=BeginStmt p=1
+TLATRACE seq=1613 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1614 a=BeginStmt p=1
+TLATRACE seq=1615 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1616 a=BeginRel p=1
+TLATRACE seq=1617 a=ReplyRel p=1
+TLATRACE seq=1618 a=BeginStmt p=1
+TLATRACE seq=1619 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1620 a=BeginStmt p=1
+TLATRACE seq=1621 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1622 a=BeginStmt p=1
+TLATRACE seq=1623 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1624 a=BeginRel p=1
+TLATRACE seq=1625 a=ReplyRel p=1
+TLATRACE seq=1626 a=BeginStmt p=1
+TLATRACE seq=1627 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1628 a=BeginStmt p=1
+TLATRACE seq=1629 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1630 a=BeginStmt p=1
+TLATRACE seq=1631 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1632 a=BeginRel p=1
+TLATRACE seq=1633 a=ReplyRel p=1
+TLATRACE seq=1634 a=BeginStmt p=1
+TLATRACE seq=1635 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1636 a=BeginStmt p=1
+TLATRACE seq=1637 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1638 a=BeginStmt p=1
+TLATRACE seq=1639 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1640 a=BeginRel p=1
+TLATRACE seq=1641 a=ReplyRel p=1
+TLATRACE seq=1642 a=BeginStmt p=1
+TLATRACE seq=1643 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1644 a=BeginStmt p=1
+TLATRACE seq=1645 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1646 a=BeginStmt p=1
+TLATRACE seq=1647 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1648 a=BeginRel p=1
+TLATRACE seq=1649 a=ReplyRel p=1
+TLATRACE seq=1650 a=BeginStmt p=1
+TLATRACE seq=1651 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1652 a=BeginStmt p=1
+TLATRACE seq=1653 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1654 a=BeginStmt p=1
+TLATRACE seq=1655 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1656 a=BeginRel p=1
+TLATRACE seq=1657 a=ReplyRel p=1
+TLATRACE seq=1658 a=BeginStmt p=1
+TLATRACE seq=1659 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1660 a=BeginStmt p=1
+TLATRACE seq=1661 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1662 a=BeginStmt p=1
+TLATRACE seq=1663 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1664 a=BeginRel p=1
+TLATRACE seq=1665 a=ReplyRel p=1
+TLATRACE seq=1666 a=BeginStmt p=1
+TLATRACE seq=1667 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1668 a=BeginStmt p=1
+TLATRACE seq=1669 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1670 a=BeginStmt p=1
+TLATRACE seq=1671 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1672 a=BeginRel p=1
+TLATRACE seq=1673 a=ReplyRel p=1
+TLATRACE seq=1674 a=BeginStmt p=1
+TLATRACE seq=1675 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1676 a=BeginStmt p=1
+TLATRACE seq=1677 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1678 a=BeginStmt p=1
+TLATRACE seq=1679 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1680 a=BeginRel p=1
+TLATRACE seq=1681 a=ReplyRel p=1
+TLATRACE seq=1682 a=BeginStmt p=1
+TLATRACE seq=1683 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1684 a=BeginStmt p=1
+TLATRACE seq=1685 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1686 a=BeginStmt p=1
+TLATRACE seq=1687 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1688 a=BeginRel p=1
+TLATRACE seq=1689 a=ReplyRel p=1
+TLATRACE seq=1690 a=BeginStmt p=1
+TLATRACE seq=1691 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1692 a=BeginStmt p=1
+TLATRACE seq=1693 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1694 a=BeginStmt p=1
+TLATRACE seq=1695 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1696 a=BeginRel p=1
+TLATRACE seq=1697 a=ReplyRel p=1
+TLATRACE seq=1698 a=BeginStmt p=1
+TLATRACE seq=1699 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1700 a=BeginStmt p=1
+TLATRACE seq=1701 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1702 a=BeginStmt p=1
+TLATRACE seq=1703 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1704 a=BeginRel p=1
+TLATRACE seq=1705 a=ReplyRel p=1
+TLATRACE seq=1706 a=BeginStmt p=1
+TLATRACE seq=1707 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1708 a=BeginStmt p=1
+TLATRACE seq=1709 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1710 a=BeginStmt p=1
+TLATRACE seq=1711 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1712 a=BeginRel p=1
+TLATRACE seq=1713 a=ReplyRel p=1
+TLATRACE seq=1714 a=BeginStmt p=1
+TLATRACE seq=1715 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1716 a=BeginStmt p=1
+TLATRACE seq=1717 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1718 a=BeginStmt p=1
+TLATRACE seq=1719 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1720 a=BeginRel p=1
+TLATRACE seq=1721 a=ReplyRel p=1
+TLATRACE seq=1722 a=BeginStmt p=1
+TLATRACE seq=1723 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1724 a=BeginStmt p=1
+TLATRACE seq=1725 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1726 a=BeginStmt p=1
+TLATRACE seq=1727 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1728 a=BeginRel p=1
+TLATRACE seq=1729 a=ReplyRel p=1
+TLATRACE seq=1730 a=BeginStmt p=1
+TLATRACE seq=1731 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1732 a=BeginStmt p=1
+TLATRACE seq=1733 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1734 a=BeginStmt p=1
+TLATRACE seq=1735 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1736 a=BeginRel p=1
+TLATRACE seq=1737 a=ReplyRel p=1
+TLATRACE seq=1738 a=BeginStmt p=1
+TLATRACE seq=1739 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1740 a=BeginStmt p=1
+TLATRACE seq=1741 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1742 a=BeginStmt p=1
+TLATRACE seq=1743 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1744 a=BeginRel p=1
+TLATRACE seq=1745 a=ReplyRel p=1
+TLATRACE seq=1746 a=Reclaim p=1
+TLATRACE seq=1747 a=DropBegin p=1
+TLATRACE seq=1748 a=KeepPub p=1 kept=0
+TLATRACE seq=1749 a=FreeConn p=1
+TLATRACE seq=1750 a=Deact p=1
+TLATRACE seq=1751 a=DropEnd p=1 owned=1
+TLATRACE seq=1752 a=Claim p=1 warm=0
+TLATRACE seq=1753 a=BeginStmt p=1
+TLATRACE seq=1754 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1755 a=BeginStmt p=1
+TLATRACE seq=1756 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1757 a=BeginStmt p=1
+TLATRACE seq=1758 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1759 a=BeginRel p=1
+TLATRACE seq=1760 a=ReplyRel p=1
+TLATRACE seq=1761 a=BeginStmt p=1
+TLATRACE seq=1762 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1763 a=BeginStmt p=1
+TLATRACE seq=1764 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1765 a=BeginStmt p=1
+TLATRACE seq=1766 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1767 a=BeginRel p=1
+TLATRACE seq=1768 a=ReplyRel p=1
+TLATRACE seq=1769 a=BeginStmt p=1
+TLATRACE seq=1770 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1771 a=BeginStmt p=1
+TLATRACE seq=1772 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1773 a=BeginStmt p=1
+TLATRACE seq=1774 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1775 a=BeginRel p=1
+TLATRACE seq=1776 a=ReplyRel p=1
+TLATRACE seq=1777 a=BeginStmt p=1
+TLATRACE seq=1778 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1779 a=BeginStmt p=1
+TLATRACE seq=1780 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1781 a=BeginStmt p=1
+TLATRACE seq=1782 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1783 a=BeginRel p=1
+TLATRACE seq=1784 a=ReplyRel p=1
+TLATRACE seq=1785 a=BeginStmt p=1
+TLATRACE seq=1786 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1787 a=BeginStmt p=1
+TLATRACE seq=1788 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1789 a=BeginStmt p=1
+TLATRACE seq=1790 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1791 a=BeginRel p=1
+TLATRACE seq=1792 a=ReplyRel p=1
+TLATRACE seq=1793 a=BeginStmt p=1
+TLATRACE seq=1794 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1795 a=BeginStmt p=1
+TLATRACE seq=1796 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1797 a=BeginStmt p=1
+TLATRACE seq=1798 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1799 a=BeginRel p=1
+TLATRACE seq=1800 a=ReplyRel p=1
+TLATRACE seq=1801 a=BeginStmt p=1
+TLATRACE seq=1802 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1803 a=BeginStmt p=1
+TLATRACE seq=1804 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1805 a=BeginStmt p=1
+TLATRACE seq=1806 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1807 a=BeginRel p=1
+TLATRACE seq=1808 a=ReplyRel p=1
+TLATRACE seq=1809 a=BeginStmt p=1
+TLATRACE seq=1810 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1811 a=BeginStmt p=1
+TLATRACE seq=1812 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1813 a=BeginStmt p=1
+TLATRACE seq=1814 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1815 a=BeginRel p=1
+TLATRACE seq=1816 a=ReplyRel p=1
+TLATRACE seq=1817 a=BeginStmt p=1
+TLATRACE seq=1818 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1819 a=BeginStmt p=1
+TLATRACE seq=1820 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1821 a=BeginStmt p=1
+TLATRACE seq=1822 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1823 a=BeginRel p=1
+TLATRACE seq=1824 a=ReplyRel p=1
+TLATRACE seq=1825 a=BeginStmt p=1
+TLATRACE seq=1826 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1827 a=BeginStmt p=1
+TLATRACE seq=1828 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1829 a=BeginStmt p=1
+TLATRACE seq=1830 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1831 a=BeginRel p=1
+TLATRACE seq=1832 a=ReplyRel p=1
+TLATRACE seq=1833 a=BeginStmt p=1
+TLATRACE seq=1834 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1835 a=BeginStmt p=1
+TLATRACE seq=1836 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1837 a=BeginStmt p=1
+TLATRACE seq=1838 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1839 a=BeginRel p=1
+TLATRACE seq=1840 a=ReplyRel p=1
+TLATRACE seq=1841 a=BeginStmt p=1
+TLATRACE seq=1842 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1843 a=BeginStmt p=1
+TLATRACE seq=1844 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1845 a=BeginStmt p=1
+TLATRACE seq=1846 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1847 a=BeginRel p=1
+TLATRACE seq=1848 a=ReplyRel p=1
+TLATRACE seq=1849 a=BeginStmt p=1
+TLATRACE seq=1850 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1851 a=BeginStmt p=1
+TLATRACE seq=1852 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1853 a=BeginStmt p=1
+TLATRACE seq=1854 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1855 a=BeginRel p=1
+TLATRACE seq=1856 a=ReplyRel p=1
+TLATRACE seq=1857 a=BeginStmt p=1
+TLATRACE seq=1858 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1859 a=BeginStmt p=1
+TLATRACE seq=1860 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1861 a=BeginStmt p=1
+TLATRACE seq=1862 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1863 a=BeginRel p=1
+TLATRACE seq=1864 a=ReplyRel p=1
+TLATRACE seq=1865 a=BeginStmt p=1
+TLATRACE seq=1866 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1867 a=BeginStmt p=1
+TLATRACE seq=1868 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1869 a=BeginStmt p=1
+TLATRACE seq=1870 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1871 a=BeginRel p=1
+TLATRACE seq=1872 a=ReplyRel p=1
+TLATRACE seq=1873 a=BeginStmt p=1
+TLATRACE seq=1874 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1875 a=BeginStmt p=1
+TLATRACE seq=1876 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1877 a=BeginStmt p=1
+TLATRACE seq=1878 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1879 a=BeginRel p=1
+TLATRACE seq=1880 a=ReplyRel p=1
+TLATRACE seq=1881 a=BeginStmt p=1
+TLATRACE seq=1882 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1883 a=BeginStmt p=1
+TLATRACE seq=1884 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1885 a=BeginStmt p=1
+TLATRACE seq=1886 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1887 a=BeginRel p=1
+TLATRACE seq=1888 a=ReplyRel p=1
+TLATRACE seq=1889 a=BeginStmt p=1
+TLATRACE seq=1890 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1891 a=BeginStmt p=1
+TLATRACE seq=1892 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1893 a=BeginStmt p=1
+TLATRACE seq=1894 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1895 a=BeginRel p=1
+TLATRACE seq=1896 a=ReplyRel p=1
+TLATRACE seq=1897 a=BeginStmt p=1
+TLATRACE seq=1898 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1899 a=BeginStmt p=1
+TLATRACE seq=1900 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1901 a=BeginStmt p=1
+TLATRACE seq=1902 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1903 a=BeginRel p=1
+TLATRACE seq=1904 a=ReplyRel p=1
+TLATRACE seq=1905 a=Reclaim p=1
+TLATRACE seq=1906 a=DropBegin p=1
+TLATRACE seq=1907 a=KeepPub p=1 kept=0
+TLATRACE seq=1908 a=FreeConn p=1
+TLATRACE seq=1909 a=Deact p=1
+TLATRACE seq=1910 a=DropEnd p=1 owned=1
+TLATRACE seq=1911 a=Claim p=1 warm=0
+TLATRACE seq=1912 a=BeginStmt p=1
+TLATRACE seq=1913 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1914 a=BeginStmt p=1
+TLATRACE seq=1915 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1916 a=BeginStmt p=1
+TLATRACE seq=1917 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1918 a=BeginRel p=1
+TLATRACE seq=1919 a=ReplyRel p=1
+TLATRACE seq=1920 a=BeginStmt p=1
+TLATRACE seq=1921 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1922 a=BeginStmt p=1
+TLATRACE seq=1923 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1924 a=BeginStmt p=1
+TLATRACE seq=1925 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1926 a=BeginRel p=1
+TLATRACE seq=1927 a=ReplyRel p=1
+TLATRACE seq=1928 a=BeginStmt p=1
+TLATRACE seq=1929 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1930 a=BeginStmt p=1
+TLATRACE seq=1931 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1932 a=BeginStmt p=1
+TLATRACE seq=1933 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1934 a=BeginRel p=1
+TLATRACE seq=1935 a=ReplyRel p=1
+TLATRACE seq=1936 a=BeginStmt p=1
+TLATRACE seq=1937 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1938 a=BeginStmt p=1
+TLATRACE seq=1939 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1940 a=BeginStmt p=1
+TLATRACE seq=1941 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1942 a=BeginRel p=1
+TLATRACE seq=1943 a=ReplyRel p=1
+TLATRACE seq=1944 a=BeginStmt p=1
+TLATRACE seq=1945 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1946 a=BeginStmt p=1
+TLATRACE seq=1947 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1948 a=BeginStmt p=1
+TLATRACE seq=1949 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1950 a=BeginRel p=1
+TLATRACE seq=1951 a=ReplyRel p=1
+TLATRACE seq=1952 a=BeginStmt p=1
+TLATRACE seq=1953 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1954 a=BeginStmt p=1
+TLATRACE seq=1955 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1956 a=BeginStmt p=1
+TLATRACE seq=1957 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1958 a=BeginRel p=1
+TLATRACE seq=1959 a=ReplyRel p=1
+TLATRACE seq=1960 a=BeginStmt p=1
+TLATRACE seq=1961 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1962 a=BeginStmt p=1
+TLATRACE seq=1963 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1964 a=BeginStmt p=1
+TLATRACE seq=1965 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1966 a=BeginRel p=1
+TLATRACE seq=1967 a=ReplyRel p=1
+TLATRACE seq=1968 a=BeginStmt p=1
+TLATRACE seq=1969 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1970 a=BeginStmt p=1
+TLATRACE seq=1971 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1972 a=BeginStmt p=1
+TLATRACE seq=1973 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1974 a=BeginRel p=1
+TLATRACE seq=1975 a=ReplyRel p=1
+TLATRACE seq=1976 a=BeginStmt p=1
+TLATRACE seq=1977 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1978 a=BeginStmt p=1
+TLATRACE seq=1979 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1980 a=BeginStmt p=1
+TLATRACE seq=1981 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1982 a=BeginRel p=1
+TLATRACE seq=1983 a=ReplyRel p=1
+TLATRACE seq=1984 a=BeginStmt p=1
+TLATRACE seq=1985 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1986 a=BeginStmt p=1
+TLATRACE seq=1987 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1988 a=BeginStmt p=1
+TLATRACE seq=1989 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1990 a=BeginRel p=1
+TLATRACE seq=1991 a=ReplyRel p=1
+TLATRACE seq=1992 a=BeginStmt p=1
+TLATRACE seq=1993 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1994 a=BeginStmt p=1
+TLATRACE seq=1995 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1996 a=BeginStmt p=1
+TLATRACE seq=1997 a=ReplyStmt p=1 hit=0
+TLATRACE seq=1998 a=BeginRel p=1
+TLATRACE seq=1999 a=ReplyRel p=1
+TLATRACE seq=2000 a=BeginStmt p=1
+TLATRACE seq=2001 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2002 a=BeginStmt p=1
+TLATRACE seq=2003 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2004 a=BeginStmt p=1
+TLATRACE seq=2005 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2006 a=BeginRel p=1
+TLATRACE seq=2007 a=ReplyRel p=1
+TLATRACE seq=2008 a=BeginStmt p=1
+TLATRACE seq=2009 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2010 a=BeginStmt p=1
+TLATRACE seq=2011 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2012 a=BeginStmt p=1
+TLATRACE seq=2013 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2014 a=BeginRel p=1
+TLATRACE seq=2015 a=ReplyRel p=1
+TLATRACE seq=2016 a=BeginStmt p=1
+TLATRACE seq=2017 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2018 a=BeginStmt p=1
+TLATRACE seq=2019 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2020 a=BeginStmt p=1
+TLATRACE seq=2021 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2022 a=BeginRel p=1
+TLATRACE seq=2023 a=ReplyRel p=1
+TLATRACE seq=2024 a=BeginStmt p=1
+TLATRACE seq=2025 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2026 a=BeginStmt p=1
+TLATRACE seq=2027 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2028 a=BeginStmt p=1
+TLATRACE seq=2029 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2030 a=BeginRel p=1
+TLATRACE seq=2031 a=ReplyRel p=1
+TLATRACE seq=2032 a=BeginStmt p=1
+TLATRACE seq=2033 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2034 a=BeginStmt p=1
+TLATRACE seq=2035 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2036 a=BeginStmt p=1
+TLATRACE seq=2037 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2038 a=BeginRel p=1
+TLATRACE seq=2039 a=ReplyRel p=1
+TLATRACE seq=2040 a=BeginStmt p=1
+TLATRACE seq=2041 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2042 a=BeginStmt p=1
+TLATRACE seq=2043 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2044 a=BeginStmt p=1
+TLATRACE seq=2045 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2046 a=BeginRel p=1
+TLATRACE seq=2047 a=ReplyRel p=1
+TLATRACE seq=2048 a=BeginStmt p=1
+TLATRACE seq=2049 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2050 a=BeginStmt p=1
+TLATRACE seq=2051 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2052 a=BeginStmt p=1
+TLATRACE seq=2053 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2054 a=BeginRel p=1
+TLATRACE seq=2055 a=ReplyRel p=1
+TLATRACE seq=2056 a=BeginStmt p=1
+TLATRACE seq=2057 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2058 a=BeginStmt p=1
+TLATRACE seq=2059 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2060 a=BeginStmt p=1
+TLATRACE seq=2061 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2062 a=BeginRel p=1
+TLATRACE seq=2063 a=ReplyRel p=1
+TLATRACE seq=2064 a=Reclaim p=1
+TLATRACE seq=2065 a=DropBegin p=1
+TLATRACE seq=2066 a=KeepPub p=1 kept=0
+TLATRACE seq=2067 a=FreeConn p=1
+TLATRACE seq=2068 a=Deact p=1
+TLATRACE seq=2069 a=DropEnd p=1 owned=1
+TLATRACE seq=2070 a=Claim p=1 warm=0
+TLATRACE seq=2071 a=BeginStmt p=1
+TLATRACE seq=2072 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2073 a=BeginStmt p=1
+TLATRACE seq=2074 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2075 a=BeginStmt p=1
+TLATRACE seq=2076 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2077 a=BeginRel p=1
+TLATRACE seq=2078 a=ReplyRel p=1
+TLATRACE seq=2079 a=BeginStmt p=1
+TLATRACE seq=2080 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2081 a=BeginStmt p=1
+TLATRACE seq=2082 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2083 a=BeginStmt p=1
+TLATRACE seq=2084 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2085 a=BeginRel p=1
+TLATRACE seq=2086 a=ReplyRel p=1
+TLATRACE seq=2087 a=BeginStmt p=1
+TLATRACE seq=2088 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2089 a=BeginStmt p=1
+TLATRACE seq=2090 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2091 a=BeginStmt p=1
+TLATRACE seq=2092 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2093 a=BeginRel p=1
+TLATRACE seq=2094 a=ReplyRel p=1
+TLATRACE seq=2095 a=BeginStmt p=1
+TLATRACE seq=2096 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2097 a=BeginStmt p=1
+TLATRACE seq=2098 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2099 a=BeginStmt p=1
+TLATRACE seq=2100 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2101 a=BeginRel p=1
+TLATRACE seq=2102 a=ReplyRel p=1
+TLATRACE seq=2103 a=BeginStmt p=1
+TLATRACE seq=2104 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2105 a=BeginStmt p=1
+TLATRACE seq=2106 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2107 a=BeginStmt p=1
+TLATRACE seq=2108 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2109 a=BeginRel p=1
+TLATRACE seq=2110 a=ReplyRel p=1
+TLATRACE seq=2111 a=BeginStmt p=1
+TLATRACE seq=2112 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2113 a=BeginStmt p=1
+TLATRACE seq=2114 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2115 a=BeginStmt p=1
+TLATRACE seq=2116 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2117 a=BeginRel p=1
+TLATRACE seq=2118 a=ReplyRel p=1
+TLATRACE seq=2119 a=BeginStmt p=1
+TLATRACE seq=2120 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2121 a=BeginStmt p=1
+TLATRACE seq=2122 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2123 a=BeginStmt p=1
+TLATRACE seq=2124 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2125 a=BeginRel p=1
+TLATRACE seq=2126 a=ReplyRel p=1
+TLATRACE seq=2127 a=BeginStmt p=1
+TLATRACE seq=2128 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2129 a=BeginStmt p=1
+TLATRACE seq=2130 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2131 a=BeginStmt p=1
+TLATRACE seq=2132 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2133 a=BeginRel p=1
+TLATRACE seq=2134 a=ReplyRel p=1
+TLATRACE seq=2135 a=BeginStmt p=1
+TLATRACE seq=2136 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2137 a=BeginStmt p=1
+TLATRACE seq=2138 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2139 a=BeginStmt p=1
+TLATRACE seq=2140 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2141 a=BeginRel p=1
+TLATRACE seq=2142 a=ReplyRel p=1
+TLATRACE seq=2143 a=BeginStmt p=1
+TLATRACE seq=2144 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2145 a=BeginStmt p=1
+TLATRACE seq=2146 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2147 a=BeginStmt p=1
+TLATRACE seq=2148 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2149 a=BeginRel p=1
+TLATRACE seq=2150 a=ReplyRel p=1
+TLATRACE seq=2151 a=BeginStmt p=1
+TLATRACE seq=2152 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2153 a=BeginStmt p=1
+TLATRACE seq=2154 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2155 a=BeginStmt p=1
+TLATRACE seq=2156 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2157 a=BeginRel p=1
+TLATRACE seq=2158 a=ReplyRel p=1
+TLATRACE seq=2159 a=BeginStmt p=1
+TLATRACE seq=2160 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2161 a=BeginStmt p=1
+TLATRACE seq=2162 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2163 a=BeginStmt p=1
+TLATRACE seq=2164 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2165 a=BeginRel p=1
+TLATRACE seq=2166 a=ReplyRel p=1
+TLATRACE seq=2167 a=BeginStmt p=1
+TLATRACE seq=2168 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2169 a=BeginStmt p=1
+TLATRACE seq=2170 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2171 a=BeginStmt p=1
+TLATRACE seq=2172 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2173 a=BeginRel p=1
+TLATRACE seq=2174 a=ReplyRel p=1
+TLATRACE seq=2175 a=BeginStmt p=1
+TLATRACE seq=2176 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2177 a=BeginStmt p=1
+TLATRACE seq=2178 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2179 a=BeginStmt p=1
+TLATRACE seq=2180 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2181 a=BeginRel p=1
+TLATRACE seq=2182 a=ReplyRel p=1
+TLATRACE seq=2183 a=BeginStmt p=1
+TLATRACE seq=2184 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2185 a=BeginStmt p=1
+TLATRACE seq=2186 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2187 a=BeginStmt p=1
+TLATRACE seq=2188 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2189 a=BeginRel p=1
+TLATRACE seq=2190 a=ReplyRel p=1
+TLATRACE seq=2191 a=BeginStmt p=1
+TLATRACE seq=2192 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2193 a=BeginStmt p=1
+TLATRACE seq=2194 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2195 a=BeginStmt p=1
+TLATRACE seq=2196 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2197 a=BeginRel p=1
+TLATRACE seq=2198 a=ReplyRel p=1
+TLATRACE seq=2199 a=BeginStmt p=1
+TLATRACE seq=2200 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2201 a=BeginStmt p=1
+TLATRACE seq=2202 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2203 a=BeginStmt p=1
+TLATRACE seq=2204 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2205 a=BeginRel p=1
+TLATRACE seq=2206 a=ReplyRel p=1
+TLATRACE seq=2207 a=BeginStmt p=1
+TLATRACE seq=2208 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2209 a=BeginStmt p=1
+TLATRACE seq=2210 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2211 a=BeginStmt p=1
+TLATRACE seq=2212 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2213 a=BeginRel p=1
+TLATRACE seq=2214 a=ReplyRel p=1
+TLATRACE seq=2215 a=BeginStmt p=1
+TLATRACE seq=2216 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2217 a=BeginStmt p=1
+TLATRACE seq=2218 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2219 a=BeginStmt p=1
+TLATRACE seq=2220 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2221 a=BeginRel p=1
+TLATRACE seq=2222 a=ReplyRel p=1
+TLATRACE seq=2223 a=Reclaim p=1
+TLATRACE seq=2224 a=DropBegin p=1
+TLATRACE seq=2225 a=KeepPub p=1 kept=0
+TLATRACE seq=2226 a=FreeConn p=1
+TLATRACE seq=2227 a=Deact p=1
+TLATRACE seq=2228 a=DropEnd p=1 owned=1
+TLATRACE seq=2229 a=Claim p=1 warm=0
+TLATRACE seq=2230 a=BeginStmt p=1
+TLATRACE seq=2231 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2232 a=BeginStmt p=1
+TLATRACE seq=2233 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2234 a=BeginStmt p=1
+TLATRACE seq=2235 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2236 a=BeginRel p=1
+TLATRACE seq=2237 a=ReplyRel p=1
+TLATRACE seq=2238 a=BeginStmt p=1
+TLATRACE seq=2239 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2240 a=BeginStmt p=1
+TLATRACE seq=2241 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2242 a=BeginStmt p=1
+TLATRACE seq=2243 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2244 a=BeginRel p=1
+TLATRACE seq=2245 a=ReplyRel p=1
+TLATRACE seq=2246 a=BeginStmt p=1
+TLATRACE seq=2247 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2248 a=BeginStmt p=1
+TLATRACE seq=2249 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2250 a=BeginStmt p=1
+TLATRACE seq=2251 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2252 a=BeginRel p=1
+TLATRACE seq=2253 a=ReplyRel p=1
+TLATRACE seq=2254 a=BeginStmt p=1
+TLATRACE seq=2255 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2256 a=BeginStmt p=1
+TLATRACE seq=2257 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2258 a=BeginStmt p=1
+TLATRACE seq=2259 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2260 a=BeginRel p=1
+TLATRACE seq=2261 a=ReplyRel p=1
+TLATRACE seq=2262 a=BeginStmt p=1
+TLATRACE seq=2263 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2264 a=BeginStmt p=1
+TLATRACE seq=2265 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2266 a=BeginStmt p=1
+TLATRACE seq=2267 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2268 a=BeginRel p=1
+TLATRACE seq=2269 a=ReplyRel p=1
+TLATRACE seq=2270 a=BeginStmt p=1
+TLATRACE seq=2271 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2272 a=BeginStmt p=1
+TLATRACE seq=2273 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2274 a=BeginStmt p=1
+TLATRACE seq=2275 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2276 a=BeginRel p=1
+TLATRACE seq=2277 a=ReplyRel p=1
+TLATRACE seq=2278 a=BeginStmt p=1
+TLATRACE seq=2279 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2280 a=BeginStmt p=1
+TLATRACE seq=2281 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2282 a=BeginStmt p=1
+TLATRACE seq=2283 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2284 a=BeginRel p=1
+TLATRACE seq=2285 a=ReplyRel p=1
+TLATRACE seq=2286 a=BeginStmt p=1
+TLATRACE seq=2287 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2288 a=BeginStmt p=1
+TLATRACE seq=2289 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2290 a=BeginStmt p=1
+TLATRACE seq=2291 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2292 a=BeginRel p=1
+TLATRACE seq=2293 a=ReplyRel p=1
+TLATRACE seq=2294 a=BeginStmt p=1
+TLATRACE seq=2295 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2296 a=BeginStmt p=1
+TLATRACE seq=2297 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2298 a=BeginStmt p=1
+TLATRACE seq=2299 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2300 a=BeginRel p=1
+TLATRACE seq=2301 a=ReplyRel p=1
+TLATRACE seq=2302 a=BeginStmt p=1
+TLATRACE seq=2303 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2304 a=BeginStmt p=1
+TLATRACE seq=2305 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2306 a=BeginStmt p=1
+TLATRACE seq=2307 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2308 a=BeginRel p=1
+TLATRACE seq=2309 a=ReplyRel p=1
+TLATRACE seq=2310 a=BeginStmt p=1
+TLATRACE seq=2311 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2312 a=BeginStmt p=1
+TLATRACE seq=2313 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2314 a=BeginStmt p=1
+TLATRACE seq=2315 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2316 a=BeginRel p=1
+TLATRACE seq=2317 a=ReplyRel p=1
+TLATRACE seq=2318 a=BeginStmt p=1
+TLATRACE seq=2319 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2320 a=BeginStmt p=1
+TLATRACE seq=2321 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2322 a=BeginStmt p=1
+TLATRACE seq=2323 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2324 a=BeginRel p=1
+TLATRACE seq=2325 a=ReplyRel p=1
+TLATRACE seq=2326 a=BeginStmt p=1
+TLATRACE seq=2327 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2328 a=BeginStmt p=1
+TLATRACE seq=2329 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2330 a=BeginStmt p=1
+TLATRACE seq=2331 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2332 a=BeginRel p=1
+TLATRACE seq=2333 a=ReplyRel p=1
+TLATRACE seq=2334 a=BeginStmt p=1
+TLATRACE seq=2335 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2336 a=BeginStmt p=1
+TLATRACE seq=2337 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2338 a=BeginStmt p=1
+TLATRACE seq=2339 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2340 a=BeginRel p=1
+TLATRACE seq=2341 a=ReplyRel p=1
+TLATRACE seq=2342 a=BeginStmt p=1
+TLATRACE seq=2343 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2344 a=BeginStmt p=1
+TLATRACE seq=2345 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2346 a=BeginStmt p=1
+TLATRACE seq=2347 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2348 a=BeginRel p=1
+TLATRACE seq=2349 a=ReplyRel p=1
+TLATRACE seq=2350 a=BeginStmt p=1
+TLATRACE seq=2351 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2352 a=BeginStmt p=1
+TLATRACE seq=2353 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2354 a=BeginStmt p=1
+TLATRACE seq=2355 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2356 a=BeginRel p=1
+TLATRACE seq=2357 a=ReplyRel p=1
+TLATRACE seq=2358 a=BeginStmt p=1
+TLATRACE seq=2359 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2360 a=BeginStmt p=1
+TLATRACE seq=2361 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2362 a=BeginStmt p=1
+TLATRACE seq=2363 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2364 a=BeginRel p=1
+TLATRACE seq=2365 a=ReplyRel p=1
+TLATRACE seq=2366 a=BeginStmt p=1
+TLATRACE seq=2367 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2368 a=BeginStmt p=1
+TLATRACE seq=2369 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2370 a=BeginStmt p=1
+TLATRACE seq=2371 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2372 a=BeginRel p=1
+TLATRACE seq=2373 a=ReplyRel p=1
+TLATRACE seq=2374 a=BeginStmt p=1
+TLATRACE seq=2375 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2376 a=BeginStmt p=1
+TLATRACE seq=2377 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2378 a=BeginStmt p=1
+TLATRACE seq=2379 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2380 a=BeginRel p=1
+TLATRACE seq=2381 a=ReplyRel p=1
+TLATRACE seq=2382 a=Reclaim p=1
+TLATRACE seq=2383 a=DropBegin p=1
+TLATRACE seq=2384 a=KeepPub p=1 kept=0
+TLATRACE seq=2385 a=FreeConn p=1
+TLATRACE seq=2386 a=Deact p=1
+TLATRACE seq=2387 a=DropEnd p=1 owned=1
+TLATRACE seq=2388 a=Claim p=1 warm=0
+TLATRACE seq=2389 a=BeginStmt p=1
+TLATRACE seq=2390 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2391 a=BeginStmt p=1
+TLATRACE seq=2392 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2393 a=BeginStmt p=1
+TLATRACE seq=2394 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2395 a=BeginRel p=1
+TLATRACE seq=2396 a=ReplyRel p=1
+TLATRACE seq=2397 a=BeginStmt p=1
+TLATRACE seq=2398 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2399 a=BeginStmt p=1
+TLATRACE seq=2400 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2401 a=BeginStmt p=1
+TLATRACE seq=2402 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2403 a=BeginRel p=1
+TLATRACE seq=2404 a=ReplyRel p=1
+TLATRACE seq=2405 a=BeginStmt p=1
+TLATRACE seq=2406 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2407 a=BeginStmt p=1
+TLATRACE seq=2408 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2409 a=BeginStmt p=1
+TLATRACE seq=2410 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2411 a=BeginRel p=1
+TLATRACE seq=2412 a=ReplyRel p=1
+TLATRACE seq=2413 a=BeginStmt p=1
+TLATRACE seq=2414 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2415 a=BeginStmt p=1
+TLATRACE seq=2416 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2417 a=BeginStmt p=1
+TLATRACE seq=2418 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2419 a=BeginRel p=1
+TLATRACE seq=2420 a=ReplyRel p=1
+TLATRACE seq=2421 a=BeginStmt p=1
+TLATRACE seq=2422 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2423 a=BeginStmt p=1
+TLATRACE seq=2424 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2425 a=BeginStmt p=1
+TLATRACE seq=2426 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2427 a=BeginRel p=1
+TLATRACE seq=2428 a=ReplyRel p=1
+TLATRACE seq=2429 a=BeginStmt p=1
+TLATRACE seq=2430 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2431 a=BeginStmt p=1
+TLATRACE seq=2432 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2433 a=BeginStmt p=1
+TLATRACE seq=2434 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2435 a=BeginRel p=1
+TLATRACE seq=2436 a=ReplyRel p=1
+TLATRACE seq=2437 a=BeginStmt p=1
+TLATRACE seq=2438 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2439 a=BeginStmt p=1
+TLATRACE seq=2440 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2441 a=BeginStmt p=1
+TLATRACE seq=2442 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2443 a=BeginRel p=1
+TLATRACE seq=2444 a=ReplyRel p=1
+TLATRACE seq=2445 a=BeginStmt p=1
+TLATRACE seq=2446 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2447 a=BeginStmt p=1
+TLATRACE seq=2448 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2449 a=BeginStmt p=1
+TLATRACE seq=2450 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2451 a=BeginRel p=1
+TLATRACE seq=2452 a=ReplyRel p=1
+TLATRACE seq=2453 a=BeginStmt p=1
+TLATRACE seq=2454 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2455 a=BeginStmt p=1
+TLATRACE seq=2456 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2457 a=BeginStmt p=1
+TLATRACE seq=2458 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2459 a=BeginRel p=1
+TLATRACE seq=2460 a=ReplyRel p=1
+TLATRACE seq=2461 a=BeginStmt p=1
+TLATRACE seq=2462 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2463 a=BeginStmt p=1
+TLATRACE seq=2464 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2465 a=BeginStmt p=1
+TLATRACE seq=2466 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2467 a=BeginRel p=1
+TLATRACE seq=2468 a=ReplyRel p=1
+TLATRACE seq=2469 a=BeginStmt p=1
+TLATRACE seq=2470 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2471 a=BeginStmt p=1
+TLATRACE seq=2472 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2473 a=BeginStmt p=1
+TLATRACE seq=2474 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2475 a=BeginRel p=1
+TLATRACE seq=2476 a=ReplyRel p=1
+TLATRACE seq=2477 a=BeginStmt p=1
+TLATRACE seq=2478 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2479 a=BeginStmt p=1
+TLATRACE seq=2480 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2481 a=BeginStmt p=1
+TLATRACE seq=2482 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2483 a=BeginRel p=1
+TLATRACE seq=2484 a=ReplyRel p=1
+TLATRACE seq=2485 a=BeginStmt p=1
+TLATRACE seq=2486 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2487 a=BeginStmt p=1
+TLATRACE seq=2488 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2489 a=BeginStmt p=1
+TLATRACE seq=2490 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2491 a=BeginRel p=1
+TLATRACE seq=2492 a=ReplyRel p=1
+TLATRACE seq=2493 a=BeginStmt p=1
+TLATRACE seq=2494 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2495 a=BeginStmt p=1
+TLATRACE seq=2496 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2497 a=BeginStmt p=1
+TLATRACE seq=2498 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2499 a=BeginRel p=1
+TLATRACE seq=2500 a=ReplyRel p=1
+TLATRACE seq=2501 a=BeginStmt p=1
+TLATRACE seq=2502 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2503 a=BeginStmt p=1
+TLATRACE seq=2504 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2505 a=BeginStmt p=1
+TLATRACE seq=2506 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2507 a=BeginRel p=1
+TLATRACE seq=2508 a=ReplyRel p=1
+TLATRACE seq=2509 a=BeginStmt p=1
+TLATRACE seq=2510 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2511 a=BeginStmt p=1
+TLATRACE seq=2512 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2513 a=BeginStmt p=1
+TLATRACE seq=2514 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2515 a=BeginRel p=1
+TLATRACE seq=2516 a=ReplyRel p=1
+TLATRACE seq=2517 a=BeginStmt p=1
+TLATRACE seq=2518 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2519 a=BeginStmt p=1
+TLATRACE seq=2520 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2521 a=BeginStmt p=1
+TLATRACE seq=2522 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2523 a=BeginRel p=1
+TLATRACE seq=2524 a=ReplyRel p=1
+TLATRACE seq=2525 a=BeginStmt p=1
+TLATRACE seq=2526 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2527 a=BeginStmt p=1
+TLATRACE seq=2528 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2529 a=BeginStmt p=1
+TLATRACE seq=2530 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2531 a=BeginRel p=1
+TLATRACE seq=2532 a=ReplyRel p=1
+TLATRACE seq=2533 a=BeginStmt p=1
+TLATRACE seq=2534 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2535 a=BeginStmt p=1
+TLATRACE seq=2536 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2537 a=BeginStmt p=1
+TLATRACE seq=2538 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2539 a=BeginRel p=1
+TLATRACE seq=2540 a=ReplyRel p=1
+TLATRACE seq=2541 a=Reclaim p=1
+TLATRACE seq=2542 a=DropBegin p=1
+TLATRACE seq=2543 a=KeepPub p=1 kept=0
+TLATRACE seq=2544 a=FreeConn p=1
+TLATRACE seq=2545 a=Deact p=1
+TLATRACE seq=2546 a=DropEnd p=1 owned=1
+TLATRACE seq=2547 a=Claim p=1 warm=0
+TLATRACE seq=2548 a=BeginStmt p=1
+TLATRACE seq=2549 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2550 a=BeginStmt p=1
+TLATRACE seq=2551 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2552 a=BeginStmt p=1
+TLATRACE seq=2553 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2554 a=BeginRel p=1
+TLATRACE seq=2555 a=ReplyRel p=1
+TLATRACE seq=2556 a=BeginStmt p=1
+TLATRACE seq=2557 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2558 a=BeginStmt p=1
+TLATRACE seq=2559 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2560 a=BeginStmt p=1
+TLATRACE seq=2561 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2562 a=BeginRel p=1
+TLATRACE seq=2563 a=ReplyRel p=1
+TLATRACE seq=2564 a=BeginStmt p=1
+TLATRACE seq=2565 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2566 a=BeginStmt p=1
+TLATRACE seq=2567 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2568 a=BeginStmt p=1
+TLATRACE seq=2569 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2570 a=BeginRel p=1
+TLATRACE seq=2571 a=ReplyRel p=1
+TLATRACE seq=2572 a=BeginStmt p=1
+TLATRACE seq=2573 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2574 a=BeginStmt p=1
+TLATRACE seq=2575 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2576 a=BeginStmt p=1
+TLATRACE seq=2577 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2578 a=BeginRel p=1
+TLATRACE seq=2579 a=ReplyRel p=1
+TLATRACE seq=2580 a=BeginStmt p=1
+TLATRACE seq=2581 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2582 a=BeginStmt p=1
+TLATRACE seq=2583 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2584 a=BeginStmt p=1
+TLATRACE seq=2585 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2586 a=BeginRel p=1
+TLATRACE seq=2587 a=ReplyRel p=1
+TLATRACE seq=2588 a=BeginStmt p=1
+TLATRACE seq=2589 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2590 a=BeginStmt p=1
+TLATRACE seq=2591 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2592 a=BeginStmt p=1
+TLATRACE seq=2593 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2594 a=BeginRel p=1
+TLATRACE seq=2595 a=ReplyRel p=1
+TLATRACE seq=2596 a=BeginStmt p=1
+TLATRACE seq=2597 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2598 a=BeginStmt p=1
+TLATRACE seq=2599 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2600 a=BeginStmt p=1
+TLATRACE seq=2601 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2602 a=BeginRel p=1
+TLATRACE seq=2603 a=ReplyRel p=1
+TLATRACE seq=2604 a=BeginStmt p=1
+TLATRACE seq=2605 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2606 a=BeginStmt p=1
+TLATRACE seq=2607 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2608 a=BeginStmt p=1
+TLATRACE seq=2609 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2610 a=BeginRel p=1
+TLATRACE seq=2611 a=ReplyRel p=1
+TLATRACE seq=2612 a=BeginStmt p=1
+TLATRACE seq=2613 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2614 a=BeginStmt p=1
+TLATRACE seq=2615 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2616 a=BeginStmt p=1
+TLATRACE seq=2617 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2618 a=BeginRel p=1
+TLATRACE seq=2619 a=ReplyRel p=1
+TLATRACE seq=2620 a=BeginStmt p=1
+TLATRACE seq=2621 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2622 a=BeginStmt p=1
+TLATRACE seq=2623 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2624 a=BeginStmt p=1
+TLATRACE seq=2625 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2626 a=BeginRel p=1
+TLATRACE seq=2627 a=ReplyRel p=1
+TLATRACE seq=2628 a=BeginStmt p=1
+TLATRACE seq=2629 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2630 a=BeginStmt p=1
+TLATRACE seq=2631 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2632 a=BeginStmt p=1
+TLATRACE seq=2633 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2634 a=BeginRel p=1
+TLATRACE seq=2635 a=ReplyRel p=1
+TLATRACE seq=2636 a=BeginStmt p=1
+TLATRACE seq=2637 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2638 a=BeginStmt p=1
+TLATRACE seq=2639 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2640 a=BeginStmt p=1
+TLATRACE seq=2641 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2642 a=BeginRel p=1
+TLATRACE seq=2643 a=ReplyRel p=1
+TLATRACE seq=2644 a=BeginStmt p=1
+TLATRACE seq=2645 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2646 a=BeginStmt p=1
+TLATRACE seq=2647 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2648 a=BeginStmt p=1
+TLATRACE seq=2649 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2650 a=BeginRel p=1
+TLATRACE seq=2651 a=ReplyRel p=1
+TLATRACE seq=2652 a=BeginStmt p=1
+TLATRACE seq=2653 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2654 a=BeginStmt p=1
+TLATRACE seq=2655 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2656 a=BeginStmt p=1
+TLATRACE seq=2657 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2658 a=BeginRel p=1
+TLATRACE seq=2659 a=ReplyRel p=1
+TLATRACE seq=2660 a=BeginStmt p=1
+TLATRACE seq=2661 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2662 a=BeginStmt p=1
+TLATRACE seq=2663 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2664 a=BeginStmt p=1
+TLATRACE seq=2665 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2666 a=BeginRel p=1
+TLATRACE seq=2667 a=ReplyRel p=1
+TLATRACE seq=2668 a=BeginStmt p=1
+TLATRACE seq=2669 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2670 a=BeginStmt p=1
+TLATRACE seq=2671 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2672 a=BeginStmt p=1
+TLATRACE seq=2673 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2674 a=BeginRel p=1
+TLATRACE seq=2675 a=ReplyRel p=1
+TLATRACE seq=2676 a=BeginStmt p=1
+TLATRACE seq=2677 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2678 a=BeginStmt p=1
+TLATRACE seq=2679 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2680 a=BeginStmt p=1
+TLATRACE seq=2681 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2682 a=BeginRel p=1
+TLATRACE seq=2683 a=ReplyRel p=1
+TLATRACE seq=2684 a=BeginStmt p=1
+TLATRACE seq=2685 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2686 a=BeginStmt p=1
+TLATRACE seq=2687 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2688 a=BeginStmt p=1
+TLATRACE seq=2689 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2690 a=BeginRel p=1
+TLATRACE seq=2691 a=ReplyRel p=1
+TLATRACE seq=2692 a=BeginStmt p=1
+TLATRACE seq=2693 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2694 a=BeginStmt p=1
+TLATRACE seq=2695 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2696 a=BeginStmt p=1
+TLATRACE seq=2697 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2698 a=BeginRel p=1
+TLATRACE seq=2699 a=ReplyRel p=1
+TLATRACE seq=2700 a=Reclaim p=1
+TLATRACE seq=2701 a=DropBegin p=1
+TLATRACE seq=2702 a=KeepPub p=1 kept=0
+TLATRACE seq=2703 a=FreeConn p=1
+TLATRACE seq=2704 a=Deact p=1
+TLATRACE seq=2705 a=DropEnd p=1 owned=1
+TLATRACE seq=2706 a=Claim p=1 warm=0
+TLATRACE seq=2707 a=BeginStmt p=1
+TLATRACE seq=2708 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2709 a=BeginStmt p=1
+TLATRACE seq=2710 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2711 a=BeginStmt p=1
+TLATRACE seq=2712 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2713 a=BeginRel p=1
+TLATRACE seq=2714 a=ReplyRel p=1
+TLATRACE seq=2715 a=BeginStmt p=1
+TLATRACE seq=2716 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2717 a=BeginStmt p=1
+TLATRACE seq=2718 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2719 a=BeginStmt p=1
+TLATRACE seq=2720 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2721 a=BeginRel p=1
+TLATRACE seq=2722 a=ReplyRel p=1
+TLATRACE seq=2723 a=BeginStmt p=1
+TLATRACE seq=2724 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2725 a=BeginStmt p=1
+TLATRACE seq=2726 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2727 a=BeginStmt p=1
+TLATRACE seq=2728 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2729 a=BeginRel p=1
+TLATRACE seq=2730 a=ReplyRel p=1
+TLATRACE seq=2731 a=BeginStmt p=1
+TLATRACE seq=2732 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2733 a=BeginStmt p=1
+TLATRACE seq=2734 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2735 a=BeginStmt p=1
+TLATRACE seq=2736 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2737 a=BeginRel p=1
+TLATRACE seq=2738 a=ReplyRel p=1
+TLATRACE seq=2739 a=BeginStmt p=1
+TLATRACE seq=2740 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2741 a=BeginStmt p=1
+TLATRACE seq=2742 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2743 a=BeginStmt p=1
+TLATRACE seq=2744 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2745 a=BeginRel p=1
+TLATRACE seq=2746 a=ReplyRel p=1
+TLATRACE seq=2747 a=BeginStmt p=1
+TLATRACE seq=2748 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2749 a=BeginStmt p=1
+TLATRACE seq=2750 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2751 a=BeginStmt p=1
+TLATRACE seq=2752 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2753 a=BeginRel p=1
+TLATRACE seq=2754 a=ReplyRel p=1
+TLATRACE seq=2755 a=BeginStmt p=1
+TLATRACE seq=2756 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2757 a=BeginStmt p=1
+TLATRACE seq=2758 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2759 a=BeginStmt p=1
+TLATRACE seq=2760 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2761 a=BeginRel p=1
+TLATRACE seq=2762 a=ReplyRel p=1
+TLATRACE seq=2763 a=BeginStmt p=1
+TLATRACE seq=2764 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2765 a=BeginStmt p=1
+TLATRACE seq=2766 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2767 a=BeginStmt p=1
+TLATRACE seq=2768 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2769 a=BeginRel p=1
+TLATRACE seq=2770 a=ReplyRel p=1
+TLATRACE seq=2771 a=BeginStmt p=1
+TLATRACE seq=2772 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2773 a=BeginStmt p=1
+TLATRACE seq=2774 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2775 a=BeginStmt p=1
+TLATRACE seq=2776 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2777 a=BeginRel p=1
+TLATRACE seq=2778 a=ReplyRel p=1
+TLATRACE seq=2779 a=BeginStmt p=1
+TLATRACE seq=2780 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2781 a=BeginStmt p=1
+TLATRACE seq=2782 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2783 a=BeginStmt p=1
+TLATRACE seq=2784 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2785 a=BeginRel p=1
+TLATRACE seq=2786 a=ReplyRel p=1
+TLATRACE seq=2787 a=BeginStmt p=1
+TLATRACE seq=2788 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2789 a=BeginStmt p=1
+TLATRACE seq=2790 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2791 a=BeginStmt p=1
+TLATRACE seq=2792 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2793 a=BeginRel p=1
+TLATRACE seq=2794 a=ReplyRel p=1
+TLATRACE seq=2795 a=BeginStmt p=1
+TLATRACE seq=2796 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2797 a=BeginStmt p=1
+TLATRACE seq=2798 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2799 a=BeginStmt p=1
+TLATRACE seq=2800 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2801 a=BeginRel p=1
+TLATRACE seq=2802 a=ReplyRel p=1
+TLATRACE seq=2803 a=BeginStmt p=1
+TLATRACE seq=2804 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2805 a=BeginStmt p=1
+TLATRACE seq=2806 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2807 a=BeginStmt p=1
+TLATRACE seq=2808 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2809 a=BeginRel p=1
+TLATRACE seq=2810 a=ReplyRel p=1
+TLATRACE seq=2811 a=BeginStmt p=1
+TLATRACE seq=2812 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2813 a=BeginStmt p=1
+TLATRACE seq=2814 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2815 a=BeginStmt p=1
+TLATRACE seq=2816 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2817 a=BeginRel p=1
+TLATRACE seq=2818 a=ReplyRel p=1
+TLATRACE seq=2819 a=BeginStmt p=1
+TLATRACE seq=2820 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2821 a=BeginStmt p=1
+TLATRACE seq=2822 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2823 a=BeginStmt p=1
+TLATRACE seq=2824 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2825 a=BeginRel p=1
+TLATRACE seq=2826 a=ReplyRel p=1
+TLATRACE seq=2827 a=BeginStmt p=1
+TLATRACE seq=2828 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2829 a=BeginStmt p=1
+TLATRACE seq=2830 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2831 a=BeginStmt p=1
+TLATRACE seq=2832 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2833 a=BeginRel p=1
+TLATRACE seq=2834 a=ReplyRel p=1
+TLATRACE seq=2835 a=BeginStmt p=1
+TLATRACE seq=2836 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2837 a=BeginStmt p=1
+TLATRACE seq=2838 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2839 a=BeginStmt p=1
+TLATRACE seq=2840 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2841 a=BeginRel p=1
+TLATRACE seq=2842 a=ReplyRel p=1
+TLATRACE seq=2843 a=BeginStmt p=1
+TLATRACE seq=2844 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2845 a=BeginStmt p=1
+TLATRACE seq=2846 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2847 a=BeginStmt p=1
+TLATRACE seq=2848 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2849 a=BeginRel p=1
+TLATRACE seq=2850 a=ReplyRel p=1
+TLATRACE seq=2851 a=BeginStmt p=1
+TLATRACE seq=2852 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2853 a=BeginStmt p=1
+TLATRACE seq=2854 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2855 a=BeginStmt p=1
+TLATRACE seq=2856 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2857 a=BeginRel p=1
+TLATRACE seq=2858 a=ReplyRel p=1
+TLATRACE seq=2859 a=Reclaim p=1
+TLATRACE seq=2860 a=DropBegin p=1
+TLATRACE seq=2861 a=KeepPub p=1 kept=0
+TLATRACE seq=2862 a=FreeConn p=1
+TLATRACE seq=2863 a=Deact p=1
+TLATRACE seq=2864 a=DropEnd p=1 owned=1
+TLATRACE seq=2865 a=Claim p=1 warm=0
+TLATRACE seq=2866 a=BeginStmt p=1
+TLATRACE seq=2867 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2868 a=BeginStmt p=1
+TLATRACE seq=2869 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2870 a=BeginStmt p=1
+TLATRACE seq=2871 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2872 a=BeginRel p=1
+TLATRACE seq=2873 a=ReplyRel p=1
+TLATRACE seq=2874 a=BeginStmt p=1
+TLATRACE seq=2875 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2876 a=BeginStmt p=1
+TLATRACE seq=2877 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2878 a=BeginStmt p=1
+TLATRACE seq=2879 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2880 a=BeginRel p=1
+TLATRACE seq=2881 a=ReplyRel p=1
+TLATRACE seq=2882 a=BeginStmt p=1
+TLATRACE seq=2883 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2884 a=BeginStmt p=1
+TLATRACE seq=2885 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2886 a=BeginStmt p=1
+TLATRACE seq=2887 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2888 a=BeginRel p=1
+TLATRACE seq=2889 a=ReplyRel p=1
+TLATRACE seq=2890 a=BeginStmt p=1
+TLATRACE seq=2891 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2892 a=BeginStmt p=1
+TLATRACE seq=2893 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2894 a=BeginStmt p=1
+TLATRACE seq=2895 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2896 a=BeginRel p=1
+TLATRACE seq=2897 a=ReplyRel p=1
+TLATRACE seq=2898 a=BeginStmt p=1
+TLATRACE seq=2899 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2900 a=BeginStmt p=1
+TLATRACE seq=2901 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2902 a=BeginStmt p=1
+TLATRACE seq=2903 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2904 a=BeginRel p=1
+TLATRACE seq=2905 a=ReplyRel p=1
+TLATRACE seq=2906 a=BeginStmt p=1
+TLATRACE seq=2907 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2908 a=BeginStmt p=1
+TLATRACE seq=2909 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2910 a=BeginStmt p=1
+TLATRACE seq=2911 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2912 a=BeginRel p=1
+TLATRACE seq=2913 a=ReplyRel p=1
+TLATRACE seq=2914 a=BeginStmt p=1
+TLATRACE seq=2915 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2916 a=BeginStmt p=1
+TLATRACE seq=2917 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2918 a=BeginStmt p=1
+TLATRACE seq=2919 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2920 a=BeginRel p=1
+TLATRACE seq=2921 a=ReplyRel p=1
+TLATRACE seq=2922 a=BeginStmt p=1
+TLATRACE seq=2923 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2924 a=BeginStmt p=1
+TLATRACE seq=2925 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2926 a=BeginStmt p=1
+TLATRACE seq=2927 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2928 a=BeginRel p=1
+TLATRACE seq=2929 a=ReplyRel p=1
+TLATRACE seq=2930 a=BeginStmt p=1
+TLATRACE seq=2931 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2932 a=BeginStmt p=1
+TLATRACE seq=2933 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2934 a=BeginStmt p=1
+TLATRACE seq=2935 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2936 a=BeginRel p=1
+TLATRACE seq=2937 a=ReplyRel p=1
+TLATRACE seq=2938 a=BeginStmt p=1
+TLATRACE seq=2939 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2940 a=BeginStmt p=1
+TLATRACE seq=2941 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2942 a=BeginStmt p=1
+TLATRACE seq=2943 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2944 a=BeginRel p=1
+TLATRACE seq=2945 a=ReplyRel p=1
+TLATRACE seq=2946 a=BeginStmt p=1
+TLATRACE seq=2947 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2948 a=BeginStmt p=1
+TLATRACE seq=2949 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2950 a=BeginStmt p=1
+TLATRACE seq=2951 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2952 a=BeginRel p=1
+TLATRACE seq=2953 a=ReplyRel p=1
+TLATRACE seq=2954 a=BeginStmt p=1
+TLATRACE seq=2955 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2956 a=BeginStmt p=1
+TLATRACE seq=2957 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2958 a=BeginStmt p=1
+TLATRACE seq=2959 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2960 a=BeginRel p=1
+TLATRACE seq=2961 a=ReplyRel p=1
+TLATRACE seq=2962 a=BeginStmt p=1
+TLATRACE seq=2963 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2964 a=BeginStmt p=1
+TLATRACE seq=2965 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2966 a=BeginStmt p=1
+TLATRACE seq=2967 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2968 a=BeginRel p=1
+TLATRACE seq=2969 a=ReplyRel p=1
+TLATRACE seq=2970 a=BeginStmt p=1
+TLATRACE seq=2971 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2972 a=BeginStmt p=1
+TLATRACE seq=2973 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2974 a=BeginStmt p=1
+TLATRACE seq=2975 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2976 a=BeginRel p=1
+TLATRACE seq=2977 a=ReplyRel p=1
+TLATRACE seq=2978 a=BeginStmt p=1
+TLATRACE seq=2979 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2980 a=BeginStmt p=1
+TLATRACE seq=2981 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2982 a=BeginStmt p=1
+TLATRACE seq=2983 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2984 a=BeginRel p=1
+TLATRACE seq=2985 a=ReplyRel p=1
+TLATRACE seq=2986 a=BeginStmt p=1
+TLATRACE seq=2987 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2988 a=BeginStmt p=1
+TLATRACE seq=2989 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2990 a=BeginStmt p=1
+TLATRACE seq=2991 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2992 a=BeginRel p=1
+TLATRACE seq=2993 a=ReplyRel p=1
+TLATRACE seq=2994 a=BeginStmt p=1
+TLATRACE seq=2995 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2996 a=BeginStmt p=1
+TLATRACE seq=2997 a=ReplyStmt p=1 hit=0
+TLATRACE seq=2998 a=BeginStmt p=1
+TLATRACE seq=2999 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3000 a=BeginRel p=1
+TLATRACE seq=3001 a=ReplyRel p=1
+TLATRACE seq=3002 a=BeginStmt p=1
+TLATRACE seq=3003 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3004 a=BeginStmt p=1
+TLATRACE seq=3005 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3006 a=BeginStmt p=1
+TLATRACE seq=3007 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3008 a=BeginRel p=1
+TLATRACE seq=3009 a=ReplyRel p=1
+TLATRACE seq=3010 a=BeginStmt p=1
+TLATRACE seq=3011 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3012 a=BeginStmt p=1
+TLATRACE seq=3013 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3014 a=BeginStmt p=1
+TLATRACE seq=3015 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3016 a=BeginRel p=1
+TLATRACE seq=3017 a=ReplyRel p=1
+TLATRACE seq=3018 a=Reclaim p=1
+TLATRACE seq=3019 a=DropBegin p=1
+TLATRACE seq=3020 a=KeepPub p=1 kept=0
+TLATRACE seq=3021 a=FreeConn p=1
+TLATRACE seq=3022 a=Deact p=1
+TLATRACE seq=3023 a=DropEnd p=1 owned=1
+TLATRACE seq=3024 a=Claim p=1 warm=0
+TLATRACE seq=3025 a=BeginStmt p=1
+TLATRACE seq=3026 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3027 a=BeginStmt p=1
+TLATRACE seq=3028 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3029 a=BeginStmt p=1
+TLATRACE seq=3030 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3031 a=BeginRel p=1
+TLATRACE seq=3032 a=ReplyRel p=1
+TLATRACE seq=3033 a=BeginStmt p=1
+TLATRACE seq=3034 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3035 a=BeginStmt p=1
+TLATRACE seq=3036 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3037 a=BeginStmt p=1
+TLATRACE seq=3038 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3039 a=BeginRel p=1
+TLATRACE seq=3040 a=ReplyRel p=1
+TLATRACE seq=3041 a=BeginStmt p=1
+TLATRACE seq=3042 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3043 a=BeginStmt p=1
+TLATRACE seq=3044 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3045 a=BeginStmt p=1
+TLATRACE seq=3046 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3047 a=BeginRel p=1
+TLATRACE seq=3048 a=ReplyRel p=1
+TLATRACE seq=3049 a=BeginStmt p=1
+TLATRACE seq=3050 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3051 a=BeginStmt p=1
+TLATRACE seq=3052 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3053 a=BeginStmt p=1
+TLATRACE seq=3054 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3055 a=BeginRel p=1
+TLATRACE seq=3056 a=ReplyRel p=1
+TLATRACE seq=3057 a=BeginStmt p=1
+TLATRACE seq=3058 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3059 a=BeginStmt p=1
+TLATRACE seq=3060 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3061 a=BeginStmt p=1
+TLATRACE seq=3062 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3063 a=BeginRel p=1
+TLATRACE seq=3064 a=ReplyRel p=1
+TLATRACE seq=3065 a=BeginStmt p=1
+TLATRACE seq=3066 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3067 a=BeginStmt p=1
+TLATRACE seq=3068 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3069 a=BeginStmt p=1
+TLATRACE seq=3070 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3071 a=BeginRel p=1
+TLATRACE seq=3072 a=ReplyRel p=1
+TLATRACE seq=3073 a=BeginStmt p=1
+TLATRACE seq=3074 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3075 a=BeginStmt p=1
+TLATRACE seq=3076 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3077 a=BeginStmt p=1
+TLATRACE seq=3078 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3079 a=BeginRel p=1
+TLATRACE seq=3080 a=ReplyRel p=1
+TLATRACE seq=3081 a=BeginStmt p=1
+TLATRACE seq=3082 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3083 a=BeginStmt p=1
+TLATRACE seq=3084 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3085 a=BeginStmt p=1
+TLATRACE seq=3086 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3087 a=BeginRel p=1
+TLATRACE seq=3088 a=ReplyRel p=1
+TLATRACE seq=3089 a=BeginStmt p=1
+TLATRACE seq=3090 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3091 a=BeginStmt p=1
+TLATRACE seq=3092 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3093 a=BeginStmt p=1
+TLATRACE seq=3094 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3095 a=BeginRel p=1
+TLATRACE seq=3096 a=ReplyRel p=1
+TLATRACE seq=3097 a=BeginStmt p=1
+TLATRACE seq=3098 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3099 a=BeginStmt p=1
+TLATRACE seq=3100 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3101 a=BeginStmt p=1
+TLATRACE seq=3102 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3103 a=BeginRel p=1
+TLATRACE seq=3104 a=ReplyRel p=1
+TLATRACE seq=3105 a=BeginStmt p=1
+TLATRACE seq=3106 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3107 a=BeginStmt p=1
+TLATRACE seq=3108 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3109 a=BeginStmt p=1
+TLATRACE seq=3110 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3111 a=BeginRel p=1
+TLATRACE seq=3112 a=ReplyRel p=1
+TLATRACE seq=3113 a=BeginStmt p=1
+TLATRACE seq=3114 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3115 a=BeginStmt p=1
+TLATRACE seq=3116 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3117 a=BeginStmt p=1
+TLATRACE seq=3118 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3119 a=BeginRel p=1
+TLATRACE seq=3120 a=ReplyRel p=1
+TLATRACE seq=3121 a=BeginStmt p=1
+TLATRACE seq=3122 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3123 a=BeginStmt p=1
+TLATRACE seq=3124 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3125 a=BeginStmt p=1
+TLATRACE seq=3126 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3127 a=BeginRel p=1
+TLATRACE seq=3128 a=ReplyRel p=1
+TLATRACE seq=3129 a=BeginStmt p=1
+TLATRACE seq=3130 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3131 a=BeginStmt p=1
+TLATRACE seq=3132 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3133 a=BeginStmt p=1
+TLATRACE seq=3134 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3135 a=BeginRel p=1
+TLATRACE seq=3136 a=ReplyRel p=1
+TLATRACE seq=3137 a=BeginStmt p=1
+TLATRACE seq=3138 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3139 a=BeginStmt p=1
+TLATRACE seq=3140 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3141 a=BeginStmt p=1
+TLATRACE seq=3142 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3143 a=BeginRel p=1
+TLATRACE seq=3144 a=ReplyRel p=1
+TLATRACE seq=3145 a=BeginStmt p=1
+TLATRACE seq=3146 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3147 a=BeginStmt p=1
+TLATRACE seq=3148 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3149 a=BeginStmt p=1
+TLATRACE seq=3150 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3151 a=BeginRel p=1
+TLATRACE seq=3152 a=ReplyRel p=1
+TLATRACE seq=3153 a=BeginStmt p=1
+TLATRACE seq=3154 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3155 a=BeginStmt p=1
+TLATRACE seq=3156 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3157 a=BeginStmt p=1
+TLATRACE seq=3158 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3159 a=BeginRel p=1
+TLATRACE seq=3160 a=ReplyRel p=1
+TLATRACE seq=3161 a=BeginStmt p=1
+TLATRACE seq=3162 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3163 a=BeginStmt p=1
+TLATRACE seq=3164 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3165 a=BeginStmt p=1
+TLATRACE seq=3166 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3167 a=BeginRel p=1
+TLATRACE seq=3168 a=ReplyRel p=1
+TLATRACE seq=3169 a=BeginStmt p=1
+TLATRACE seq=3170 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3171 a=BeginStmt p=1
+TLATRACE seq=3172 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3173 a=BeginStmt p=1
+TLATRACE seq=3174 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3175 a=BeginRel p=1
+TLATRACE seq=3176 a=ReplyRel p=1
+TLATRACE seq=3177 a=Reclaim p=1
+TLATRACE seq=3178 a=DropBegin p=1
+TLATRACE seq=3179 a=KeepPub p=1 kept=0
+TLATRACE seq=3180 a=FreeConn p=1
+TLATRACE seq=3181 a=Deact p=1
+TLATRACE seq=3182 a=DropEnd p=1 owned=1
+TLATRACE seq=3183 a=Claim p=1 warm=0
+TLATRACE seq=3184 a=BeginStmt p=1
+TLATRACE seq=3185 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3186 a=BeginStmt p=1
+TLATRACE seq=3187 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3188 a=BeginStmt p=1
+TLATRACE seq=3189 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3190 a=BeginRel p=1
+TLATRACE seq=3191 a=ReplyRel p=1
+TLATRACE seq=3192 a=BeginStmt p=1
+TLATRACE seq=3193 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3194 a=BeginStmt p=1
+TLATRACE seq=3195 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3196 a=BeginStmt p=1
+TLATRACE seq=3197 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3198 a=BeginRel p=1
+TLATRACE seq=3199 a=ReplyRel p=1
+TLATRACE seq=3200 a=BeginStmt p=1
+TLATRACE seq=3201 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3202 a=BeginStmt p=1
+TLATRACE seq=3203 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3204 a=BeginStmt p=1
+TLATRACE seq=3205 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3206 a=BeginRel p=1
+TLATRACE seq=3207 a=ReplyRel p=1
+TLATRACE seq=3208 a=BeginStmt p=1
+TLATRACE seq=3209 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3210 a=BeginStmt p=1
+TLATRACE seq=3211 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3212 a=BeginStmt p=1
+TLATRACE seq=3213 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3214 a=BeginRel p=1
+TLATRACE seq=3215 a=ReplyRel p=1
+TLATRACE seq=3216 a=BeginStmt p=1
+TLATRACE seq=3217 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3218 a=BeginStmt p=1
+TLATRACE seq=3219 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3220 a=BeginStmt p=1
+TLATRACE seq=3221 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3222 a=BeginRel p=1
+TLATRACE seq=3223 a=ReplyRel p=1
+TLATRACE seq=3224 a=BeginStmt p=1
+TLATRACE seq=3225 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3226 a=BeginStmt p=1
+TLATRACE seq=3227 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3228 a=BeginStmt p=1
+TLATRACE seq=3229 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3230 a=BeginRel p=1
+TLATRACE seq=3231 a=ReplyRel p=1
+TLATRACE seq=3232 a=BeginStmt p=1
+TLATRACE seq=3233 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3234 a=BeginStmt p=1
+TLATRACE seq=3235 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3236 a=BeginStmt p=1
+TLATRACE seq=3237 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3238 a=BeginRel p=1
+TLATRACE seq=3239 a=ReplyRel p=1
+TLATRACE seq=3240 a=BeginStmt p=1
+TLATRACE seq=3241 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3242 a=BeginStmt p=1
+TLATRACE seq=3243 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3244 a=BeginStmt p=1
+TLATRACE seq=3245 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3246 a=BeginRel p=1
+TLATRACE seq=3247 a=ReplyRel p=1
+TLATRACE seq=3248 a=BeginStmt p=1
+TLATRACE seq=3249 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3250 a=BeginStmt p=1
+TLATRACE seq=3251 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3252 a=BeginStmt p=1
+TLATRACE seq=3253 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3254 a=BeginRel p=1
+TLATRACE seq=3255 a=ReplyRel p=1
+TLATRACE seq=3256 a=BeginStmt p=1
+TLATRACE seq=3257 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3258 a=BeginStmt p=1
+TLATRACE seq=3259 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3260 a=BeginStmt p=1
+TLATRACE seq=3261 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3262 a=BeginRel p=1
+TLATRACE seq=3263 a=ReplyRel p=1
+TLATRACE seq=3264 a=BeginStmt p=1
+TLATRACE seq=3265 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3266 a=BeginStmt p=1
+TLATRACE seq=3267 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3268 a=BeginStmt p=1
+TLATRACE seq=3269 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3270 a=BeginRel p=1
+TLATRACE seq=3271 a=ReplyRel p=1
+TLATRACE seq=3272 a=BeginStmt p=1
+TLATRACE seq=3273 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3274 a=BeginStmt p=1
+TLATRACE seq=3275 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3276 a=BeginStmt p=1
+TLATRACE seq=3277 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3278 a=BeginRel p=1
+TLATRACE seq=3279 a=ReplyRel p=1
+TLATRACE seq=3280 a=BeginStmt p=1
+TLATRACE seq=3281 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3282 a=BeginStmt p=1
+TLATRACE seq=3283 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3284 a=BeginStmt p=1
+TLATRACE seq=3285 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3286 a=BeginRel p=1
+TLATRACE seq=3287 a=ReplyRel p=1
+TLATRACE seq=3288 a=BeginStmt p=1
+TLATRACE seq=3289 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3290 a=BeginStmt p=1
+TLATRACE seq=3291 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3292 a=BeginStmt p=1
+TLATRACE seq=3293 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3294 a=BeginRel p=1
+TLATRACE seq=3295 a=ReplyRel p=1
+TLATRACE seq=3296 a=BeginStmt p=1
+TLATRACE seq=3297 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3298 a=BeginStmt p=1
+TLATRACE seq=3299 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3300 a=BeginStmt p=1
+TLATRACE seq=3301 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3302 a=BeginRel p=1
+TLATRACE seq=3303 a=ReplyRel p=1
+TLATRACE seq=3304 a=BeginStmt p=1
+TLATRACE seq=3305 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3306 a=BeginStmt p=1
+TLATRACE seq=3307 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3308 a=BeginStmt p=1
+TLATRACE seq=3309 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3310 a=BeginRel p=1
+TLATRACE seq=3311 a=ReplyRel p=1
+TLATRACE seq=3312 a=BeginStmt p=1
+TLATRACE seq=3313 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3314 a=BeginStmt p=1
+TLATRACE seq=3315 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3316 a=BeginStmt p=1
+TLATRACE seq=3317 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3318 a=BeginRel p=1
+TLATRACE seq=3319 a=ReplyRel p=1
+TLATRACE seq=3320 a=BeginStmt p=1
+TLATRACE seq=3321 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3322 a=BeginStmt p=1
+TLATRACE seq=3323 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3324 a=BeginStmt p=1
+TLATRACE seq=3325 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3326 a=BeginRel p=1
+TLATRACE seq=3327 a=ReplyRel p=1
+TLATRACE seq=3328 a=BeginStmt p=1
+TLATRACE seq=3329 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3330 a=BeginStmt p=1
+TLATRACE seq=3331 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3332 a=BeginStmt p=1
+TLATRACE seq=3333 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3334 a=BeginRel p=1
+TLATRACE seq=3335 a=ReplyRel p=1
+TLATRACE seq=3336 a=Reclaim p=1
+TLATRACE seq=3337 a=DropBegin p=1
+TLATRACE seq=3338 a=KeepPub p=1 kept=0
+TLATRACE seq=3339 a=FreeConn p=1
+TLATRACE seq=3340 a=Deact p=1
+TLATRACE seq=3341 a=DropEnd p=1 owned=1
+TLATRACE seq=3342 a=Claim p=1 warm=0
+TLATRACE seq=3343 a=BeginStmt p=1
+TLATRACE seq=3344 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3345 a=BeginStmt p=1
+TLATRACE seq=3346 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3347 a=BeginStmt p=1
+TLATRACE seq=3348 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3349 a=BeginRel p=1
+TLATRACE seq=3350 a=ReplyRel p=1
+TLATRACE seq=3351 a=BeginStmt p=1
+TLATRACE seq=3352 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3353 a=BeginStmt p=1
+TLATRACE seq=3354 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3355 a=BeginStmt p=1
+TLATRACE seq=3356 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3357 a=BeginRel p=1
+TLATRACE seq=3358 a=ReplyRel p=1
+TLATRACE seq=3359 a=BeginStmt p=1
+TLATRACE seq=3360 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3361 a=BeginStmt p=1
+TLATRACE seq=3362 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3363 a=BeginRel p=1
+TLATRACE seq=3364 a=ReplyRel p=1
+TLATRACE seq=3365 a=BeginStmt p=1
+TLATRACE seq=3366 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3367 a=BeginStmt p=1
+TLATRACE seq=3368 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3369 a=BeginRel p=1
+TLATRACE seq=3370 a=ReplyRel p=1
+TLATRACE seq=3371 a=BeginStmt p=1
+TLATRACE seq=3372 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3373 a=BeginStmt p=1
+TLATRACE seq=3374 a=ReplyStmt p=1 hit=0
+TLATRACE seq=3375 a=Disconnect p=1

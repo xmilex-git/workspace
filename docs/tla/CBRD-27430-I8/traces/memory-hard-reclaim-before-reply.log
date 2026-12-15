@@ -1,0 +1,40 @@
+TLATRACE seq=1 a=Connect p=1
+TLATRACE seq=2 a=BeginRel p=1
+TLATRACE seq=3 a=ReplyRel p=1
+TLATRACE seq=4 a=BeginStmt p=1
+TLATRACE seq=5 a=ReplyStmt p=1 hit=0
+TLATRACE seq=6 a=BeginStmt p=1
+TLATRACE seq=7 a=ReplyStmt p=1 hit=0
+TLATRACE seq=8 a=BeginRel p=1
+TLATRACE seq=9 a=ReplyRel p=1
+TLATRACE seq=10 a=BeginStmt p=1
+TLATRACE seq=11 a=ReplyStmt p=1 hit=0
+TLATRACE seq=12 a=BeginStmt p=1
+TLATRACE seq=13 a=ReplyStmt p=1 hit=0
+TLATRACE seq=14 a=BeginStmt p=1
+TLATRACE seq=15 a=Hit p=1
+TLATRACE seq=16 a=Reclaim p=1
+TLATRACE seq=17 a=ReplyStmt p=1 hit=1
+TLATRACE seq=18 a=DropBegin p=1
+TLATRACE seq=19 a=KeepPub p=1 kept=0
+TLATRACE seq=20 a=FreeConn p=1
+TLATRACE seq=21 a=Deact p=1
+TLATRACE seq=22 a=DropEnd p=1 owned=1
+TLATRACE seq=23 a=Claim p=1 warm=0
+TLATRACE seq=24 a=BeginStmt p=1
+TLATRACE seq=25 a=ReplyStmt p=1 hit=0
+TLATRACE seq=26 a=BeginStmt p=1
+TLATRACE seq=27 a=ReplyStmt p=1 hit=0
+TLATRACE seq=28 a=BeginRel p=1
+TLATRACE seq=29 a=ReplyRel p=1
+TLATRACE seq=30 a=BeginStmt p=1
+TLATRACE seq=31 a=ReplyStmt p=1 hit=0
+TLATRACE seq=32 a=BeginStmt p=1
+TLATRACE seq=33 a=ReplyStmt p=1 hit=0
+TLATRACE seq=34 a=BeginStmt p=1
+TLATRACE seq=35 a=ReplyStmt p=1 hit=0
+TLATRACE seq=36 a=BeginRel p=1
+TLATRACE seq=37 a=ReplyRel p=1
+TLATRACE seq=38 a=BeginStmt p=1
+TLATRACE seq=39 a=ReplyStmt p=1 hit=0
+TLATRACE seq=40 a=Disconnect p=1

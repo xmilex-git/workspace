@@ -206,7 +206,7 @@ Dead expressions of the implementation model:
 | Line | Expression | Why |
 |---|---|---|
 | `MemoryImpl.tla:237` | `BeginRel`'s `req'` inside `ENABLED BeginRel(s)` | not dead: `EndTranOpen` evaluates the action under ENABLED (as `Memory.tla:198`); `BeginRel` fires |
-| `MemoryImpl.tla:383`, `MemoryImpl.tla:384`, `MemoryImpl.tla:385`, `MemoryImpl.tla:386`, `MemoryImpl.tla:387`, `MemoryImpl.tla:388`, `MemoryImpl.tla:389`, `MemoryImpl.tla:390` | `Expire`'s effects | dead only in `MemoryImpl.refines` and `MemoryImpl.live` (`UseExpire = FALSE`: `Memory` has no expiry); the main, witness and mutant cfgs fire it |
+| `MemoryImpl.tla:384`, `MemoryImpl.tla:385`, `MemoryImpl.tla:386`, `MemoryImpl.tla:387`, `MemoryImpl.tla:388`, `MemoryImpl.tla:389`, `MemoryImpl.tla:390`, `MemoryImpl.tla:391` | `Expire`'s effects | dead only in `MemoryImpl.refines` and `MemoryImpl.live` (`UseExpire = FALSE`: `Memory` has no expiry); the main, witness and mutant cfgs fire it |
 
 Over-approximation of the code: `Yield` of a session over its soft limit at a safe point. With fixed limits the code
 reclaims right after the reply that took the session over (`request_loop`), before it can yield; the state is reached
@@ -226,9 +226,145 @@ disarms the limit for the rest of the request.
 Bounds: `S = {s1, s2}`, `Dba = {s2}`, `T = {1, 2}`, `Soft = 1`, `Hard = 2`, `MaxMem = 3`, `MaxCtx = 3` (a context number
 is reused once deleted and referenced by no one). Liveness: one session, `MaxCtx = 2`.
 
+## Trace validation (MemoryImplTrace)
+
+Instrumented build: scratch worktree of fork `bee332c85a` with TLATRACE lines only added (`git diff | grep -E '^-[^-]'`
+empty): `tla_i8_event` in `session.c` writes `TLATRACE seq=<n> a=<Action> p=<session id> <fields>` under one mutex to
+the file `CUBRID_TLA_TRACE_I8` names, from inside each step's section (`DropBegin`, `KeepPub`, `DropEnd`, `Expire` under
+the session's state mutex; `Hit` in `enter_server` and in `session_memory_hard_take`'s end check; `BeginStmt`/`BeginRel`
+before `server_fn` and `ReplyStmt hit=`/`ReplyRel` after the hard reply in `cas_dispatch.c`, and around `ux_auto_commit`;
+`Connect`/`Claim warm=0` at the adoption of a fresh login, `Claim warm=1` and `Act` at the swap, `Reclaim`, `Yield drop=`,
+`Disconnect`, `FreeConn`, `Deact` in `driver_session.cpp`; `Sample over=` in the "server-memory" daemon when the flag
+changes). A login refused at the server memory limit logs nothing (no model step). Install `~/optdebug/CUBRID-ws676-trace`,
+libcubrid `2f9c6d1977ed`. Runs: `TRACE=1 tools/fold-v2/harness/r676/mem-probe.sh <install> tr <scenario>`;
+`traces/events.py` renames session ids into 1, 2, ... in their order of first appearance. Growth of the session
+memory is the one step not logged (`Hidden == \E s : Grow(s)`).
+
+| cfg | run | events | covers |
+|---|---|---|---|
+| `witness-trace-hard` | `traces/memory-hard.log` (HARD_LIMIT 2M, IN list of 20000) | 40 | Connect, Hit, ReplyStmt hit=1, Reclaim, DropBegin, KeepPub, FreeConn, Deact, DropEnd owned=1, Claim warm=0, Disconnect |
+| `witness-trace-soft-auto` | `traces/memory-soft-auto-3.log`, the first 486 of the 3375 events of `memory-soft-auto.log` (APPL_SERVER_MAX_SIZE 1M) up to the third cold claim | 486 | three soft reclaims with their retirements and cold claims; the whole run timed out at 3600 s (2640 states/min at depth 1373) |
+| `witness-trace-refuse` | `traces/memory-refuse.log` (max_server_memory_size 72M, u1 refused, dba served) | 13 | Sample over=1, a DBA's work at the limit |
+| `witness-trace-yield-expire` | `traces/memory-yield.log` (broker reset of two idle AUTO sessions) | 54 | Yield drop=0, KeepPub kept=1, Claim warm=1, Act, Expire of the abandoned session |
+| `reject-hit-flipped` | the hard run with its `ReplyStmt hit=1` logged as `hit=0` | | refused at the reply |
+| `reject-reclaim-early` | the hard run with `Reclaim` moved before the hit's reply | | refused at the reclaim |
+| `reject-claim-early` | the yield run with the warm `Claim` moved before the old connection's `FreeConn` | | refused at the claim |
+
 ## Result
 
-2026-12-15 (after implementation round Q1), `tools/tla/tla-check docs/tla/CBRD-27430-I8` → `RESULT: OK`; run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I8-20261215-104039-199140` (the earlier `RESULT: OK` run `CBRD-27430-I8-20261215-103135-133639` is superseded: it checked the reset at every yield). TLAPS 요청 없음. Trace validation: trace-exempt (design before implementation). Engine sha read: fork `cas-fold-v2` `799d70c342`.
+2026-12-15 (implementation, trace validation), `tools/tla/tla-check docs/tla/CBRD-27430-I8` → `RESULT: OK`; run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I8-20261215-135007-1454002`, 48 cfgs: Memory (design, unchanged), MemoryImpl (refines Memory; engine fork `wip/676` `06751074b9`), MemoryImplTrace (instrumented build of `bee332c85a`, libcubrid `2f9c6d1977ed`). TLAPS 요청 없음. The design-only result below stays as the record of the grill.
+
+```
+Memory expect=[pass] got=[pass] states=36759/6768 depth=18 7s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
+Memory.live expect=[pass] got=[pass] states=36759/6768 depth=18 5s dead-expr-lines=171,172,214,215,216,261,262,266,268,269,270
+Memory.mutant-daemon-kill expect=[violation KillOwnOnly] got=[violation KillOwnOnly] states=17441/4530 depth=12 2s
+Memory.mutant-daemon-late expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=518/227 depth=7 3s
+Memory.mutant-inplace expect=[liveness] got=[liveness] states=41189/8709 depth=16 5s
+Memory.mutant-keep-on-yield expect=[violation KeptBounded] got=[violation KeptBounded] states=2164/759 depth=9 4s
+Memory.mutant-no-check expect=[liveness] got=[liveness] states=18319/3472 depth=16 4s
+Memory.mutant-no-end-check expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=197/109 depth=7 2s
+Memory.mutant-no-refuse-connect expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=276/129 depth=6 1s
+Memory.mutant-no-refuse-stmt expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=281/135 depth=6 2s
+Memory.mutant-publish-before-reset expect=[violation OneOwner] got=[violation OneOwner] states=3263/1002 depth=9 2s
+Memory.mutant-reclaim-in-tran expect=[violation ReclaimSafe] got=[violation ReclaimSafe] states=495/237 depth=7 2s
+Memory.mutant-refuse-commit expect=[violation EndTranOpen] got=[violation EndTranOpen] states=148/93 depth=6 2s
+Memory.mutant-refuse-dba expect=[violation DbaServed] got=[violation DbaServed] states=139/96 depth=6 1s
+Memory.mutant-yield-keeps-over expect=[violation KeptBounded] got=[violation KeptBounded] states=1540/577 depth=8 2s
+Memory.nosoft expect=[pass] got=[pass] states=48735/9488 depth=20 4s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
+Memory.scale-3 expect=[pass] got=[pass] states=3723801/578986 depth=29 62s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
+Memory.witness-dbaover expect=[violation NotDbaOver] got=[violation NotDbaOver] states=195/114 depth=6 6s
+Memory.witness-hard-reclaim-nosoft expect=[violation NotSoftReclaim] got=[violation NotSoftReclaim] states=2252/800 depth=9 7s
+Memory.witness-hardfail expect=[violation NotHardFail] got=[violation NotHardFail] states=1414/530 depth=8 7s
+Memory.witness-keptwarm expect=[violation NotKeptWarm] got=[violation NotKeptWarm] states=956/388 depth=8 6s
+Memory.witness-softreclaim expect=[violation NotSoftReclaim] got=[violation NotSoftReclaim] states=1772/658 depth=8 6s
+MemoryImpl expect=[pass] got=[pass] states=6590097/1437456 depth=41 185s dead-expr-lines=237
+MemoryImpl.live expect=[pass] got=[pass] states=3947/1484 depth=28 4s dead-expr-lines=384,385,386,387,388,389,390,391
+MemoryImpl.mutant-delete-unowned expect=[violation OneOwner] got=[violation OneOwner] states=288544/75236 depth=15 10s
+MemoryImpl.mutant-no-check expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=1402/675 depth=7 3s
+MemoryImpl.mutant-no-end-check expect=[violation NoOkOverHard] got=[violation NoOkOverHard] states=2205/991 depth=7 3s
+MemoryImpl.mutant-no-refuse-connect expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=660/306 depth=7 3s
+MemoryImpl.mutant-no-refuse-stmt expect=[violation NoRefusedWork] got=[violation NoRefusedWork] states=296/190 depth=5 3s
+MemoryImpl.mutant-publish-before-reset expect=[violation OneOwner] got=[violation OneOwner] states=418555/105628 depth=16 12s
+MemoryImpl.mutant-reclaim-in-tran expect=[violation ReclaimSafe] got=[violation ReclaimSafe] states=28720/9624 depth=9 5s
+MemoryImpl.mutant-refuse-commit expect=[violation EndTranOpen] got=[violation EndTranOpen] states=334/235 depth=6 3s
+MemoryImpl.mutant-yield-keeps-over expect=[violation KeptBounded] got=[violation KeptBounded] states=17920/6348 depth=9 4s
+MemoryImpl.refines expect=[pass] got=[pass] states=4991165/1109372 depth=41 189s dead-expr-lines=384,385,386,387,388,389,390,391
+MemoryImpl.witness-claim-before-deact expect=[violation NotClaimBeforeDeact] got=[violation NotClaimBeforeDeact] states=5943/2396 depth=8 4s
+MemoryImpl.witness-cold-resume expect=[violation NotColdResume] got=[violation NotColdResume] states=596545/145598 depth=16 13s
+MemoryImpl.witness-expired-while-dropping expect=[violation NotExpiredWhileDropping] got=[violation NotExpiredWhileDropping] states=237175/63020 depth=14 8s
+MemoryImpl.witness-finished expect=[violation NotFinished] got=[violation NotFinished] states=579/303 depth=7 4s
+MemoryImpl.witness-hard-fail expect=[violation NotHardFail] got=[violation NotHardFail] states=3825/1631 depth=8 4s
+MemoryImpl.witness-kept-warm expect=[violation NotKeptWarm] got=[violation NotKeptWarm] states=62242/19223 depth=11 7s
+MemoryImplTrace.reject-claim-early expect=[pass] got=[pass] states=30145/16723 depth=41 13s
+MemoryImplTrace.reject-hit-flipped expect=[pass] got=[pass] states=793/559 depth=19 4s
+MemoryImplTrace.reject-reclaim-early expect=[pass] got=[pass] states=793/559 depth=19 4s
+MemoryImplTrace.witness-trace-hard expect=[violation TraceNotDone] got=[violation TraceNotDone] states=3670/2437 depth=44 5s
+MemoryImplTrace.witness-trace-refuse expect=[violation TraceNotDone] got=[violation TraceNotDone] states=419/298 depth=15 3s
+MemoryImplTrace.witness-trace-soft-auto expect=[violation TraceNotDone] got=[violation TraceNotDone] states=81362/55984 depth=493 154s
+MemoryImplTrace.witness-trace-yield-expire expect=[violation TraceNotDone] got=[violation TraceNotDone] states=33984/19233 depth=55 5s
+Memory.apalache-indinv expect=[pass] got=[pass] apalache 16s
+```
+
+```
+spec sha256:
+3dde43b8801fd43acf2543b6b91de3755ae7468ee32fb93f4941d5fc7d779fb1  Memory.tla
+24018c0bb48ed7c755a58edac8810dfec38bd137da55d28d30ffd98750c32b96  MemoryImpl.tla
+3a72305f3de94d3a2ce6056db38776ca76daae135b785c96062bd7974c18af48  MemoryImplTrace.tla
+4fec038d1f00795568ae2f40f0dd79d21c207d20d58534df448a0468a4c82d14  MemoryImplTraceData.tla
+6bc6417e5e09f57b3b7a50bf8c404c9ba31ac5992361153fa89159db02dbff35  Memory.apalache-indinv.cfg
+afd003d0a11183e7314e19a1e9bdd69a1c493dd51f2b2bf2b00ccf11547d8b12  Memory.cfg
+17bb9523b9042a1df20eb31453337361cddcdc1ecac1b22e5d7fb6225989a8fa  Memory.live.cfg
+dc749956a27d8d26bdf6223f39d6b95edbd7beacb5dd06300fa2f3903ef48282  Memory.mutant-daemon-kill.cfg
+06244ec7bc97e840cc2e3cdf2c0f78393d84f4d996bb3874eb1998e8742049bd  Memory.mutant-daemon-late.cfg
+c4fb435d903789b0ebb071cddde8c26344c2e5f5b2ffa739bc3805e2383f3a01  Memory.mutant-inplace.cfg
+d63e13b2cdf8c8a2fca7828603f1f7908c0ecdfb0ad292ac7c2424706b94f205  Memory.mutant-keep-on-yield.cfg
+f955b62e2d7ddf950671e2f7ef49140c82d9419849545e928ff28d2970ac85dc  Memory.mutant-no-check.cfg
+c2a3299f393fbab3a936b830624affcafe805147e8054f49870ad77fd32b250c  Memory.mutant-no-end-check.cfg
+1bc9b0b344ad6d14196abb1a5a05b7f7b4a3942ae03fae760f55f673f8ce6060  Memory.mutant-no-refuse-connect.cfg
+96b767c8008bededcd861fe989e4115ca9e816156e5bb60e29b9ccbe702019a7  Memory.mutant-no-refuse-stmt.cfg
+d900ffd8ca89b68308225e5231cb3a716f3c6828da666b1dc19311e6a1d0792d  Memory.mutant-publish-before-reset.cfg
+6da3869961cd751df913f9fddf2ecc8be3c63a04e9d3ce54e95790c1dc45cb52  Memory.mutant-reclaim-in-tran.cfg
+589d93f070b8111b2f882d3c1116f0612f2bf2d970f5683f8b871a601dd3ab1b  Memory.mutant-refuse-commit.cfg
+1eb1802600755fcb8951fc1e53c732cd4288b8ed687fa52ba9a23d0dbcfd5ee3  Memory.mutant-refuse-dba.cfg
+4135577c9457b5188bc14de69ac7f8e9c8472a279ec737eff39757e78f27f465  Memory.mutant-yield-keeps-over.cfg
+3a6e172e6fdc6516df0976e8b1793be5dc500a75400dc555671924f6f8dbc588  Memory.nosoft.cfg
+945b94c0c0124b75a4c8dcf0786beb416e88d78199138eb6a09c697a70257ba0  Memory.scale-3.cfg
+544480248b571aed2b05cd7f496a969266d39ff2b99ce965c7758c15201cb75b  Memory.witness-dbaover.cfg
+b2924a27e3a8a724cca0a4716907ed66331ecfa260895a99cafd59d842156b0e  Memory.witness-hard-reclaim-nosoft.cfg
+14ff8582d8b984b57eb787900320c304bce42dbef3a8623d8b797213bdb5e1be  Memory.witness-hardfail.cfg
+50922d2a0b3432301b3d9de4bf0083c0f87dddb0dbed9d0643054f12ab76f863  Memory.witness-keptwarm.cfg
+14cc12581690727d3f752e3b8cae50b8bef7941c14538b4cef62882ad57dd4da  Memory.witness-softreclaim.cfg
+3d1dadb9b34ec12010ad233adf92f0fe2b028c24af5bdcebea8c9082d771d839  MemoryImpl.cfg
+88f2dafb88de9bb5d21b69b081b7c676321e9e892a85f076ad1fa7d8e2161ef7  MemoryImpl.live.cfg
+7f2dc66cbea54fb25e6bfa139f0684a04212212b80aaf46bc1dc9dbee7f38d02  MemoryImpl.mutant-delete-unowned.cfg
+f54d83ddacce1251afc7fe1d6a89883e5d8bca52d23be9a5fcace91f982b0df4  MemoryImpl.mutant-no-check.cfg
+6f8faaa6809384f7bee3870a2316862f6d222722870415f02568cf1236bcf24a  MemoryImpl.mutant-no-end-check.cfg
+1e1d27df31de9c5fef021a546315c74990f976ca9567aac79f1bb9e9fb9a1dba  MemoryImpl.mutant-no-refuse-connect.cfg
+055bfa134ac2b3045b607d93560391a9dc39814e3b4b0ed38f89c4ea04948bb8  MemoryImpl.mutant-no-refuse-stmt.cfg
+3458894e1339f753a1b5ef0e87be3ac10e57b420896b6eaac48862b0dbd0765d  MemoryImpl.mutant-publish-before-reset.cfg
+ba5356a8d71dce03f67c11ee6e601f7886b0316d6b79bf9a54eb475df977c077  MemoryImpl.mutant-reclaim-in-tran.cfg
+25b8411c67d54e477ffaacfe5bb452f8947c60af5019b1a0f91c2df835b32fda  MemoryImpl.mutant-refuse-commit.cfg
+1403b3ce79dc91337d480bf4fbbb183fec82260efe02f32d03cc2e51a19d2363  MemoryImpl.mutant-yield-keeps-over.cfg
+21ff1bf6297159f20c0d74d90ff764e28f1243af9a905ad0aec4a3bc4a386145  MemoryImpl.refines.cfg
+638ac23e114cda5220f81962bb1658a2cd362bcb92be55998fadc9a5eb8f5554  MemoryImpl.witness-claim-before-deact.cfg
+3db81c89ef0863098b9397db2b9dd25c3a808b3ad73588638afa1a8642bb31ef  MemoryImpl.witness-cold-resume.cfg
+dd85ee72f4b5f7f1578d6c3f185ba9f754f079f086d0158db87eb88bba1395da  MemoryImpl.witness-expired-while-dropping.cfg
+4ba7b1774abc6e0049cfcfa3dfca4374c48330489e2adabeaab24bc0ec9c84f5  MemoryImpl.witness-finished.cfg
+b536fab0e65073d8d94c3101eec21817f6683ad7f66e33cb8c8bec57841c7a9f  MemoryImpl.witness-hard-fail.cfg
+325197109782352a94daac18bdc5ad059fd006156cb9140b98831554e1c3d356  MemoryImpl.witness-kept-warm.cfg
+d7afa50dee8daa7ebb5c50dcc6e0215b7723d13fc172ea54f458e277d0542569  MemoryImplTrace.reject-claim-early.cfg
+22d3319638bbbfd2625452af5edcd0f108361ebac87035a30d31173d58ded9c4  MemoryImplTrace.reject-hit-flipped.cfg
+7983c2768d9b282ae22cc25657e9d5a3c3159c77d9eda43c1e5838e89043743c  MemoryImplTrace.reject-reclaim-early.cfg
+d5ceccdf7af499c33ad70b8ffe2c3ca5ae3987392f4b3b7eb23d9b0f6634edef  MemoryImplTrace.witness-trace-hard.cfg
+7092d824c07c32e2efef0523276af5b3e26803f41c994e5069bd80b7964f4c68  MemoryImplTrace.witness-trace-refuse.cfg
+0498071fc7c292ef2a52a2d4690a2acc73f4dfa33a84fc55b4c481444a454611  MemoryImplTrace.witness-trace-soft-auto.cfg
+2beaad85a8c5b580ec26c82934e71cea0a20e183e3ec1c77f6f3f5a46a773baf  MemoryImplTrace.witness-trace-yield-expire.cfg
+78928c48e59624c6fddd6eb42e66cc009ff6a2726535e80d1913a5f66b7560e3  MAP.md
+```
+
+Earlier, design only:
+
+2026-12-15 (after implementation round Q1), `tools/tla/tla-check docs/tla/CBRD-27430-I8` → `RESULT: OK`; run dir `.git_ignored_dir/scratch/tla/CBRD-27430-I8-20261215-104039-199140` (the earlier `RESULT: OK` run `CBRD-27430-I8-20261215-103135-133639` is superseded: it checked the reset at every yield). TLAPS 요청 없음. Trace validation: Memory is the design, its implementation model MemoryImpl refines it and carries the trace validation (section above). Engine sha read: fork `cas-fold-v2` `799d70c342`.
 
 ```
 Memory expect=[pass] got=[pass] states=36759/6768 depth=18 2s dead-expr-lines=171,172,198,214,215,216,261,262,266,268,269,270
