@@ -260,3 +260,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels (P41)
 - Case (2026-12-15): after P41 the orchestrator told ws-678 and ws-684 to pause at a step boundary so it could reopen them through teamclaude, and waited with `tail --pid` on their running unit build and tla-check (up to 7000 s); ws-684 sat `done` for over half an hour with its seat held. The user: "684 733은 멈춰있는데 왜 아무것도안함?" ws-684 was unpaused in place.
 - Source: the user, to the orchestrator session
+
+### P44 — a session that ended its turn with a build in the background was never reported
+- Rule: A Claude session whose turn ended while a background shell of its own still runs shows hc status `working` with msg `N shell(s) still running` (a session that is generating shows a task phrase instead), so `hc wait --children any` never reports that turn end; `$O/watch.sh` therefore scans every child's `hc get` status on each wake (at most every 60 s) and reports a state not reported before — keyed by the child's `status_ms`, since its turn counter can stay 0 — including that msg.
+- Applies at: Start and resume step 7, `scripts/watch.sh`
+- Case (2026-12-15): ws-735 (t24) ended a 20-minute turn at 19:49 with three 확인 요청 questions while its `just unit-build` ran in the background; `hc get` showed `{"state":"working","msg":"1 shell still running"}`, turn 0, and the watcher's `hc wait t1f --children any` (started 19:45) did not end. ws-678 (done 19:21) and ws-684 (done 19:30) sat the same way. The user: "735가 멈췄는데 왜 안잡히지?"
+- Source: the user, to the orchestrator session

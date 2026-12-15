@@ -61,7 +61,7 @@ and resume it after the user clears this session.
    state file the notifier records a baseline and sends one `감시 시작` line.
 5. **Work sessions.** The live ones are `hc ls --label orch=session` other than `notifier` (`$O/open-session.sh`
    labels them). To each: `hc send <name> "오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 이번 턴의 마지막 보고로 다시 써라."`
-7. **Watcher.** Start `bash $O/watch.sh` with `run_in_background` (P42); a session it names that is idle with its last report already handled is left alone.
+7. **Watcher.** Start `bash $O/watch.sh` with `run_in_background` (P42); a session it names that is idle with its last report already handled is left alone. A Claude session whose turn ended while a background shell of its own still runs shows hc status `working` with msg `N shell(s) still running` (a session that is generating shows a task phrase instead), so `hc wait --children any` never reports that turn end; `$O/watch.sh` therefore scans every child's `hc get` status on each wake (at most every 60 s) and reports a state not reported before — keyed by the child's `status_ms`, since its turn counter can stay 0 — including that msg. (P44)
 6. **Pending.** Read auto-memory `orchestrate-pending.md` and tell the user what waits there. A question or decision that auto-memory lists as open is told to the user as open only after its tracker is read (`gh issue view <n> --json state,closedAt` and the last comment for a workspace issue, the status and assignee for a JIRA issue): memory holds the moment a session wrote it, and a later answer or handover may have closed it; a stale line is corrected in memory before the report goes out. (P21)
 
 That is all the state there is: each work session keeps its own (auto-memory, per `.agents/AGENTS.md`), hc
