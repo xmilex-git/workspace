@@ -6,15 +6,17 @@ measurements yourself, and spawn a subagent only where AGENTS.md allows one: the
 standing request a skill records (`cubrid-tc-author` §4 code reading). These lines add only what orchestration changes.
 
 - **Input** from the orchestrator arrives as user input (it types into your terminal with `hc send`); take it as the user's.
-- **Reports** go up by ending your turn: your last message of the turn is the report, and the orchestrator reads
-  it from your screen when hc tells it your turn ended (cubrid-orchestrate P42). Send no SendMessage. Its
-  first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
+- **Reports** go up on two channels at every turn end (cubrid-orchestrate P42): your last message of the turn is the
+  report, and you send the same report by SendMessage (load the tool with ToolSearch `select:SendMessage`) to the
+  session named by `session=` in `.git_ignored_dir/scratch/orchestrate/orchestrator`, read at each send (when
+  `ListAgents` shows two sessions of that name, append the file's `ref=` as ` [<ref>]`); the orchestrator also sees
+  your turn end through hc and reads your screen, so a lost message is still caught. Its first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
   `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
 - **확인 요청** carries only what the rules cannot answer: every open question at once, each with your
   recommendation and the SQL or code it hinges on. Keep doing the independent work while it is open; the answer
   comes in as user input. A question a skill asks the user (a grilling round of `grill-with-docs` or `grill-with-tla`, a skill's "ask the user" step) goes up as a `확인 요청` the moment it is asked: the turn ends with the `[<route>] 확인 요청: ...` report line above the questions, since the orchestrator acts on report lines, and a question written without one reads as a session that stopped for nothing. (P26)
 - **CI**: after a push or a `/run ...` comment, write the head, the run and the next step into your auto-memory
-  state file, end the turn with a `CI 대기` report with the PR and the comment or run URL and end the turn; the orchestrator then closes
+  state file, end the turn with a `CI 대기` report (and its SendMessage) with the PR and the comment or run URL and end the turn; the orchestrator then closes
   your session and the notifier's CI line opens a new one from that file. Your skill's CI waiting step (a `ScheduleWakeup`, a background watcher) is replaced by the notifier: the
   orchestrator types the finished run in as `/ci-test-result-handle <N>`. A work session starts no CI watcher of its own — no `run_in_background` loop over `gh pr checks` or `gh run watch`, no Monitor, no `ScheduleWakeup` — even when nothing else is left to do: the watcher wakes the session when the run ends, so the run is handled twice (once by the watcher's turn, once by the orchestrator's `/ci-test-result-handle`), and the idle session holding it is compacted for nothing. (P19)
 - **Concurrency judgment**: the first report states whether the change is a 동시성에 닿는 변경 (GLOSSARY) and the
