@@ -493,7 +493,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-722
 
 ### P50 — a long worktree name broke every tla path test at Init
-- Rule: A lane's worktree name keeps the path items' adoption socket under the 108 bytes of `sun_path`: until #733 lands, twelve path tests (`test_master_adopt_paths` among them) set `CUBRID_TMP` to `$CUBRID_DATABASES/t`, so the socket is `~/<mode>/CUBRID-<worktree>-unit/databases/tla/<db>/t/CUBRID_adopt_<db>`, and with a worktree name longer than 15 characters `cubconn::adoption::start` fails before `socket ()` and every item of those tests diverges at step 1 (Init); a run whose tla items all diverge at Init is read as this, never as the change. (P50)
+- Rule: A path test whose servers or stubs make an adoption socket takes its `CUBRID_TMP` from `tla_tmp::set_cubrid_tmp` (`unit_tests/tla_paths/tla_tmp.hpp`: `$HOME/fu/tla/<hash of its CUBRID_DATABASES>`, `-<pid>` added when its items run side by side with no `RESOURCE_LOCK`) and ends with `tla_tmp::remove`, never a directory under the unit install: the install's path grows with the worktree's name, and past the 108 bytes of `sun_path` `cubconn::adoption::start` fails before `socket ()` and every item diverges at step 1 (Init). On a fork base before `07240c2f7c` a worktree name longer than 15 characters still hits this, and a run whose tla items all diverge at Init is read as this, never as the change. (P50)
 - Applies at: Build and run
 - Case (2026-12-15, #733): ws-676 built fork `799d70c342` in a worktree `cas-fold-v2-676-base` to rerun #732 on the
   base. 186 of 2114 items failed; every `tla_*` one of the master-adopt binary (MasterAdopt, RemoteChannel,
@@ -502,4 +502,11 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `socket`; gdb at `adoption.cpp:2731` showed the socket path
   `/home/cubrid/optdebug/CUBRID-cas-fold-v2-676-base-unit/databases/tla/remotepathsdb/t/CUBRID_adopt_remotepathsdb`,
   112 bytes. The same items pass in `cas-fold-v2-676` (107 bytes).
+- Case (2026-12-15, #733 fix): fork `07240c2f7c` moved the thirteen tests (the twelve above and
+  `test_dispatch_paths`) to `tla_tmp.hpp`. In `cas-fold-v2-733-longlane` (24 characters) `-L tla` went from 134/1703
+  failed (all master-adopt items) to 1703/1703. Two traps on the way: the broker leaves its `br_session_0` socket in
+  `CUBRID_TMP`, so an `rmdir` at the end failed and one dispatch directory per item piled up under `~/fu/tla`
+  (`remove` deletes the directory with its contents); and the 14 `tla_client_ThinCancel*` items hold no
+  `RESOURCE_LOCK`, so with one directory per test one item's `remove` took another's socket (Init "the test's server
+  could not be set up"): such a test takes `-<pid>`.
 - Source: ws-676
