@@ -236,3 +236,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Terms (tick terminal), `scripts/tick.sh`
 - Case (2026-12-15): the first hc tick at 18:01 logged `notifier=idle misses=0 collect error repeated (notifier not woken)` (the herdr-era tick at 17:52 the same), while a `collect.py diff` from a Claude Bash tool returned rc 0 with events (PR 9217 review by shparkcubrid). In the tick terminal `python3` was `/usr/bin/python3` 3.6.8 (`ModuleNotFoundError: No module named 'zoneinfo'`, traceback to stderr, stdout empty), and `jq -e '.repeat == true' <<<""` exits 0 under jq 1.6, so every tick took the crash for a repeat and the notifier slept. The user: "이런 보고가 있는데 잘 되는 중이냐??"
 - Source: the user, to the orchestrator session
+
+### P40 — idle sessions waiting on CI were left open
+- Rule: A session that ends its turn waiting only on an outside event the notifier reports — `CI 대기` after a push or `/run`, a reviewer's answer, an author's push — is closed at once (`hc kill <route>; hc rm <route>`), without asking the user, as soon as its state file names the head, the run and the next step: an idle session holds a seat and a context for an event with no date, and the notifier's line for that route opens a new session from the state file. Finished terminals this skill's scripts opened (an old `orchestrator`, `teamclaude`) are removed with `hc rm` at the same time.
+- Applies at: Closing a work session, work-session.md (CI)
+- Case (2026-12-15): agy session `cbrd-28887` (t1q) reported `CI 대기` for PR 9217 at ae189e0b34 (/run all 7729872180) with its state file updated at 18:21, and sat `done`; the finished `orchestrator` (t17) and `teamclaude` (t16) terminals from `hc-start.sh` were also left. P6 closed only sessions waiting on approval. The user: "야 일 안하는 세션 끄는건 왜 안해? hc로?" The orchestrator closed cbrd-28887 and removed t16/t17.
+- Source: the user, to the orchestrator session
