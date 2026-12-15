@@ -313,6 +313,9 @@ unit-build mode="optdebug" MODULES="": _submodules
     ws="{{workspace}}"
     [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
     dest="$HOME/$mode/CUBRID-$(basename "$ws")-unit"
+    # the items' expectations are the CI compiler's: on the host gcc 8.5 test_fold_statics reads every file's
+    # cubconn::statistics::worker_to_string as worker_to_string[abi:cxx11], which its list of shared names does not hold
+    [ "${CI_GCC:-}" != host ] || { echo "ERROR: unit trees build with the CI compiler; unset CI_GCC=host (a compiler A/B is for just build/incr)." >&2; exit 1; }
     opts=()
     if [ -z "{{MODULES}}" ]; then opts=(-DUNIT_TESTS=ON); else for m in {{MODULES}}; do opts+=("-DUNIT_TEST_${m^^}=ON"); done; fi
     # unit_tests/fold starts servers and brokers on fixed ports: the lane passes its claimed ports, never CMake's defaults
