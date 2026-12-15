@@ -279,3 +279,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Start and resume step 7, `scripts/watch.sh`
 - Case (2026-12-16 00:00–01:50): ws-680, ws-684 and ws-689, each waiting on its own unit-select, smoke or TLC record run in the background, ended a short turn at every background-task notice; the P44 watcher reported each one (status `done` or `N shells still running`) and the orchestrator re-read a screen with nothing to do about a dozen times. The user: "야 감시알림 진짜 완료를 hc에서 구분할수있는방법없냐". hc's status alone does not tell the two apart; the process tree does.
 - Source: the user, to the orchestrator session
+
+### P47 — the orchestrator asked whether to fix our own harness breaking a house rule
+- Rule: A defect a session finds in our own tooling (harness, scripts, justfile, skills) that breaks a house rule or can corrupt verification evidence is fixed without asking: the orchestrator files it under the map or tooling issue it belongs to and opens a session at once, and tells the user afterwards. P36's "only explicitly asked work" covers gaps in other authors' work and follow-up candidates, not our own tools breaking our own rules.
+- Applies at: Answering a work session (P36)
+- Case (2026-12-16): ws-680 reported that 20 trace/record scripts (101 harness scripts in all) under `tools/fold-v2/harness/` start servers without a per-run `CUBRID_TMP`, so the adoption socket sits in `/tmp` shared by every process of the user, and one r680 trace record had mixed in another channel; the orchestrator asked the user "고칠까요?". The user: "아까 고칠까요 물어본거 고쳐. 왜 물어보고 앉아있어?" Filed #739 and opened ws-739.
+- Source: the user, to the orchestrator session
