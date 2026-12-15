@@ -7,6 +7,7 @@
 #   refuse       max_server_memory_size below the booted server's RSS: non-DBA connect refused (-1434), DBA runs
 #   hold         the limit crossed while a non-DBA session holds a transaction: execute -1434, commit OK
 #   startup      max_server_memory_size below data_buffer_size + log_buffer_size: the server does not start
+#   a8           test_fold_wire's 16383-deep expression under the default APPL_SERVER_MAX_SIZE_HARD_LIMIT (1G)
 #   yield        a broker reset yields two idle AUTO sessions: one is claimed warm by its next statement, the other's
 #                client leaves and the session control daemon expires it (session_state_timeout=60, up to 130 s)
 # TRACE=1: the install is an instrumented trace build; its TLATRACE events go to $OUT/trace.raw, converted into
@@ -125,9 +126,19 @@ case $SC in
     grep -h STEP "$OUT/idle.out" "$OUT/abandon.out"
     for i in $(seq 1 130); do grep -q 'a=Expire' "$OUT/trace.raw" 2>/dev/null && break; sleep 1; done
     echo "STEP expired $(grep -c 'a=Expire' "$OUT/trace.raw" 2>/dev/null)" ;;
+  a8)
+    # the a8 statement of unit_tests/fold test_fold_wire (16383 nested 1+) under the default hard limit (1G)
+    start_all || { echo "ABORT: start"; exit 2; }
+    python3 -I -c "print('SELECT ' + '1+'*16383 + '1')" > "$OUT/a8.sql"
+    $J u1 sqlfile "$OUT/a8.sql" 2>&1 | grep STEP | cut -c1-200
+    for p in $(pgrep -u "$USER" -x cub_cas) $(pgrep -u "$USER" -f "cub_server $DB\$"); do
+      [ "$(readlink /proc/$p/exe | cut -c1-${#INST})" = "$INST" ] && echo "STEP peak $(cat /proc/$p/comm) $(grep VmHWM /proc/$p/status | tr -s ' ')"
+    done
+    echo "STEP after $($J u1 psize 2>&1 | grep 'STEP connect')"
+    grep -h -i 'hard limit\|HAS EXCEEDED' "$OUT"/sql_log/* "$INST"/log/broker/*.log 2>/dev/null | tail -3 ;;
   *)
     start_all || { echo "ABORT: start"; exit 2; }
-    ARG5=""; [ "$SC" = hard ] && ARG5=${IN_LIST:-200000}
+    ARG5=""; [ "$SC" = hard ] && ARG5=${IN_LIST:-20000}	# 200000 overflows the session thread stack in the parser walk (#731)
     $J u1 ${SC%%-*} $ARG5 > "$OUT/client.out" 2>&1 &
     CP=$!
     if [ "$SC" = psize ]; then sleep 3; cubrid broker status -b > /dev/null 2>&1 < /dev/null; cubrid broker status > "$OUT/status.out" 2>&1 < /dev/null; sed -n '1,30p' "$OUT/status.out" | grep -E 'PSIZE|^ +[0-9]+ ' ; fi

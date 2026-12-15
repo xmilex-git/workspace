@@ -64,6 +64,12 @@ public class Mem676 {
       for (int i = 0; i < 600 && !f.exists (); i++) Thread.sleep (100);
       try { s.execute ("select 1 from db_root"); step ("execute", "OK"); } catch (SQLException e) { step ("execute", err (e)); }
       try { c.commit (); step ("commit", "OK"); } catch (SQLException e) { step ("commit", err (e)); }
+    } else if (mode.equals ("sqlfile")) {
+      // one statement read from the file named by the 6th argument (a8: an expression 16383 levels deep)
+      String sql = new String (java.nio.file.Files.readAllBytes (java.nio.file.Paths.get (a[5]))).trim ();
+      if (sql.endsWith (";")) sql = sql.substring (0, sql.length () - 1);
+      try { ResultSet r = s.executeQuery (sql); r.next (); step ("sqlfile", "OK " + r.getString (1)); c.commit (); }
+      catch (SQLException e) { step ("sqlfile", err (e)); }
     } else if (mode.equals ("idle") || mode.equals ("abandon")) {
       // a yield (broker reset) comes while the session is idle; idle then runs a statement (a warm claim),
       // abandon leaves its kept session to the session control daemon
