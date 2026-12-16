@@ -625,3 +625,15 @@ its provisional status is carried into what it decides.
 - **Answers it came from (2026-12-15):** #680 I12 grill Q1–Q3 (ws-680): HA notification by closing idle sessions of a
   rejected type through `handle_reset`, no redirect (ADR 0078 ack-slot rejection + altHosts instead), sessions in a
   transaction reset at its end as on develop — the user chose "B: 유휴 연결 닫기".
+
+## A statement develop accepts but can never run may fail at compile time
+
+- **Rule:** in CAS fold work, when keeping develop's behavior would let a statement crash the whole server at compile
+  time (the fold compiles inside `cub_server`), an existing limit that develop already applies at execution
+  (`max_recursion_sql_depth`, -1137) is applied at compile time instead; a statement develop accepts but can never
+  execute (a view, a prepared statement) then fails when it is created, with develop's error code. A higher fixed
+  constant that only rescues unexecutable objects is not taken. Recommend applying the existing limit, with a line
+  in the owning ADR, `GLOSSARY.md` and the #662 spec-change list.
+- **Case (2026-12-16):** #736, a set-operation chain of more than 400 arms: develop creates `CREATE VIEW v AS select 0
+  a union all ... select 499` and prepares `PREPARE s FROM '...500 arms...'`, and both fail with -1137 when run; the
+  fold's server died compiling them. The user approved rejecting them at creation with -1137 ("승인").
