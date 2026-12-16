@@ -10,6 +10,9 @@ Code: fork branch `cas-fold-v2` commit `11848adef9` (worktree `/home/cubrid/dev/
 ## Relationship to B1b AutoSession and A3/B3 models
 
 - **B1b `AutoSession`** (`docs/tla/CBRD-27430-B1b/AutoSession.tla`): claim C6 allows an AUTO session to yield only when nothing of the connection would be lost (`con_status == CON_STATUS_OUT_TRAN && num_holdable_results == 0 && cas_change_mode == AUTO && !is_xa_prepared () && !csc_has_method_callback_state ()`). This stage strengthens C6 in `driver_session.cpp` (`request_loop`), `cas_dispatch.c`, and `cas_conn_helpers.c` with `!stream_from_is_open () && !stream_from_holds_download () && !hm_has_result_tied_to_tran ()`, and `StreamOwnership.tla` verifies that yield leaves a kept session clean and immediately usable on resume with a fresh `client_id` and `trid` (C2).
+- **#726 `ReadAhead`** (`docs/tla/CBRD-27430-readahead`): a stream request is an ordinary request on the wire; the
+  session's read-ahead serves the requests of an upload in order whatever their boundaries, and an open stream keeps
+  the session from its idle wait (`InTran` there).
 - **A3 `FoldBoundary` & B3 `HaGate`**: `StreamBoundary.tla` extends the in-process `enter_server ()` / `exit_server ()` boundary (`abort_tran_on_error`, `modification_is_refused`, `reset_on_commit`) to the 7 byte-stream operations (`xstream_*`), `session_take_stream_session` re-entrancy (H1), and control-channel cancel delivery / `db_set_interrupt (0)` clearing (H2).
 
 ## Claim and sources

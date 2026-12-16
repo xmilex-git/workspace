@@ -1,0 +1,11 @@
+TLATRACE seq=0 p=3618511 a=Top idle=0
+TLATRACE seq=1 p=3618511 a=EnterPoll
+TLATRACE seq=2 p=3618511 a=PollData n=20 k=8
+TLATRACE seq=3 p=3618511 a=Begin ok=1
+TLATRACE seq=4 p=3618511 a=Serve k=12
+TLATRACE seq=5 p=3618511 a=Exec
+TLATRACE seq=6 p=3618511 a=Top idle=1
+TLATRACE seq=7 p=3618511 a=EnterPoll
+TLATRACE seq=8 p=3618509 a=Yield
+TLATRACE seq=9 p=3618511 a=PollWake y=1
+TLATRACE seq=10 p=3618511 a=Reset

@@ -1,0 +1,14 @@
+TLATRACE seq=0 p=3619744 a=Top idle=0
+TLATRACE seq=1 p=3619744 a=EnterPoll
+TLATRACE seq=2 p=3619744 a=PollData n=20 k=8
+TLATRACE seq=3 p=3619744 a=Begin ok=1
+TLATRACE seq=4 p=3619744 a=Serve k=12
+TLATRACE seq=5 p=3619744 a=Exec
+TLATRACE seq=6 p=3619744 a=Top idle=1
+TLATRACE seq=7 p=3619744 a=EnterPoll
+TLATRACE seq=8 p=3619744 a=PollData n=12 k=8
+TLATRACE seq=9 p=3619744 a=Begin ok=1
+TLATRACE seq=10 p=3619744 a=Serve k=4
+TLATRACE seq=11 p=3619744 a=EnterPoll
+TLATRACE seq=12 p=3619744 a=Fail
+TLATRACE seq=13 p=3619744 a=Reset

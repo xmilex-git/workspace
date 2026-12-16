@@ -1,0 +1,43 @@
+TLATRACE seq=0 p=3617345 a=Top idle=0
+TLATRACE seq=1 p=3617345 a=EnterPoll
+TLATRACE seq=2 p=3617345 a=PollData n=20 k=8
+TLATRACE seq=3 p=3617345 a=Begin ok=1
+TLATRACE seq=4 p=3617345 a=Serve k=12
+TLATRACE seq=5 p=3617345 a=Exec
+TLATRACE seq=6 p=3617345 a=Top idle=1
+TLATRACE seq=7 p=3617345 a=EnterPoll
+TLATRACE seq=8 p=3617345 a=PollData n=20 k=8
+TLATRACE seq=9 p=3617345 a=Begin ok=1
+TLATRACE seq=10 p=3617345 a=Serve k=12
+TLATRACE seq=11 p=3617345 a=EnterPoll
+TLATRACE seq=12 p=3617345 a=PollData n=8 k=8
+TLATRACE seq=13 p=3617345 a=Exec
+TLATRACE seq=14 p=3617345 a=Top idle=1
+TLATRACE seq=15 p=3617345 a=EnterPoll
+TLATRACE seq=16 p=3617345 a=PollEof
+TLATRACE seq=17 p=3617345 a=Reset
+TLATRACE seq=18 p=3617421 a=Top idle=0
+TLATRACE seq=19 p=3617421 a=EnterPoll
+TLATRACE seq=20 p=3617421 a=PollData n=8 k=8
+TLATRACE seq=21 p=3617421 a=Begin ok=1
+TLATRACE seq=22 p=3617421 a=EnterPoll
+TLATRACE seq=23 p=3617421 a=PollData n=20 k=12
+TLATRACE seq=24 p=3617421 a=Exec
+TLATRACE seq=25 p=3617421 a=Top idle=1
+TLATRACE seq=26 p=3617421 a=Serve k=8
+TLATRACE seq=27 p=3617421 a=Begin ok=1
+TLATRACE seq=28 p=3617421 a=EnterPoll
+TLATRACE seq=29 p=3617421 a=PollData n=20 k=20
+TLATRACE seq=30 p=3617421 a=Exec
+TLATRACE seq=31 p=3617421 a=Top idle=1
+TLATRACE seq=32 p=3617421 a=EnterPoll
+TLATRACE seq=33 p=3617421 a=PollData n=4 k=4
+TLATRACE seq=34 p=3617421 a=EnterPoll
+TLATRACE seq=35 p=3617421 a=PollData n=16 k=4
+TLATRACE seq=36 p=3617421 a=Begin ok=1
+TLATRACE seq=37 p=3617421 a=Serve k=12
+TLATRACE seq=38 p=3617421 a=Exec
+TLATRACE seq=39 p=3617421 a=Top idle=1
+TLATRACE seq=40 p=3617421 a=EnterPoll
+TLATRACE seq=41 p=3617421 a=PollEof
+TLATRACE seq=42 p=3617421 a=Reset

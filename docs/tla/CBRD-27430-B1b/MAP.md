@@ -19,6 +19,11 @@ session too. The design is verified before its implementation, which lands on #6
 **#689** name the code the fix changes, at fork `e0427a5e14` and cf680 `40d28f3500` (I12); the trace witnesses of the
 ON paths are recorded on the implementation (step 8).
 
+**#726** ([한 번 읽기](https://github.com/xmilex-git/workspace/issues/726)): the reads that carry a request (the header, the
+body and the read-ahead between them) are `docs/tla/CBRD-27430-readahead` (`ReadAhead`): this model's `Request` and
+`WakeSeen` are there split into the reads; C6 holds for a header the read-ahead hands out after a yield, which only
+`registry_auto_begin_request` refuses.
+
 Code: fork branch `cas-fold-v2`, B1b commit on `7327db817` (worktree `~/dev/cubrid-worktree/cas-fold-v2`); the
 line numbers below are at that commit, except the seat rows (#672: `BTop`, `BSlot`, `BTimeout`, `CStart`, `CTCas`,
 `CTWake`, `Wch`, `Send`, `seats`, `wanted`), which are at the #672 worktree `cas-fold-v2-672` on `29d7f767cc`. Old implementation: `cas-merge` @ `cdb9da11e`, the attribution table's late

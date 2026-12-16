@@ -1,0 +1,14 @@
+TLATRACE seq=0 p=1 a=Top idle=0
+TLATRACE seq=1 p=1 a=EnterPoll
+TLATRACE seq=2 p=1 a=PollData n=5 k=2
+TLATRACE seq=3 p=1 a=Begin ok=1
+TLATRACE seq=4 p=1 a=Serve k=3
+TLATRACE seq=5 p=1 a=Exec
+TLATRACE seq=6 p=1 a=Top idle=1
+TLATRACE seq=7 p=1 a=EnterPoll
+TLATRACE seq=8 p=1 a=PollData n=3 k=2
+TLATRACE seq=9 p=1 a=Begin ok=1
+TLATRACE seq=10 p=1 a=Serve k=1
+TLATRACE seq=11 p=1 a=EnterPoll
+TLATRACE seq=12 p=1 a=Fail
+TLATRACE seq=13 p=1 a=Reset
