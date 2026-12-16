@@ -529,3 +529,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `07240c2f7c` has 75 (fold 45 test binaries, tla 30 spec directories).
 - Source: ws-735
 
+
+### P53 — a crash cub_master hid
+- Rule: A fold root fails at its end on any record in its `log/coredump` (`er_print_crash_callstack`: server, CAS, csql, master, PL and the utilities write one) and at a server stop whose server is not the one its start left (`note_server`); a binary whose tests crash a program on purpose sets `crashes_expected` on its root in `main`, and a test that kills the server on purpose and takes the one cub_master starts again calls `note_server (db)` after it.
+- Applies at: Layers and fixtures (fold)
+- Case (2026-12-16, #742): `test_fold_keep_on_timeout` crashed its optdebug server at every run (`tls_check_end`
+  assert, driver_session.cpp:771) and passed whenever cub_master's restart came before the driver's reconnect; only
+  the record in `log/coredump` and the new server pid showed it, and nothing checked either. With the check, the whole
+  fold run of `2f54cf2ce1` (543 items) failed exactly `test_fold_keep_on_timeout(_mc)` on both signs; at `2cf67a82a8`
+  (the `cas_network.c` fix) 541/541 passed. "Server revive success" in cub_master's log is `er_log_debug`, off by
+  default, so it is no sign.
+- Source: ws-742
