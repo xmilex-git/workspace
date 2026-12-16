@@ -171,14 +171,14 @@ Before reading the diff, decide whether the JIRA issue describes a real problem,
 
 1. Run the ticket's repro on a develop build (the PR's merge-base or the latest develop CI tarball), reusing evidence that already shows it (CI, `test_result.md`, the ticket's attachments).
 2. Give one verdict (GLOSSARY "문제 판정"): **실제 문제**, **스펙상 문제 아님** (it expects what the SQL standard or the CUBRID manual does not promise), **현장에서 안 쓰는 형태** (reproduces, but no real workload takes that path), **재현 안 됨**, or **스펙 밖이지만 다른 엔진은 함**.
-3. Before calling it 스펙상 문제 아님 or 현장에서 안 쓰는 형태, run the expected behavior on PostgreSQL and Oracle Free (this host's containers); when either behaves as the ticket expects, the verdict is 스펙 밖이지만 다른 엔진은 함 — CUBRID may move to that behavior, so it is asked, never settled alone. Observed behavior of either engine may be cited anywhere; their internals never.
+3. Before calling it 스펙상 문제 아님 or 현장에서 안 쓰는 형태, run the expected behavior on PostgreSQL and Oracle Free (this host's containers); when either behaves as the ticket expects, the verdict is 스펙 밖이지만 다른 엔진은 함 — CUBRID may move to that behavior, so the session decides whether the PR's direction is right for CUBRID and its developers and states that call with its reason. Observed behavior of either engine may be cited anywhere; their internals never.
 4. Write the verdict, the repro run and the other engines' results in the report's `## 문제 판정`.
 
 Settled so far: the row order of a result with no ORDER BY (a GROUP BY output, a parallel scan's output) is not a problem (P58 case).
 
 Rules:
-- A PR whose problem verdict (Step 2b) is not 실제 문제 and that costs develop something (a slower shape, a statement it now refuses, an optimization it turns off, a changed error) gets a Blocking finding asking to drop that change when the verdict is 스펙상 문제 아님 or 재현 안 됨, citing the SQL standard, the CUBRID manual, another engine's observed behavior or the run; 현장에서 안 쓰는 형태 is a Non-blocking question, 스펙 밖이지만 다른 엔진은 함 is asked before the verdict (P60), and a change that costs develop nothing is a Non-blocking question whatever the verdict. (P58)
-- A problem verdict or a develop-diff row the rules here do not settle — a 스펙상 문제 아님, 현장에서 안 쓰는 형태 or 스펙 밖이지만 다른 엔진은 함 no rule here covers, or a doubt that it is 실제 문제 — is asked before the verdict, as a 확인 요청 under cubrid-orchestrate and of the user otherwise, and the answer is written into this skill at once (the rule in SKILL.md, the case in PITFALLS.md); when the answer does not show its principle, one short follow-up offers the candidate readings and the one the user picks is written. (P60)
+- A PR whose problem verdict (Step 2b) is not 실제 문제 and that costs develop something (a slower shape, a statement it now refuses, an optimization it turns off, a changed error) gets a Blocking finding asking to drop that change when the verdict is 스펙상 문제 아님 or 재현 안 됨, citing the SQL standard, the CUBRID manual, another engine's observed behavior or the run; 현장에서 안 쓰는 형태 is a Non-blocking question, 스펙 밖이지만 다른 엔진은 함 is the session's call on whether CUBRID should move there (P60), and a change that costs develop nothing is a Non-blocking question whatever the verdict. (P58)
+- A problem verdict or a develop-diff row the rules here do not settle — a 스펙상 문제 아님, 현장에서 안 쓰는 형태 or 스펙 밖이지만 다른 엔진은 함 no rule here covers, or a doubt that it is 실제 문제 — is decided by the reviewing session itself, weighing what serves CUBRID and the developers who use and maintain the code, and stated with its evidence in the report; the decision is written into this skill at once (the rule in SKILL.md, the case in PITFALLS.md), and a later correction by the user replaces that rule. (P60)
 
 ### Step 3: Review
 
@@ -323,20 +323,20 @@ Every surviving finding needs a code snippet or diagnostic as evidence.
 
 A finished ~40-line report is in `example-report.md` — a shape anchor, not a template to fill out verbatim.
 
-## Mandatory: Grill the Review (`grilling` + `domain-modeling`)
+## Mandatory: Self-Grill the Review (`domain-modeling`)
 
-Every review report goes through a grill with the user before anything is rendered for posting. Single-pass reviews drift toward weak evidence ("might be wrong" hedges), pre-existing-issue leakage, mis-scoped findings, and verdicts that don't match the findings. The grill is where the reviewer's decisions get made.
+Every review report goes through a self-grill before anything is rendered for posting: the reviewing session works the design tree below itself, as a reviewer better than the human one would (AGENTS.md), weighing what serves CUBRID and its developers, and asks the user only a decision that is theirs as owner. Single-pass reviews drift toward weak evidence ("might be wrong" hedges), pre-existing-issue leakage, mis-scoped findings, and verdicts that don't match the findings. The grill is where the reviewer's decisions get made.
 
-Run it by invoking two skills with the Skill tool: `grilling` (the interview loop) and `domain-modeling` (the glossary discipline). `grill-with-docs` composes the same pair, but it is user-invoked only (`disable-model-invocation`), so this skill calls the two directly.
+Run it with the `domain-modeling` discipline (Skill tool) for terms; the `grilling` interview loop with the user runs only when the user asks to be grilled in the message that triggered this skill.
 
 - **Design tree**: the reviewer's decisions.
   - For each finding: keep, drop, severity, wording.
   - The JIRA -> Engine PR verdict, the TC verdict and the TLA+ verdict.
-  - Each claim of the TLA+ model (the user owns the claims; a claim is never dropped or weakened to get a pass, except a narrowing P41 leaves to the reviewing session) and each fairness or environment assumption it needs.
+  - Each claim of the TLA+ model (a claim is never dropped or weakened to get a pass, except a narrowing P41 leaves to the reviewing session) and each fairness or environment assumption it needs.
   - The review event for the engine PR and for each TC PR (Approve / Comment / Request changes).
   - What gets posted.
-- **Rounds**: ask each round's frontier at once, numbered, in Korean. Give each question a recommended answer and the SQL or code it hinges on. A verdict question waits until the findings it depends on are settled.
-- **Facts are yours**: what the code does, what CI showed, whether a scenario reproduces. Look it up or run it (Step 3c) instead of asking.
+- **Rounds**: settle each round's frontier at once, numbered, each decision with the SQL or code it hinges on. A verdict question waits until the findings it depends on are settled.
+- **Facts and decisions are yours**: what the code does, what CI showed, whether a scenario reproduces — look it up or run it (Step 3c) — and every technical call the tree holds.
 - **domain-modeling**: when a round settles a term (a CUBRID-internal concept the report glosses, or review vocabulary such as TC PR), write it to the repo's `GLOSSARY.md` at once if the repo has one. That file is a glossary only.
 - **Review angle** (check every round):
   - each finding has file:line evidence with no hedging,
@@ -350,11 +350,11 @@ Run it by invoking two skills with the Skill tool: `grilling` (the interview loo
   - every blocking finding states defect -> cause -> impact,
   - every sentence has an acting subject and a concrete verb; no evaluative word, label prefix or unverified hedge; every number carries its default, build or row count (Plain Language, voice-guide 1b).
 
-Completion: the frontier is empty and the user has confirmed. Then revise the report in place, drop what the grill dropped, and fill the `**리뷰 결정:**` header line. The only skip is the user saying "skip grill" (or "no grill", "just push it") in the message that triggered this skill.
+Completion: the frontier is empty. Then revise the report in place, drop what the self-grill dropped, and fill the `**리뷰 결정:**` header line.
 
 ## Step 6: Render Post-Ready Comments (voice-guide)
 
-After the grill finalizes `PR-<NUMBER>-report.md`, convert the surviving findings into review comments a CUBRID maintainer could paste as-is, following `voice-guide.md`. Save them to `PR-<NUMBER>-comments.md` in the same `PR-<NUMBER>/` directory, with one section per PR that gets a review (the engine PR and each TC PR). Put the review event (Approve / Comment / Request changes) above each section's bodies as metadata, never inside a body. Do **not** auto-post to GitHub — posting is outward-facing and requires explicit user confirmation, except in an orchestrated work session, which posts what it settled (P41). After saving, print the comments file path.
+After the self-grill finalizes `PR-<NUMBER>-report.md`, convert the surviving findings into review comments a CUBRID maintainer could paste as-is, following `voice-guide.md`. Save them to `PR-<NUMBER>-comments.md` in the same `PR-<NUMBER>/` directory, with one section per PR that gets a review (the engine PR and each TC PR). Put the review event (Approve / Comment / Request changes) above each section's bodies as metadata, never inside a body. Do **not** auto-post to GitHub — posting is outward-facing and requires explicit user confirmation, except in an orchestrated work session, which posts what it settled (P41). After saving, print the comments file path.
 
 Mapping from report to comments:
 
@@ -362,7 +362,7 @@ Mapping from report to comments:
 - Each **Non-blocking** finding -> a comment; `NIT:` is the only severity label allowed in comment bodies, and `NIT:` labels only a trivial item (a stray blank line, a typo, a naming nit); a Non-blocking finding with substance — a coverage gap, a description claim the code contradicts — carries no label and is written in the suggestion voice (`~는 어떨까요?`). (P18)
 - **Existing Comments** the report listed as unresolved: do **not** re-post a near-duplicate. Note in `PR-<NUMBER>-comments.md` that they should be answered as a reply on the existing thread instead.
 - Optional top-level comment: one short paragraph summarizing the PR in plain human tone (no `##` headers, no verdict label, no lane / meta terms), followed by `확인 부탁드립니다` and `추가로 논의가 필요해 보이는 항목` groupings for documentation / scope items. Requests about the JIRA ticket (linking a duplicate, recording a regression cause) go here as asks to the author; this skill never writes to JIRA.
-- On another team's PR, missing JIRA attachments (`design.md` / `test.md`), a missing regression TC and absent CI stay out of the post-ready comments by default — they are recorded in the local report's tables, and posting one is a grill question whose recommended answer is "don't post". (P19)
+- On another team's PR, missing JIRA attachments (`design.md` / `test.md`), a missing regression TC and absent CI stay out of the post-ready comments by default — they are recorded in the local report's tables, and the session leaves them unposted. (P19)
 - When a reviewer proposes a different architecture as a follow-up, the reply states the principle the PR protects, says the structure is open under that principle, and closes with "이슈로 올려 <reviewer>님께 assign, 검토 부탁" — no commitment to implement; the user decides whether to file it. (P20)
 - When the user says a posted comment looks cut off, first establish the client they read it on (GitHub's Android app clips paragraphs that hold inline code), report server-side integrity as its own fact ("stored in full"), and write phone-read text as plain paragraphs without inline code or bold. (P21)
 - Fetch PR comments with gh api --paginate so reviews past page 1 are never truncated; when routing findings to a local peer session (such as hc send) instead of GitHub, inspect the peer's worktree read-only (git -C <peer> log, status -s, diff) and re-check paginated PR comments first so already-fixed, in-flight or externally-reported items are not duplicated. (P35)
@@ -385,4 +385,4 @@ The same skill serves when a CUBRID reviewer comments on the user's PR and the u
 - Replies on the user's own PR follow `voice-guide.md` (§1b tone): Korean, identifiers in backticks, actor-subject sentences, results with build and row counts (`debug 빌드: … / release 빌드: …`), no `문제:`/`원인:` labels, no evaluative words, no emoji, ending on a fact or a question; when the user finds an explanation hard to follow, go one decision at a time with the actual SQL. (P22)
 - A review the user pastes is not turned straight into fixes: every finding is checked statically at the reviewed SHA and at runtime, and reported with verdict, measurement, the intent behind the code (which decision, which ticket) and what was missed then, before any edit. (P23)
 - A reviewer-suggested assert goes in its own commit and is gated by optdebug CTP; one that fires is removed and the reply quotes the SQL case; no assert is added to develop-origin behavior the PR only moved (reply "develop 에서도 나는 동작, 별도 이슈"); every accepted change keeps develop's error code and message. (P24)
-- Decisions on what to change are grilled with the user first; replies are posted only after explicit confirmation, one review per PR with `commit_id` at that PR's head SHA (Step 6).
+- Decisions on what to change are the session's, made with the evidence above and reported; replies are posted by the session, one review per PR with `commit_id` at that PR's head SHA (Step 6).

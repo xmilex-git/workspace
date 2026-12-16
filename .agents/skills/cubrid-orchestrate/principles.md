@@ -1,9 +1,10 @@
-# The user's decision principles
+# Decision principles
 
-The tacit knowledge behind the user's answers to brought-up questions, written so the next question of the same
-kind is answered from the rules (SKILL.md "Answering a work session", P15). Each principle: the rule, how to
-apply it, and the answers it came from. A principle the user marked as provisional says so; it is applied, and
-its provisional status is carried into what it decides.
+The principles behind the decisions the orchestrator settles itself and behind the user's answers, written so the
+next question of the same kind is answered from the rules (SKILL.md "Answering a work session", P15). Each
+principle: the rule, how to apply it, and the cases it came from. A principle the user wrote or corrected binds; one
+the orchestrator settled stands until the user corrects it. A principle the user marked as provisional says so; it
+is applied, and its provisional status is carried into what it decides.
 
 ## Who gets a new CBRD issue
 

@@ -19,7 +19,7 @@ model's state? The pilot is `docs/tla/CBRD-27430-slot` (#685) with its tests in 
 Every mutant item is proven by `tools/tla/mutant-paths`: it fails on a build with `mutants/<Mutant>.patch` (the
 model's defect written into the code) and passes without it.
 A mutant item that passes on its own mutant build proves nothing; its patch or its driver step is fixed before the item counts. (P10)
-A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, after the user's decision, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12). (P23)
+A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, on the session's judgment reported with its evidence, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12). (P23)
 
 ## Files
 
@@ -82,6 +82,6 @@ A mutant that survives because the code's other path does the same work (the def
   When the model is more permissive than the code (an interleaving the code's threads cannot produce), the path is
   generated under an `ACTION_CONSTRAINT` of the spec that excludes it (`Followable` in SlotLend.tla), MAP.md records
   the over-approximation, and the witness cfg names the constraint; when the outcome itself is unreachable in the
-  code, the model's guard is fixed after the user's decision, never the test. (P12)
+  code, the model's guard is fixed on the session's judgment reported with its evidence, never the test. (P12)
 - A path-generation `ACTION_CONSTRAINT` is shown to bite before its paths are used: the regenerated path no longer contains the step it excludes; the conjunction bullets of a multi-line constraint start at one column, since a `/\` one column off parses into another formula without an error. (P15)
 - A step the path tests cannot drive (an error of the code's own files) is turned off by a constant of the spec in the witness and mutant cfgs, never by an `ACTION_CONSTRAINT`, when it can be the last step of a counterexample: TLC checks the invariant on a successor the action constraint refuses, so the excluded step still ends the path. (P24)

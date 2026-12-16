@@ -184,7 +184,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   its call sites it selects 37 of 99 items.
 
 ### P23 — a masked mutant leaves the model
-- Rule: A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, after the user's decision, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12).
+- Rule: A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, on the session's judgment reported with its evidence, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12).
 - Applies at: TLA-PATHS.md Which paths
 - Case (2026-12-10, CBRD-27430-slot, #698 round 2): `intr_no_pass` (an interrupted waiter does not pass on the free
   slot a release left for it) survived its path test, and once `Interrupt` reached only a suspended waiter (the
@@ -540,3 +540,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   (the `cas_network.c` fix) 541/541 passed. "Server revive success" in cub_master's log is `er_log_debug`, off by
   default, so it is no sign.
 - Source: ws-742
+
+### P54 — a wire read after its request returned
+- Rule: A path test reads an engine object through a bridge only while the object lives: an object local to a request (`fn_csql_request`'s `csql_tool_wire wire`) is gone once its actor parks at `cmd.done`, so the driver reads the state it ended with (a destructor under `CUBRID_UNIT_TEST_ENABLED` keeps it on its thread, read through `inject`), never the pointer it took at the start; a `_mc` item that alone diverges on such a read is read as this first.
+- Applies at: TLA+ spec to unit test (drivers)
+- Case (2026-12-16, #743): `tla_ToolFiles.witness-torn-send_mc` and `tla_ToolFilesTrace.witness-trace-{killed,sendstop}_mc`
+  diverged at every run with `mtx: code held, model free` (5/5 at `085838f56f`); `MODEL_PATH_TRACE=2` showed S at
+  `cmd.done` at the diverging step: a torn frame or a dead tool ends the request with no reply, and the driver still
+  `try_lock`ed the wire's mutex on the stack the request had left, which glibc's checked `free` (`MALLOC_CHECK_=3`) on
+  the same thread overwrote; the plain items passed on stale bytes. With `bridge_csql_wire_end` the three `_mc` items
+  passed 20/20, the 80 `CBRD-27430-files` items passed and the 10 ToolFiles mutants were still killed.
+- Source: ws-743

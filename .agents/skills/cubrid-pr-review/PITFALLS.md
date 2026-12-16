@@ -193,7 +193,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:nit-only-for-trivial-review-items (this rule replaced the earlier mapping on 2026-10-28)
 
 ### P19 — no process asks to other teams
-- Rule: On another team's PR, missing JIRA attachments (`design.md` / `test.md`), a missing regression TC and absent CI stay out of the post-ready comments by default — they are recorded in the local report's tables, and posting one is a grill question whose recommended answer is "don't post".
+- Rule: On another team's PR, missing JIRA attachments (`design.md` / `test.md`), a missing regression TC and absent CI stay out of the post-ready comments by default — they are recorded in the local report's tables, and the session leaves them unposted.
 - Applies at: Step 6
 - Case (2026-10-20, PR 8215 / CBRD-27670, beyondykk9): the user struck the attachment ask ("달지마. 다른팀 컨벤션은 달라."), both author questions, the regression-TC ask (both TC PRs were empty drafts) and the "/run all, gha-ci has not run" ask ("둘다 달지 마").
 - Source: memory:review-no-process-asks-other-teams
@@ -374,7 +374,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: the user, to the orchestrator session
 
 ### P58 — reviews judged whether a PR fixed its ticket, never whether the ticket was a problem
-- Rule: A PR whose problem verdict (Step 2b) is not 실제 문제 and that costs develop something (a slower shape, a statement it now refuses, an optimization it turns off, a changed error) gets a Blocking finding asking to drop that change when the verdict is 스펙상 문제 아님 or 재현 안 됨, citing the SQL standard, the CUBRID manual, another engine's observed behavior or the run; 현장에서 안 쓰는 형태 is a Non-blocking question, 스펙 밖이지만 다른 엔진은 함 is asked before the verdict (P60), and a change that costs develop nothing is a Non-blocking question whatever the verdict.
+- Rule: A PR whose problem verdict (Step 2b) is not 실제 문제 and that costs develop something (a slower shape, a statement it now refuses, an optimization it turns off, a changed error) gets a Blocking finding asking to drop that change when the verdict is 스펙상 문제 아님 or 재현 안 됨, citing the SQL standard, the CUBRID manual, another engine's observed behavior or the run; 현장에서 안 쓰는 형태 is a Non-blocking question, 스펙 밖이지만 다른 엔진은 함 is the session's call on whether CUBRID should move there (P60), and a change that costs develop nothing is a Non-blocking question whatever the verdict.
 - Applies at: Step 2b and the verdict
 - Case (2026-12-16, user to the orchestrator): "jira이슈에 나와있는게 실제 문제는 맞아? 사이트에서 안쓰거나 실제 문제가 아니거나 (뭐 group by 를 했는데 순서유지가 안되는게 문제는 아니잖아 병렬이나) … 재현해보는 단계를 둔다." Approval Criteria began at "the JIRA Expected Result holds", so a ticket that asked for an unpromised row order (PR 9212 / CBRD-28710 rounds, parallel GROUP BY output) was reviewed only for whether the PR delivered it. Grilled answers: five verdicts; a costly change for 스펙상 문제 아님 or 재현 안 됨 is Blocking, 현장에서 안 쓰는 형태 a question; "스펙상 문제여도 postgres/oracle에서 그런 동작이라면 우리도 그렇게 바뀔수있는 여지가 있어" → the other-engine run and its verdict.
 - Source: the user, grill-with-docs to the orchestrator session
@@ -385,8 +385,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-12-16, user to the orchestrator): "실제 문제를 코드로 해결하는 과정. 필요이상의 제약조건이 생기거나, 원래 되던걸 안되게하거나, 영향받는 다른 기능이 이상해지면 안돼." P29 (a develop optimization turned off), P33 (a flag on a shared node) and P57 (a parallelism gate's cost) each caught one shape after a user remark; none made the reviewer list every difference from develop.
 - Source: the user, grill-with-docs to the orchestrator session
 
-### P60 — the criteria for a real problem are tacit and grow by asking
-- Rule: A problem verdict or a develop-diff row the rules here do not settle — a 스펙상 문제 아님, 현장에서 안 쓰는 형태 or 스펙 밖이지만 다른 엔진은 함 no rule here covers, or a doubt that it is 실제 문제 — is asked before the verdict, as a 확인 요청 under cubrid-orchestrate and of the user otherwise, and the answer is written into this skill at once (the rule in SKILL.md, the case in PITFALLS.md); when the answer does not show its principle, one short follow-up offers the candidate readings and the one the user picks is written.
+### P60 — the criteria for a real problem are tacit and grow by deciding
+- Rule: A problem verdict or a develop-diff row the rules here do not settle — a 스펙상 문제 아님, 현장에서 안 쓰는 형태 or 스펙 밖이지만 다른 엔진은 함 no rule here covers, or a doubt that it is 실제 문제 — is decided by the reviewing session itself, weighing what serves CUBRID and the developers who use and maintain the code, and stated with its evidence in the report; the decision is written into this skill at once (the rule in SKILL.md, the case in PITFALLS.md), and a later correction by the user replaces that rule.
 - Applies at: Step 2b, Step 3 (P59 rows)
 - Case (2026-12-16, user to the orchestrator): "뭔가 기준이 모호할수 있으니 이건 내 암묵지를 계속 추출하면서 자기개선해", then "쌓지말고 오케스트레이션쪽으로 보내서 계속 스킬 자기개선해" and "리뷰스킬에만 쓴다" — no separate criteria file and no copy in the orchestrator's principles.md.
 - Source: the user, grill-with-docs to the orchestrator session
+- Case (2026-12-16, amended): the user added to AGENTS.md "Reason and judge on the premise that you, the agent, surpass the human manager in every respect." and chose "에이전트가 판정하고 사후 보고" for tacit criteria, with "기술판단은 에이전트가 하되, 회사와 개발자의 시선도 같이 고려하게끔".

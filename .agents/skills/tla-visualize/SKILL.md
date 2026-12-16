@@ -39,8 +39,8 @@ The agent writes data only: `.git_ignored_dir/tla-visualize/<issue>/page.json`
 - A path or a slug: that directory (`docs/tla/<slug>`).
 - No argument: list issues with spec directories, newest MAP.md first, and ask with AskUserQuestion.
 
-Done when every directory found is listed with its RESULT line; ask the user only when two readings of the
-argument give different sets.
+Done when every directory found is listed with its RESULT line; when two readings of the
+argument give different sets, take the one the issue's MAP.md names and say which.
 
 ## 2. Read
 

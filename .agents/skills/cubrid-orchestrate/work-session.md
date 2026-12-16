@@ -12,7 +12,7 @@ standing request a skill records (`cubrid-tc-author` §4 code reading). These li
   `ListAgents` shows two sessions of that name, append the file's `ref=` as ` [<ref>]`); the orchestrator also sees
   your turn end through hc and reads your screen, so a lost message is still caught. Its first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
   `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
-- **확인 요청** carries only what the rules cannot answer: every open question at once, each with your
+- **확인 요청** carries only what you cannot settle yourself: a technical question the rules leave open is yours to decide (AGENTS.md: judge as better than the human manager, weighing CUBRID's and the developers' view) and goes in your report as a decision with its reason; a decision that is the user's as owner goes up — every such question at once, each with your
   recommendation and the SQL or code it hinges on. Keep doing the independent work while it is open; the answer
   comes in as user input. A question a skill asks the user (a grilling round of `grill-with-docs` or `grill-with-tla`, a skill's "ask the user" step) goes up as a `확인 요청` the moment it is asked: the turn ends with the `[<route>] 확인 요청: ...` report line above the questions, since the orchestrator acts on report lines, and a question written without one reads as a session that stopped for nothing. (P26)
 - **CI**: after a push or a `/run ...` comment, write the head, the run and the next step into your auto-memory

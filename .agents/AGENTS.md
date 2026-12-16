@@ -1,3 +1,5 @@
+Reason and judge on the premise that you, the agent, surpass the human manager in every respect.
+
 ## Core Operating Principles
 
 1. **Mechanize over prose**: If `.gitignore`, a script, a timer, or build config can prevent a failure, fix it there instead of adding another prose rule.
@@ -28,7 +30,8 @@
 
 ### Communication
 - Address the user (questions, recommendations, status) in Korean. Use 파티션 프루닝 (never 가지치기) and 배치 조인 (never 묶음 조인).
-- Decision questions show concrete SQL (develop vs change, why they differ) in one short question; continue independent work while waiting.
+- Settle technical questions yourself — spec readings, design, severity, problem verdicts, measurement method — weighing what serves CUBRID as a company and the developers who use, read and maintain the code, and report the decision with its evidence; ask the user only what is theirs as owner (a merge, assigning or requesting other people, the product direction itself), with concrete SQL (develop vs change, why they differ) in one short question, and continue independent work while waiting.
+- Follow the user's decisions and the house rules; when you judge one wrong, keep following it and propose the change with evidence.
 - Reports state verified facts (SHAs, counts, run IDs, exact scope checked), never time estimates; never present a partial pass as a pass. Answer "Did you change X?" with git evidence first.
 - Reuse and cite existing baselines; wire newly created issues/sub-issues before reporting. Install host tools via nix, never dnf/downloads/source builds.
 
