@@ -281,10 +281,11 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user, to the orchestrator session
 
 ### P47 — the orchestrator asked whether to fix our own harness breaking a house rule
-- Rule: A defect a session finds in our own tooling (harness, scripts, justfile, skills) that breaks a house rule or can corrupt verification evidence is fixed without asking: the orchestrator files it under the map or tooling issue it belongs to and opens a session at once, and tells the user afterwards. P36's "only explicitly asked work" covers gaps in other authors' work and follow-up candidates, not our own tools breaking our own rules.
+- Rule: A defect a session finds in our own tooling (harness, scripts, justfile, skills) that breaks a house rule or can corrupt verification evidence is fixed without asking: a small one (a test or test-helper defect) by the session that found it, inside its own ticket; a larger one gets a new issue only when it blocks the map's final gate (#662 for map #618), and the orchestrator then opens a session at once and tells the user afterwards. P36's "only explicitly asked work" covers gaps in other authors' work and follow-up candidates, not our own tools breaking our own rules.
 - Applies at: Answering a work session (P36)
 - Case (2026-12-16): ws-680 reported that 20 trace/record scripts (101 harness scripts in all) under `tools/fold-v2/harness/` start servers without a per-run `CUBRID_TMP`, so the adoption socket sits in `/tmp` shared by every process of the user, and one r680 trace record had mixed in another channel; the orchestrator asked the user "고칠까요?". The user: "아까 고칠까요 물어본거 고쳐. 왜 물어보고 앉아있어?" Filed #739 and opened ws-739.
 - Source: the user, to the orchestrator session
+- Case (2026-12-16, amended): five fold issues were filed in one day (#741–#745), three of them test-side defects found by other lanes; the user: "머 이슈가 계속 추가되냐..?", then agreed to "테스트 쪽 작은 결함은 찾은 세션이 자기 티켓 안에서 같이 고치고, 새 이슈는 #662를 실제로 막는 것만 낸다" with "fold좀 빨리 끝내줘".
 
 ### P48 — fold lanes kept writing harness scripts after the user moved fold checks to unit tests
 - Rule: Every fold (map #618) handoff block says that checks are `unit_tests/fold` or `unit_tests/tla_paths` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removed the harness and `just hygiene-check` refuses new files there.
