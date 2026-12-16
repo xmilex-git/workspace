@@ -531,7 +531,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 
 
 ### P53 — a crash cub_master hid
-- Rule: A fold root fails at its end on any record in its `log/coredump` (`er_print_crash_callstack`: server, CAS, csql, master, PL and the utilities write one) and at a server stop whose server is not the one its start left (`note_server`); a binary whose tests crash a program on purpose sets `crashes_expected` on its root in `main`, and a test that kills the server on purpose and takes the one cub_master starts again calls `note_server (db)` after it.
+- Rule: A fold root's conf has `auto_restart_server=no`, so a server that dies stays dead and the test's next request fails; the root also fails at its end on any record in its `log/coredump` (`er_print_crash_callstack`: server, CAS, csql, master, PL and the utilities write one), which catches a crash outside the server or after the last request; a binary whose tests crash a program on purpose sets `crashes_expected` on its root in `main`, and a test that kills the server on purpose starts it again itself.
 - Applies at: Layers and fixtures (fold)
 - Case (2026-12-16, #742): `test_fold_keep_on_timeout` crashed its optdebug server at every run (`tls_check_end`
   assert, driver_session.cpp:771) and passed whenever cub_master's restart came before the driver's reconnect; only
@@ -539,7 +539,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   fold run of `2f54cf2ce1` (543 items) failed exactly `test_fold_keep_on_timeout(_mc)` on both signs; at `2cf67a82a8`
   (the `cas_network.c` fix) 541/541 passed. "Server revive success" in cub_master's log is `er_log_debug`, off by
   default, so it is no sign.
-- Source: ws-742
+- Case (2026-12-16, #745): the server pid check at a stop caught a revived server only after the fact; with
+  `auto_restart_server=no` in the root's conf it went. A SIGKILL of the server inside `test_fold_thin_csql_local`
+  (no crash record) failed the item under the new conf (csql status 1, no rows) and passed with only the conf line
+  removed; `unit-select 085838f56f` passed 541/541. On `6d0c7e546b` the new conf showed a crash the restart had
+  hidden: five `test_fold_util_remote_*interruptedandkilled`/`extractorthreadsstopped` items failed on a dead server
+  whose `log/coredump` record was the `tls_check_end` assert on #743's `csql_Wire_end_gave_up`; with both wire-end
+  names in `tls_Kept` (`0655c3f29f`) `unit-select e2d0952e90` at `c0d90537dd` passed 845/845.
+- Source: ws-742, ws-745
 
 ### P54 — a wire read after its request returned
 - Rule: A path test reads an engine object through a bridge only while the object lives: an object local to a request (`fn_csql_request`'s `csql_tool_wire wire`) is gone once its actor parks at `cmd.done`, so the driver reads the state it ended with (a destructor under `CUBRID_UNIT_TEST_ENABLED` keeps it on its thread, read through `inject`), never the pointer it took at the start; a `_mc` item that alone diverges on such a read is read as this first.
