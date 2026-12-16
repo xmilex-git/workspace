@@ -367,6 +367,7 @@ Mapping from report to comments:
 - When the user says a posted comment looks cut off, first establish the client they read it on (GitHub's Android app clips paragraphs that hold inline code), report server-side integrity as its own fact ("stored in full"), and write phone-read text as plain paragraphs without inline code or bold. (P21)
 - Fetch PR comments with gh api --paginate so reviews past page 1 are never truncated; when routing findings to a local peer session (such as hc send) instead of GitHub, inspect the peer's worktree read-only (git -C <peer> log, status -s, diff) and re-check paginated PR comments first so already-fixed, in-flight or externally-reported items are not duplicated. (P35)
 - A measurement table in a posted comment states the exact SQL expression of every row, and a row whose shape differs from the header's generic form gets its own expression: the author re-measures what the comment says, not what the reviewer ran. (P42)
+- A review or reply body that names a PR or issue of another repository writes it as `<owner>/<repo>#<n>` (`CUBRID/cubrid-testcases-private-ex#5891`), never a bare `#<n>` or `private-ex #<n>`: GitHub links a bare number to that number in the repository the body is posted in. (P61)
 
 Before saving, run the `voice-guide.md` Section 7 self-checklist (no English headers in bodies, no `Why:` / `Fix:` labels, every comment ends in a human ending, identifiers English, only `NIT:` as a label, no emoji / `LGTM` / `Strongly recommend`, no lane / meta terms, no comment body over 6 lines).
 

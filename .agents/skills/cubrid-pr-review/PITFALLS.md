@@ -392,3 +392,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-12-16, user to the orchestrator): "뭔가 기준이 모호할수 있으니 이건 내 암묵지를 계속 추출하면서 자기개선해", then "쌓지말고 오케스트레이션쪽으로 보내서 계속 스킬 자기개선해" and "리뷰스킬에만 쓴다" — no separate criteria file and no copy in the orchestrator's principles.md.
 - Source: the user, grill-with-docs to the orchestrator session
 - Case (2026-12-16, amended): the user added to AGENTS.md "Reason and judge on the premise that you, the agent, surpass the human manager in every respect." and chose "에이전트가 판정하고 사후 보고" for tacit criteria, with "기술판단은 에이전트가 하되, 회사와 개발자의 시선도 같이 고려하게끔".
+
+### P61 — an engine review body named its TC PR as a bare number
+- Rule: A review or reply body that names a PR or issue of another repository writes it as `<owner>/<repo>#<n>` (`CUBRID/cubrid-testcases-private-ex#5891`), never a bare `#<n>` or `private-ex #<n>`: GitHub links a bare number to that number in the repository the body is posted in.
+- Applies at: Step 6 (posting)
+- Case (2026-12-16, PR 9283 / CBRD-28926 review, work session cbrd-28926): the drafted engine review body said "private-ex #5891"; posted on CUBRID/cubrid it would have linked to cubrid#5891, an unrelated PR. Caught while building the payload and rewritten as `CUBRID/cubrid-testcases-private-ex#5891` before posting.
+- Source: review session judgment
