@@ -65,6 +65,8 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 
 결정 30 이후의 성능 서버 표(적재, 기본, 8스레드, 0스레드; 옮기기 전 = `2702fd0e00` release `d276454a175b`, 옮긴 뒤 = `f40f72bd8e` release `7f837e47ec71`)는 아직 재지 않았다. 판정용이 아닌 참고 수치(개발 호스트, 다른 작업이 도는 중, 1M 행, 기본 `unloaddb -C`, 3회씩, rebase 전 빌드): 옮기기 전 477/495/482 ms, 세션 스레드 추출 뒤 339/306/306 ms; 결과 파일은 정렬하면 같다.
 
+사용 권고(2026-12-16, [#668 진행 댓글](https://github.com/xmilex-git/workspace/issues/668#issuecomment-7763598343)): 옮기기와 복원에는 `unloaddb --data-format 2`(LZ4)를 쓴다. 1M 행 기준으로 적재 worker 명령어가 텍스트보다 46% 적고, 기본 `unloaddb -C`가 약 60% 짧다. 기본값은 develop 그대로 텍스트다(기본 출력 형식은 폴드 밖의 스펙 결정). `loaddb -C`의 세션 스레드(읽기, `split`, 배치 복사)는 임계 경로에 없으므로, 복사 제거와 블록 읽기는 넣지 않았다.
+
 ## U3에서 정한 것 (2026-12-08, [U3 HA 데몬](https://github.com/xmilex-git/workspace/issues/669))
 
 **상태: 그릴링 끝, 구현은 아래 "U3 구현에서 정한 것".** 구현은 [원격 지정 티켓](https://github.com/xmilex-git/workspace/issues/682) 뒤다(36). 31–33은 사용자 결정, 34–42는 작업 세션이 잠긴 규칙이나 모델로 정하고 오케스트레이터가 받은 것이다. TLA+ 모델은 `docs/tla/CBRD-27430-U3/`(`HaGroup` 제어면, `ApplyOwner` 적용기 간 배타, `ApplySlots` 승격 조건의 상태표)이고 결과는 MAP.md `## Result`에 있다.
