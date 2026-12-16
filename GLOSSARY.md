@@ -417,7 +417,7 @@ _Avoid_: "METHOD 미지원"(내장 메서드와 PL 루틴은 지원된다)
 _Avoid_: "OOM이면 세션 abort"(서버 절반은 문장 에러), "변이 중 OOM만 abort"(#128 D8의 대체된 문언)
 
 **파서 중첩 한도 (parser nesting limit)**:
-식 트리의 중첩 깊이 한도 16384(`PT_MAX_NESTING_DEPTH`). 넘으면 파스 에러이며 CS·SA·폴드 모두 같다(ADR 0051). 목록을 사슬로 펴는 구문은 목록 길이 + 인자 깊이로 세고, 중첩 서브쿼리는 세지 않는다. VALUES 행, IN 목록, SELECT 목록처럼 나열만 하는 목록의 길이도 세지 않으며 한도가 없다(#731).
+식 트리의 중첩 깊이 한도 16384(`PT_MAX_NESTING_DEPTH`). 넘으면 파스 에러이며 CS·SA·폴드 모두 같다(ADR 0051). 목록을 사슬로 펴는 구문은 목록 길이 + 인자 깊이로 세고, 중첩 서브쿼리는 세지 않는다. VALUES 행, IN 목록, SELECT 목록처럼 나열만 하는 목록의 길이도 세지 않으며 한도가 없다(#731). 집합 연산(UNION·DIFFERENCE·INTERSECTION) 사슬의 깊이는 따로 `max_recursion_sql_depth`(기본 400)와 비교해, 넘으면 develop 실행기와 같은 -1137이며 `CREATE VIEW`·`PREPARE`도 그때 거절된다(#736).
 _Avoid_: "스택 가드"(스택 잔량을 재지 않는다)
 
 **머지 조건 / 릴리스 게이트 (merge condition / release gate)**:
