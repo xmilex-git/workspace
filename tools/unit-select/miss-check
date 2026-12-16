@@ -32,7 +32,7 @@ for c in "$@"; do
   spec=$(tail -1 "$out/$c.select"); case "$spec" in '-I '*) ;; *) spec="" ;; esac
   echo "select rc=$src $(/usr/bin/grep '^selected' "$out/$c.select") select_s=$(echo "$t1 - $t0" | bc)"
   /usr/bin/grep -E "UNCOVERED|FULL RUN" "$out/$c.select" | head -5
-  if cmake --build "$ws/build_unit_optdebug" -j 8 --target install > "$out/$c.build.log" 2>&1; then
+  if ( ws_build_lock "$ws" && cmake --build "$ws/build_unit_optdebug" -j 8 --target install ) > "$out/$c.build.log" 2>&1; then
     t2=$(date +%s)
     # each run on databases of its own (cubrid-unit-test P19)
     fresh_dbs
@@ -59,5 +59,5 @@ for c in "$@"; do
   git -C "$ws" diff "$c^" "$c" -- src | git -C "$ws" apply
   git -C "$ws" status --short -- src | head -3
 done
-cmake --build "$ws/build_unit_optdebug" -j 8 --target install > "$out/restore.build.log" 2>&1
+( ws_build_lock "$ws" && cmake --build "$ws/build_unit_optdebug" -j 8 --target install ) > "$out/restore.build.log" 2>&1
 echo "restored build rc=$?"

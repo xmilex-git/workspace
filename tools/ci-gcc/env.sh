@@ -29,3 +29,11 @@ ci_gcc_drop_stale_tree () {
     echo "$1 was configured with ${cxx:-an unknown compiler} — removing it for a fresh configure"
     rm -rf "$1"
 }
+
+# The builds of one worktree run one at a time: the JDBC driver build writes into the source tree's
+# cubrid-jdbc/output, which every build tree of the worktree shares. Call it first in the subshell that builds;
+# the lock ends with that subshell.
+ws_build_lock () {
+    exec 9>"$(git -C "$1" rev-parse --absolute-git-dir)/cubrid-build.lock" || return 1
+    flock -n 9 || { echo "waiting for another build of $1"; flock 9; }
+}

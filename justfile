@@ -96,7 +96,7 @@ build mode="debug" version=ver: _submodules
     ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
     mkdir -p "$dest"
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
+    ( ws_build_lock "$ws" && cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
                 && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
@@ -138,7 +138,7 @@ incr mode="release": _submodules
         ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" )
     fi
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( cd "$ws" && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
+    ( ws_build_lock "$ws" && cd "$ws" && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing)." >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
     echo "installed (incremental) $mode ($ws) -> $dest"
@@ -181,7 +181,7 @@ rebuild mode="debug" version=ver: _submodules
     ( cd "$ws" && rm -rf "build_preset_$mode" )
     mkdir -p "$dest"
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
+    ( ws_build_lock "$ws" && cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
                 && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
     [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
     [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
@@ -356,7 +356,7 @@ unit-build mode="optdebug" MODULES="": _submodules
     # unit_tests/oos reads $CUBRID at configure time and its fixtures edit $CUBRID/conf: always this install
     export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( cd "$ws" && cmake --preset "$preset" $CI_GCC_CMAKE_ARGS -B "build_unit_$mode" "${opts[@]}" -DCMAKE_INSTALL_PREFIX="$dest" \
+    ( ws_build_lock "$ws" && cd "$ws" && cmake --preset "$preset" $CI_GCC_CMAKE_ARGS -B "build_unit_$mode" "${opts[@]}" -DCMAKE_INSTALL_PREFIX="$dest" \
                 && cmake --build "build_unit_$mode" -j "$eff_jobs" --target install )
     just install-locale "$dest"
     # the engine's own defaults, as every incremental install (unit-select) leaves them: the campaign conf turns the
@@ -398,7 +398,7 @@ unit-map *ARGS:
     [ -z "$(git -C "$ws" status --porcelain --untracked-files=no -- src unit_tests)" ] \
         || { echo "ERROR: commit the change first: a map belongs to a commit (src/ or unit_tests/ differ from HEAD)." >&2; exit 1; }
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    cmake --build "$ws/build_unit_coverage" -j "$eff_jobs" --target install > "$ws/build_unit_coverage/unit-map.build.log" 2>&1 \
+    ( ws_build_lock "$ws" && cmake --build "$ws/build_unit_coverage" -j "$eff_jobs" --target install ) > "$ws/build_unit_coverage/unit-map.build.log" 2>&1 \
         || { echo "ERROR: coverage build failed: $ws/build_unit_coverage/unit-map.build.log" >&2; exit 1; }
     # -R <regex>: only those items, a partial map laid over the full one by unit-select (an uncovered function's new test)
     name="$(git -C "$ws" rev-parse HEAD)"; case " $* " in *" -R "*) name="$name.partial";; esac
@@ -429,7 +429,7 @@ unit-select BASE mode="optdebug":
     dest="$HOME/{{mode}}/CUBRID-$(basename "$ws")-unit"
     export CUBRID="$dest" CUBRID_DATABASES="$dest/databases" PATH="$dest/bin:$PATH"
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    cmake --build "$ws/build_unit_{{mode}}" -j "$eff_jobs" --target install > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
+    ( ws_build_lock "$ws" && cmake --build "$ws/build_unit_{{mode}}" -j "$eff_jobs" --target install ) > "$ws/build_unit_{{mode}}/unit-select.build.log" 2>&1 \
         || { echo "ERROR: unit build failed: $ws/build_unit_{{mode}}/unit-select.build.log" >&2; exit 1; }
     t0=$(date +%s.%N)
     # the tree's ctest list, labels and build graph decide the selection with the map (SELECT.md)
