@@ -27,9 +27,10 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:tc-only-pr-review-ci-evidence
 
 ### P26 — release-line TC PRs have no optdebug build
-- Rule: A TC PR based on release/11.4 or an older line has no optdebug preset (`CMakePresets.json` holds release, debug, coverage and profile only), so its runtime evidence is a local release build of the branch head run through `just ctp`, and the report says asserts were not exercised.
+- Rule: A TC PR based on release/11.4 or an older line, and a develop commit older than `dab6cf7c38` (2026-07-15, CBRD-27049) such as an old fix's pre-fix parent, has no optdebug preset (`CMakePresets.json` holds release, debug, coverage and profile only), so its runtime evidence is a local release build of that commit (run through `just ctp`, or a plan probe when only the plan is judged), and the report says asserts were not exercised.
 - Applies at: Step 3c
 - Case (2026-10-30, cubrid-testcases#3948 / private-ex#4648, backports to release/11.4): a worker was launched for an optdebug build of `52d4301a2`; the user: "optdebug 빌드 안될텐데근데". The worker was stopped before building and relaunched on release; both TC PRs passed there (sql 2/2, shell 3/3).
+- Case (2026-12-16, cubrid-testcases#5134, CBRD-26889 TC-only): `just build optdebug` of the pre-fix parent `ffdfdf749d` (2026-06) failed with `No such preset ... "optdebug"`; a release build of it showed Case 1 as sscan and an incremental release build of the fix `b9450b981e` showed iscan, matching the PR's 2248/2251 table.
 
 ## Reading the diff (Step 3)
 
