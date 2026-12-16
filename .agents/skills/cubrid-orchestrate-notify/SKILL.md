@@ -85,3 +85,7 @@ when the request is in them. Nothing to send after judging → `$C commit --sent
 After the SendMessage call returns without error, run `$C commit --sent <n>`. When the send failed (no orchestrator
 file, no session of its name, a delivery error), stop without committing: the next tick diffs from the same state and
 sends these events again.
+
+## Transition (temporary)
+
+`collect.py` raises `tc_gate_blocked` only once CUBRID/cubrid#9130 has merged (`BOT_MERGE_PR`, the `bot` alias of the first query): before it the gate stays red until the TC PRs merge (ADR 0093). When the orchestrator has the skills' Transition sections deleted, this section, that alias, `BOT_MERGE_PR` and the `bot_stage` condition go with them.
