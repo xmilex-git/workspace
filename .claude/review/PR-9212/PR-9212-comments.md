@@ -65,3 +65,61 @@ event: APPROVE
 ## CUBRID/cubrid-testcases-private-ex#5790 (r3)
 
 리뷰 없음: draft, develop 대비 변경 파일 0개.
+
+
+## r4 2026-12-15: CUBRID/cubrid#9212 (head c5fb24ff65f2e53c809aaf12d3777ba6d07ae882) -- posted REQUEST_CHANGES 6345361301
+
+event: REQUEST_CHANGES
+
+### top-level
+
+추가 검토하면서 두 가지를 더 확인했습니다.
+
+먼저 `QFILE_LIST_ID.sort_list`를 `scan_open_parallel_list_scan ()`에서 직접 읽어 게이트로 삼을 수 있는지 계측 빌드(`68d67c9b2f`, debug CS, 10만 행, `sort_buffer_size=32M`)로 15개 형태를 대조했습니다. `sort_list`만으로는 통과 뷰(`qexec_start_mainblock_iterations ()`가 `after_iscan_list`만 실어 `sort_list`가 NULL -> 4워커 병렬로 서명 `264484964317728` 오답)와 직렬 `topnsort`(`qexec_topn_tuples_to_list_id ()`가 `sort_list`를 채우지 않아 NULL)를 놓치고, 반대로 `DISTINCT`·`GROUP BY`(해시 병합으로 `sorted parts: 0`인 경우도 포함)·`UNION`·`COUNT(*)`처럼 순서를 쓰지 않거나 정렬되지 않은 경우도 `sort_list`가 남아 불필요하게 직렬이 됩니다. 그래서 XASL 추론을 `sort_list` 단독 게이트로 바꿀 수는 없으나, 대조 과정에서 인라인으로 남긴 `GROUP BY a ORDER BY a` 누락을 찾았습니다.
+
+직렬 전환에 따른 성능 비용도 `perf-node1`(8코어, 16 GiB, `data_buffer_size=12G`, release CI 빌드 base `3ba0ee2234` vs head `68d67c9b2f`, 50만 행 `t`/`t2`, warm `ioread: 0`, 3회 번갈아 측정 중앙값)에서 쟀습니다.
+
+| 측정 SQL (`t`, `t2` 각 50만 행, `pad` MD5x6) | base (ms) | head (ms) | 변화 |
+|---|---:|---:|---:|
+| `insert into r (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, id, b, pad from t order by a, id) x` | 2051 | 2261 | +10.2% |
+| `insert into r (a, b) with c as (select distinct a, id, b, pad from t order by a, id) select c.a, c.b from c` | 2171 | 2293 | +5.6% |
+| `select count(*), sum(cast(rn as bigint) * a) from (select x.a, row_number() over () as rn from (select /*+ NO_MERGE */ a, id, b, pad from t order by a, id) x) y` | 684 | 802 | +17.3% |
+| `select count(*), sum(cast(rn as bigint) * a) from (select y.a, rownum as rn from (select /*+ NO_MERGE */ x.a, x.b, x.pad from (select /*+ NO_MERGE */ a, id, b, pad from t order by a, id) x where x.b >= 0) y) z` | 519 | 663 | +27.7% |
+| `select count(*), sum(cast(rn as bigint) * a) from (select y.a, rownum as rn from (select /*+ NO_MERGE */ x.a, length(md5(x.pad)) as len from (select /*+ NO_MERGE */ a, id, b, pad from t order by a, id) x where length(md5(x.pad)) > 0) y) z` | 638 | 1097 | +71.9% |
+| `insert into r (a, b) select /*+ ORDERED USE_HASH(t2) */ x.a, t2.b from (select /*+ NO_MERGE */ a, id, b, pad from t order by a, id) x, t2 where x.id = t2.id` | 1949 | 2380 | +22.1% |
+| `select count(*), sum(cast(rn as bigint) * a) from (select y.a, rownum as rn from (select /*+ NO_MERGE ORDERED USE_HASH(t2) */ x.a, t2.b from (select /*+ NO_MERGE */ a, id, b, pad from t order by a, id) x, t2 where x.id = t2.id) y) z` | 703 | 1055 | +50.1% |
+
+임시 파일은 `file_temp_alloc ()`이 `part_ftab`에 섹터를 순차 추가하고 `file_partsect_alloc ()`이 비트 0..63을 순서대로 할당하며 `qfile_connect_list ()`도 `dependent_list_id` 꼬리에 잇기 때문에, `qfile_collect_list_sector_info ()`의 섹터 순서가 페이지 체인 순서와 같습니다. `px_scan`의 `SCAN_TYPE::LIST`에서 `px_merge_join.cpp`처럼 워커 `W`개에 연속 섹터 구간(워커 0은 `membuf` 포함)을 배정하고 `m_.writer_results[0..W-1]`을 구간 순서대로 `qfile_connect_list ()`로 이으면, 추가 임시 파일 없이 `O(W)` 페이지 연결만으로 통과 뷰와 비-spill hash join probe 병렬성을 함께 살릴 수 있습니다(섹터당 별도 리스트는 50만 행 기준 118개 임시 파일이 생겨 부적합). 이 PR에서는 `GROUP BY ... ORDER BY ...` 누락을 먼저 고치고, 순서 보존 gather는 별도 후속 이슈로 다루는 방향이 어떨까요?
+
+### inline src/query/parallel/px_scan/px_scan_checker.cpp:325 (RIGHT)
+
+`is_ordered_list_source ()`가 `orderby_list`와 `is_scan_order_result ()`로 정렬된 list 생산자를 가리는 것으로 읽었습니다. 그런데 `GROUP BY a ORDER BY a` 뷰는 `qo_reduce_order_by ()`(`query_rewrite_select.c`)가 `GROUP BY`로 커버되는 `order_by`를 지워 버리기 때문에 `orderby_list`가 NULL이고, `is_scan_order_result ()`도 `groupby_list != nullptr`에서 false를 돌려줍니다.
+```sql
+insert into r (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) as b, min(pad) as p from t group by a order by a) x;
+```
+10만 행 테이블에서 이 PR debug 빌드(`68d67c9b2f`, CS)로 3번 돌리면 `SCAN (temp)`이 `parallel workers: 4`로 돌면서 AUTO_INCREMENT 서명이 직렬 정답(`333333333300000`)과 매번 다릅니다(`270533872352358`, `268128380246400`, `270872635759206`). `limit 50000`을 붙여도 `qo_reduce_order_by_for ()`가 `having groupby_num()<=50000`으로 옮기고 `order_by`를 지워 같은 현상이 납니다(`34739336080750` vs `41666666650000`). `qo_reduce_order_by ()`가 지운 경우를 표시하거나 `after_groupby_list` 경로까지 포함해서 막아야 하는 것으로 보입니다.
+
+### inline src/query/parallel/px_scan/px_scan_checker.cpp:1488 (RIGHT)
+
+아래 `XASL_HASH_PROBE_EXCHANGE_ELIGIBLE` 조건에는 `!sorts_own_output`을 넣어 자기 `ORDER BY`가 있는 블록의 exchange를 살렸는데, 여기 `TARGET_LIST` scan 조건에는 빠져 있습니다. `select x.a, x.b from (select /*+ NO_MERGE */ a, b, pad from t order by a, id) x order by x.b`를 이 PR debug 빌드에서 돌리면 바깥 `x` scan이 직렬로 돕니다. 여기도 `!sorts_own_output`을 같이 적용하는 것은 어떨까요?
+
+## r5 2026-12-16: CUBRID/cubrid#9212 (head f0f8b4cd251b080a36685f2c0c5dc5a28e273a4e) -- posted APPROVE 6363540379
+
+event: APPROVE
+
+### top-level
+
+f3daac37d1, bb6a08f146, 866186427b, f0f8b4cd25 네 커밋을 읽고 #5040의 `cbrd_28710.sql`을 이 PR debug 빌드(f0f8b4cd25에 develop e635818을 머지한 CI 빌드)와 develop(e635818) debug 빌드에서 돌렸습니다. 이 PR 빌드는 Case 1~24가 모두 answer와 같고, develop은 Case 16~18 서명이 `11301959742262`, `4116145637682`, `10534796574518`로 직렬 쌍둥이(`13333692393720`, `5625164372440`, `13333692393720`)와 다르며 Case 23 계획이 `parallel idx-join`입니다.
+`XASL_G_ORDER_ASKED`는 `qexec_gby_order_reaches_result ()`가 읽지 않는 비트라 실행기 동작은 그대로이고, 집합 연산은 `qfile_combine_two_list ()`에서 UNION ALL이 아니면 두 입력을 다시 정렬하므로 피연산자를 순서 미관측으로 두는 것도 맞다고 봅니다. 자기 ORDER BY 블록의 출력식과 `SUM` 인자에 serial `next_value`를 넣어 봤는데, 이 경우는 블록의 list scan이 원래 직렬이라 세 번 모두 직렬 쌍둥이와 같은 값이었습니다.
+
+## r5 2026-12-16: CUBRID/cubrid-testcases#5040 (head 342902e6049c709093bcc2ba287559a72de8d5ef) -- posted APPROVE 6363540473
+
+event: APPROVE
+
+### top-level
+
+추가된 Case 16~24를 읽고 CUBRID/cubrid#9212 debug 빌드와 develop(e635818) debug 빌드에서 돌렸습니다. #9212 빌드는 통과하고, develop은 Case 16~18 서명이 쌍둥이와 다르고 Case 19 첫 trace에 그룹 list scan의 `parallel workers` 줄이 남으며 Case 23 계획이 `parallel idx-join`이라, 본문의 빌드별 결과와 같습니다.
+
+## CUBRID/cubrid-testcases-private-ex#5790 (r5)
+
+리뷰 없음: draft, develop 대비 변경 파일 0개.
