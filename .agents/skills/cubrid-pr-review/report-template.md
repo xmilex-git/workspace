@@ -37,8 +37,14 @@ Reached from SKILL.md Output Format. The rules for each section are in SKILL.md 
 ### Questions for the author
 <작성자에게 확인이 필요한 질문.>
 
+## 문제 판정
+<Step 2b. 판정 한 줄(실제 문제 | 스펙상 문제 아님 | 현장에서 안 쓰는 형태 | 재현 안 됨 | 스펙 밖이지만 다른 엔진은 함), develop 재현 실행(빌드 sha, 결과), 다른 엔진 결과(돌렸으면). JIRA 없거나 TC만 바꾼 PR이면 섹션 생략.>
+
 ## JIRA -> Engine PR
 <Approval Criteria의 JIRA 기준 문장, 항목별 표, 판정 한 줄. JIRA 없으면 섹션 생략.>
+
+## develop 대비 달라지는 것
+<Step 3 (P59). `| 형태 | develop | head | 문제 해결에 필요한가 |` 표. 달라지는 것이 없으면 `없음` 한 줄과 그 근거(diff 사실).>
 
 ## TC PRs
 <Approval Criteria의 TC 기준 문장, 시나리오별 표, TC 파일 검토 한두 줄, 판정 한 줄.>

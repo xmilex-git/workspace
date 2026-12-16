@@ -165,6 +165,21 @@ Run these in parallel. Downloads and scratch files go under `.git_ignored_dir/sc
 9. **Develop drift.** Early in every review, run `git log --oneline <merge-base>..origin/develop -- <changed dirs>`; when a commit there touches the same subsystem, run the PR's TC dirs on the latest develop CI tarball as well, and a NOK caused by a TC branch older than the engine's develop base gets no comment. (P1)
 10. **TC-only PR.** A TC-only PR is reviewed on local containerized CTP (`just ctp` against a develop CI tarball, optdebug and release as needed) without opening a draft CI-only engine PR or triggering gha-ci; re-fetch the TC PR head right before posting. (P2)
 
+### Step 2b: Problem Verdict (문제 판정)
+
+Before reading the diff, decide whether the JIRA issue describes a real problem, from the ticket and a develop build only, so the PR's framing does not anchor the call. This runs on every engine PR with a JIRA ticket, my own PR's self-review included; a PR that changes only TCs takes its engine PR's verdict.
+
+1. Run the ticket's repro on a develop build (the PR's merge-base or the latest develop CI tarball), reusing evidence that already shows it (CI, `test_result.md`, the ticket's attachments).
+2. Give one verdict (GLOSSARY "문제 판정"): **실제 문제**, **스펙상 문제 아님** (it expects what the SQL standard or the CUBRID manual does not promise), **현장에서 안 쓰는 형태** (reproduces, but no real workload takes that path), **재현 안 됨**, or **스펙 밖이지만 다른 엔진은 함**.
+3. Before calling it 스펙상 문제 아님 or 현장에서 안 쓰는 형태, run the expected behavior on PostgreSQL and Oracle Free (this host's containers); when either behaves as the ticket expects, the verdict is 스펙 밖이지만 다른 엔진은 함 — CUBRID may move to that behavior, so it is asked, never settled alone. Observed behavior of either engine may be cited anywhere; their internals never.
+4. Write the verdict, the repro run and the other engines' results in the report's `## 문제 판정`.
+
+Settled so far: the row order of a result with no ORDER BY (a GROUP BY output, a parallel scan's output) is not a problem (P58 case).
+
+Rules:
+- A PR whose problem verdict (Step 2b) is not 실제 문제 and that costs develop something (a slower shape, a statement it now refuses, an optimization it turns off, a changed error) gets a Blocking finding asking to drop that change when the verdict is 스펙상 문제 아님 or 재현 안 됨, citing the SQL standard, the CUBRID manual, another engine's observed behavior or the run; 현장에서 안 쓰는 형태 is a Non-blocking question, 스펙 밖이지만 다른 엔진은 함 is asked before the verdict (P60), and a change that costs develop nothing is a Non-blocking question whatever the verdict. (P58)
+- A problem verdict or a develop-diff row the rules here do not settle — a 스펙상 문제 아님, 현장에서 안 쓰는 형태 or 스펙 밖이지만 다른 엔진은 함 no rule here covers, or a doubt that it is 실제 문제 — is asked before the verdict, as a 확인 요청 under cubrid-orchestrate and of the user otherwise, and the answer is written into this skill at once (the rule in SKILL.md, the case in PITFALLS.md); when the answer does not show its principle, one short follow-up offers the candidate readings and the one the user picks is written. (P60)
+
 ### Step 3: Review
 
 Read the **full functions** surrounding each diff hunk, not just the hunk. Trace call chains where it matters. Look them up with `tools/code-index/code-index <worktree> body|callers|references <name>` on an engine worktree checked out at `head_sha`; every hit carries its `{server,sa,cs}` libraries and `#if` conditions, which answer the build-mode guard question below. Aim for **signal**: prefer reading one suspicious function carefully over skimming ten safe ones. Investigate broadly, report narrowly — deep reading is for filtering findings, not justifying long reports.
@@ -175,6 +190,7 @@ Focus on these high-signal categories for CUBRID. One sentence each — the deta
 - **Memory safety**: are CUBRID's allocator/free-and-init conventions followed and are all error paths leak-free?
 - **Concurrency & thread safety**: is shared state protected, and is lock/latch ordering preserved across all paths?
 - **Architecture vs JIRA intent**: does the implementation match the ticket's stated goal, and are build-mode guards (`SERVER_MODE`/`SA_MODE`/`CS_MODE`) and updated callers correct?
+- **develop 대비 달라지는 것**: Every review lists what the PR makes behave differently from develop — statements it newly refuses, execution it turns serial, optimizations it turns off, error codes it changes, neighbouring features its callers reach — in the report's `| 형태 | develop | head | 문제 해결에 필요한가 |` table, each row run on both builds where it can be; a row the problem does not need is a finding (P29, P33 and P57 are cases of this rule). (P59)
 - **Claims vs code**: every claim the PR description makes about coverage ("all paths", "every decision", "no effect on X") is checked against the code, and a false one becomes a finding.
 
 If the diff touches the SQL parser, broker protocol, or CCI client interface, also check buffer/integer overflow and unchecked input. Skip generic security checklists otherwise.
@@ -223,7 +239,7 @@ With no hits, no sanity items appear in the report.
 
 Building CUBRID and running TCs for the review is permitted without asking. That covers the PR head, its develop merge-base, CI build tarballs, the TC PRs' cases, a linked ticket's repro as a review-only case, and the CTP dirs the PR claims to fix. Posting to GitHub or JIRA still needs the user's confirmation.
 
-The severity of a finding and the review event are decided by the reviewing session, never asked of the user: Blocking (Request changes) when a reproducible case shows a wrong result, a crash or data loss, or measurably breaks a goal or acceptance criterion the PR or its issue states itself; everything else — a behaviour change with a spec-level reason, a documented limit, a suggestion — is Non-blocking, and the grill carries only questions the facts cannot settle. The scope of a TLA+ claim whose counterexample changes no result is the same kind of call: the reviewing session narrows it, records its source as "review session judgment (P41)", never as a user decision, and posts a code comment the counterexample contradicts as a Non-blocking inline. Posting the review the session settled is the same call in an orchestrated work session: the session posts it at the re-fetched heads (P25) without a `확인 요청` and reports the review ids. (P41)
+The severity of a finding and the review event are decided by the reviewing session, never asked of the user: Blocking (Request changes) when a reproducible case shows a wrong result, a crash or data loss, or measurably breaks a goal or acceptance criterion the PR or its issue states itself, or costs develop something for a problem verdict P58 makes Blocking; everything else — a behaviour change with a spec-level reason, a documented limit, a suggestion — is Non-blocking, and the grill carries only questions the facts cannot settle. The scope of a TLA+ claim whose counterexample changes no result is the same kind of call: the reviewing session narrows it, records its source as "review session judgment (P41)", never as a user decision, and posts a code comment the counterexample contradicts as a Non-blocking inline. Posting the review the session settled is the same call in an orchestrated work session: the session posts it at the re-fetched heads (P25) without a `확인 요청` and reports the review ids. (P41)
 
 Whether another author's PR passes its CI is not a review item: a finished gha-ci run is evidence to reuse, a running or queued one is never waited for or watched, and the review is posted on what the reviewer read and ran, with no CI result named as a ground of the verdict. (P40)
 
@@ -298,10 +314,10 @@ Every surviving finding needs a code snippet or diagnostic as evidence.
 
 1. **Draft the TL;DR + Summary first.** Write the verdict label and conclusion before the body — this forces a clear stance and reveals whether the rest of the report supports it.
 2. **Write Findings tightly.** One sentence per item. Group as Blocking / Non-blocking / Questions, omitting any subsection that has no items. If no category has any items, replace the section body with a single `없음` line and omit all three subsections.
-3. **Fill JIRA -> Engine PR, TC PRs, TLA+ Verification and Runtime Verification** per Approval Criteria, Step 3d and Step 3c. Omit JIRA -> Engine PR only when there is no JIRA ticket; add Existing Comments only if useful.
-4. **Check section skeleton.** Before saving PR-<NUMBER>-report.md, check its ## headings in exact report-template.md order (## Summary, ## Findings, ## JIRA -> Engine PR, ## TC PRs, ## TLA+ Verification, ## Runtime Verification, ## Existing Comments — omitting only ## JIRA -> Engine PR when there is no ticket and ## Existing Comments when none are unresolved) so long reviews or context compaction never drop or rename a required section. (P36)
+3. **Fill 문제 판정, JIRA -> Engine PR, develop 대비 달라지는 것, TC PRs, TLA+ Verification and Runtime Verification** per Step 2b, Approval Criteria, Step 3 (P59), Step 3d and Step 3c. Omit JIRA -> Engine PR only when there is no JIRA ticket; add Existing Comments only if useful.
+4. **Check section skeleton.** Before saving PR-<NUMBER>-report.md, check its ## headings in exact report-template.md order (## Summary, ## Findings, ## 문제 판정, ## JIRA -> Engine PR, ## develop 대비 달라지는 것, ## TC PRs, ## TLA+ Verification, ## Runtime Verification, ## Existing Comments — omitting only ## 문제 판정 and ## JIRA -> Engine PR when there is no ticket or the PR changes only TCs and ## Existing Comments when none are unresolved) so long reviews or context compaction never drop or rename a required section. (P36)
 5. **Save** to `PR-<NUMBER>-report.md` in the repo root (or cwd).
-6. **Print** five things so the user can sanity-check the call at a glance: (1) the saved file path, (2) the verdict label extracted from the TL;DR (`Blocking` / `Non-blocking` / `작성자 확인 필요`), (3) the TL;DR sentence(s) without the label prefix, (4) the JIRA and TC verdicts, (5) the TLA+ verdict with its `RESULT:` line, or `해당 없음` with its diff fact.
+6. **Print** five things so the user can sanity-check the call at a glance: (1) the saved file path, (2) the verdict label extracted from the TL;DR (`Blocking` / `Non-blocking` / `작성자 확인 필요`), (3) the TL;DR sentence(s) without the label prefix, (4) the problem verdict and the JIRA and TC verdicts, (5) the TLA+ verdict with its `RESULT:` line, or `해당 없음` with its diff fact.
 
 ## Example Output
 

@@ -1970,3 +1970,13 @@ OOS 도입 뒤 레코드 헤더 플래그는 `OR_RECORD_FLAG_MASK`(0x1f, `OR_REC
 
 **스레드 엔트리 free stack (thread entry free stack)**:
 `cubthread::manager`가 스레드 엔트리를 내주는 LIFO 스택으로(`claim_entry`는 맨 위를 꺼내고 `retire_entry`는 맨 위에 넣음), `create_context`는 `private_lru_index`·`m_is_private_lru_enabled`를 지우지 않는다(`retire_context`·`recycle_context`만 지움). 그래서 `claim_entry`·`retire_entry`를 직접 부르는 스레드(연결 워커, fold의 세션·채널 스레드)는 엔트리에 묶은 것을 스스로 지운다. 요청 워커 풀은 부팅 때 워커를 띄우고, 태스크를 한 번 돈 워커만 `thread_worker_timeout_seconds` 유휴 뒤 멈추며 깨끗한 엔트리를 맨 위에 넣는다.
+
+### PR 리뷰 판정 (cubrid-pr-review 그릴링 2026-12-16)
+
+**문제 판정 (problem verdict)**:
+PR 의 diff 를 읽기 전에, JIRA 이슈가 말하는 것이 실제로 고쳐야 할 문제인지 develop 빌드에서 재현해 정한 판정. 값은 다섯: 실제 문제 / 스펙상 문제 아님(SQL 표준이나 CUBRID 매뉴얼이 약속하지 않는 동작을 기대함, 예: ORDER BY 없는 결과의 행 순서) / 현장에서 안 쓰는 형태(재현되지만 실제 워크로드가 지나지 않는 경로) / 재현 안 됨 / 스펙 밖이지만 다른 엔진은 함(PostgreSQL 이나 Oracle 이 기대대로 동작해 CUBRID 도 그쪽으로 바뀔 여지가 있음).
+_Avoid_: 이슈 검증(PR 이 이슈를 해결했는지와 헷갈림), 타당성
+
+**develop 대비 달라지는 것 (develop difference)**:
+PR 때문에 develop 과 다르게 동작하게 되는 모든 형태 — 새로 거절되는 문장, 직렬로 바뀌는 실행, 꺼지는 최적화, 바뀌는 오류 코드, 호출처로 닿는 이웃 기능. 문제 판정이 필요로 하지 않는 차이는 리뷰 지적 사항이다.
+_Avoid_: 부작용(범위가 흐림), 회귀(develop 에서 되던 것이 안 되는 경우만 가리킴)

@@ -54,7 +54,7 @@
 - `git fetch --all` and rebase before starting and committing. Peer worktrees are read-only.
 - Per-thread mspaces: never `db_private_free` in the leader memory `db_private_alloc`ed by a worker; never free/realloc a PEEK pointer (use COPY); latch close/flush/freeze/OOM errors (no silent truncation).
 - Put engine code in existing files in their style; if adding a file, register it in both server and SA CMakeLists. Gate new engine paths default OFF unless exempted by ticket.
-- Never mention Oracle (name, functions, addresses) in code comments, commits, PRs, JIRA, TCs, or public docs; cite public literature instead.
+- Oracle's observed behavior (SQL run on Oracle Free and its results) may be cited anywhere; its internals (decompiled functions, addresses, internal code) never appear in code comments, commits, PRs, JIRA, TCs, or public docs.
 
 ### Host Safety and Gotchas
 - **Workspace root hygiene**: Never run `cubrid createdb`, `cubrid loaddb`, `cubrid server`, or `csql` with `/home/cubrid/dev/workspace` as cwd — always run inside `.git_ignored_dir/scratch/<task>/`.

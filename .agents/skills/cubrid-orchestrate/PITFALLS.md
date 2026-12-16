@@ -88,7 +88,7 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: the user, to the orchestrator session
 
 ### P16 — a research handoff named a skill whose first step spawns a background agent
-- Rule: A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings that name Oracle go under `.git_ignored_dir/`.
+- Rule: A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings may cite Oracle's observed behavior anywhere, never its internals.
 - Applies at: Starting skill
 - Case (2026-12-08): asked whether PostgreSQL and Oracle run independent hash builds concurrently (JOB 10c, CBRD-28345), the orchestrator opened `hashbuild-survey` with `/research`. The session reported that the skill says to spin up a background agent and that work-session rules forbid subagents, so it did the research itself.
 - Source: the orchestrator session, from the work session's report

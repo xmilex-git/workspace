@@ -105,7 +105,7 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
   `grill-with-docs` is the plugin skill `mattpocock-skills:grill-with-docs`, whose `disable-model-invocation` keeps it out of a session's Skill tool: send `/mattpocock-skills:grill-with-docs <KEY>` as the second prompt while the session is idle, or tell a session already working to call `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling` with the Skill tool, which is all that skill does. (P20)
 - A finished CI run → `ci-test-result-handle`. A conflict with develop → `cubrid-pr-sync`.
 - A merge → `cubrid-pr-merge`, only after the user approves it (Merge below).
-- A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings that name Oracle go under `.git_ignored_dir/`. (P16)
+- A research question (how another engine or a document does something) is handed off with `cubrid-diagnose` as the starting skill and the question in the handoff block, never with `/research`: that skill spawns a background agent, and a work session runs its own legwork (AGENTS.md, subagents only on the user's request); findings may cite Oracle's observed behavior anywhere, never its internals. (P16)
 - Backports and manual writing are no longer this team's work; their skills sit in `.agents/skills-disabled/`.
 
 ## Handoff
