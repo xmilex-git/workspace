@@ -162,10 +162,3 @@ the user in Korean, and post only after the user agrees.
 Print: verdict + rule, TC path(s), the three-build table, PR URL, reviewer, JIRA comment URL or
 "none", and anything left undone with the reason. Delete extracted archive installs under
 `~/optdebug/CUBRID-cbrd<N>-*` only after the table is written.
-
-## Transition (temporary)
-
-The bot merges TC PRs from CUBRIDQA-1742 on (ADR 0093). Sign: `gh pr view 9130 -R CUBRID/cubrid --json mergedAt` is not empty, or a TC PR was merged by `cubrid-tc-sync-bot`. Until it is seen, these replace the open-mode rules they name (Step 5, Step 6, references/pr-and-jira.md §1 and §4, the "Empty TC PR" lines of sql-rules.md and shell-rules.md); a session that sees the sign reports `[<route>] 진행: 새 gha-ci 모드 관측` and this section is deleted from every skill at once (`cubrid-orchestrate/principles.md`, "A transition rule is deleted the moment the new mode is seen").
-
-- The bot opens the TC PR as a draft titled `[CBRD-x] Draft: TC changes for PR CUBRID/cubrid#<PR>`; the draft status is left to the engine PR owner, and `cubrid-pr-merge` makes it ready, requests `shparkcubrid` and merges it before the engine PR.
-- A repo with no TC change keeps the bot's empty draft (both rulebooks close it and rerun `Check TC PRs`; we keep it — user, 2026-10-30); `cubrid-pr-merge` closes it at the merge.

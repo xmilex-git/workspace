@@ -181,11 +181,3 @@ JIRA issue is Resolved, or the user approved: `hc kill <route>; hc rm <route>`. 
 
 When this session's context runs full, the user clears it and types `/cubrid-orchestrate` again; Start and
 resume brings everything back, and nothing has to be saved before the clear.
-
-## Transition (temporary)
-
-The bot merges TC PRs from CUBRIDQA-1742 on (ADR 0093). Sign: `gh pr view 9130 -R CUBRID/cubrid --json mergedAt` is not empty, or a TC PR was merged by `cubrid-tc-sync-bot`; a session that sees it (or the CUBRIDQA-1741 sign, a check description `merged develop <commit>`) reports `진행: 새 gha-ci 모드 관측`, and P35 has the Transition sections deleted. Until then:
-
-- In Merge, `Check TC PRs` is settled inside `cubrid-pr-merge` (it merges the TC PRs and reruns the gate), and P23 reads: What a skill will do next is told to the user only after its SKILL.md step is read, and quoted from it: in `cubrid-pr-merge` the TEMP commits are reverted and the engine checks stay as they are — the green under exclusion is the merge evidence (ADR 0076), no `/run` follows the reverts, and only the `Check TC PRs` gate is re-run after the TC PRs merge.
-- In P30: The bot TC PRs of my engine PR stay draft until `cubrid-pr-merge` makes them ready (cubrid-tc-author open mode) and the `Check TC PRs` gate stays red until they merge: neither is why an engine PR waits.
-- Right after the switch, a `tc_gate_blocked` whose TC Merge Gate comment still reads "TC changes for this PR are not on TC develop yet" is a block of the old gate, which only a re-run of the gate clears (QA re-runs them; a gate run older than 30 days needs a push): the session re-runs the failed gate job rather than syncing.

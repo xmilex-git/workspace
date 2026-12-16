@@ -43,7 +43,7 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: work session cbrd-28243, answering that QA review
 
 ### P11 — a gate rerun reads queued with 0 jobs before its job is created
-- Rule: A rerun reads `queued` with 0 jobs for its first seconds, so the gate is judged by `gh run watch`: a stale gate result pinned to the head, or a rerun that the watch leaves queued with 0 jobs, is a stop: no admin merge, no check manipulation.
+- Retired rule (ADR 0093): A rerun reads `queued` with 0 jobs for its first seconds, so the gate is judged by `gh run watch`: a stale gate result pinned to the head, or a rerun that the watch leaves queued with 0 jobs, is a stop: no admin merge, no check manipulation.
 - Applies at: section 2 step 3 (re-run the failed `Check TC PRs` gate)
 - Case (2026-12-07, PR #8937): right after `gh run rerun 47300233018 --failed`, `gh run view` printed `queued` with 0 jobs, which the old wording ("a rerun queued with 0 jobs is a stop") made a stop. The `gh run watch --exit-status` started next saw the `Check TC PRs` job created and passed (exit 0), and the PR went CLEAN.
 - Source: work session cbrd-28201, merging PR #8937
@@ -61,7 +61,7 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: cubrid-pr-merge run, work session cbrd-28243
 
 ### P14 — a watch started with the gate rerun read the previous attempt's failure
-- Rule: A `gh run watch` started in the same command as the rerun can still read the previous attempt and print `has already completed with 'failure'`, so the watch starts only after `gh run view <run id> --json attempt,status` shows the new attempt, and its own exit code is read, not that of a pipe after it.
+- Retired rule (ADR 0093): A `gh run watch` started in the same command as the rerun can still read the previous attempt and print `has already completed with 'failure'`, so the watch starts only after `gh run view <run id> --json attempt,status` shows the new attempt, and its own exit code is read, not that of a pipe after it.
 - Applies at: section 2 step 3 (re-run the failed `Check TC PRs` gate)
 - Case (2026-12-07, PR #8960): `gh run rerun 47640159560 --failed; gh run watch 47640159560 --exit-status | tail` printed `Run TC Merge Gate (47640159560) has already completed with 'failure'`, and the `exit=0` that followed was `tail`'s. `gh run view` then showed attempt 2 `queued`; a second watch, its exit code read directly, ended 0 with `Check TC PRs` success and the PR went CLEAN.
 - Source: work session cbrd-28627, merging PR #8960
@@ -86,7 +86,7 @@ Incidents behind this skill's rules (ADR 0033).
 - Source: this session, on reading back its own comment
 
 ### P18 — a TC PR made ready at merge with no reviewer request
-- Rule: Every PR of ours that leaves draft — the engine PR and each TC PR in either TC repo — gets `shparkcubrid` requested as a reviewer in the same step (`gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`, checked in `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`): he assigns the reviewers and leaves, or reviews it himself, so no other reviewer is picked at that step.
+- Retired rule (ADR 0093): Every PR of ours that leaves draft — the engine PR and each TC PR in either TC repo — gets `shparkcubrid` requested as a reviewer in the same step (`gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`, checked in `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`): he assigns the reviewers and leaves, or reviews it himself, so no other reviewer is picked at that step.
 - Applies at: step 3 (TC PRs, changed files)
 - Case (2026-12-09): the user, to the orchestrator session: "그 pr을 draft->open으로 바꿀때, 앞으로 반드시 shparkcubrid 를 리뷰어로 지정하게끔 바꿔줘. 그럼 그 사람이 리뷰어를 지정하고 본인은 빠질거야. 아님 본인이 리뷰할수도있고. 이건 tc pr 전부 포함이야." Until then a green engine PR was made ready with no reviewer request (PR 9053 had only the author's pick beyondykk9), TC PRs were made ready at merge with none, and a merged-mode TC PR got one team member picked by participation and load.
 - Source: the user, to the orchestrator session

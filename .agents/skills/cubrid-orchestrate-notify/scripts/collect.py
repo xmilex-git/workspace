@@ -32,7 +32,6 @@ CONFLICT_PREFIX = "conflict with "
 BOT_STOP_MARK = "<!-- tc-pin stopped "
 # Transition (ADR 0093): the TC gate blocks only on a real TC conflict once this PR (CUBRIDQA-1742) has merged; before
 # it the gate stays red until we merge the TC PRs. Delete with the skills' Transition sections: then always on.
-BOT_MERGE_PR = 9130
 # JIRA status a triaged issue reaches; an issue becomes work only in it (P5).
 CONFIRMED = "Confirmed"
 # Weekdays my ready, green engine PR may wait with no reviewer's decision before the orchestrator hears of it (P11).
@@ -116,7 +115,7 @@ def collect_github(prev_prs):
     # a merged engine PR of mine stays in view while its bot TC PR is open: the bot merges it after the engine PR (P12)
     prev_mine = [k for k, v in prev_prs.items() if v.get("kind") in ("mine", "landed")]
     prev_engine = [int(k.split("#")[1]) for k in prev_mine if k.startswith("CUBRID/cubrid#")]
-    parts = ["viewer { login }", f'bot: repository(owner: "CUBRID", name: "cubrid") {{ pullRequest(number: {BOT_MERGE_PR}) {{ mergedAt }} }}']
+    parts = ["viewer { login }"]
     parts += [f'{a}: search(query: "{q}", type: ISSUE, first: 50) {{ nodes {{ ... on PullRequest {{ {LIGHT} }} }} }}'
               for a, q in searches.items()]
     data = graphql("query {" + "\n".join(parts + tc_aliases(prev_engine) + full_aliases(prev_mine)) + "}\n" + PR_FRAGMENT)
@@ -145,8 +144,7 @@ def collect_github(prev_prs):
                                           or prev_prs[key_of(p)].get("updated") != p["updatedAt"])]
     if need:
         full.update(full_nodes(graphql("query {" + "\n".join(full_aliases(need)) + "}\n" + PR_FRAGMENT), need))
-    bot_stage = bool(((data.get("bot") or {}).get("pullRequest") or {}).get("mergedAt"))
-    return data["viewer"]["login"], groups, full, bot_stage
+    return data["viewer"]["login"], groups, full
 
 
 def route_of(title, repo, number):
@@ -195,7 +193,7 @@ def weekdays_between(a, b):
     return sum((a + timedelta(days=i)).weekday() < 5 for i in range(1, (b - a).days + 1))
 
 
-def pr_events(pr, kind, prev, me, baseline, events, now, bot_stage=False):
+def pr_events(pr, kind, prev, me, baseline, events, now):
     repo, num = pr["repository"]["nameWithOwner"], pr["number"]
     base = {"route": route_of(pr["title"], repo, num), "pr": f"{repo}#{num}", "url": pr["url"], "title": pr["title"], "kind": kind}
     items = items_of(pr)
@@ -220,8 +218,8 @@ def pr_events(pr, kind, prev, me, baseline, events, now, bot_stage=False):
                                "failed_checks": failed, "other_failed_checks": other_failed,
                                "runs": sorted({u for _, _, u in gha if u}), "head": pr["headRefOid"][:10]})
             rec["ci_sig"] = sig
-        # from the bot merge on, the TC gate fails only when the bot could not merge a TC PR after this one (P12)
-        gate_sig = json.dumps(gate_failed) if bot_stage and gate_failed else None
+        # the TC gate fails only when the bot could not merge a TC PR after this one (P12)
+        gate_sig = json.dumps(gate_failed) if gate_failed else None
         if gate_sig and gate_sig != prev.get("gate_sig") and not baseline:
             events.append({**base, "type": "tc_gate_blocked", "runs": gate_failed, "head": pr["headRefOid"][:10]})
         rec["gate_sig"] = gate_sig
@@ -312,13 +310,13 @@ def diff():
     now = datetime.now(KST)
     events = []
     try:
-        me, groups, full, bot_stage = collect_github(prev["prs"])
+        me, groups, full = collect_github(prev["prs"])
         prs = {}
         for kind, group in groups:
             for light in group:
                 key = key_of(light)
                 if key in full:
-                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now, bot_stage)
+                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now)
                 else:  # nothing moved on it since the last tick
                     prs[key] = prev["prs"][key]
         mine, review, tc, landed = (g for _, g in groups)
