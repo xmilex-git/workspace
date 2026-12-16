@@ -637,3 +637,8 @@ its provisional status is carried into what it decides.
 - **Case (2026-12-16):** #736, a set-operation chain of more than 400 arms: develop creates `CREATE VIEW v AS select 0
   a union all ... select 499` and prepares `PREPARE s FROM '...500 arms...'`, and both fail with -1137 when run; the
   fold's server died compiling them. The user approved rejecting them at creation with -1137 ("승인").
+
+## A faster format an option already gives stays an option
+
+- **Rule:** when a measurement shows that a non-default format or mode develop already offers is much faster (unloaddb `--data-format 1/2` from CBRD-27239), the default stays as it is and every existing choice stays supported; no default change, no new issue to speed up the default path, unless the user asks for one. Recommend leaving it.
+- **Case (2026-12-16):** #668, binary unload cut loaddb workers by 42–46% and unloaddb by 60% at 1M rows. Asked whether to make LZ4 the default or to speed up text parsing, the user: "CBRD-27239 여기서 만든거네, 그냥 0,1,2 다 지원하게 하는게 맞겠네 그냥".
