@@ -35,7 +35,13 @@ for p in "$ws"/unit_tests/tla_paths/*/mutants/*.patch; do
   git -C "$ws" apply --check "$p" 2>/dev/null || { echo "STALE ${p#"$ws"/unit_tests/tla_paths/}: does not apply at this head"; failed=1; }
 done
 prefix="${MUTANT_PATHS_PREFIX:-tla_}"
-for path in "$dir"/${module:+$module.}*mutant-*.path; do
+# a <module> that names no path file (ReadAhead for ReadAheadPaths.mutant-*.path) proves nothing: the unmatched glob
+# would run once as its own text, print NOITEM and end in RESULT: OK
+shopt -s nullglob
+paths=("$dir"/${module:+$module.}*mutant-*.path)
+shopt -u nullglob
+[ ${#paths[@]} -gt 0 ] || { echo "NOPATH: no ${module:+$module.}*mutant-*.path in $dir"; failed=1; }
+for path in "${paths[@]}"; do
   cfg=$(basename "$path" .path)
   mutant=$(sed -n 's/^const .*Mutant = "\([a-z_0-9-]*\)".*/\1/p' "$path")
   if [ "$mutant" = none ]; then
