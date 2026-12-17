@@ -674,3 +674,16 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-17):** CBRD-28848 (agy session cbrd-28848, the user's own runtime-memory design) round 3 asked
   Q3 and Q5–Q10. The user: "언급없는건 추천대로 명시적 승인으로간주. Q3 - malloc들도 질의에 귀속되면 런타임으로
   최대한 보내야지". Q5–Q10 went down as settled by recommendation, Q3 as the user's wider reading.
+
+## A defect the fix's session finds in the same feature is fixed in the same ticket
+
+- **Rule:** when the session fixing a CBRD issue finds another defect of the same feature and kind (the same
+  statement shape, here a trigger action, gives a different result from the same statement run directly), it fixes
+  it inside the same ticket: the issue body, design.md, test.md and the TC widen to cover it; no separate JIRA. The
+  "develop defect gets no CBRD" criterion (grave, likely, frequent) is for defects fold work finds outside the
+  ticket's feature, not for this.
+- **Case (2026-12-17):** CBRD-29057 (trigger action INSERT ... SELECT over a set operation whose branches are all
+  constant false fails CREATE TRIGGER, -526). The session found that a MERGE trigger action whose USING table is
+  constant false fails when it fires ("No error message available"), while the same MERGE run as a statement
+  affects 0 rows. The orchestrator answered "no separate JIRA, record only" by the fold criterion; the user: "merge 도
+  해결해야하는거아님?" — the MERGE defect went into CBRD-29057.
