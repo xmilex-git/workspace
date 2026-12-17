@@ -39,7 +39,7 @@ Line numbers are at the A7 commit.
 |---|---|---|
 | `TStart(s)` | `xqmgr_execute_query` → `qmgr_process_query` installs the outer XASL's unpack info (`query_manager.c`), `qexec_execute_query` starts; a parallel heap scan starts its workers (`px_scan.cpp` `start`); `fetch_peek_dbval` reaches a `TYPE_SP` regu (`fetch.c`) with the executor's scan pages fixed (`okind = "query"`); or a CALL statement (`okind = "call"`: `NET_SERVER_PL_CALL`, `network_interface_cl.c`, sets `sp_Sa_query_request = false`), no scan, no fix | the tracer thread's own state; the workers are launched, their clone is `PClone` |
 | `TNext(s)` | the routine's next callback: `execution_stack::send_data_to_client_recv` again from the same `cubpl::executor` (one dispatch per prepare, execute, fetch, …), from the outer executor between callbacks or inside a nested query whose routine still runs | no shared state; the next `TCall` does the work |
-| `TCall(s)` | `cubpl::executor` → `cubpl::get_session` (`pl_session.cpp:48`, the gate admits `csc_bracket_is_active ()`) → `session_get_pl_session` (session lookup) → `xs_callback_send_and_receive` → `xs_callback_send` (`network_callback_sr.cpp`): with a bracket, `method_dispatch` (`query_method.cpp`): `db_on_server = 0`, `er_stack_push`, `er_dispatch_floor = er_stack_depth ()`, `tran_begin_libcas_function`, the depth check: above the limit `ER_SP_TOO_MANY_NESTED_CALL` (`deep`), except a `METHOD_CALLBACK_CHANGE_RIGHTS` notification (`rights`, `method_is_change_rights`), which does no work | thread-local state and the csc (bracket held, A4 C1); the pl session lookup takes the session mutex, the pl session lives while the session is registered |
+| `TCall(s)` | `cubpl::executor` → `cubpl::get_session` (`pl_session.cpp:48`, the gate admits `csc_bracket_is_active ()`) → `session_get_pl_session` (session lookup) → `xs_callback_send_and_receive` → `xs_callback_send` (`network_callback_sr.cpp`): with a bracket, `method_dispatch` (`query_method.cpp`): `db_on_server = 0`, `er_stack_push`, `er_dispatch_floor = er_stack_depth ()`, `tran_begin_libcas_function`, the depth check: above the limit `ER_SP_TOO_MANY_NESTED_CALL` (`deep`); every callback carries the execution rights of its call after the header (CBRD-28782), which `callback_dispatch` pushes for that callback only | thread-local state and the csc (bracket held, A4 C1); the pl session lookup takes the session mutex, the pl session lives while the session is registered |
 | `TQuery1(s)` | `callback_handler::prepare` / `execute` (`method_callback.cpp`) on `get_callback_handler ()` (the csc's, created on first use) → `db_execute` → folded `qmgr_execute_query` → `qmgr_process_query`: saves the caller's unpack info, installs the nested one (one-shot stream or NULL for a cached clone); a nested query that calls a routine re-enters `TCall` with the handle's execute on the stack | the csc's handler (bracket); the thread's unpack info is read by the workers only through the query entry (`PClone`) |
 | `TQuery2(s)` | end of `qmgr_process_query`: one-shot tree freed (`query_entry->xasl_buf_info = NULL` first), `set_xasl_unpack_info_ptr (thread_p, outer_unpack_info)`; the handle's execute returns through the handle | thread-local |
 | `TErr(s)` | the callback's query fails: `m_error_ctx` packs the error into the response (`xs_pack_and_queue (METHOD_RESPONSE_ERROR, …)`), the dispatch status stays `NO_ERROR`, the client half's `er_set` is the thread's current error | thread-local |
@@ -99,7 +99,7 @@ the single exit block of `method_dispatch`.
 | session expiry while a routine runs | yes (A4) | `DScan` needs `ref = 0`; the tracer holds its connection's reference while it runs a statement (`Life` waits for `sp = "idle"`) |
 | the session ended from inside its bracket, then a routine | yes | `TCall` with `sst # "live"`: `session_get_pl_session` finds no session and the call fails |
 | a parallel-query worker reaching the seam | no (code fact) | `execution_stack::send_data_to_client*` refuses with `ER_SP_PARALLEL_ENABLE_NO_SQL` on a px worker before `xs_callback_send` (`pl_execution_stack_context.cpp:54`); a px worker holds no bracket |
-| `METHOD_CALLBACK_CHANGE_RIGHTS` at the depth limit | no | exempt from the depth check (`method_is_change_rights`); a notification with no reply, no state |
+| the one-way callback count of CBRD-28782 (`xs_callback_note_one_way`) | no (code fact) | a folded session's callback ends in its own call (`xs_callback_send` dispatches it), so the count is skipped there (`csc_bracket_is_active ()`); it counted every level's `METHOD_REQUEST_END` of a refused recursion with no receive to reset it and aborted the optdebug server at `SELECT a7r (20)` before that |
 | `ddl_log.c` statics reached through `callback_handler::prepare`/`execute` | no (code fact) | `ddl_logging_enabled` is written only by `logddl_check_ddl_audit_param`, whose callers are CAS, csql and loaddb (`cas_common_main.c:1074`, `csql.c:3806`, `load_db.c:649`), none in the server: the callbacks read a `false` nobody writes (B1 handover) |
 | `db_make_method_error` / `db_get_method_error_msg` empty under SERVER_MODE | no (code fact) | no caller in the engine: only a user's native C method calls them, and the folded server refuses those before linking (`sm_dynamic_link_class`) |
 | `dl_*`, `db_static_links` | no (code fact) | written by `dl_initiate_module` / `db_install_static_methods` at server boot only (A5); with native methods refused no session links |
@@ -143,7 +143,6 @@ depth 1 under a CALL statement (`db_commit_transaction`/`db_abort_transaction` r
 | `witness-retired` | a teardown retires a handler holding handles |
 | `witness-clone-nested` | a worker clones while a nested query owns the thread's unpack info |
 | `witness-victim-in` | a transaction is rolled back inside a dispatch while the outer executor holds a fix (was `witness-commit-in`: a COMMIT cannot do this, `NoCommitIn` is an invariant of the main cfgs since 2026-12-11) |
-| `witness-rights-over` | a change-rights notification above the limit is dispatched, not refused (DeepAt = 1) |
 
 ## Counterexamples (correct variant) and their classification
 
@@ -153,13 +152,13 @@ depth 1 under a CALL statement (`db_commit_transaction`/`db_abort_transaction` r
 | mutant `err_keeps_hat` survived | missing property input, not a guard | only the refused depth gave an error status, and only at depth ≥ 2, where the client hat is right anyway; `method_dispatch_internal`'s error return (a builtin method's `ER_SM_INVALID_METHOD_ENV`, a pack failure) is now a `TDone` choice at every depth, and the mutant fails at depth 1 |
 | Apalache: IndInv7 not inductive (six rounds) | IndInv too weak | each pre-state was unreachable (a handler `freed` before the teardown, `disp` at depth 0, a call at the maximum depth, a saved error at the outermost frame, a dispatch in an ended session, an error exit without its error); each became an IndInv7 conjunct, which the main cfg checks on every reachable state |
 | trace `nested` refused at event 9 (a second `Call` after a level's `Exit` inside one nested query) | model error | a routine sends one callback per prepare, execute and fetch, each a dispatch of its own; `TNext` added |
-| trace `deep` refused at event 91 (a dispatch at depth 16 not refused) | model error | the change-rights exemption ported from the old `dc6a0c3184`; `TCall` got the `rights` choice above the limit, and the trace spec reads `deep` from the frame's status |
+| trace `deep` refused at event 91 (a dispatch at depth 16 not refused) | model error | the change-rights exemption ported from the old `dc6a0c3184`; `TCall` got the `rights` choice above the limit, and the trace spec reads `deep` from the frame's status. Superseded by CBRD-28782 (develop merge, #744): the notification is gone, the rights travel on each callback, and the `rights` choice with `witness-rights-over` was removed |
 
 ## Findings
 
 Kept from the old implementation (re-derived against this model and develop): the seam in `xs_callback_send` /
 `xs_callback_receive`; `method_dispatch` under SERVER_MODE (hat, libcas depth, error-stack frame and floor,
-outermost drain, pop or pop-and-keep, change-rights exemption, `er_errid ()` returned for an error status); the
+outermost drain, pop or pop-and-keep, `er_errid ()` returned for an error status); the
 per-session handler and runtime arguments with their retire in `csc_teardown`; `er_stack_depth` /
 `er_stack_clear_above` and the floor-bounded clear-all of `transaction_cl.c`; the `cubpl::get_session` gate; the
 recursion-depth asserts of `xqmgr_execute_query` / `xqmgr_prepare_and_execute_query` (`IS_IN_METHOD_OR_JSP_CALL` =
@@ -240,12 +239,12 @@ the model's `TCall` opens, and the model's handle appears with the execute.
 |---|---|
 | A4 steps | as in the A4 map |
 | `TStart` | the session thread: `sp_Sa_query_request` (true for a query), `set_xasl_unpack_info_ptr` with the outer statement's unpack info (also its query entry's `xasl_buf_info`), `er_stack_push`, and for a query `pgbuf_fix` of a page |
-| `TCall` | engine: `cubpl::get_session ()` and `xs_callback_send ()` of the packed request, parked at `dispatch.in` (`query_method.cpp`), or at `dispatch.done` when refused above the depth (choice `dispatch.too_deep`: the model's `DeepAt`) or for a change-rights notification; a nested call is injected (`scheduler::inject`) where the query of the dispatch above is parked |
+| `TCall` | engine: `cubpl::get_session ()` and `xs_callback_send ()` of the packed request, parked at `dispatch.in` (`query_method.cpp`), or at `dispatch.done` when refused above the depth (choice `dispatch.too_deep`: the model's `DeepAt`); a nested call is injected (`scheduler::inject`) where the query of the dispatch above is parked |
 | `TQuery1`, `TQuery2` | engine: the execute of a prepared SELECT, whose handle then carries the call_info a CALL's execute leaves it (choice `handler.as_call`, `method_query_handler.cpp`: the model's handle may be a CALL's, whose execute runs no `qmgr_process_query` of its own), through `qmgr_process_query`, parked at `query.in` (after `qexec_execute_query`, past its error clear, where the routine's nested calls are made) and `query.out` (after the unpack info is put back) |
 | `TErr` | engine: a prepare of a statement that fails to compile |
 | `TCommit` | engine: `METHOD_CALLBACK_END_TRANSACTION` (commit) |
 | `TVictim` | engine: a query whose request fails with `ER_DB_NO_MODIFICATIONS`, injected at `query.out`; `exit_server` rolls the transaction back inside the dispatch |
-| `TDone` | engine: the end of `method_dispatch_internal`, parked at `dispatch.done`; an error status is a change-rights request for a user that does not exist, or a response that fails to pack (choice `callback.pack_fails`, `network_callback_cl.hpp`) after a query |
+| `TDone` | engine: the end of `method_dispatch_internal`, parked at `dispatch.done`; an error status is a response that fails to pack (choice `callback.pack_fails`, `network_callback_cl.hpp`) after a query; a callback whose rights name a user that does not exist gets an error answer and a NO_ERROR status (CBRD-28782) |
 | `TExit` | engine: the return of `method_dispatch` |
 | `TNext`, `TResume` | no code of their own |
 | `TEnd` | the session thread releases what `TStart` made |
@@ -275,8 +274,7 @@ assert).
 
 Main: N = 2 sessions, MaxWork = 2 (a statement and an end of session from inside the bracket), MaxDepth = 2,
 DeepAt = 2, MaxOps = 2, one statement environment (a one-shot outer XASL with a parallel-scan worker, a fixed page,
-a server error frame: the case every claim needs; the others only check less). Deep: DeepAt = 1 (the refused depth
-and the change-rights exemption). Scale: MaxOps = 3. Apalache: IndInv7 inductive at N = 2, MaxDepth = 2,
+a server error frame: the case every claim needs; the others only check less). Deep: DeepAt = 1 (the refused depth). Scale: MaxOps = 3. Apalache: IndInv7 inductive at N = 2, MaxDepth = 2,
 DeepAt ∈ {1, 2}, MaxOps = 2 (the record fields' ranges need constant bounds). The real limit
 (METHOD_MAX_RECURSION_DEPTH, depth 16) is covered by the `deep` trace, not by TLC. TLAPS: not used — the user
 allowed it if needed; the state is finite and symmetric per session, the claims are per-thread stack discipline
@@ -285,25 +283,28 @@ plus A4's bracket exclusion (already checked there), and the risk lay in the cod
 
 ## Trace validation
 
-Instrumented scratch worktree of `c54a1b4ef` (the follow-up `d5ccd9ad8` changes only the compile of a routine's
-signature and the subquery-cache key, no instrumented or mapped code) (`~/dev/cubrid-worktree/cas-fold-v2-tla7`, optdebug install
-`~/optdebug/CUBRID-cas-fold-v2-tla7`, removed after recording; patch: workspace scratch `fold-v2/a7/instrument.py`,
-`trace/instrumented.diff`). Events on tracer threads only: `Call` after the depth check in `method_dispatch`
-(`deep=1` refused), `Exit` at its return (`drain=1` freed deferred handles), `Query1` / `Query2` at the start and end
-of `qmgr_process_query` inside a dispatch (`csc_in_method_dispatch ()`), `Commit` where `pgbuf_unfix_all` returns
-inside a dispatch. One mutex-ordered `seq`. Runner `fold-v2/a7/trace/run.sh`. The trace spec leaves the A4
-lifecycle hidden, and narrows two hidden choices to what the runs did (sound for acceptance): a dispatch's end is
-the NO_ERROR one (`TDoneOk`; no run printed an error status but the logged refusal), and a logged nested query runs
-a cached XASL (`uxi' = "nil"`: a callback's query is a prepared statement).
+Instrumented scratch worktree of the #744 merge `c060931037` (`~/dev/cubrid-worktree/cf744tla`, optdebug install
+`~/optdebug/CUBRID-cf744tla`, removed after recording; patch `traces/tooling/instrument_a7.py`, runner
+`traces/tooling/record.sh`, routines `traces/tooling/routines.sql`). Events on tracer threads only: `Call` after the depth
+check in `method_dispatch` (`deep=1` refused), `Exit` at its return (`drain=1` freed deferred handles), `Query1` /
+`Query2` at the start and at the `query.out` site of `qmgr_process_query` inside a dispatch, `Commit` where
+`pgbuf_unfix_all` returns inside a dispatch. One mutex-ordered `seq`; `p` is the session in the order of its first
+event. The trace spec leaves the A4 lifecycle hidden, and narrows two hidden choices to what the runs did (sound for
+acceptance): a dispatch's end is the NO_ERROR one (`TDoneOk`; no run printed an error status but the logged
+refusal), and a logged nested query runs a cached XASL (`uxi' = "nil"`: a callback's query is a prepared statement).
+Since CBRD-28782 no run has the change-rights `Call`/`Exit` pairs the earlier recordings had around every call.
 
 | Run | Scenario | Events | cfg | Result |
 |---|---|---|---|---|
-| `traces/nested.log` | `SELECT a7h (3)`: a routine whose query calls another routine (two levels) | 24 | `witness-trace-nested` | accepted |
-| `traces/commit.log` | `CALL a7c ()`: COMMIT in a cursor loop (three drains at the outermost exit) | 39 | `witness-trace-commit` | accepted |
-| `traces/caught.log` | `SELECT a7g (2)`: the routine catches NO_DATA_FOUND | 12 | `witness-trace-caught` | accepted |
-| `traces/deep.log` | `SELECT a7r (20)`: recursion to depth 16, refused there, change-rights notifications at 16 | 186 | `witness-trace-deep` | accepted |
-| `traces/two.log` | two sessions run `SELECT a7f (2)` at once | 24 | `witness-trace-two` | accepted |
-| `traces/nested-no-query2.log` | `nested` without event 19 (the level-1 query's end) | 23 | `reject-nested-no-query2` | refused |
+| `traces/nested.log` | `SELECT a7h (3)`: a routine whose query calls another routine (two levels) | 16 | `witness-trace-nested` | accepted |
+| `traces/commit.log` | `CALL a7c ()`: COMMIT in a cursor loop (three drains at the outermost exit) | 35 | `witness-trace-commit` | accepted |
+| `traces/caught.log` | `SELECT a7g (2)`: the routine catches NO_DATA_FOUND of a query on `a7t` | 8 | `witness-trace-caught` | accepted |
+| `traces/deep.log` | `SELECT a7r (20)`: recursion to depth 16, refused there; every level ends in the session | 122 | `witness-trace-deep` | accepted |
+| `traces/two.log` | two sessions run `SELECT a7f (2)` at once | 16 | `witness-trace-two` | accepted |
+| `traces/nested-no-query2.log` | `nested` without event 13 (the level-1 query's end) | 15 | `reject-nested-no-query2` | refused |
+
+The first recording of `deep` on this merge aborted the server (the one-way callback count above); the run above is
+after the fix, with no core.
 
 Not reached by a run: `TErr` (left out of the hidden steps), a one-shot nested XASL, a parallel-scan worker's clone
 during a nested query (smoke case 46 runs one, not traced).
@@ -348,3 +349,26 @@ during a nested query (smoke case 46 runs one, not traced).
   their twins pass on the optdebug unit build (56 items, three runs) and the release one (`ctest -L tla`);
   `tools/tla/mutant-paths <worktree> <build> test_method_fold_paths CBRD-27430-A7` → `RESULT: OK`, 14 of 14 failed
   on their own build (2026-12-11). No probe: every mutant's case is made by the patch and the path's own steps.
+
+### 2026-12-17 (#744: the develop merge, CBRD-28782 callback rights, the change-rights exemption removed)
+
+- `tools/tla/tla-check --final docs/tla/CBRD-27430-A7`: 49 of 50 cfgs pass, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-27430-A7-20261217-025114-522555`; `scale-ops3` stopped at its 3 h timeout on a
+  loaded host (64,681,729 distinct) and passed alone on the same spec with `--workers 12 --stretch 3`, as the 12-12
+  record: 406,980,927 / 117,126,863, depth 78, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-A7-20261217-055149-893665`.
+  TLAPS 요청 없음.
+- `MethodFold.cfg`: pass, 40,145,343 / 12,552,473, depth 72; `deep`: pass, 40,455,597 / 13,170,160, depth 74;
+  `apalache-indinv`: pass. Mutants rejected in `MethodFold` and `MethodFoldPaths` (14 each); trace 5 runs accepted,
+  1 refused (re-recorded on the merge).
+- Path tests: `tools/tla/mutant-paths` `RESULT: OK`, 14 of 14 killed, engine fork `cas-fold-v2` merge
+  `eb7d29e079`; the driver's `COMMIT_FAILS` makes a dispatch whose commit answer fails to pack (the counterexample
+  of `no_drain` regenerated on the merge goes through it), counted as the model's `TDone` error.
+- Spec sha256 (`summary.txt`):
+
+```
+66d60b00d6e98db4603515247aefa3c2045322782e1fef2c893adba426a3355c  CscSessions.tla
+62fb32d796197138a143362571c09db004adb7c6800d1412c83d4f6ea7879355  MethodFold.tla
+0ea012507e9bdf6c6495e2a5a894a25e1137111848c90351755a13a9d2935a23  MethodFoldPaths.tla
+d1a126c08769dba6f845cf22d8b683d6498b369a3f55330ac010252af7805ef4  MethodFoldTrace.tla
+476883adfd562978229f9f161b78a23af8f74af2852c9546a7c34f339653affc  MethodFoldTraceData.tla
+```

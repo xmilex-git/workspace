@@ -1,0 +1,60 @@
+TLATRACE seq=1 a=SExport p=s out=ok
+TLATRACE seq=2 a=SCreate p=s
+TLATRACE seq=3 a=SCreate p=s
+TLATRACE seq=4 a=FAssign p=f f=0 out=ok
+TLATRACE seq=5 a=FImport p=f f=0 out=ok
+TLATRACE seq=6 a=FStarted p=f f=0
+TLATRACE seq=7 a=FAssign p=f f=1 out=ok
+TLATRACE seq=8 a=FImport p=f f=1 out=ok
+TLATRACE seq=10 a=SStartWait p=s out=plan
+TLATRACE seq=11 a=SPlan p=s n=2
+TLATRACE seq=12 a=FWait p=f f=1 out=job
+TLATRACE seq=13 a=FTest p=f f=1 out=go
+TLATRACE seq=14 a=FWait p=f f=0 out=job
+TLATRACE seq=15 a=FTest p=f f=0 out=go
+TLATRACE seq=16 a=FFetch p=f f=0 out=add
+TLATRACE seq=17 a=FAdd p=f f=0 out=link
+TLATRACE seq=18 a=FTest p=f f=0 out=go
+TLATRACE seq=19 a=FFetch p=f f=1 out=add
+TLATRACE seq=20 a=FAdd p=f f=1 out=link
+TLATRACE seq=21 a=FTest p=f f=1 out=go
+TLATRACE seq=22 a=FFetch p=f f=0 out=add
+TLATRACE seq=23 a=FAdd p=f f=0 out=link
+TLATRACE seq=24 a=FTest p=f f=0 out=go
+TLATRACE seq=25 a=FFetch p=f f=1 out=add
+TLATRACE seq=26 a=FAdd p=f f=1 out=link
+TLATRACE seq=27 a=FTest p=f f=1 out=go
+TLATRACE seq=28 a=FFetch p=f f=0 out=add
+TLATRACE seq=29 a=FAdd p=f f=0 out=link
+TLATRACE seq=30 a=FTest p=f f=0 out=go
+TLATRACE seq=31 a=FFetch p=f f=1 out=add
+TLATRACE seq=32 a=FAdd p=f f=1 out=link
+TLATRACE seq=33 a=FTest p=f f=1 out=go
+TLATRACE seq=34 a=FFetch p=f f=0 out=add
+TLATRACE seq=35 a=FAdd p=f f=0 out=link
+TLATRACE seq=36 a=FTest p=f f=0 out=go
+TLATRACE seq=37 a=FFetch p=f f=0 out=add
+TLATRACE seq=38 a=FAdd p=f f=0 out=link
+TLATRACE seq=39 a=FTest p=f f=0 out=go
+TLATRACE seq=40 a=FFetch p=f f=1 out=add
+TLATRACE seq=41 a=FAdd p=f f=1 out=link
+TLATRACE seq=42 a=FTest p=f f=1 out=go
+TLATRACE seq=43 a=FFetch p=f f=0 out=add
+TLATRACE seq=44 a=FAdd p=f f=0 out=link
+TLATRACE seq=45 a=FTest p=f f=0 out=end
+TLATRACE seq=46 a=FReport p=f f=0
+TLATRACE seq=47 a=FFetch p=f f=1 out=add
+TLATRACE seq=48 a=FAdd p=f f=1 out=link
+TLATRACE seq=49 a=FTest p=f f=1 out=go
+TLATRACE seq=50 a=FFetch p=f f=1 out=add
+TLATRACE seq=51 a=FAdd p=f f=1 out=link
+TLATRACE seq=52 a=FTest p=f f=1 out=end
+TLATRACE seq=53 a=FReport p=f f=1
+TLATRACE seq=54 a=SBusyWait p=s kept=0
+TLATRACE seq=55 a=SClassEnd p=s
+TLATRACE seq=56 a=SStop p=s
+TLATRACE seq=57 a=FWait p=f f=1 out=quit
+TLATRACE seq=58 a=FExit p=f f=1
+TLATRACE seq=59 a=FWait p=f f=0 out=quit
+TLATRACE seq=60 a=FExit p=f f=0
+TLATRACE seq=61 a=SJoin p=s

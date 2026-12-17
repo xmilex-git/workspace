@@ -77,6 +77,8 @@ Used == Cardinality(At("list"))
 \* @type: (Set(Int), Str) => Int -> Str;
 Move(S, x) == [a \in Areas |-> IF a \in S THEN x ELSE loc[a]]
 Created == {e \in Ext : epc[e] # "none"}
+\* the extractors are named in the order process_class creates them (server_threads[0], [1]); the cfgs use e1, e2
+Rank(e) == IF e = "e1" THEN 1 ELSE IF e = "e2" THEN 2 ELSE 3
 
 Init ==
     /\ spc = "create" /\ epc = [e \in Ext |-> "none"] /\ wpc = "none" /\ joined = {} /\ cur = "none"
@@ -90,7 +92,7 @@ Init ==
 
 \* pthread_create of an extractor; a failure stops the creation with error_occurred
 SCreate(e) ==
-    /\ spc = "create" /\ epc[e] = "none"
+    /\ spc = "create" /\ epc[e] = "none" /\ \A x \in Ext : Rank(x) < Rank(e) => epc[x] # "none"
     /\ epc' = [epc EXCEPT ![e] = "loop"]
     /\ UNCHANGED <<spc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
                    faulted, uaf, capBad>>
@@ -127,12 +129,18 @@ SFetch ==
           /\ spc' = IF Mutant = "no_join_on_throw" THEN "leave" ELSE "term"
     /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, eerr, werr, qb, frame, uaf,
                    capBad>>
-\* copyarea_list::add_if_room under m_cs_lock: the area is linked when the list has room ...
+\* copyarea_list::add under m_cs_lock: the area is linked when the list has room and no thread failed ...
 SAdd ==
-    /\ spc = "add" /\ Used < Max
+    /\ spc = "add" /\ Used < Max /\ ~err
     /\ \E a \in At("none") : loc' = Move({a}, "list")
     /\ spc' = "signal"
     /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
+                   faulted, uaf, capBad, shold, smid>>
+\* ... is dropped after error_occurred (another thread failed and reports it): the session's thread stops fetching ...
+SAddFail ==
+    /\ spc = "add" /\ Used < Max /\ err
+    /\ spc' = "term"
+    /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
                    faulted, uaf, capBad, shold, smid>>
 \* ... and stays with the session's thread when it is full: it prints the area itself (the same lock section)
 SSelf ==
@@ -189,8 +197,10 @@ SBroadcast ==
     /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, extTerm, wrTerm, err, eerr, werr, qb, frame, faulted,
                    uaf, capBad>>
 \* pthread_join of an extractor that was created ...
+\* pthread_join of server_threads[0], [1], ... in turn: it returns for the next one created once that one ended
 SJoin(e) ==
     /\ spc = "join" /\ e \in Created \ joined /\ epc[e] = "done"
+    /\ \A x \in Created \ joined : Rank(e) <= Rank(x)
     /\ joined' = joined \cup {e} /\ cur' = e /\ spc' = "rest"
     /\ UNCHANGED <<epc, wpc, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame, faulted,
                    uaf, capBad>>
@@ -220,7 +230,9 @@ SWriterTerm ==
 \* pthread_join of the writer when it was created
 SJoinWriter ==
     /\ spc = "wjoin" /\ wpc \in {"none", "done"} /\ spc' = "leave"
-    /\ UNCHANGED <<epc, wpc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
+    \* after error_occurred the writer stopped, and discard_write_blk_queue () frees what the extractors queued after it
+    /\ IF err THEN qb' = 0 /\ loc' = Move(At("q"), "lost") ELSE UNCHANGED <<qb, loc>>
+    /\ UNCHANGED <<epc, wpc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, frame,
                    faulted, uaf, capBad>>
 \* process_class returns or throws: its frame, and at the request's end the run structures, are gone
 SLeave ==
@@ -328,8 +340,20 @@ WFlush ==
                /\ qb' = qb - 1
                /\ \/ loc' = Move(S, "file") /\ UNCHANGED <<wpc, werr, faulted>>
                   \/ loc' = Move(S, "lost") /\ werr' = TRUE /\ faulted' = TRUE /\ wpc' = "exit"
-       ELSE wpc' = (IF wpc = "flush" THEN "loop" ELSE "exit") /\ UNCHANGED <<qb, loc, werr, faulted>>
+       \* no_wterm_wake: the predicate loop runs under the queue's lock, so a wait that starts after the flag is set
+       \* returns at once (`wait_not_empty`); only a writer asleep before the flag misses the wake
+       ELSE wpc' = (IF wpc = "final" THEN "exit" ELSE IF wrTerm /\ Mutant = "no_wterm_wake" THEN "loop" ELSE "wait")
+            /\ UNCHANGED <<qb, loc, werr, faulted>>
     /\ UNCHANGED <<spc, epc, joined, cur, signaled, broadcasted, extTerm, wrTerm, err, eerr, frame, capBad>>
+\* wait_write_blk_queue: the condition wait of an empty queue until a block is queued (enqueue signals) or
+\* writer_thread_proc_terminate is set and wake_up_write_blk_queue broadcasts; the predicate loop is under the queue's
+\* lock, so a wait that starts after the flag is set does not sleep
+WWait ==
+    /\ wpc = "wait" /\ Lent
+    /\ qb > 0 \/ (wrTerm /\ Mutant # "no_wterm_wake")
+    /\ wpc' = "loop"
+    /\ UNCHANGED <<spc, epc, joined, cur, loc, signaled, broadcasted, extTerm, wrTerm, err, eerr, werr, qb, frame,
+                   faulted, capBad>>
 WExit ==
     /\ wpc = "exit" /\ Lent
     /\ err' = (err \/ werr) /\ wpc' = "done"
@@ -343,7 +367,7 @@ Terminated ==
 SNext ==
   /\ UNCHANGED <<hold, mid>>
   /\
-    \/ SAdd \/ SSelf \/ SSelfPrint \/ SSelfFail \/ SSelfFlushMid \/ SSelfEnq
+    \/ SAdd \/ SAddFail \/ SSelf \/ SSelfPrint \/ SSelfFail \/ SSelfFlushMid \/ SSelfEnq
     \/ /\ UNCHANGED <<shold, smid>>
        /\ \/ SCreateFail \/ SCreated \/ SCreateWriter \/ SFetchTest \/ SFetch \/ SSignal \/ STerm \/ SBroadcast
           \/ SRest \/ SSelfRest \/ SWriterTerm \/ SJoinWriter \/ SLeave
@@ -352,7 +376,7 @@ ENext(e) ==
     /\ UNCHANGED <<shold, smid>>
     /\ \/ EGet(e) \/ EPrint(e) \/ EFlushMid(e)
        \/ (ELoop(e) \/ ERecheck(e) \/ EWake(e) \/ EEnq(e) \/ EExit(e)) /\ UNCHANGED <<hold, mid>>
-WNext == (WLoop \/ WFlush \/ WExit) /\ UNCHANGED <<hold, mid, shold, smid>>
+WNext == (WLoop \/ WFlush \/ WWait \/ WExit) /\ UNCHANGED <<hold, mid, shold, smid>>
 
 Next == SNext \/ WNext \/ Terminated \/ \E e \in Ext : ENext(e)
 
@@ -370,7 +394,7 @@ TypeOK ==
     /\ spc \in {"create", "wcreate", "fetch", "fetching", "add", "signal", "sprint", "senq", "sfail", "term", "bcast", "join",
                 "rest", "wjoin", "leave", "done"}
     /\ epc \in [Ext -> EPcs]
-    /\ wpc \in {"none", "loop", "flush", "final", "exit", "done"}
+    /\ wpc \in {"none", "loop", "flush", "wait", "final", "exit", "done"}
     /\ joined \in SUBSET Ext
     /\ cur \in Ext \cup {"none"}
     /\ loc \in [Areas -> Locs]

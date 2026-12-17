@@ -1,468 +1,464 @@
-TLATRACE seq=97 a=Enter p=s1 out=take
-TLATRACE seq=98 a=LeaveTake p=s1 has=1
-TLATRACE seq=99 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=100 a=Enter p=s1 out=take
-TLATRACE seq=101 a=LeaveTake p=s1 has=1
-TLATRACE seq=102 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=103 a=Enter p=s1 out=take
-TLATRACE seq=104 a=LeaveTake p=s1 has=1
-TLATRACE seq=105 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=106 a=Enter p=s1 out=take
-TLATRACE seq=107 a=LeaveTake p=s1 has=1
-TLATRACE seq=108 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=109 a=Enter p=s1 out=take
-TLATRACE seq=110 a=LeaveTake p=s1 has=1
-TLATRACE seq=111 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=112 a=Enter p=s1 out=take
-TLATRACE seq=113 a=LeaveTake p=s1 has=1
-TLATRACE seq=114 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=115 a=Enter p=s1 out=take
-TLATRACE seq=116 a=LeaveTake p=s1 has=1
-TLATRACE seq=117 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=118 a=Enter p=s1 out=take
-TLATRACE seq=119 a=LeaveTake p=s1 has=1
-TLATRACE seq=120 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=121 a=Enter p=s1 out=take
-TLATRACE seq=122 a=LeaveTake p=s1 has=1
-TLATRACE seq=123 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=124 a=Enter p=s1 out=take
-TLATRACE seq=125 a=LeaveTake p=s1 has=1
-TLATRACE seq=126 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=127 a=Enter p=s1 out=take
-TLATRACE seq=128 a=LeaveTake p=s1 has=1
-TLATRACE seq=129 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=130 a=Enter p=s1 out=take
-TLATRACE seq=131 a=LeaveTake p=s1 has=1
-TLATRACE seq=132 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=133 a=Enter p=s1 out=take
-TLATRACE seq=134 a=LeaveTake p=s1 has=1
-TLATRACE seq=135 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=136 a=Enter p=s1 out=take
-TLATRACE seq=137 a=LeaveTake p=s1 has=1
-TLATRACE seq=138 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=139 a=Enter p=s1 out=take
-TLATRACE seq=140 a=LeaveTake p=s1 has=1
-TLATRACE seq=141 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=142 a=Enter p=s1 out=take
-TLATRACE seq=143 a=LeaveTake p=s1 has=1
-TLATRACE seq=144 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=145 a=Enter p=s1 out=take
-TLATRACE seq=146 a=LeaveTake p=s1 has=1
-TLATRACE seq=147 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=148 a=Enter p=s1 out=take
-TLATRACE seq=149 a=LeaveTake p=s1 has=1
-TLATRACE seq=150 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=151 a=Enter p=s1 out=take
-TLATRACE seq=152 a=LeaveTake p=s1 has=1
-TLATRACE seq=153 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=154 a=Enter p=s1 out=take
-TLATRACE seq=155 a=Enter p=s2 out=queue
-TLATRACE seq=156 a=Enter p=s3 out=queue
-TLATRACE seq=157 a=LeaveTake p=s1 has=1
-TLATRACE seq=158 a=LeaveRel p=s1 mine=1 rel=wake w=s2
-TLATRACE seq=159 a=Poke p=d w=s2 out=woken
-TLATRACE seq=160 a=WakeRetry p=s2 out=take
-TLATRACE seq=161 a=LeaveTake p=s2 has=1
-TLATRACE seq=162 a=LeaveRel p=s2 mine=1 rel=wake w=s3
-TLATRACE seq=163 a=Poke p=d w=s3 out=woken
-TLATRACE seq=164 a=Enter p=s2 out=take
-TLATRACE seq=165 a=LeaveTake p=s2 has=1
-TLATRACE seq=166 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=167 a=Enter p=s2 out=take
-TLATRACE seq=168 a=LeaveTake p=s2 has=1
-TLATRACE seq=169 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=170 a=Enter p=s2 out=take
-TLATRACE seq=171 a=LeaveTake p=s2 has=1
-TLATRACE seq=172 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=173 a=Enter p=s2 out=take
-TLATRACE seq=174 a=LeaveTake p=s2 has=1
-TLATRACE seq=175 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=176 a=Enter p=s2 out=take
-TLATRACE seq=177 a=LeaveTake p=s2 has=1
-TLATRACE seq=178 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=179 a=Enter p=s2 out=take
-TLATRACE seq=180 a=LeaveTake p=s2 has=1
-TLATRACE seq=181 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=182 a=Enter p=s2 out=take
-TLATRACE seq=183 a=LeaveTake p=s2 has=1
-TLATRACE seq=184 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=185 a=Enter p=s2 out=take
-TLATRACE seq=186 a=LeaveTake p=s2 has=1
-TLATRACE seq=187 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=188 a=Enter p=s2 out=take
-TLATRACE seq=189 a=LeaveTake p=s2 has=1
-TLATRACE seq=190 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=191 a=WakeRetry p=s3 out=take
-TLATRACE seq=192 a=LeaveTake p=s3 has=1
-TLATRACE seq=193 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=194 a=Enter p=s3 out=take
-TLATRACE seq=195 a=LeaveTake p=s3 has=1
-TLATRACE seq=196 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=197 a=Enter p=s3 out=take
-TLATRACE seq=198 a=LeaveTake p=s3 has=1
-TLATRACE seq=199 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=200 a=Enter p=s3 out=take
-TLATRACE seq=201 a=LeaveTake p=s3 has=1
-TLATRACE seq=202 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=203 a=Enter p=s3 out=take
-TLATRACE seq=204 a=LeaveTake p=s3 has=1
-TLATRACE seq=205 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=206 a=Enter p=s3 out=take
-TLATRACE seq=207 a=LeaveTake p=s3 has=1
-TLATRACE seq=208 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=209 a=Enter p=s3 out=take
-TLATRACE seq=210 a=LeaveTake p=s3 has=1
-TLATRACE seq=211 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=212 a=Enter p=s3 out=take
-TLATRACE seq=213 a=LeaveTake p=s3 has=1
-TLATRACE seq=214 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=215 a=Enter p=s3 out=take
-TLATRACE seq=216 a=LeaveTake p=s3 has=1
-TLATRACE seq=217 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=218 a=Enter p=s3 out=take
-TLATRACE seq=219 a=LeaveTake p=s3 has=1
-TLATRACE seq=220 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=221 a=Enter p=s3 out=take
-TLATRACE seq=222 a=LeaveTake p=s3 has=1
-TLATRACE seq=223 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=224 a=Enter p=s3 out=take
-TLATRACE seq=225 a=LeaveTake p=s3 has=1
-TLATRACE seq=226 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=227 a=Enter p=s3 out=take
-TLATRACE seq=228 a=LeaveTake p=s3 has=1
-TLATRACE seq=229 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=230 a=Enter p=s3 out=take
-TLATRACE seq=231 a=LeaveTake p=s3 has=1
-TLATRACE seq=232 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=233 a=Enter p=s3 out=take
-TLATRACE seq=234 a=LeaveTake p=s3 has=1
-TLATRACE seq=235 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=236 a=Enter p=s3 out=take
-TLATRACE seq=237 a=LeaveTake p=s3 has=1
-TLATRACE seq=238 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=239 a=Enter p=s3 out=take
-TLATRACE seq=240 a=LeaveTake p=s3 has=1
-TLATRACE seq=241 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=242 a=Enter p=s3 out=take
-TLATRACE seq=243 a=LeaveTake p=s3 has=1
-TLATRACE seq=244 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=245 a=Enter p=s3 out=take
-TLATRACE seq=246 a=LeaveTake p=s3 has=1
-TLATRACE seq=247 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=248 a=Enter p=s3 out=take
-TLATRACE seq=249 a=LeaveTake p=s3 has=1
-TLATRACE seq=250 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=251 a=Enter p=s3 out=take
-TLATRACE seq=252 a=LeaveTake p=s3 has=1
-TLATRACE seq=253 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=254 a=Enter p=s3 out=take
-TLATRACE seq=255 a=LeaveTake p=s3 has=1
-TLATRACE seq=256 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=257 a=Enter p=s3 out=take
-TLATRACE seq=258 a=LeaveTake p=s3 has=1
-TLATRACE seq=259 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=260 a=Enter p=s3 out=take
-TLATRACE seq=261 a=LeaveTake p=s3 has=1
-TLATRACE seq=262 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=263 a=Enter p=s1 out=take
-TLATRACE seq=264 a=LeaveTake p=s1 has=1
-TLATRACE seq=265 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=266 a=Enter p=s1 out=take
-TLATRACE seq=267 a=LeaveTake p=s1 has=1
-TLATRACE seq=268 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=269 a=Enter p=s1 out=take
-TLATRACE seq=270 a=LeaveTake p=s1 has=1
-TLATRACE seq=271 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=272 a=Enter p=s1 out=take
-TLATRACE seq=273 a=LeaveTake p=s1 has=1
-TLATRACE seq=274 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=275 a=Enter p=s2 out=take
-TLATRACE seq=276 a=LeaveTake p=s2 has=1
-TLATRACE seq=277 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=278 a=Enter p=s2 out=take
-TLATRACE seq=279 a=LeaveTake p=s2 has=1
-TLATRACE seq=280 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=281 a=Enter p=s2 out=take
-TLATRACE seq=282 a=LeaveTake p=s2 has=1
-TLATRACE seq=283 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=284 a=Enter p=s2 out=take
-TLATRACE seq=285 a=LeaveTake p=s2 has=1
-TLATRACE seq=286 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=287 a=Enter p=s2 out=take
-TLATRACE seq=288 a=LeaveTake p=s2 has=1
-TLATRACE seq=289 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=290 a=Enter p=s2 out=take
-TLATRACE seq=291 a=LeaveTake p=s2 has=1
-TLATRACE seq=292 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=293 a=Enter p=s2 out=take
-TLATRACE seq=294 a=LeaveTake p=s2 has=1
-TLATRACE seq=295 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=296 a=Enter p=s2 out=take
-TLATRACE seq=297 a=LeaveTake p=s2 has=1
-TLATRACE seq=298 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=299 a=Enter p=s2 out=take
-TLATRACE seq=300 a=LeaveTake p=s2 has=1
-TLATRACE seq=301 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=302 a=Enter p=s2 out=take
-TLATRACE seq=303 a=LeaveTake p=s2 has=1
-TLATRACE seq=304 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=305 a=Enter p=s1 out=take
-TLATRACE seq=306 a=LeaveTake p=s1 has=1
-TLATRACE seq=307 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=308 a=Enter p=s1 out=take
-TLATRACE seq=309 a=LeaveTake p=s1 has=1
-TLATRACE seq=310 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=1 a=Enter p=s1 out=take
+TLATRACE seq=2 a=LeaveTake p=s1 has=1
+TLATRACE seq=3 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=4 a=Enter p=s1 out=take
+TLATRACE seq=5 a=LeaveTake p=s1 has=1
+TLATRACE seq=6 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=7 a=Enter p=s1 out=take
+TLATRACE seq=8 a=LeaveTake p=s1 has=1
+TLATRACE seq=9 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=10 a=Enter p=s1 out=take
+TLATRACE seq=11 a=LeaveTake p=s1 has=1
+TLATRACE seq=12 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=13 a=Enter p=s1 out=take
+TLATRACE seq=14 a=LeaveTake p=s1 has=1
+TLATRACE seq=15 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=16 a=Enter p=s1 out=take
+TLATRACE seq=17 a=LeaveTake p=s1 has=1
+TLATRACE seq=18 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=19 a=Enter p=s1 out=take
+TLATRACE seq=20 a=LeaveTake p=s1 has=1
+TLATRACE seq=21 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=22 a=Enter p=s1 out=take
+TLATRACE seq=23 a=LeaveTake p=s1 has=1
+TLATRACE seq=24 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=25 a=Enter p=s1 out=take
+TLATRACE seq=26 a=LeaveTake p=s1 has=1
+TLATRACE seq=27 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=28 a=Enter p=s1 out=take
+TLATRACE seq=29 a=LeaveTake p=s1 has=1
+TLATRACE seq=30 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=31 a=Enter p=s1 out=take
+TLATRACE seq=32 a=LeaveTake p=s1 has=1
+TLATRACE seq=33 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=34 a=Enter p=s1 out=take
+TLATRACE seq=35 a=LeaveTake p=s1 has=1
+TLATRACE seq=36 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=37 a=Enter p=s1 out=take
+TLATRACE seq=38 a=LeaveTake p=s1 has=1
+TLATRACE seq=39 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=40 a=Enter p=s1 out=take
+TLATRACE seq=41 a=LeaveTake p=s1 has=1
+TLATRACE seq=42 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=43 a=Enter p=s1 out=take
+TLATRACE seq=44 a=LeaveTake p=s1 has=1
+TLATRACE seq=45 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=46 a=Enter p=s1 out=take
+TLATRACE seq=47 a=LeaveTake p=s1 has=1
+TLATRACE seq=48 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=49 a=Enter p=s1 out=take
+TLATRACE seq=50 a=LeaveTake p=s1 has=1
+TLATRACE seq=51 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=52 a=Enter p=s1 out=take
+TLATRACE seq=53 a=LeaveTake p=s1 has=1
+TLATRACE seq=54 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=55 a=Enter p=s1 out=take
+TLATRACE seq=56 a=LeaveTake p=s1 has=1
+TLATRACE seq=57 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=58 a=Enter p=s1 out=take
+TLATRACE seq=59 a=LeaveTake p=s1 has=1
+TLATRACE seq=60 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=61 a=Enter p=s1 out=take
+TLATRACE seq=62 a=LeaveTake p=s1 has=1
+TLATRACE seq=63 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=64 a=Enter p=s1 out=take
+TLATRACE seq=65 a=LeaveTake p=s1 has=1
+TLATRACE seq=66 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=67 a=Enter p=s1 out=take
+TLATRACE seq=68 a=LeaveTake p=s1 has=1
+TLATRACE seq=69 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=70 a=Enter p=s1 out=take
+TLATRACE seq=71 a=LeaveTake p=s1 has=1
+TLATRACE seq=72 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=73 a=Enter p=s2 out=take
+TLATRACE seq=74 a=LeaveTake p=s2 has=1
+TLATRACE seq=75 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=76 a=Enter p=s2 out=take
+TLATRACE seq=77 a=LeaveTake p=s2 has=1
+TLATRACE seq=78 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=79 a=Enter p=s2 out=take
+TLATRACE seq=80 a=LeaveTake p=s2 has=1
+TLATRACE seq=81 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=82 a=Enter p=s2 out=take
+TLATRACE seq=83 a=LeaveTake p=s2 has=1
+TLATRACE seq=84 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=85 a=Enter p=s2 out=take
+TLATRACE seq=86 a=LeaveTake p=s2 has=1
+TLATRACE seq=87 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=88 a=Enter p=s2 out=take
+TLATRACE seq=89 a=LeaveTake p=s2 has=1
+TLATRACE seq=90 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=91 a=Enter p=s2 out=take
+TLATRACE seq=92 a=LeaveTake p=s2 has=1
+TLATRACE seq=93 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=94 a=Enter p=s2 out=take
+TLATRACE seq=95 a=LeaveTake p=s2 has=1
+TLATRACE seq=96 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=97 a=Enter p=s2 out=take
+TLATRACE seq=98 a=LeaveTake p=s2 has=1
+TLATRACE seq=99 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=100 a=Enter p=s2 out=take
+TLATRACE seq=101 a=LeaveTake p=s2 has=1
+TLATRACE seq=102 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=103 a=Enter p=s2 out=take
+TLATRACE seq=104 a=LeaveTake p=s2 has=1
+TLATRACE seq=105 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=106 a=Enter p=s2 out=take
+TLATRACE seq=107 a=LeaveTake p=s2 has=1
+TLATRACE seq=108 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=109 a=Enter p=s2 out=take
+TLATRACE seq=110 a=LeaveTake p=s2 has=1
+TLATRACE seq=111 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=112 a=Enter p=s2 out=take
+TLATRACE seq=113 a=LeaveTake p=s2 has=1
+TLATRACE seq=114 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=115 a=Enter p=s2 out=take
+TLATRACE seq=116 a=LeaveTake p=s2 has=1
+TLATRACE seq=117 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=118 a=Enter p=s2 out=take
+TLATRACE seq=119 a=LeaveTake p=s2 has=1
+TLATRACE seq=120 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=121 a=Enter p=s2 out=take
+TLATRACE seq=122 a=LeaveTake p=s2 has=1
+TLATRACE seq=123 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=124 a=Enter p=s2 out=take
+TLATRACE seq=125 a=LeaveTake p=s2 has=1
+TLATRACE seq=126 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=127 a=Enter p=s2 out=take
+TLATRACE seq=128 a=LeaveTake p=s2 has=1
+TLATRACE seq=129 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=130 a=Enter p=s2 out=take
+TLATRACE seq=131 a=LeaveTake p=s2 has=1
+TLATRACE seq=132 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=133 a=Enter p=s2 out=take
+TLATRACE seq=134 a=LeaveTake p=s2 has=1
+TLATRACE seq=135 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=136 a=Enter p=s2 out=take
+TLATRACE seq=137 a=LeaveTake p=s2 has=1
+TLATRACE seq=138 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=139 a=Enter p=s2 out=take
+TLATRACE seq=140 a=LeaveTake p=s2 has=1
+TLATRACE seq=141 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=142 a=Enter p=s2 out=take
+TLATRACE seq=143 a=LeaveTake p=s2 has=1
+TLATRACE seq=144 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=145 a=Enter p=s3 out=take
+TLATRACE seq=146 a=LeaveTake p=s3 has=1
+TLATRACE seq=147 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=148 a=Enter p=s3 out=take
+TLATRACE seq=149 a=LeaveTake p=s3 has=1
+TLATRACE seq=150 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=151 a=Enter p=s3 out=take
+TLATRACE seq=152 a=LeaveTake p=s3 has=1
+TLATRACE seq=153 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=154 a=Enter p=s3 out=take
+TLATRACE seq=155 a=LeaveTake p=s3 has=1
+TLATRACE seq=156 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=157 a=Enter p=s3 out=take
+TLATRACE seq=158 a=LeaveTake p=s3 has=1
+TLATRACE seq=159 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=160 a=Enter p=s3 out=take
+TLATRACE seq=161 a=LeaveTake p=s3 has=1
+TLATRACE seq=162 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=163 a=Enter p=s3 out=take
+TLATRACE seq=164 a=LeaveTake p=s3 has=1
+TLATRACE seq=165 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=166 a=Enter p=s3 out=take
+TLATRACE seq=167 a=LeaveTake p=s3 has=1
+TLATRACE seq=168 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=169 a=Enter p=s3 out=take
+TLATRACE seq=170 a=LeaveTake p=s3 has=1
+TLATRACE seq=171 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=172 a=Enter p=s3 out=take
+TLATRACE seq=173 a=LeaveTake p=s3 has=1
+TLATRACE seq=174 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=175 a=Enter p=s3 out=take
+TLATRACE seq=176 a=LeaveTake p=s3 has=1
+TLATRACE seq=177 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=178 a=Enter p=s3 out=take
+TLATRACE seq=179 a=LeaveTake p=s3 has=1
+TLATRACE seq=180 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=181 a=Enter p=s3 out=take
+TLATRACE seq=182 a=LeaveTake p=s3 has=1
+TLATRACE seq=183 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=184 a=Enter p=s3 out=take
+TLATRACE seq=185 a=LeaveTake p=s3 has=1
+TLATRACE seq=186 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=187 a=Enter p=s3 out=take
+TLATRACE seq=188 a=LeaveTake p=s3 has=1
+TLATRACE seq=189 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=190 a=Enter p=s3 out=take
+TLATRACE seq=191 a=LeaveTake p=s3 has=1
+TLATRACE seq=192 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=193 a=Enter p=s3 out=take
+TLATRACE seq=194 a=LeaveTake p=s3 has=1
+TLATRACE seq=195 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=196 a=Enter p=s3 out=take
+TLATRACE seq=197 a=LeaveTake p=s3 has=1
+TLATRACE seq=198 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=199 a=Enter p=s3 out=take
+TLATRACE seq=200 a=LeaveTake p=s3 has=1
+TLATRACE seq=201 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=202 a=Enter p=s3 out=take
+TLATRACE seq=203 a=LeaveTake p=s3 has=1
+TLATRACE seq=204 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=205 a=Enter p=s3 out=take
+TLATRACE seq=206 a=LeaveTake p=s3 has=1
+TLATRACE seq=207 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=208 a=Enter p=s3 out=take
+TLATRACE seq=209 a=LeaveTake p=s3 has=1
+TLATRACE seq=210 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=211 a=Enter p=s3 out=take
+TLATRACE seq=212 a=LeaveTake p=s3 has=1
+TLATRACE seq=213 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=214 a=Enter p=s3 out=take
+TLATRACE seq=215 a=LeaveTake p=s3 has=1
+TLATRACE seq=216 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=217 a=Enter p=s2 out=take
+TLATRACE seq=218 a=LeaveTake p=s2 has=1
+TLATRACE seq=219 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=220 a=Enter p=s2 out=take
+TLATRACE seq=221 a=LeaveTake p=s2 has=1
+TLATRACE seq=222 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=223 a=Enter p=s3 out=take
+TLATRACE seq=224 a=LeaveTake p=s3 has=1
+TLATRACE seq=225 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=226 a=Enter p=s3 out=take
+TLATRACE seq=227 a=LeaveTake p=s3 has=1
+TLATRACE seq=228 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=229 a=Enter p=s2 out=take
+TLATRACE seq=230 a=LeaveTake p=s2 has=1
+TLATRACE seq=231 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=232 a=Enter p=s2 out=take
+TLATRACE seq=233 a=LeaveTake p=s2 has=1
+TLATRACE seq=234 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=235 a=Enter p=s3 out=take
+TLATRACE seq=236 a=LeaveTake p=s3 has=1
+TLATRACE seq=237 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=238 a=Enter p=s3 out=take
+TLATRACE seq=239 a=LeaveTake p=s3 has=1
+TLATRACE seq=240 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=241 a=Enter p=s3 out=take
+TLATRACE seq=242 a=LeaveTake p=s3 has=1
+TLATRACE seq=243 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=244 a=Enter p=s2 out=take
+TLATRACE seq=245 a=LeaveTake p=s2 has=1
+TLATRACE seq=246 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=247 a=Enter p=s1 out=take
+TLATRACE seq=248 a=LeaveTake p=s1 has=1
+TLATRACE seq=249 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=250 a=Enter p=s1 out=take
+TLATRACE seq=251 a=LeaveTake p=s1 has=1
+TLATRACE seq=252 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=253 a=Enter p=s1 out=take
+TLATRACE seq=254 a=LeaveTake p=s1 has=1
+TLATRACE seq=255 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=256 a=Enter p=s1 out=take
+TLATRACE seq=257 a=LeaveTake p=s1 has=1
+TLATRACE seq=258 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=259 a=Enter p=s2 out=take
+TLATRACE seq=260 a=LeaveTake p=s2 has=1
+TLATRACE seq=261 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=262 a=Enter p=s2 out=take
+TLATRACE seq=263 a=LeaveTake p=s2 has=1
+TLATRACE seq=264 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=265 a=Enter p=s2 out=take
+TLATRACE seq=266 a=LeaveTake p=s2 has=1
+TLATRACE seq=267 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=268 a=Enter p=s2 out=take
+TLATRACE seq=269 a=LeaveTake p=s2 has=1
+TLATRACE seq=270 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=271 a=Enter p=s2 out=take
+TLATRACE seq=272 a=LeaveTake p=s2 has=1
+TLATRACE seq=273 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=274 a=Enter p=s2 out=take
+TLATRACE seq=275 a=LeaveTake p=s2 has=1
+TLATRACE seq=276 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=277 a=Enter p=s2 out=take
+TLATRACE seq=278 a=LeaveTake p=s2 has=1
+TLATRACE seq=279 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=280 a=Enter p=s2 out=take
+TLATRACE seq=281 a=LeaveTake p=s2 has=1
+TLATRACE seq=282 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=283 a=Enter p=s2 out=take
+TLATRACE seq=284 a=LeaveTake p=s2 has=1
+TLATRACE seq=285 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=286 a=Enter p=s2 out=take
+TLATRACE seq=287 a=LeaveTake p=s2 has=1
+TLATRACE seq=288 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=289 a=Enter p=s2 out=take
+TLATRACE seq=290 a=Enter p=s3 out=queue
+TLATRACE seq=291 a=Enter p=s1 out=queue
+TLATRACE seq=292 a=LeaveTake p=s2 has=1
+TLATRACE seq=293 a=LeaveRel p=s2 mine=1 rel=wake w=s3
+TLATRACE seq=294 a=Poke p=d w=s3 out=woken
+TLATRACE seq=295 a=WakeRetry p=s3 out=take
+TLATRACE seq=296 a=LeaveTake p=s3 has=1
+TLATRACE seq=297 a=LeaveRel p=s3 mine=1 rel=wake w=s1
+TLATRACE seq=298 a=Poke p=d w=s1 out=woken
+TLATRACE seq=299 a=Enter p=s3 out=take
+TLATRACE seq=300 a=LeaveTake p=s3 has=1
+TLATRACE seq=301 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=302 a=Enter p=s3 out=take
+TLATRACE seq=303 a=LeaveTake p=s3 has=1
+TLATRACE seq=304 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=305 a=Enter p=s3 out=take
+TLATRACE seq=306 a=LeaveTake p=s3 has=1
+TLATRACE seq=307 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=308 a=Enter p=s3 out=take
+TLATRACE seq=309 a=LeaveTake p=s3 has=1
+TLATRACE seq=310 a=LeaveRel p=s3 mine=1 rel=store
 TLATRACE seq=311 a=Enter p=s3 out=take
 TLATRACE seq=312 a=LeaveTake p=s3 has=1
 TLATRACE seq=313 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=314 a=Enter p=s1 out=take
-TLATRACE seq=315 a=LeaveTake p=s1 has=1
-TLATRACE seq=316 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=317 a=Enter p=s1 out=take
-TLATRACE seq=318 a=LeaveTake p=s1 has=1
-TLATRACE seq=319 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=320 a=Enter p=s2 out=take
-TLATRACE seq=321 a=LeaveTake p=s2 has=1
-TLATRACE seq=322 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=323 a=Enter p=s2 out=take
-TLATRACE seq=324 a=LeaveTake p=s2 has=1
-TLATRACE seq=325 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=326 a=Enter p=s2 out=take
-TLATRACE seq=327 a=LeaveTake p=s2 has=1
-TLATRACE seq=328 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=329 a=Enter p=s2 out=take
-TLATRACE seq=330 a=LeaveTake p=s2 has=1
-TLATRACE seq=331 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=314 a=Enter p=s3 out=take
+TLATRACE seq=315 a=LeaveTake p=s3 has=1
+TLATRACE seq=316 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=317 a=Enter p=s3 out=take
+TLATRACE seq=318 a=LeaveTake p=s3 has=1
+TLATRACE seq=319 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=320 a=Enter p=s3 out=take
+TLATRACE seq=321 a=LeaveTake p=s3 has=1
+TLATRACE seq=322 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=323 a=Enter p=s3 out=take
+TLATRACE seq=324 a=LeaveTake p=s3 has=1
+TLATRACE seq=325 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=326 a=Enter p=s3 out=take
+TLATRACE seq=327 a=LeaveTake p=s3 has=1
+TLATRACE seq=328 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=329 a=Enter p=s3 out=take
+TLATRACE seq=330 a=LeaveTake p=s3 has=1
+TLATRACE seq=331 a=LeaveRel p=s3 mine=1 rel=store
 TLATRACE seq=332 a=Enter p=s3 out=take
 TLATRACE seq=333 a=LeaveTake p=s3 has=1
 TLATRACE seq=334 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=335 a=Enter p=s1 out=take
-TLATRACE seq=336 a=LeaveTake p=s1 has=1
-TLATRACE seq=337 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=338 a=Enter p=s2 out=take
-TLATRACE seq=339 a=LeaveTake p=s2 has=1
-TLATRACE seq=340 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=341 a=Enter p=s3 out=take
-TLATRACE seq=342 a=LeaveTake p=s3 has=1
-TLATRACE seq=343 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=344 a=Enter p=s3 out=take
-TLATRACE seq=345 a=LeaveTake p=s3 has=1
-TLATRACE seq=346 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=335 a=Enter p=s3 out=take
+TLATRACE seq=336 a=WakeRetry p=s1 out=queue
+TLATRACE seq=337 a=Enter p=s2 out=queue
+TLATRACE seq=338 a=Expand p=d  rel=pop w=s1
+TLATRACE seq=339 a=Give p=d w=s1 out=given
+TLATRACE seq=340 a=WakeGiven p=s1
+TLATRACE seq=341 a=LeaveTake p=s1 has=1
+TLATRACE seq=342 a=LeaveRel p=s1 mine=1 rel=pop w=s2
+TLATRACE seq=343 a=Give p=d w=s2 out=given
+TLATRACE seq=344 a=WakeGiven p=s2
+TLATRACE seq=345 a=LeaveTake p=s2 has=1
+TLATRACE seq=346 a=LeaveRel p=s2 mine=1 rel=store
 TLATRACE seq=347 a=Enter p=s2 out=take
 TLATRACE seq=348 a=LeaveTake p=s2 has=1
 TLATRACE seq=349 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=350 a=Enter p=s3 out=take
-TLATRACE seq=351 a=LeaveTake p=s3 has=1
-TLATRACE seq=352 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=353 a=Enter p=s1 out=take
-TLATRACE seq=354 a=LeaveTake p=s1 has=1
-TLATRACE seq=355 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=356 a=Enter p=s1 out=take
-TLATRACE seq=357 a=LeaveTake p=s1 has=1
-TLATRACE seq=358 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=359 a=Enter p=s1 out=take
-TLATRACE seq=360 a=LeaveTake p=s1 has=1
-TLATRACE seq=361 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=362 a=Enter p=s1 out=take
-TLATRACE seq=363 a=LeaveTake p=s1 has=1
-TLATRACE seq=364 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=365 a=Enter p=s1 out=take
-TLATRACE seq=366 a=LeaveTake p=s1 has=1
-TLATRACE seq=367 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=368 a=Enter p=s1 out=take
-TLATRACE seq=369 a=LeaveTake p=s1 has=1
-TLATRACE seq=370 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=371 a=Enter p=s2 out=take
-TLATRACE seq=372 a=LeaveTake p=s2 has=1
-TLATRACE seq=373 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=374 a=Enter p=s2 out=take
-TLATRACE seq=375 a=LeaveTake p=s2 has=1
-TLATRACE seq=376 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=377 a=Enter p=s3 out=take
-TLATRACE seq=378 a=LeaveTake p=s3 has=1
-TLATRACE seq=379 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=380 a=Enter p=s3 out=take
-TLATRACE seq=381 a=LeaveTake p=s3 has=1
-TLATRACE seq=382 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=383 a=Enter p=s3 out=take
-TLATRACE seq=384 a=LeaveTake p=s3 has=1
-TLATRACE seq=385 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=386 a=Enter p=s3 out=take
-TLATRACE seq=387 a=LeaveTake p=s3 has=1
-TLATRACE seq=388 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=389 a=Enter p=s3 out=take
-TLATRACE seq=390 a=LeaveTake p=s3 has=1
-TLATRACE seq=391 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=392 a=Enter p=s3 out=take
-TLATRACE seq=393 a=LeaveTake p=s3 has=1
-TLATRACE seq=394 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=395 a=Enter p=s2 out=take
-TLATRACE seq=396 a=LeaveTake p=s2 has=1
-TLATRACE seq=397 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=398 a=Enter p=s1 out=take
-TLATRACE seq=399 a=LeaveTake p=s1 has=1
-TLATRACE seq=400 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=401 a=Enter p=s1 out=take
-TLATRACE seq=402 a=LeaveTake p=s1 has=1
-TLATRACE seq=403 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=404 a=Enter p=s1 out=take
-TLATRACE seq=405 a=LeaveTake p=s1 has=1
-TLATRACE seq=406 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=407 a=Enter p=s1 out=take
-TLATRACE seq=408 a=LeaveTake p=s1 has=1
-TLATRACE seq=409 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=410 a=Enter p=s1 out=take
-TLATRACE seq=411 a=Enter p=s2 out=queue
-TLATRACE seq=412 a=Enter p=s3 out=queue
-TLATRACE seq=413 a=LeaveTake p=s1 has=1
-TLATRACE seq=414 a=LeaveRel p=s1 mine=1 rel=wake w=s2
-TLATRACE seq=415 a=Poke p=d w=s2 out=woken
-TLATRACE seq=416 a=WakeRetry p=s2 out=take
+TLATRACE seq=350 a=Enter p=s2 out=take
+TLATRACE seq=351 a=Enter p=s1 out=queue
+TLATRACE seq=352 a=Expand p=d  rel=pop w=s1
+TLATRACE seq=353 a=Give p=d w=s1 out=given
+TLATRACE seq=354 a=WakeGiven p=s1
+TLATRACE seq=355 a=LeaveTake p=s1 has=1
+TLATRACE seq=356 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=357 a=Enter p=s1 out=take
+TLATRACE seq=358 a=LeaveTake p=s1 has=1
+TLATRACE seq=359 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=360 a=Enter p=s1 out=take
+TLATRACE seq=361 a=LeaveTake p=s1 has=1
+TLATRACE seq=362 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=363 a=Enter p=s1 out=take
+TLATRACE seq=364 a=LeaveTake p=s1 has=1
+TLATRACE seq=365 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=366 a=Enter p=s1 out=take
+TLATRACE seq=367 a=LeaveTake p=s1 has=1
+TLATRACE seq=368 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=369 a=Enter p=s1 out=take
+TLATRACE seq=370 a=LeaveTake p=s1 has=1
+TLATRACE seq=371 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=372 a=Enter p=s1 out=take
+TLATRACE seq=373 a=LeaveTake p=s1 has=1
+TLATRACE seq=374 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=375 a=Enter p=s1 out=take
+TLATRACE seq=376 a=LeaveTake p=s3 has=1
+TLATRACE seq=377 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=378 a=Enter p=s3 out=take
+TLATRACE seq=379 a=LeaveTake p=s3 has=1
+TLATRACE seq=380 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=381 a=Enter p=s3 out=take
+TLATRACE seq=382 a=LeaveTake p=s3 has=1
+TLATRACE seq=383 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=384 a=Enter p=s3 out=take
+TLATRACE seq=385 a=LeaveTake p=s3 has=1
+TLATRACE seq=386 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=387 a=Enter p=s3 out=take
+TLATRACE seq=388 a=LeaveTake p=s3 has=1
+TLATRACE seq=389 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=390 a=Enter p=s3 out=take
+TLATRACE seq=391 a=LeaveTake p=s3 has=1
+TLATRACE seq=392 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=393 a=Enter p=s3 out=take
+TLATRACE seq=394 a=LeaveTake p=s3 has=1
+TLATRACE seq=395 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=396 a=Enter p=s3 out=take
+TLATRACE seq=397 a=LeaveTake p=s3 has=1
+TLATRACE seq=398 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=399 a=Enter p=s3 out=take
+TLATRACE seq=400 a=LeaveTake p=s3 has=1
+TLATRACE seq=401 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=402 a=Enter p=s3 out=take
+TLATRACE seq=403 a=LeaveTake p=s3 has=1
+TLATRACE seq=404 a=LeaveRel p=s3 mine=1 rel=store
+TLATRACE seq=405 a=LeaveTake p=s2 has=1
+TLATRACE seq=406 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=407 a=Enter p=s2 out=take
+TLATRACE seq=408 a=LeaveTake p=s2 has=1
+TLATRACE seq=409 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=410 a=Enter p=s2 out=take
+TLATRACE seq=411 a=LeaveTake p=s2 has=1
+TLATRACE seq=412 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=413 a=Enter p=s2 out=take
+TLATRACE seq=414 a=LeaveTake p=s2 has=1
+TLATRACE seq=415 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=416 a=Enter p=s2 out=take
 TLATRACE seq=417 a=LeaveTake p=s2 has=1
-TLATRACE seq=418 a=LeaveRel p=s2 mine=1 rel=wake w=s3
-TLATRACE seq=419 a=Poke p=d w=s3 out=woken
-TLATRACE seq=420 a=Enter p=s2 out=take
-TLATRACE seq=421 a=LeaveTake p=s2 has=1
-TLATRACE seq=422 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=423 a=Enter p=s2 out=take
-TLATRACE seq=424 a=LeaveTake p=s2 has=1
-TLATRACE seq=425 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=426 a=Enter p=s2 out=take
-TLATRACE seq=427 a=LeaveTake p=s2 has=1
-TLATRACE seq=428 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=429 a=Enter p=s2 out=take
-TLATRACE seq=430 a=LeaveTake p=s2 has=1
-TLATRACE seq=431 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=432 a=Enter p=s2 out=take
-TLATRACE seq=433 a=LeaveTake p=s2 has=1
-TLATRACE seq=434 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=435 a=WakeRetry p=s3 out=take
-TLATRACE seq=436 a=LeaveTake p=s3 has=1
-TLATRACE seq=437 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=438 a=Enter p=s3 out=take
-TLATRACE seq=439 a=LeaveTake p=s3 has=1
-TLATRACE seq=440 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=441 a=Enter p=s3 out=take
-TLATRACE seq=442 a=LeaveTake p=s3 has=1
-TLATRACE seq=443 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=444 a=Enter p=s3 out=take
-TLATRACE seq=445 a=LeaveTake p=s3 has=1
-TLATRACE seq=446 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=447 a=Enter p=s3 out=take
-TLATRACE seq=448 a=LeaveTake p=s3 has=1
-TLATRACE seq=449 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=450 a=Enter p=s3 out=take
-TLATRACE seq=451 a=LeaveTake p=s3 has=1
-TLATRACE seq=452 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=453 a=Enter p=s1 out=take
-TLATRACE seq=454 a=LeaveTake p=s1 has=1
-TLATRACE seq=455 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=456 a=Enter p=s1 out=take
-TLATRACE seq=457 a=LeaveTake p=s1 has=1
-TLATRACE seq=458 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=459 a=Enter p=s1 out=take
-TLATRACE seq=460 a=Enter p=s2 out=queue
-TLATRACE seq=461 a=Enter p=s3 out=queue
-TLATRACE seq=462 a=Expand p=d  rel=pop w=s2
-TLATRACE seq=463 a=Give p=d w=s2 out=given
-TLATRACE seq=464 a=WakeGiven p=s2
-TLATRACE seq=465 a=LeaveTake p=s2 has=1
-TLATRACE seq=466 a=LeaveRel p=s2 mine=1 rel=pop w=s3
-TLATRACE seq=467 a=Give p=d w=s3 out=given
-TLATRACE seq=468 a=WakeGiven p=s3
-TLATRACE seq=469 a=LeaveTake p=s3 has=1
-TLATRACE seq=470 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=471 a=Enter p=s3 out=take
-TLATRACE seq=472 a=Enter p=s2 out=queue
-TLATRACE seq=473 a=Expand p=d  rel=pop w=s2
-TLATRACE seq=474 a=Give p=d w=s2 out=given
-TLATRACE seq=475 a=WakeGiven p=s2
-TLATRACE seq=476 a=LeaveTake p=s1 has=1
-TLATRACE seq=477 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=478 a=Enter p=s1 out=take
-TLATRACE seq=479 a=LeaveTake p=s1 has=1
-TLATRACE seq=480 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=481 a=Enter p=s1 out=take
-TLATRACE seq=482 a=LeaveTake p=s1 has=1
-TLATRACE seq=483 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=484 a=Enter p=s1 out=take
-TLATRACE seq=485 a=LeaveTake p=s1 has=1
-TLATRACE seq=486 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=487 a=Enter p=s1 out=take
-TLATRACE seq=488 a=LeaveTake p=s1 has=1
-TLATRACE seq=489 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=490 a=Enter p=s1 out=take
-TLATRACE seq=491 a=LeaveTake p=s1 has=1
-TLATRACE seq=492 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=493 a=Enter p=s1 out=take
-TLATRACE seq=494 a=LeaveTake p=s1 has=1
-TLATRACE seq=495 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=496 a=Enter p=s1 out=take
-TLATRACE seq=497 a=LeaveTake p=s1 has=1
-TLATRACE seq=498 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=499 a=Enter p=s1 out=take
-TLATRACE seq=500 a=LeaveTake p=s1 has=1
-TLATRACE seq=501 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=502 a=Enter p=s1 out=take
-TLATRACE seq=503 a=LeaveTake p=s1 has=1
-TLATRACE seq=504 a=LeaveRel p=s1 mine=1 rel=store
-TLATRACE seq=505 a=LeaveTake p=s3 has=1
-TLATRACE seq=506 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=507 a=Enter p=s3 out=take
-TLATRACE seq=508 a=LeaveTake p=s3 has=1
-TLATRACE seq=509 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=510 a=Enter p=s3 out=take
-TLATRACE seq=511 a=LeaveTake p=s3 has=1
-TLATRACE seq=512 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=513 a=Enter p=s3 out=take
-TLATRACE seq=514 a=LeaveTake p=s3 has=1
-TLATRACE seq=515 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=516 a=Enter p=s3 out=take
-TLATRACE seq=517 a=LeaveTake p=s3 has=1
-TLATRACE seq=518 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=519 a=Enter p=s3 out=take
-TLATRACE seq=520 a=LeaveTake p=s3 has=1
-TLATRACE seq=521 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=522 a=Enter p=s3 out=take
-TLATRACE seq=523 a=LeaveTake p=s3 has=1
-TLATRACE seq=524 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=525 a=Enter p=s3 out=take
-TLATRACE seq=526 a=LeaveTake p=s3 has=1
-TLATRACE seq=527 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=528 a=Enter p=s3 out=take
-TLATRACE seq=529 a=LeaveTake p=s3 has=1
-TLATRACE seq=530 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=531 a=Enter p=s3 out=take
-TLATRACE seq=532 a=LeaveTake p=s3 has=1
-TLATRACE seq=533 a=LeaveRel p=s3 mine=1 rel=store
-TLATRACE seq=534 a=LeaveTake p=s2 has=1
-TLATRACE seq=535 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=536 a=Enter p=s2 out=take
-TLATRACE seq=537 a=LeaveTake p=s2 has=1
-TLATRACE seq=538 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=539 a=Enter p=s2 out=take
-TLATRACE seq=540 a=LeaveTake p=s2 has=1
-TLATRACE seq=541 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=542 a=Enter p=s2 out=take
-TLATRACE seq=543 a=LeaveTake p=s2 has=1
-TLATRACE seq=544 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=545 a=Enter p=s2 out=take
-TLATRACE seq=546 a=LeaveTake p=s2 has=1
-TLATRACE seq=547 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=548 a=Enter p=s2 out=take
-TLATRACE seq=549 a=LeaveTake p=s2 has=1
-TLATRACE seq=550 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=551 a=Enter p=s2 out=take
-TLATRACE seq=552 a=LeaveTake p=s2 has=1
-TLATRACE seq=553 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=554 a=Enter p=s2 out=take
-TLATRACE seq=555 a=LeaveTake p=s2 has=1
-TLATRACE seq=556 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=557 a=Enter p=s2 out=take
-TLATRACE seq=558 a=LeaveTake p=s2 has=1
-TLATRACE seq=559 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=560 a=Enter p=s2 out=take
-TLATRACE seq=561 a=LeaveTake p=s2 has=1
-TLATRACE seq=562 a=LeaveRel p=s2 mine=1 rel=store
-TLATRACE seq=563 a=Shrink p=d total=2
-TLATRACE seq=564 a=Shrink p=d total=1
+TLATRACE seq=418 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=419 a=Enter p=s2 out=take
+TLATRACE seq=420 a=LeaveTake p=s2 has=1
+TLATRACE seq=421 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=422 a=Enter p=s2 out=take
+TLATRACE seq=423 a=LeaveTake p=s2 has=1
+TLATRACE seq=424 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=425 a=Enter p=s2 out=take
+TLATRACE seq=426 a=LeaveTake p=s2 has=1
+TLATRACE seq=427 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=428 a=Enter p=s2 out=take
+TLATRACE seq=429 a=LeaveTake p=s2 has=1
+TLATRACE seq=430 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=431 a=Enter p=s2 out=take
+TLATRACE seq=432 a=LeaveTake p=s2 has=1
+TLATRACE seq=433 a=LeaveRel p=s2 mine=1 rel=store
+TLATRACE seq=434 a=LeaveTake p=s1 has=1
+TLATRACE seq=435 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=436 a=Enter p=s1 out=take
+TLATRACE seq=437 a=LeaveTake p=s1 has=1
+TLATRACE seq=438 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=439 a=Enter p=s1 out=take
+TLATRACE seq=440 a=LeaveTake p=s1 has=1
+TLATRACE seq=441 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=442 a=Enter p=s1 out=take
+TLATRACE seq=443 a=LeaveTake p=s1 has=1
+TLATRACE seq=444 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=445 a=Enter p=s1 out=take
+TLATRACE seq=446 a=LeaveTake p=s1 has=1
+TLATRACE seq=447 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=448 a=Enter p=s1 out=take
+TLATRACE seq=449 a=LeaveTake p=s1 has=1
+TLATRACE seq=450 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=451 a=Enter p=s1 out=take
+TLATRACE seq=452 a=LeaveTake p=s1 has=1
+TLATRACE seq=453 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=454 a=Enter p=s1 out=take
+TLATRACE seq=455 a=LeaveTake p=s1 has=1
+TLATRACE seq=456 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=457 a=Enter p=s1 out=take
+TLATRACE seq=458 a=LeaveTake p=s1 has=1
+TLATRACE seq=459 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=460 a=Enter p=s1 out=take
+TLATRACE seq=461 a=LeaveTake p=s1 has=1
+TLATRACE seq=462 a=LeaveRel p=s1 mine=1 rel=store
+TLATRACE seq=463 a=Shrink p=d total=2
+TLATRACE seq=464 a=Shrink p=d total=1

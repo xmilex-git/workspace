@@ -25,6 +25,7 @@ Logged ==
      \/ Ev.a = "SCreated" /\ SCreated /\ Same
      \/ Ev.a = "SCreateWriter" /\ SCreateWriter /\ ((Ev.ok = 1) <=> (wpc' = "loop")) /\ Same
      \/ Ev.a = "SFetchTest" /\ SFetchTest /\ ((Ev.out = "go") <=> (spc' = "fetching")) /\ Same
+     \/ Ev.a = "SFetchTest" /\ Ev.out = "term" /\ SAddFail /\ Same
      \/ Ev.a = "SFetch" /\ SFetch /\ Same
         /\ ((Ev.out = "add") <=> (spc' = "add")) /\ ((Ev.out = "err") <=> (err' /\ ~(spc' = "add") /\ faulted'))
         /\ (Ev.out = "none" => (err' = err /\ faulted' = faulted))
@@ -57,6 +58,7 @@ Logged ==
      \/ Ev.a = "WLoop" /\ WLoop /\ ((Ev.out = "flush") <=> (wpc' = "flush")) /\ Same
      \/ Ev.a = "WFlush" /\ WFlush /\ Same
         /\ ((Ev.out = "empty") <=> (qb = 0)) /\ ((Ev.out = "err") <=> (werr' /\ ~werr))
+     \/ Ev.a = "WWait" /\ WWait /\ Same
      \/ Ev.a = "WExit" /\ WExit /\ ((Ev.err = 1) <=> werr) /\ Same
 TSpec == TInit /\ [][Logged]_TVars
 

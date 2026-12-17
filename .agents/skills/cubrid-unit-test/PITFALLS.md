@@ -423,7 +423,12 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   LogUnit, LogLease and ConfigPush mutant and `RESULT: OK` (0 killed), and the fold+tla run passed 1585 of 1585 —
   the pre-rebase count. With the CMake fixed, the link of `test_crash_sql_paths` failed: #706's test declares
   `cas_server_crash_sql_begin` with an `extern` of four arguments, and #712 had added a fifth (`framed`).
-- Source: ws-712
+- Case (2026-12-17, #744): ws-744 ran `tools/tla/mutant-paths <worktree> build_unit_optdebug ...` from the tooling
+  repo for eight specs. The relative build dir was read against the tooling repo's cwd, where it does not exist:
+  `ctest --test-dir` failed for every cfg, each printed `NOITEM`, and all eight runs ended `RESULT: OK` with 0
+  killed. mutant-paths now reads a relative build dir as the worktree's, stops with `NOBUILD` when the dir has no
+  ctest tree, and ends `RESULT: FAILED` (`NONE KILLED`) when no mutant item of the spec ran.
+- Source: ws-712, ws-744
 
 ### P44 — a stopped run left the path databases behind
 - Rule: A unit run stopped before its end (`TaskStop`, Ctrl-C) leaves the `tla_paths` databases whose cleanup items never ran, some without the receipt their setup writes after `createdb`: the next run's `*_setup_db` items refuse them ("this fixture did not create it") and every item of those modules is `Not Run`. Before the next run, `cubrid deletedb <db>` each leftover with `CUBRID_DATABASES=<unit install>/databases/tla/<db>` and remove a half-made data directory by its literal path; a run whose `*_setup_db` items failed is never read as the change's result. (P44)

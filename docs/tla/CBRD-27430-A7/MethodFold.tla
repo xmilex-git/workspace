@@ -74,17 +74,16 @@ CONSTANTS MaxDepth, DeepAt, MaxOps
 \* apalache-type: retired Bool
 \* apalache-type: cloneNested Bool
 \* apalache-type: commitIn Bool
-\* apalache-type: rightsOver Bool
 \* apalache-type: okind Int -> Str
 \* apalache-type: victimIn Bool
 
 VARIABLES sp, dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf,
   wireFail, gateRefused, crossH, hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad,
-  caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver, okind, victimIn
+  caught, deepSeen, drained, retired, cloneNested, commitIn, okind, victimIn
 
 v7 == <<sp, dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf,
   wireFail, gateRefused, crossH, hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad,
-  caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver, okind, victimIn>>
+  caught, deepSeen, drained, retired, cloneNested, commitIn, okind, victimIn>>
 \* the two that only the statement's start and end and the rollback inside a dispatch change
 vx == <<okind, victimIn>>
 all == <<vars, v7>>
@@ -144,7 +143,7 @@ Init7 ==
   /\ wireFail = FALSE /\ gateRefused = FALSE /\ crossH = FALSE /\ hUaf = FALSE /\ erBad = FALSE
   /\ erLeak = FALSE /\ hatBad = FALSE /\ plUaf = FALSE /\ xaslBad = FALSE /\ pageUaf = FALSE /\ ciBad = FALSE
   /\ caught = FALSE /\ deepSeen = FALSE /\ drained = FALSE /\ retired = FALSE /\ cloneNested = FALSE
-  /\ commitIn = FALSE /\ rightsOver = FALSE
+  /\ commitIn = FALSE
   /\ okind = [s \in Sess |-> "none"] /\ victimIn = FALSE
 
 (* ---- hooks: what an A4 lifecycle step does to the A7 state ---- *)
@@ -180,7 +179,7 @@ Hook ==
      /\ hl' = [l \in Locs |-> IF \E c \in rs : Loc(c) = l THEN "freed" ELSE hl[l]]
   /\ UNCHANGED <<sp, dep, fr, hat, er, el, cur, flr, ops, uxi, pw, fix, base, xf,
                  wireFail, gateRefused, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf,
-                 caught, deepSeen, drained, cloneNested, commitIn, rightsOver>>
+                 caught, deepSeen, drained, cloneNested, commitIn>>
 
 (* ---- the statement of tracer s: a query that calls a stored procedure ---- *)
 
@@ -214,7 +213,7 @@ TStart(s) ==
   /\ UNCHANGED <<WorkVars, clsH, pvH, badFree, TmVars>>
   /\ UNCHANGED <<dep, fr, hat, cur, flr, ops, hq, hd, hl, pls, base, wireFail, gateRefused, crossH, hUaf,
                  erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired,
-                 cloneNested, commitIn, rightsOver>>
+                 cloneNested, commitIn>>
 
 \* the PL executor (server hat) reaches the pl session and raises a callback: xs_callback_send. A thread with a
 \* bracket dispatches it here (method_dispatch): the hat switches to the client half, the libcas depth goes up,
@@ -227,19 +226,18 @@ TCall(s) ==
   /\ plUaf' = (plUaf \/ (sst[s] = "live" /\ pls[s] # "live"))
   /\ IF sst[s] # "live"
      THEN /\ sp' = [sp EXCEPT ![s] = IF dep[s] = 0 THEN "resume" ELSE "q2"]
-          /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, wireFail, gateRefused, deepSeen, base, rightsOver>>
+          /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, wireFail, gateRefused, deepSeen, base>>
      ELSE IF Mutant = "gate_worker"
      \* dead-ok: mutant-only branch
      THEN /\ gateRefused' = TRUE /\ sp' = [sp EXCEPT ![s] = IF dep[s] = 0 THEN "resume" ELSE "q2"]
-          /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, wireFail, deepSeen, base, rightsOver>>
+          /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, wireFail, deepSeen, base>>
      ELSE IF Mutant = "wire"
      \* dead-ok: mutant-only branch
      THEN /\ wireFail' = TRUE /\ sp' = [sp EXCEPT ![s] = IF dep[s] = 0 THEN "resume" ELSE "q2"]
-          /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, gateRefused, deepSeen, base, rightsOver>>
-     ELSE \E rights \in (IF dep[s] + 1 > DeepAt THEN BOOLEAN ELSE {FALSE}) :
-          LET iso == Mutant # "no_isolation"
+          /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, gateRefused, deepSeen, base>>
+     ELSE LET iso == Mutant # "no_isolation"
               l1 == IF iso THEN el[s] + 1 ELSE el[s]
-              deep == dep[s] + 1 > DeepAt /\ ~rights
+              deep == dep[s] + 1 > DeepAt
           IN /\ fr' = [fr EXCEPT ![s][dep[s] + 1] = [hat |-> hat[s], flr |-> flr[s], busy |-> NoH, us |-> "none",
                                                    st |-> IF deep THEN "deep" ELSE "ok"]]
              /\ base' = [base EXCEPT ![s] = IF dep[s] = 0 THEN cur[s] ELSE @]
@@ -250,9 +248,7 @@ TCall(s) ==
              /\ flr' = [flr EXCEPT ![s] = l1]
              /\ cur' = [cur EXCEPT ![s] = IF deep THEN "deep" ELSE IF iso THEN "none" ELSE @]
              /\ deepSeen' = (deepSeen \/ deep)
-             \* a change-rights notification above the limit is not refused; it carries no work
-             /\ sp' = [sp EXCEPT ![s] = IF deep \/ rights THEN "dexit" ELSE "disp"]
-             /\ rightsOver' = (rightsOver \/ rights)
+             /\ sp' = [sp EXCEPT ![s] = IF deep THEN "dexit" ELSE "disp"]
              /\ UNCHANGED <<wireFail, gateRefused>>
   /\ nested' = (nested \/ Mutant = "reactivate")
   /\ UNCHANGED <<cst, orphan, owner, active, sst, ref, smx, cscp, connRef, adopted, orphL, tgt, aRef,
@@ -279,7 +275,7 @@ TQuery1(s) ==
        /\ sp' = [sp EXCEPT ![s] = IF nest /\ dep[s] < MaxDepth THEN "call" ELSE "q2"]
   /\ crossH' = (crossH \/ \E h \in Alive(Loc(s)) : Owner(h) # s)
   /\ UNCHANGED <<dep, hat, er, el, cur, flr, hd, pls, pw, fix, base, xf, wireFail, gateRefused, erBad, erLeak, hatBad,
-                 plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver>>
+                 plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested, commitIn>>
 
 \* the nested query ends: a one-shot XASL is freed; the thread's unpack info is put back to the caller's
 \* (qmgr_process_query end); the handle, if it was busy, is used again (its execute returns through it)
@@ -293,7 +289,7 @@ TQuery2(s) ==
   /\ sp' = [sp EXCEPT ![s] = "disp"]
   /\ UNCHANGED <<dep, hat, er, el, cur, flr, ops, hq, hd, hl, pls, pw, fix, base, xf, wireFail, gateRefused, crossH,
                  erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired,
-                 cloneNested, commitIn, rightsOver>>
+                 cloneNested, commitIn>>
 
 \* the callback's SQL fails: the error goes back to the PL routine in the response (the dispatch status stays
 \* NO_ERROR), and the client half's er_set leaves it as this thread's current error
@@ -303,7 +299,7 @@ TErr(s) ==
   /\ caught' = TRUE
   /\ UNCHANGED <<sp, dep, fr, hat, er, el, flr, hq, hd, hl, pls, uxi, pw, fix, base, xf, wireFail, gateRefused, crossH,
                  hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, deepSeen, drained, retired,
-                 cloneNested, commitIn, rightsOver>>
+                 cloneNested, commitIn>>
 
 \* the PL routine commits (METHOD_CALLBACK_END_TRANSACTION -> tran_commit): the handles move to the deferred list
 \* (free_query_handle_all (true), db_admin.c), the client half's error-stack clear-all stops at the floor
@@ -324,7 +320,7 @@ TCommit(s) ==
   /\ fix' = [fix EXCEPT ![s] = IF Mutant = "sweep" THEN 0 ELSE @]
   /\ commitIn' = (commitIn \/ fix[s] = 1)
   /\ UNCHANGED <<sp, dep, fr, hat, flr, pls, uxi, pw, base, xf, wireFail, gateRefused, erBad, erLeak, hatBad,
-                 plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested, rightsOver>>
+                 plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested>>
 
 \* method_dispatch_internal returns: NO_ERROR, or an error status (a builtin method's ER_SM_INVALID_METHOD_ENV, a
 \* response that failed to pack) with its error set
@@ -336,7 +332,7 @@ TDone(s) ==
        /\ cur' = [cur EXCEPT ![s] = IF fail THEN "fail" ELSE @]
   /\ UNCHANGED <<dep, hat, er, el, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf, wireFail, gateRefused,
                  crossH, hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained,
-                 retired, cloneNested, commitIn, rightsOver>>
+                 retired, cloneNested, commitIn>>
 
 \* method_dispatch returns: libcas depth down; at the outermost exit the deferred handles are deleted (the mirror of
 \* CS's deferred_flush_guard at its request boundary); the isolation frame is popped (an error status keeps the
@@ -370,7 +366,7 @@ TExit(s) ==
            ELSE UNCHANGED <<hUaf, crossH, ciBad, hd, drained>>
         /\ sp' = [sp EXCEPT ![s] = IF d1 = 0 THEN "resume" ELSE "q2"]
   /\ UNCHANGED <<ops, hq, hl, pls, uxi, pw, fix, base, xf, wireFail, gateRefused, erLeak, hatBad, plUaf, xaslBad,
-                 pageUaf, caught, deepSeen, retired, cloneNested, commitIn, rightsOver>>
+                 pageUaf, caught, deepSeen, retired, cloneNested, commitIn>>
 
 \* the routine goes on and raises its next callback (a routine sends one per prepare, execute, fetch, ...; each is a
 \* dispatch of its own): from the outer executor between two callbacks, or from inside a nested query whose routine
@@ -382,7 +378,7 @@ TNext(s) ==
   /\ sp' = [sp EXCEPT ![s] = "call"]
   /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, hq, hd, hl, pls, uxi, pw, fix, base, xf, wireFail, gateRefused,
                  crossH, hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained,
-                 retired, cloneNested, commitIn, rightsOver>>
+                 retired, cloneNested, commitIn>>
 
 \* the outer executor resumes after the procedure returned: in the server hat, with the error state it had
 \* before the callback (a callback error the routine handled is not its error), reading the pages it fixed
@@ -395,7 +391,7 @@ TResume(s) ==
   /\ sp' = [sp EXCEPT ![s] = "stend"]
   /\ UNCHANGED <<dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, pw, fix, base, xf, wireFail, gateRefused,
                  crossH, hUaf, erBad, plUaf, xaslBad, ciBad, caught, deepSeen, drained, retired, cloneNested,
-                 commitIn, rightsOver>>
+                 commitIn>>
 
 \* the statement ends after its parallel-scan workers joined: the outer XASL is freed, the server pops its own
 \* error-stack frames, the executor releases its fix
@@ -415,7 +411,7 @@ TEnd(s) ==
   /\ okind' = [okind EXCEPT ![s] = "none"]
   /\ UNCHANGED victimIn
   /\ UNCHANGED <<dep, fr, hat, flr, ops, hq, hd, hl, pls, wireFail, gateRefused, crossH, hUaf, erLeak, hatBad,
-                 plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested, commitIn, rightsOver>>
+                 plUaf, xaslBad, pageUaf, ciBad, caught, deepSeen, drained, retired, cloneNested, commitIn>>
 
 \* the outer query's parallel-scan worker clones its copy of the one-shot XASL (px_scan_task.cpp), under the main
 \* thread's m_px_lock_mutex, which the main thread's own nested queries do not take
@@ -428,7 +424,7 @@ PClone(s) ==
   /\ UNCHANGED vars
   /\ UNCHANGED <<sp, dep, fr, hat, er, el, cur, flr, ops, hq, hd, hl, pls, uxi, fix, base, xf, wireFail, gateRefused,
                  crossH, hUaf, erBad, erLeak, hatBad, plUaf, pageUaf, ciBad, caught, deepSeen, drained, retired,
-                 commitIn, rightsOver>>
+                 commitIn>>
 
 \* the server rolls the transaction back inside a dispatch: a callback's request fails with ER_DB_NO_MODIFICATIONS
 \* (a write on a server that refuses modifications), and exit_server's abort_tran_on_error aborts at once; a deadlock
@@ -443,7 +439,7 @@ TVictim(s) ==
   /\ UNCHANGED okind
   /\ UNCHANGED <<sp, dep, fr, hat, er, el, flr, hq, hd, hl, pls, uxi, pw, base, xf, wireFail, gateRefused, crossH,
                  hUaf, erBad, erLeak, hatBad, plUaf, xaslBad, pageUaf, ciBad, deepSeen, drained, retired,
-                 cloneNested, commitIn, rightsOver>>
+                 cloneNested, commitIn>>
 
 Work7(s) ==
   \/ TStart(s) \/ TEnd(s) \/ TVictim(s)
@@ -525,7 +521,7 @@ R7 ==
   /\ wireFail = FALSE /\ gateRefused = FALSE /\ crossH = FALSE /\ hUaf = FALSE /\ erBad = FALSE
   /\ erLeak = FALSE /\ hatBad = FALSE /\ plUaf = FALSE /\ xaslBad = FALSE /\ pageUaf = FALSE /\ ciBad = FALSE
   /\ caught \in BOOLEAN /\ deepSeen \in BOOLEAN /\ drained \in BOOLEAN /\ retired \in BOOLEAN
-  /\ cloneNested \in BOOLEAN /\ commitIn = FALSE /\ rightsOver \in BOOLEAN /\ victimIn \in BOOLEAN
+  /\ cloneNested \in BOOLEAN /\ commitIn = FALSE /\ victimIn \in BOOLEAN
   /\ okind \in [Sess -> {"none", "query", "call"}]
   /\ \A s \in Sess : (sp[s] = "idle") = (okind[s] = "none")
   /\ base \in [Sess -> Errs]
@@ -621,6 +617,5 @@ NotRetired == ~retired
 NotCloneNested == ~cloneNested
 NotCommitIn == ~commitIn
 NotVictimIn == ~victimIn
-NotRightsOver == ~rightsOver
 
 =============================================================================

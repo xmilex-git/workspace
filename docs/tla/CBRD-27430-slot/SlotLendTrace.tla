@@ -2,7 +2,7 @@
 (* Trace validation: is a run the instrumented build recorded a behavior of SlotLend? The build logs every
    step that touches the slot pool or a thread's slot, inside the lock section that makes it one step: the start
    of a request (Enter), the waiter's return (WakeGiven, WakeIntr), the lock wait's two ends (LockWait,
-   WakeLock, and Acq for the slot taken back), the request's end (LeaveTake, LeaveRel), the give of a popped
+   WakeLock, and Acq for the slot taken back: a free one or a temporary one), the request's end (LeaveTake, LeaveRel), the give of a popped
    waiter (Give), the wake of a young one (Poke) and its return (WakeRetry), a carried slot's release (PopHand),
    and the daemon's Steal, Expand and Shrink. An event that
    releases a slot names what release_slot decided (rel) and the waiter it popped (w).
@@ -33,7 +33,7 @@ Logged ==
   /\ i' = i + 1
   /\ \/ Ev.a = "Enter" /\ Enter(Ev.p) /\ ((Ev.out = "take") <=> (pc'[Ev.p] = "run"))
      \/ Ev.a = "Acq" /\ lres[Ev.p] \in {"granted", "denied"} /\ held0[Ev.p] /\ ~has[Ev.p] /\ WakeLock(Ev.p)
-                     /\ ((Ev.out = "take") <=> (pc'[Ev.p] = "run"))
+                     /\ ((Ev.out = "take") <=> (avail' = avail - 1)) /\ ((Ev.out = "temp") <=> (total' = total + 1))
      \/ Ev.a = "WakeGiven" /\ WakeGiven(Ev.p)
      \/ Ev.a = "WakeRetry" /\ WakeRetry(Ev.p) /\ ((Ev.out = "take") <=> (pc'[Ev.p] = "run"))
      \/ Ev.a = "Poke" /\ ((Ev.out = "woken") <=> (rs[Ev.w] = "susp")) /\ \E k \in Tokens : Poke(Ev.w, k)
@@ -55,7 +55,7 @@ Renew(s) ==
   /\ pc[s] = "idle" /\ owner # s /\ left[s] < MaxTx
   /\ left' = [left EXCEPT ![s] = MaxTx]
   /\ UNCHANGED <<pc, has, mine, rs, wflag, held0, lres, lost, fin, wq, rq, fly, avail, hand, total, stall, reg,
-                 snap, owner, faults, grown, passed, aged, poke, requeued>>
+                 snap, owner, faults, grown, passed, aged, poke, requeued, temp, ownerWaited>>
 
 Hidden ==
   /\ UNCHANGED i

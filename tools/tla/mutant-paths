@@ -18,6 +18,10 @@
 set -u
 ws="${1:?engine worktree}"; build="${2:?unit build dir}"; target="${3:?test target}"; spec="${4:?spec dir}"
 module="${5:-}"
+# a relative build dir is the worktree's (build_unit_optdebug); one with no ctest tree would answer NOITEM for every
+# mutant and end in RESULT: OK
+case "$build" in /*) ;; *) build="$ws/$build";; esac
+[ -f "$build/CTestTestfile.cmake" ] || { echo "NOBUILD: $build is no configured unit build"; echo "RESULT: FAILED"; exit 1; }
 dir="$ws/unit_tests/tla_paths/$spec"
 tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$tool/tools/ci-gcc/env.sh" >/dev/null
@@ -28,6 +32,7 @@ fresh () {
   git -C "$ws" apply --numstat "$1" | cut -f3 | while read -r f; do touch "$ws/$f"; done
 }
 failed=0
+killed=0
 # a landing that changes a file another spec's patch touches leaves that patch unappliable, and nobody runs that spec
 # again: every other spec's patch must still apply at this head (this spec's own are checked one by one below) (P38)
 for p in "$ws"/unit_tests/tla_paths/*/mutants/*.patch; do
@@ -67,10 +72,13 @@ for path in "${paths[@]}"; do
     echo "NOTRUN $cfg ($mutant): see $build/mutant-$cfg.ctest.log"; failed=1
   else
     # the reason from ctest's summary line: the item's own output (a gdb backtrace of a hung path test) holds such words too
+    killed=$((killed + 1))
     echo "KILLED $cfg ($mutant): $(sed -n 's/^[[:space:]]*[0-9]* - [^ ]* (\(.*\))$/\1/p' "$build/mutant-$cfg.ctest.log" | head -1)"
   fi
   git -C "$ws" apply -R "$patch"
   fresh "$patch"
 done
 cmake --build "$build" -j "${JOBS:-8}" --target "$target" > /dev/null 2>&1
+# every mutant NOITEM: this build proved none of them (a stale item list, the wrong build dir)
+[ ${#paths[@]} -gt 0 ] && [ "$killed" = 0 ] && { echo "NONE KILLED: no mutant item of ${module:-$spec} ran in $build"; failed=1; }
 [ "$failed" = 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"

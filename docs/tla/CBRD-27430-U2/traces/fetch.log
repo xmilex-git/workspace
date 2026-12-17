@@ -9,39 +9,39 @@ TLATRACE seq=8 p=e2 a=ELoop out=get
 TLATRACE seq=9 p=e2 a=EGet out=empty
 TLATRACE seq=10 p=e2 a=ERecheck out=wait
 TLATRACE seq=11 p=s a=SFetchTest out=go
-TLATRACE seq=12 p=s a=SFetch out=add
-TLATRACE seq=13 p=s a=SAdd
-TLATRACE seq=14 p=s a=SSignal
-TLATRACE seq=15 p=s a=SFetchTest out=go
-TLATRACE seq=16 p=e1 a=EWake
-TLATRACE seq=17 p=e1 a=ELoop out=get
-TLATRACE seq=18 p=e1 a=EGet out=got
-TLATRACE seq=19 p=w a=WLoop out=flush
-TLATRACE seq=20 p=w a=WFlush out=empty
-TLATRACE seq=21 p=e1 a=EPrint ok=1
-TLATRACE seq=22 p=e1 a=EEnq out=keep
-TLATRACE seq=23 p=e1 a=ELoop out=get
-TLATRACE seq=24 p=e1 a=EGet out=empty
-TLATRACE seq=25 p=e1 a=ERecheck out=wait
-TLATRACE seq=26 p=s a=SFetch out=err
-TLATRACE seq=27 p=s a=STerm
-TLATRACE seq=28 p=s a=SBroadcast
-TLATRACE seq=29 p=e1 a=EWake
+TLATRACE seq=12 p=w a=WLoop out=flush
+TLATRACE seq=13 p=w a=WFlush out=empty
+TLATRACE seq=14 p=s a=SFetch out=add
+TLATRACE seq=15 p=s a=SAdd
+TLATRACE seq=16 p=s a=SSignal
+TLATRACE seq=17 p=s a=SFetchTest out=go
+TLATRACE seq=18 p=e1 a=EWake
+TLATRACE seq=19 p=e1 a=ELoop out=get
+TLATRACE seq=20 p=e1 a=EGet out=got
+TLATRACE seq=21 p=s a=SFetch out=err
+TLATRACE seq=22 p=s a=STerm
+TLATRACE seq=23 p=s a=SBroadcast
+TLATRACE seq=24 p=e2 a=EWake
+TLATRACE seq=25 p=e2 a=ELoop out=drain
+TLATRACE seq=26 p=e2 a=EGet out=empty
+TLATRACE seq=27 p=e2 a=EExit err=0
+TLATRACE seq=28 p=e1 a=EPrint ok=1
+TLATRACE seq=29 p=e1 a=EEnq out=keep
 TLATRACE seq=30 p=e1 a=ELoop out=drain
 TLATRACE seq=31 p=e1 a=EGet out=empty
-TLATRACE seq=32 p=e2 a=EWake
-TLATRACE seq=33 p=e2 a=ELoop out=drain
-TLATRACE seq=34 p=e1 a=EExit err=0
-TLATRACE seq=35 p=e2 a=EGet out=empty
-TLATRACE seq=36 p=e2 a=EExit err=0
-TLATRACE seq=37 p=s a=SJoin e=e1
-TLATRACE seq=38 p=s a=SRest out=enq
-TLATRACE seq=39 p=s a=SRest out=none
-TLATRACE seq=40 p=s a=SJoin e=e2
-TLATRACE seq=41 p=s a=SRest out=none
-TLATRACE seq=42 p=s a=SWriterTerm
-TLATRACE seq=43 p=w a=WLoop out=final
-TLATRACE seq=44 p=w a=WFlush out=write
+TLATRACE seq=32 p=e1 a=EExit err=0
+TLATRACE seq=33 p=s a=SJoin e=e1
+TLATRACE seq=34 p=s a=SRest out=enq
+TLATRACE seq=35 p=s a=SRest out=none
+TLATRACE seq=36 p=s a=SJoin e=e2
+TLATRACE seq=37 p=s a=SRest out=none
+TLATRACE seq=38 p=w a=WWait
+TLATRACE seq=39 p=w a=WLoop out=flush
+TLATRACE seq=40 p=s a=SWriterTerm
+TLATRACE seq=41 p=w a=WFlush out=write
+TLATRACE seq=42 p=w a=WFlush out=empty
+TLATRACE seq=43 p=w a=WWait
+TLATRACE seq=44 p=w a=WLoop out=final
 TLATRACE seq=45 p=w a=WFlush out=empty
 TLATRACE seq=46 p=w a=WExit err=0
 TLATRACE seq=47 p=s a=SJoinWriter

@@ -25,17 +25,29 @@ only woken: the slot goes into the pool, where a thread that enters first may ta
 it or queues again in its place. An older request is handed the slot (claim C7). Throughput comes before the
 p99 of develop here (user principle 2026-12-09).
 
+Merge of develop `7722adcd0c` into the fold (workspace #744, fork `cas-fold-v2` merge `860d46f179`): develop changed
+the pool under the fold's sessions. CBRD-28867 (#9205): a granted (or refused) lock waiter whose slot the daemon took
+calls `acquire_slot_without_wait` — a free slot, else a temporary one (`acquire_temporary_slot`, destroyed at its
+release because the count is then over the target) — instead of waiting in `m_wait_queue` while it owns the lock.
+CBRD-28906 (#9241): the pool adds a stall slot only when no slot is free, and for a thread that takes a slot back too
+(`has_waiting_work`). CBRD-28618 (#9099): the PL server's receive (`read_data_from_java`) keeps its slot and loses it only while a thread
+waits for one (`thread_slot_remote_wait_begin`, a steal-on-demand mark; the entry stays `TS_RUN`). The waits that
+still take a slot back through `m_wait_queue` — the execution token's wait (`thread_slot_wait_end`) and that receive
+(`thread_slot_remote_wait_end`) — are the model's `ExtWait`/`ExtEnd` (`extwait`, `remotewait`), which before the
+merge rode on `WakeLock`'s queue branch.
+
 ## Claim and sources
 
 | Claim | Property | Kind | Sentence | Source |
 |---|---|---|---|---|
-| C1 | `Conserved`, `CapOK` | safety | Every slot is in one place (free, held by a thread, on its way to a popped waiter, carried by a releaser), and no more threads hold a slot than the pool has: `max_request_concurrency` plus the stall slots the pool added. | #685 resolution ("동시에 슬롯을 쥔 엔트리 수가 `max_request_concurrency` 를 넘지 않는다"); CBRD-26662; `thread_worker_pool_elastic.hpp` `get_target_slot_count` |
+| C1 | `Conserved`, `CapOK` (`CapCount` at the TLC bounds) | safety | Every slot is in one place (free, held by a thread, on its way to a popped waiter, carried by a releaser), and no more threads hold a slot than the pool has: `max_request_concurrency` plus the stall slots the pool added, plus the temporary slots granted lock waiters that found none free took (CBRD-28867); over that target no slot is free, since a slot released over it is destroyed. `CapCount` (the count at most one temporary slot per session over the target) is checked by TLC at the bounds only: the model's daemon may carry several taken slots before it releases them, so the count has no inductive form (Apalache CTI, 2026-12-17). | #685 resolution ("동시에 슬롯을 쥔 엔트리 수가 `max_request_concurrency` 를 넘지 않는다"); CBRD-26662; `thread_worker_pool_elastic.hpp` `get_target_slot_count` |
 | C2 | `SlotOrLost` | safety | A session runs the server half of a request with a slot, unless an interrupt ended its wait for one or its lock wait timed out. | #685 Question ("요청을 실행하는 동안 요청 풀의 concurrency slot 을 쥐고"); `concurrency_slot.cpp` `acquire_slot` (an interrupted wait returns without a slot), `thread_entry.cpp` `thread_prepare_resumption` case 0 |
 | C3 | `RegOK` | safety | The list the daemon walks holds exactly the threads inside a request. | this change (`m_request_entries`); #685 fact: `steal_from_entries_if_excess` walked the pool's own contexts only |
 | C4 | `IdleClean` | safety | A thread outside a request holds no slot and waits for none. | #685 "할 일" 3 ("드라이버 소켓에서 다음 요청을 기다리는 동안에는 슬롯을 쥐지 않는다") |
-| C5 | `Starts`, `Resumes` | liveness | With every slot held by sessions that wait for a lock, a session that waits to start a request gets a slot, with no stall slot added; so does the granted waiter that takes its slot back. | round 1 Q3 (orchestrator 2026-12-09: the deadlock daemon's check is not widened, on the condition that TLC passes this claim); #685 resolution (CBRD-28402~28404: the server does not stop when lock waits block every slot) |
+| C5 | `Starts`, `Resumes` | liveness | With every slot held by sessions that wait for a lock, a session that waits to start a request gets a slot, with no stall slot added; so does a session that takes its slot back after a wait on the execution token or the PL server (`liveness-ext`). | round 1 Q3 (orchestrator 2026-12-09: the deadlock daemon's check is not widened, on the condition that TLC passes this claim); #685 resolution (CBRD-28402~28404: the server does not stop when lock waits block every slot) |
 | C7 | `Starts` (with endless plain requests) | liveness | A request that waits for a slot starts although other sessions keep entering and taking the released slot first: once it has waited the handoff age, the next released slot is handed to it. | round 2 (user 2026-12-09: wake-and-retry, with a no-starvation claim); `concurrency_slot.cpp` `release_slot` (`wake_only`), `acquire_slot` (the queue keeps arrival order) |
 | C9 | `HandedKept` | safety | A slot handed to a waiting thread is never taken back by an interrupt: an interrupt reaches only a waiter that is still suspended. | `thread_entry.cpp` `thread_wakeup_internal` keeps a RESUMED status the thread has not read (CBRD-28191); #698 round 2 (orchestrator 2026-12-10: the model refines the code, the guard is narrowed, the code stays) |
+| C10 | `GrantedRuns` | safety | A granted lock waiter never waits for a slot: it takes a free one or a temporary one, so the waiters of the lock it owns are not held up by the slot pool. | CBRD-28867 (develop `6376e222b8`, #9205); `te` `thread_prepare_resumption` ("a granted thread owns the lock: waiting for a slot here would block every other waiter of the lock") |
 | C6 | `Starts` (with sleepers) | liveness | With every slot held by statements that do not end, a session that waits to start a request gets a stall slot. | develop measured 2026-12-09 (`tools/fold-v2/harness/r685/smoke-develop.log` E1: six statements that sleep 8 s on 2 slots end after 8.03–8.10 s, slots 2 → 7 → 2); `principles.md` "CAS fold keeps develop's behavior" |
 
 Not claimed: FIFO order among waiters (the queues are bags here; the code's lists are in arrival order, and the
@@ -46,10 +58,19 @@ the rebalancing of slots between cores (below, Bounds). A thread that takes its 
 no stall slot (the pool's rule for entry waiters, unchanged): with every slot held by a statement that does not
 end it waits for one to end (`liveness-sleep` runs with the deadlock check off for this reason).
 
+Not claimed either (#744, `liveness-ext`): that a request starts while two sessions keep doing waits that take
+their slot back (the PL server's receive, the execution token) with one slot and no stall slot. TLC finds the cycle
+(2026-12-17, 87,632 distinct states, depth 18): the daemon takes the waiting session's slot, `release_slot` hands
+every released slot to `m_wait_queue` before `m_request_wait_queue`, and the two sessions refill it in turn, so the
+request never gets one. That order is the pool's (develop's, for its request workers too); a stall slot ends the
+cycle (`Expand` hands it to a request waiter when no slot is free). `liveness-ext` claims `Resumes` only: a session
+that waits to take its slot back gets one.
+
 ## Refinement map
 
 `cs` is `src/thread/concurrency_slot.cpp`, `te` `src/thread/thread_entry.cpp`, `el`
-`src/thread/thread_worker_pool_elastic.hpp`, at `3b9dd02ffc`.
+`src/thread/thread_worker_pool_elastic.hpp`, at `3b9dd02ffc`; the rows `WakeLock`, `ExtWait`, `ExtEnd`, `Rel`,
+`Expand` and `temp` at the merge `860d46f179` (#744), where `release_slot`'s waiter loop is `give_to_waiter`.
 
 | Model step / variable | Code site | One step because |
 |---|---|---|
@@ -66,19 +87,21 @@ end it waits for one to end (`liveness-sleep` runs with the deadlock check off f
 | `Plain` | a request's server function that waits for no lock of another session | not shared state of the pool |
 | `LockFree`, `Unlock`, `owner` | the lock manager's grant and release of one object lock (`lock_manager.c`); the grant to a waiter is `lock_grant_blocked_holder` / `lock_resume` | the lock manager's own mutex; one lock stands for the resource a session keeps between requests |
 | `LockWait`, `held0`, `wflag` | `te` `thread_prepare_suspension` case `THREAD_LOCK_SUSPENDED`: `m_status = TS_WAIT`, `holder = m_slot->get_holder_pool ()`, `start_waiting ()`; the same shape in `thread_slot_wait_begin` (the execution token's wait, `transaction_exec_token.cpp` `tx_exec_token::own`) | under the entry lock |
-| `WakeLock` | `te` `thread_prepare_resumption` under `if (holder)`: case 0 (timed out or interrupted: `release_slot` of a slot still held), case 1 (`stop_waiting ()`), case 2 (`acquire_slot (thread_p)`: the take or the push into `m_wait_queue`); `thread_slot_wait_end` has cases 1 and 2 | the entry lock is held from the look at `m_slot` through the core mutex section |
+| `WakeLock`, `temp` | `te` `thread_prepare_resumption` under `if (holder)`: case 0 (timed out or interrupted: `release_slot` of a slot still held), case 1 (`stop_waiting ()`), case 2 for `THREAD_LOCK_SUSPENDED` (`cs` `acquire_slot_without_wait`: `try_acquire_slot`, else `acquire_temporary_slot`, `++m_slot_count`) | the entry lock is held from the look at `m_slot` through the core mutex section |
+| `ExtWait` | `te` `thread_slot_wait_begin` (`extwait`, callers `transaction_exec_token.cpp` `tx_exec_token::own`): `m_status = TS_WAIT`, `holder`, `start_waiting (false)`; `thread_slot_remote_wait_begin` (`remotewait`, caller `pl_execution_stack_context.hpp` `read_data_from_java`): `holder`, `start_waiting (true)` | under the entry lock |
+| `ExtEnd`, `wq` | `te` `thread_slot_wait_end` / `thread_slot_remote_wait_end`: `stop_waiting ()` for a kept slot, else `acquire_slot (thread_p)` (the remote one with `m_status = TS_WAIT` around it): the take or the push into `m_wait_queue` | the entry lock is held from the look at `m_slot` through the core mutex section |
 | `Sleep` | a statement that keeps running (`fetch_arith_ops.c` `fetch_op_sleep`) | the thread itself |
 | `LeaveTake`, `mine` | `exit_server` (`fold_request_depth` 1 → 0) → `css_request_slot_leave` → `cs` `leave_request`: `slot = std::move (thread_p->m_slot)` | under the entry lock (the daemon takes a slot under it) |
 | `LeaveRel` | `leave_request`: the erase from `m_request_entries`, `++m_completed_request_count`, `release_slot (slot, ulock)` | one core mutex section |
 | `Snap`, `snap` | `cs` `get_request_entries` called by `steal_from_entries_if_excess` | one core mutex section; the daemon then works on its copy |
-| `Steal` | `steal_from_entries_if_excess`'s `func`: `m_status == TS_WAIT && m_slot && m_slot->has_wait_expired (now)`, the move of `m_slot` into the daemon's vector | under the entry lock |
-| `Expand`, `stall` | `el` `check_progress` → `expand_for_aged_queue` / `expand_for_stall` → `try_expand_for_queued_task`: `++m_stall_slot_count`, `adjust_concurrency` (a new slot, handed to the queue's head whatever its age: `release_slot (slot, ulock, true)`) for `m_slots.has_request_waiter ()`; the aged-queue rule reads `queued_at`, the last time the head joined the queue, so the 50 ms are time with no slot released | one core mutex section |
+| `Steal`, `Demand` | `steal_from_entries_if_excess` → `steal_slot_if_wait_expired` for each request entry: `m_slot && m_slot->has_wait_expired (now, slot_demand > 0) && (m_status == TS_WAIT \|\| is_steal_on_demand ())`; a lock wait and `extwait` are not steal-on-demand, a `remotewait` is taken only with `slot_demand > 0` (`count_slot_demand`: the waiters of both queues, and a queued task with no free slot, which the model does not have), the move of `m_slot` into the daemon's vector | under the entry lock; the demand is the daemon's count for its pass, which the model reads at the steal (a pass steals at most that many: an upper bound the model does not keep, so it allows more steals than the code) |
+| `Expand`, `stall` | `el` `check_progress` → `expand_for_aged_queue` / `expand_for_stall` → `try_expand_for_queued_task`: with `has_waiting_work` (a waiter of either queue) and `m_slots.available_slots () == 0`, `++m_stall_slot_count`, `adjust_concurrency` (a new slot when the count is under the target, handed to a queue's head whatever its age: `release_slot (slot, ulock, true)`); the aged-queue rule reads `queued_at`, the last time the head joined the queue, so the 50 ms are time with no slot released | one core mutex section |
 | `Shrink` | `el` `shrink_idle_slot_capacity`: `--m_stall_slot_count`, `adjust_concurrency` (free slots over the target are destroyed) | one core mutex section |
 | `Interrupt` | a thread that wakes the waiter with `THREAD_RESUME_DUE_TO_INTERRUPT` (`thread_wakeup`) while it is suspended; a RESUMED status (after a give or a wake to retry) is kept and the interrupt waits for the thread's next check (`thread_wakeup_internal`, CBRD-28191) | under the waiter's entry lock |
 | `LockTimeout`, `lres = "denied"` | the lock manager ends the wait without the lock (its timeout, a deadlock victim): it resumes the thread as it does for a grant (`lock_manager.c` `lock_resume`), so `thread_prepare_resumption` takes cases 1 and 2 | the lock manager |
 | `LockTimeout`, `lres = "timeout"` | the wait itself is cut: `thread_suspend_timeout_wakeup_and_unlock_entry` times out, or the thread is woken with `THREAD_RESUME_DUE_TO_INTERRUPT` / `_SHUTDOWN`: case 0 | under the entry lock |
 | `total`, `avail` | `m_slot_count`, `m_available_slots.size ()` | core mutex |
-| `left`, `fin`, `lost`, `grown`, `passed`, `faults` | ghosts and bounds | — |
+| `left`, `fin`, `lost`, `grown`, `passed`, `faults`, `temp`, `ownerWaited` | ghosts and bounds | — |
 
 Callers of the entry points (code-index `callers`, `3b9dd02ffc`): `css_request_slot_enter` and
 `css_request_slot_leave` are called only by `enter_server` and `exit_server`; `acquire_slot (thread_p)` by
@@ -91,13 +114,14 @@ Callers of the entry points (code-index `callers`, `3b9dd02ffc`): `css_request_s
 | Fault | Where | Modeled |
 |---|---|---|
 | interrupt / query cancel | the wait for a slot (`acquire_slot`), before and after a give or a wake without a slot | `Interrupt` (from `susp`, `resumed`, `retry`), `WakeIntr`; `Poke`'s branch for a waiter that is gone |
-| a wake without a slot that reaches a later wait of the same thread | `release_slot` pops a request waiter, the thread is interrupted and comes to wait for its slot after a lock before the releaser locks its entry | `Poke` sets `retry` for any `susp` wait; `WakeRetry` queues the thread in the queue of its wait (`m_wait_queue` for `resumewait`) |
+| a wake without a slot that reaches a later wait of the same thread | `release_slot` pops a request waiter, the thread is interrupted and comes to wait for its slot after `ExtEnd` before the releaser locks its entry | `Poke` sets `retry` for any `susp` wait; `WakeRetry` queues the thread in the queue of its wait (`m_wait_queue` for `resumewait`) |
 | lock timeout, deadlock victim | the lock wait | `LockTimeout` with `denied` (a normal resume without the lock) |
 | interrupt of a lock wait, server stop | the lock wait | `LockTimeout` with `timeout`, `WakeLock`'s case 0 |
 | spurious wakeup | `acquire_slot`'s `while (resume_status == THREAD_CONCURRENCY_SLOT_SUSPENDED)` loops again | not applicable: the loop reads the status under the entry lock, so a spurious return is no step |
 | error return | `enter_request` and `leave_request` return nothing; a request that fails leaves through `exit_server` as any other | not applicable: the request's result does not reach the slot (`exit_server` gives the slot back after the abort handling) |
 | OOM | `m_request_entries.push_back`, `m_request_wait_queue.emplace_back` | not modeled: `std::bad_alloc` in the server ends the process, as for `m_wait_queue.push_back` before the change |
-| a wait for the PL server's answer | `read_data_from_java`: `thread_concurrency_slot_release` before the receive, `thread_concurrency_slot_acquire` after | not a new step: the release is `WakeLock`'s timeout release without the timeout, the take-back is `WakeLock` case 2; the thread is blocked in the receive in between (not `run`); measured by the smoke's E5 on develop and the fold |
+| a wait for the PL server's answer, the execution token's wait | `read_data_from_java` (`thread_slot_remote_wait_begin`/`_end`), `tx_exec_token::own` (`thread_slot_wait_begin`/`_end`) | `ExtWait`, `ExtEnd`; on in `extwait`, `liveness-ext`, `witness-stolen-resumed`, `witness-finished-ext` (`ExtOn`), off elsewhere: the other claims read no state they alone write (cubrid-tla P96) |
+| the stall slot the pool takes back when its new slot was not handed | `el` `try_expand_for_queued_task`: no queued task and a free slot after `adjust_concurrency` (`--m_stall_slot_count`) | not modeled: `adjust_concurrency` hands the new slot to a waiter of either queue whatever its age (`handoff`), so it stays free only when that waiter is gone, an interrupt the model's `Poke` branch covers for released slots; the instrumented build logs no event there |
 | the log sender's wait (`THREAD_CSS_QUEUE_SUSPENDED` with `stop_phase == THREAD_STOP_LOGWR`) | `thread_prepare_suspension` keeps the slot | not applicable to a session: the fold's sender waits in `poll` on its socket inside one request (`network_interface_sr.cpp` `xlog_serve_log_pages`) and keeps the slot for the whole request, which is `Sleep` |
 | server stop | `server_support.c` `css_init`'s end: `cubconn::adoption::stop ()` joins the session threads before `css_stop_all_workers` and the pool's destruction | not modeled: no session thread is inside a request when the pool goes |
 | crash / `kill -9` | — | not applicable: the pool has no durable state |
@@ -114,9 +138,10 @@ Callers of the entry points (code-index `callers`, `3b9dd02ffc`): `css_request_s
 | `enter_no_wait` — a request with no free slot runs without one | `mutant-enter-no-wait` | C1, C2 | `SlotOrLost` |
 | `steal_running` — the daemon takes the slot of a running thread | `mutant-steal-running` | C2 | `SlotOrLost` |
 | `resume_no_reacquire` — a granted waiter whose slot was taken runs on without one | `mutant-resume-no-reacquire` | C2 | `SlotOrLost` |
+| `owner_waits` — a granted waiter whose slot was taken waits in `m_wait_queue` (the pool before CBRD-28867) | `mutant-owner-waits` | C10 | `GrantedRuns` |
 | `leave_no_release` — the request's end drops its slot | `mutant-leave-no-release` | C1 | `Conserved` |
 | `give_unchecked` — the give does not look at the waiter's status | `mutant-give-unchecked` | C4 | `IdleClean` |
-| `no_expand_request` — a waiting request is not queued work for the pool | `mutant-no-expand-request` | C6 | `Starts` (liveness) |
+| `no_expand_request` — a waiting request is not queued work for the pool (`concurrency_slot_pool::has_waiter` without its `m_request_wait_queue` clause) | `mutant-no-expand-request` | C6 | `Starts` (liveness) |
 | `never_aged` — no request is ever handed a slot (every release only wakes) | `mutant-never-aged` | C7 | `Starts` (liveness) |
 | `intr_resumed` — an interrupt overwrites a RESUMED status (a slot handed, or a wake to retry) | `mutant-intr-resumed` | C9 | `HandedKept` |
 
@@ -129,7 +154,8 @@ mutant would survive (cubrid-tla P74).
 | cfg | Outcome reached |
 |---|---|
 | `witness-request-waited` | a request waits in the queue |
-| `witness-stolen-resumed` | a granted lock waiter whose slot was taken waits to take one back |
+| `witness-stolen-resumed` | a session whose slot the daemon took in a wait on the execution token or the PL server waits to take one back (`ExtOn`) |
+| `witness-stolen-temporary` | a granted lock waiter whose slot was taken finds none free and takes a temporary one |
 | `witness-grown` | a stall slot is added |
 | `witness-shrunk-back` | after stall slots the pool is back at `Slots` with every session done |
 | `witness-passed-on` | a give finds its waiter gone and the slot goes on |
@@ -138,24 +164,12 @@ mutant would survive (cubrid-tla P74).
 
 ## Dead expressions
 
-| Lines | Why |
-|---|---|
-| SlotLend.tla:129 | `Rel`'s destroy of a slot over the target: the target drops with no free slot only by a runtime change of `max_request_concurrency` (`el` `adjust_runtime_parameter`), which is not modeled; `Shrink` always finds a free slot to destroy (`el` `shrink_idle_slot_capacity` returns when `m_slots.available_slots () == 0`) |
-| SlotLend.tla:134, SlotLend.tla:135, SlotLend.tla:146 | `Rel` as `WakeIntr` calls it for a slot left in the pool: it never meets a thread that takes its slot back (`Rel` serves those first, so a slot is in the pool only when none waits, and `WakeLock` takes a free slot without queueing), and it is called only with a waiter queued, so it never stores the slot; both branches fire where a request's end calls `Rel` |
-| SlotLend.tla:148, SlotLend.tla:305 | `WakeLock` running on without a slot, and `NoRel` as that branch calls it: `mutant-resume-no-reacquire` only |
-| SlotLend.tla:163 | `Enter` running without a slot: `mutant-enter-no-wait` only |
-| SlotLend.tla:317, SlotLend.tla:319, SlotLend.tla:320 | `Sleep`: only with `Sleepers` (`liveness-sleep`, `mutant-no-expand-request`) |
-| SlotLend.tla:130, SlotLend.tla:140, SlotLend.tla:143, SlotLend.tla:145, SlotLend.tla:214, SlotLend.tla:216, SlotLend.tla:217, SlotLend.tla:219, SlotLend.tla:220, SlotLend.tla:226, SlotLend.tla:227, SlotLend.tla:238, SlotLend.tla:297, SlotLend.tla:299, SlotLend.tla:300, SlotLend.tla:301, SlotLend.tla:395, SlotLend.tla:400, SlotLend.tla:401, SlotLend.tla:405, SlotLend.tla:407, SlotLend.tla:408, SlotLend.tla:409 | the liveness cfgs of C5, C6 and C7 have no fault (`MaxFault = 0`): `Interrupt`, `LockTimeout`, `WakeIntr` and `Rel` as it calls it, the give that finds its waiter gone, `WakeLock`'s case 0 and its branch for a request that already lost its slot; all fire in `SlotLend.cfg` |
-| SlotLend.tla:188 | `WakeRetry` putting back a thread that takes its slot back after a lock: a wake without a slot reaches that wait only when an interrupt ended the request wait it was sent for, and the one fault of `liveness-wake-passed` is not always spent there in the runs its property needs; fires in `SlotLend.cfg` |
-| SlotLend.tla:200, SlotLend.tla:201 | `Poke`'s branch for a waiter that is gone: needs a fault (`MaxFault = 0` in the liveness cfgs of C5, C6, C7); fires in `SlotLend.cfg` and `liveness-wake-passed` |
-| SlotLend.tla:252, SlotLend.tla:254, SlotLend.tla:255 | `Plain`: off in the liveness cfgs but `liveness-nostarve` (`PlainOn = FALSE`, Bounds); fires in `SlotLend.cfg` |
-| SlotLend.tla:303 | `WakeLock` case 1 (the slot was kept) in `liveness-starts` and `liveness-nostarve`: with one slot and no stall slot the lock's holder cannot run its release while the waiter keeps the slot, so every grant comes after the daemon took it; fires in `SlotLend.cfg` |
-| SlotLend.tla:362, SlotLend.tla:365, SlotLend.tla:373, SlotLend.tla:374, SlotLend.tla:377, SlotLend.tla:378, SlotLend.tla:380, SlotLend.tla:384, SlotLend.tla:386, SlotLend.tla:389, SlotLend.tla:390 | `Expand` and `Shrink` in the cfgs with `MaxStall = 0` (`liveness-starts`, `liveness-nostarve`, `liveness-wake-passed`: the claim is that the mechanism named holds without a stall slot), and `Expand`'s give to a thread that takes its slot back in `liveness-sleep`; fire in `SlotLend.cfg` |
+Each is explained inline in `SlotLend.tla` (`\* dead-ok:` on the line above it, cubrid-tla P12).
 
 ## Bounds
 
 `SlotLend.cfg`: 3 sessions, 1 slot, 1 stall slot, 1 transaction each (two requests and any number of plain ones),
-1 fault. `scale-2`: 2 slots (2 slots, 2 stall slots, 2 transactions and 2 faults did not end: 38M distinct states after 41 minutes, the queue still growing). The inductive check (Apalache,
+1 fault. `extwait`: the same with the waits that take a slot back through the queue on and plain requests off. `scale-2`: 2 slots (2 slots, 2 stall slots, 2 transactions and 2 faults did not end: 38M distinct states after 41 minutes, the queue still growing). The inductive check (Apalache,
 `apalache-indinv`): 3 sessions, `Slots` 1..2, `MaxStall` 0..2, `MaxTx` 1..2, `MaxFault` 0..2, plain requests on
 and off. The liveness cfgs of C5 and C6 run without plain requests (the bag queues are not FIFO: two sessions'
 endless plain requests would starve a third only in the model) and without faults; `liveness-nostarve` (C7) has
@@ -169,28 +183,33 @@ code before the change.
 
 ## Trace validation
 
-Instrumented build: a scratch worktree of the change with `tools/fold-v2/harness/r685/tla/instrument.py` (lines
-added only: `r685-instrumented.diff`), optdebug, its own prefix. The server ran on one CPU (one core, one slot
-pool) with `max_request_concurrency=1` and `stored_procedure=no` (no request worker takes a slot), driven by
-`tla/record.sh`; `tla/names.py` renames the thread entry indexes to `s1`..`s3`. `SlotLendTrace` reads a run with
-`Snap`, `Plain`, `LockFree`, `Unlock`, `Age`, `Interrupt` and `LockTimeout` unseen; `Renew` gives an idle session
-its transactions again (a thread entry serves one connection after another).
+Instrumented build (2026-12-17, #744): a scratch worktree of the merge `860d46f179` with this round's engine
+changes (`~/dev/cubrid-worktree/cf744tla`, optdebug install `~/optdebug/CUBRID-cf744tla`, removed after recording)
+and `traces/tooling/instrument.py` (lines added only; the r685 patch moved to the merged pool: `Acq out=take|temp`
+at `acquire_slot_without_wait`, `store` after `give_to_waiter`, `Expand` at `try_expand_for_queued_task`'s stall
+slot, and the tracer's own thread-locals on the fold's session-end TLS list). The server ran on one CPU (one core,
+one slot pool) with `max_request_concurrency=1` (2 for `kept`) and `stored_procedure=no` (no request worker takes a
+slot), driven by `traces/tooling/record.sh`; `traces/tooling/names.py` renames the thread entry indexes to
+`s1`..`s3`. `SlotLendTrace` reads a run with `Snap`, `Plain`, `LockFree`, `Unlock`, `Age`, `Interrupt` and
+`LockTimeout` unseen; `Renew` gives an idle session its transactions again (a thread entry serves one connection
+after another).
 
 | Run | What it did | Events | Accepted |
 |---|---|---|---|
-| `lend` | a session holds a row 3 s, a second waits for it (its slot is taken after 50 ms), a third runs a statement, the waiter takes a slot back; one young request is woken without a slot | 469 | `witness-trace-lend` |
-| `sleep` | three statements sleep 2 s on one slot: two stall slots handed to the waiters, then two shrinks; 4 wakes without a slot | 468 | `witness-trace-sleep` |
-| `kept` | two sessions update one row 12 times each: a lock wait shorter than the threshold keeps the slot (`WakeLock out=kept`); 7 gives to aged requests, 2 wakes without a slot | 1132 | `witness-trace-kept` |
-| `timeout` | `lock_timeout=1s`: the waiter is denied the lock after its slot was taken and takes a slot back (`Acq`) | 316 | `witness-trace-timeout` |
-| `retry` | three sessions run 8 short statements each: 6 young requests are woken without a slot (`rel=wake`, `Poke`); 5 take the slot, one finds it taken and queues again (`WakeRetry out=queue`) | 1173 | `witness-trace-retry` |
-| `lend-steal-dropped` | `lend` without its `Steal` event | 468 | refused (`reject-lend-steal-dropped`) |
-| `sleep-give-dropped` | `sleep` without its first `Give` event | 467 | refused (`reject-sleep-give-dropped`) |
-| `retry-poke-dropped` | `retry` without its first `Poke` event | 1172 | refused (`reject-retry-poke-dropped`) |
+| `lend` | a session holds a row 3 s, a second waits for it (its slot is taken after 50 ms), a third runs a statement; the granted waiter finds no free slot and takes a temporary one (`Acq out=temp`), destroyed at its release (`LeaveRel rel=destroy`) | 467 | `witness-trace-lend` |
+| `sleep` | three statements sleep 2 s on one slot: two stall slots handed to the waiters, then two shrinks; a woken request finds the slot taken and queues again | 464 | `witness-trace-sleep` |
+| `kept` | two slots, two sessions update one row 12 times each: a lock wait shorter than the threshold keeps the slot (`WakeLock out=kept`); with one slot none of six recordings had a lock wait shorter than the threshold | 1112 | `witness-trace-kept` |
+| `timeout` | `lock_timeout=1s`: the waiter is denied the lock after its slot was taken and takes the free slot (`Acq out=take`) | 316 | `witness-trace-timeout` |
+| `retry` | three sessions run 8 short statements each: 9 young requests are woken without a slot (`rel=wake`, `Poke`) | 1143 | `witness-trace-retry` |
+| `lend-steal-dropped` | `lend` without its `Steal` event | 466 | refused (`reject-lend-steal-dropped`) |
+| `sleep-give-dropped` | `sleep` without its first `Give` event | 463 | refused (`reject-sleep-give-dropped`) |
+| `retry-poke-dropped` | `retry` without its first `Poke` event | 1142 | refused (`reject-retry-poke-dropped`) |
 
-Actions no run reached, with the reason:
+Actions no run reached, with the reason (`ExtWait` and `ExtEnd` too: the runs have no PL server and no execution
+token wait):
 
 - `WakeIntr`, `Interrupt`, and with them `Poke` with `out=gone`, the slot `WakeIntr` passes on and `WakeRetry` of a
-  thread that takes its slot back after a lock: a cancel does not wake a thread that waits for a slot. Tried on
+  thread that takes its slot back after `ExtEnd`: a cancel does not wake a thread that waits for a slot. Tried on
   `42c42f6bae`: server with `CUBRID_TLA_NO_EXPAND=1`, one statement sleeps 5 s on the only slot, a second csql
   waits in the queue and gets SIGINT: it ended 3021 ms later, when the sleeper ended, with its result (no
   `WakeIntr` event). The interrupted return is the pool's code before the change; the model keeps it as a fault,
@@ -206,6 +225,31 @@ Actions no run reached, with the reason:
 
 
 ## Result
+
+2026-12-17 (#744, the develop merge: CBRD-28867 temporary slots of granted lock waiters, CBRD-28906 stall slots
+only with no free slot, CBRD-28618 remote waits that the daemon steals on demand): `tools/tla/tla-check --final
+docs/tla/CBRD-27430-slot` → `RESULT: OK`, 42 cfgs, 0 failed, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-slot-20261217-042902-844950`. TLAPS 요청 없음.
+
+- `SlotLend` pass: 126,512,722 states / 22,752,101 distinct, depth 47; `extwait` (`ExtOn`, `PlainOn`) 280,304,985 /
+  48,478,142, depth 55; `scale-2` 168,143,120 / 30,115,793, depth 49; liveness `starts`, `nostarve`, `sleep`,
+  `wake-passed`, `ext` (Resumes only, see Fault table) pass; `apalache-indinv` pass after IndInv dropped the count
+  bound (`CapOK` is now "over the target no slot is free"; `CapCount` stays a TLC invariant of the main, extwait and
+  scale cfgs).
+- 12 mutants rejected (new: `owner_waits`, C10), 18 witnesses reached (new: `stolen-temporary`, `finished-ext`),
+  5 recorded runs accepted and 3 corrupted runs refused (re-recorded on the merge, `witness-trace-kept` with 2 slots).
+- Path tests: `tools/tla/mutant-paths` `RESULT: OK`, 12 of 12 killed, engine fork `cas-fold-v2` merge `eb7d29e079`;
+  `no_expand_request` is now `has_waiter` without its request-queue clause (the merge left the fold's
+  `has_request_waiter` with no caller; it is deleted), and the driver asks the code's `has_waiter` through
+  `bridge_state` for `Expand` and the fair-action probe.
+
+Spec sha256 (`summary.txt`):
+
+```
+37138be2ce56003c728c2ef736e9a25ee28071e652655dac4c7304b52ccfd79f  SlotLend.tla
+c92d969e8a7762b36d4662081f1b064acabeee141d5c2d37235e8433614b9134  SlotLendTrace.tla
+2614a764f0d6ac33a3502ad9b6cd3658647c859aecd61fe2f4afc3b313690a15  SlotLendTraceData.tla
+```
 
 2026-12-10 (#698 round 2, `Interrupt` reaches only a suspended waiter; C8 and `intr_no_pass` removed, C9
 `HandedKept` and `intr_resumed` added; NotFinished witnesses and Followable from #698): `tools/tla/tla-check
