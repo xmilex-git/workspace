@@ -237,14 +237,14 @@ ThreadDrainFreeable(t) ==
 
 MonitorAbortLargest ==
   /\ ReportedTotal > HardLimit
-  /\ IF Mutant = "skip_reclaim_before_abort" THEN TRUE ELSE gFreeable = 0
+  /\ IF Mutant = "skip_reclaim_before_abort" THEN TRUE ELSE (gUntunable + gTunable > HardLimit)
   /\ \E t \in Threads :
        /\ phase[t] = "running"
        /\ ~abortReq[t]
        /\ untunable[t] > 0
        /\ \A o \in Threads : (phase[o] = "running" /\ ~abortReq[o]) => untunable[t] >= untunable[o]
        /\ abortReq' = [abortReq EXCEPT ![t] = TRUE]
-       /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gFreeable > 0))
+       /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
        /\ abortedOnce' = TRUE
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,

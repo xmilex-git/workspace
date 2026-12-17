@@ -9,7 +9,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | C1 | safety | `C1_AccountingExact`: Global runtime memory counters (`gUntunable`, `gTunable`, `gFreeable`, `gGranted`) equal exact per-thread sums, and reported total runtime memory includes per-thread retained freeable memory (no double count, no omitted cache). | CBRD-28848 Q2=A, Q5=A (confirmed) + PR #9229 review #5/#13 |
 | C2 | safety | `C2_GrantBounded`: Every thread's active tunable work memory stays within its grant, and total pre-reserved grants stay bounded by `max(SoftTarget + (NumActive - 1) * Floor, NumActive * Floor)` (no N×OpMax concurrent stampede). | CBRD-28848 Q2=A, Q5=A (confirmed) + PR #9229 review #8 |
 | C3 | safety | `C3_IdleClean`: An idle thread holds zero query memory (`untunable=0`, `tunable=0`, `grant=0`) and retains at most `RetainCap` in its per-thread freeable pool. | CBRD-28848 Q2, Q6=C (confirmed) |
-| C4 | safety | `C4_ReclaimBeforeAbort`: Hard-limit enforcement (`runtime_memory_limit`) never initiates query abort while freeable memory has not been drained (`gFreeable > 0`); Stage 1 reclaim request always precedes Stage 2 abort. | CBRD-28848 Q7=A (confirmed) |
+| C4 | safety | `C4_ReclaimBeforeAbort`: Hard-limit enforcement (`runtime_memory_limit`) never initiates Stage 2 query abort while active non-freeable memory is at or below the limit (`gUntunable + gTunable <= HardLimit`, i.e. `total - freeable <= HardLimit`); Stage 1 reclaim request drains active pools first and idle threads' un-drained `freeable` pools never trigger an under-limit abort. | CBRD-28848 Q7=A (confirmed) + C4 code/model sync |
 | C5 | safety | `C5_ParallelAccountingExact`: Coordinator + attached parallel workers' combined query runtime memory and global counters match exact per-thread sums (no omitted worker accounting). | CBRD-28848 Q9=A (confirmed) |
 | C6 | safety | `C6_NoOrphanWorker`: When coordinator finishes a query (`coordPhase = "idle"`), all attached parallel workers have already returned to the pool with zero active memory. | CBRD-28848 Q9=A (confirmed) |
 | C7 | safety | `C7_WorkerPoolClean`: An idle worker in the pool holds zero active memory and at most `WorkerIdleCap` in its reusable pool (`0` when under pressure). | CBRD-28848 Q10=A (confirmed) |
@@ -81,17 +81,18 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 - **`workmem_query_account_t` UAF**: the initial `QueryCtxHandoff.tla` omitted external operators (e.g. `memoize::storage` on a cached XASL clone) and bound thread heaps holding a pointer to `qctx->account` beyond `query_ctx` destroy; now modeled via `accState`/`accRefs`/`extHolders` and `mutant-account-free-on-destroy.cfg`.
 - **`rtmem_qctx` StoreLoad race**: the initial `QueryCtxHandoff.tla` modeled `Detach` (decrement + read `destroyPending`) and `RequestDestroy` (write `destroyPending` + read `ActiveCount`) as single sequentially-consistent transitions, hiding x86-64 TSO StoreLoad reordering; fixed by unifying into a single atomic `ctxRefs` (owner ref 1 dropped once via `atomic_exchange(destroy_pending, 1) == 0`) and pinned by `mutant-storeload-split.cfg`.
 - **`work_memory_policy` toggle drift**: the initial `RuntimeMemManager.tla` had no dynamic `TogglePolicy` transition; added `policy`, `countedInAuto`, `gActiveAuto`, idle-zero invariant in `C3_IdleClean`, and `mutant-policy-toggle-drift.cfg`.
+- **C4 idle-pool abort & C1/C2/C10 code↔model sync**: `MonitorAbortLargest` previously guarded on `gFreeable = 0`, which matched neither idle client-waiting threads (which self-drain only on next activity) nor the fixed `total - freeable > limit` (`gUntunable + gTunable > HardLimit`) guard in `runtime_memory.c`. Updated `MonitorAbortLargest` and `badAbortWithFreeable` accordingly (`mutant-skip-reclaim` still killed). In code, `C1` (double-count) was fixed via `workmem_area_t::backed_by_heap` + `rtmem_workbuf_alloc`, `C2` uses lock-free CAS pre-reservation on `g_wm_grant.granted_bytes` (linearized at the successful CAS, matching `AcquireWorkarea`), and `C10` (worker attach) is enforced uniformly by `rtmem_worker_guard` (including hash-join workers).
 
 ## Result
 
-- Date: 2026-12-17 (`--final` full check, updated after `cbrd_28247` + policy-toggle fixes)
+- Date: 2026-12-18 (`--final` full check, updated after C4 `total - freeable > limit` sync)
 - Verdict: **`RESULT: OK`** (35/35 cfgs passed; TLAPS 요청 없음)
-- Run dir: `.git_ignored_dir/scratch/tla/CBRD-28848-20261217-210633-618104`
+- Run dir: `.git_ignored_dir/scratch/tla/CBRD-28848-20261218-043643-1988591`
 - Spec SHA-256:
-  - `RuntimeMemManager.tla`: `c97ba3a5d0775b774e6d464159db2536343cb48e188b8ed97f6d611d27a0e2e2`
+  - `RuntimeMemManager.tla`: `e9328b66e2570a1b3bea9513b08e35d3d4c126aa150b961613e00b531c2459c8`
   - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
   - `QueryCtxHandoff.tla`: `b03df4e2c6a9ad24e51a249d061997d1ce110eb326cc37cc2938d610bc696cea`
 - Summary per module:
-  - `RuntimeMemManager`: main PASS (`2,093,121/317,984`, depth 47, 27s), `scale-1` PASS (`83,346,261/9,206,816`, depth 45, 988s), 6/6 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (10s)**.
-  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 4s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (10s)**.
-  - `QueryCtxHandoff`: main PASS (`197,193/29,620`, depth 20, 4s), `scale-1` PASS (`420,609/58,876`, depth 22, 6s), 6/6 mutants killed, 5/5 witnesses reached, **`apalache-indinv` PASS (7s)**.
+  - `RuntimeMemManager`: main PASS (`2,161,633/328,344`, depth 47, 26s), `scale-1` PASS (`89,881,467/9,898,157`, depth 45, 998s), 6/6 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (11s)**.
+  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (6s)**.
+  - `QueryCtxHandoff`: main PASS (`197,193/29,620`, depth 20, 4s), `scale-1` PASS (`420,609/58,876`, depth 22, 7s), 6/6 mutants killed, 5/5 witnesses reached, **`apalache-indinv` PASS (8s)**.
