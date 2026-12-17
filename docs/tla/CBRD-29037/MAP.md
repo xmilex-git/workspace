@@ -49,7 +49,21 @@ sum = disk reads + waits). The chosen design gets trace validation when it is im
 |---|---|---|---|---|
 | (a) develop | `develop`, `IoRead.cfg`, `compare-develop-watch` | `pgbuf_io_read_cnt++`, and while watched `ATOMIC_INC_64` on the global value (plus the plain add to the watched transaction's row) | current at every moment | C1, C2 pass (also with the watch stopping and starting, NW 2); C4 violated (`mutant-develop-global-on-read`) |
 | (f) fold at query end (the owner's words) | `fold_end`, `compare-fold-end-rest` | `pgbuf_io_read_cnt++` (misses, join) and a second field of disk reads (all volumes); no global write | the query end (L: end of execution, W: end of its task) adds the thread's reads when someone watches then | C2, C4 pass; C1 violated mid-query (`mutant-fold-end-now`: 0 while the query runs); C1r violated by a reader with no fold point (`mutant-fold-end-query-only`) and by a watch that stops before the fold (`mutant-fold-end-watch`); C1r passes only with a fold point for every reader and a watch that does not change (`compare-fold-end-rest`, Fold own, NW 0) |
+| (h1) pull, no watch check, sums at watch changes (the owner's second question) | `pull_snap`, `compare-pull-snap` | `pgbuf_io_read_cnt++` and the disk-read field on every read, no check | statdump shows the sum kept at the last watch stop plus (while watched) the sum now minus the sum taken at the watch start; each change of `n_watchers` across 0 walks every thread entry | C1, C2, C4 pass with the watch stopping and starting (NW 2) |
+| (h0) pull, no watch check, no sums at watch changes | `pull` with Mutant `pull_all`, `mutant-pull-no-watch-check` | as (h1) | the sum since the server started | C1 violated: reads made while nobody watched are counted (`statdump -c` and the hit ratio computed from it change) |
 | (g) pull at statdump | `pull`, `compare-pull` | `pgbuf_io_read_cnt++` and, when `perfmon_is_perf_tracking ()` (the check develop makes now), a second field of watched disk reads; no global write | the statdump copy (`xperfmon_server_copy_global_stats` → `perfmon_get_peek_stats`) sums that field over every thread entry (`pgbuf_monitor_sum_fix_req`'s walk) | C1, C2, C4 pass with the watch stopping and starting (NW 2); counting the field without the watch check violates C1 (`mutant-pull-no-watch-check`) |
+
+## Performance rules per option (cpp-perf-rules, read 2026-12-17 after the owner's question)
+
+| Rule | (a) develop | (f) | (g) | (h1) | (h0) |
+|---|---|---|---|---|---|
+| GLOB-09 / A27 (shard global counters, sum on read) | violates: one global counter all readers `ATOMIC_INC_64` while watched | keeps (thread shard), merges per query | keeps (thread shard, sum on statdump read) | keeps, but sums on every watch change too | keeps |
+| COH-04 / COH-01 (one writer per line) | violates: c2c line `NUM_FETCHES`+`NUM_IOREADS` 13 HITM (ioread offset 9 of 787 HITM) | keeps | keeps (owner writes; statdump only reads) | keeps | keeps |
+| PAR-01 (no atomic per item) | violates (atomic per read) | keeps | keeps | keeps | keeps |
+| GLOB-01 / A21 (global read once into a local) | keeps: `perf.is_perf_tracking` read once per fix (`page_buffer.c:2353`) and passed by `&perf` | keeps | keeps: reuses `perf->is_perf_tracking` | no check | no check |
+| GLOB-02 / A22 (hot global alone on its line) | keeps: `pstat_Global` 56 B at `0x1614d00`, line shared only with `perfmon_Num_retired_blocks` (written on table growth); c2c 245 loads, 0 stores, 0 HITM | same | same | same | same |
+| GLOB-05 / A24 (TLS in hot path) | keeps: `thread_p` passed, no `tl_Entry_p` lookup | keeps | keeps | keeps | keeps |
+| usage protocol 3 (correctness > performance) | — | violates C1 (`mutant-fold-end-*`) | — | — (cost moves to watch changes: 2 walks of 4,235 entries, ~43–45 µs each cold, per query when the slow query log watches each execution) | violates C1 |
 
 ## Superseded options of the D2 round (reduce to one counter)
 
@@ -89,8 +103,9 @@ sum = disk reads + waits). The chosen design gets trace validation when it is im
 | `wArr` | `perfmon_parallel_stats_needed` at the worker's start (`perf_monitor.c:3646`: on trace or `is_watching[tran]`); develop's leader writes `tran_stats` under the same condition; `ArrMode = "always"`: every worker gets its own array | decided once per statement |
 | `pend`, `nx` | L's add between `Fix` and `Store` (`"cur"`; `"stale"` once `Expand` published a new block); expansions so far | |
 | `Sig(t)` | develop, `fold_*`: the thread entry counter; perfmon designs: `perfmon_get_from_statistic (thread_p, PSTAT_PB_NUM_IOREADS)` (`perf_monitor.h:1466`: a worker with no array returns 0 after `assert (false)`), plus `PSTAT_LK_NUM_WAITED_ON_PAGES` for `perfmon_lockwait` | |
-| `GView` | statdump's global value (`xperfmon_server_copy_global_stats`); `fold_read`/`fold_wait`: the sum of the thread entry counters; `pull`: the sum of the watched-read fields over every thread entry, taken in `perfmon_get_peek_stats` (`perf_monitor.c:4327`) | |
-| `Design` | `develop`: as merged. `fold_read`: one thread entry counter of physical reads, perfmon's value derived from it. `fold_wait`: the same counter also counting waits. `perfmon_always`: `PSTAT_PB_NUM_IOREADS` counted in the thread's own values whether or not anyone watches, the thread entry counter removed. `perfmon_wait`: the same, the waits also counted there. `perfmon_lockwait`: `perfmon_always`, and the join adds `PSTAT_LK_NUM_WAITED_ON_PAGES`, also counted in the thread's own values always. `fold_end`: D3 as worded, fold at the query end. `pull`: D3 with the sum taken when statdump reads | the option under decision |
+| `GView` | statdump's global value (`xperfmon_server_copy_global_stats`); `fold_read`/`fold_wait`: the sum of the thread entry counters; `pull`: the sum of the watched-read fields over every thread entry, taken in `perfmon_get_peek_stats` (`perf_monitor.c:4327`); `pull_snap`: `gacc` + (while watched) that sum minus `snap` | |
+| `gacc`, `snap` | `pull_snap`: the value kept at the last `perfmon_stop_watch` that took `n_watchers` to 0, the sum taken at the `perfmon_start_watch` that took it from 0 | under a lock taken by both (watch changes are rare except with the slow query log) |
+| `Design` | `develop`: as merged. `fold_read`: one thread entry counter of physical reads, perfmon's value derived from it. `fold_wait`: the same counter also counting waits. `perfmon_always`: `PSTAT_PB_NUM_IOREADS` counted in the thread's own values whether or not anyone watches, the thread entry counter removed. `perfmon_wait`: the same, the waits also counted there. `perfmon_lockwait`: `perfmon_always`, and the join adds `PSTAT_LK_NUM_WAITED_ON_PAGES`, also counted in the thread's own values always. `fold_end`: D3 as worded, fold at the query end. `pull`: D3 with the sum taken when statdump reads. `pull_snap`: the owner's second question, no watch check, sums at watch changes | the option under decision |
 | `Rows` | `"move"`: develop's `perfmon_expand_tran_stats` (one block, copied); `"stable"`: a row keeps its address when the table grows | the option under decision for the perfmon designs |
 | `before`, `ev`, `missed`, `own`, `pr`, `phys`, `wphys`, `sigErr`, `sigOwn`, `twoMech`, `waited`, `wmiss`, `rdg`, `hr` | ghosts | not code |
 
@@ -166,6 +181,7 @@ that runs a heap lookup with a notifier (px scan, px query task).
 | `compare-perfmon-lockwait` (e), ArrMode always, Rows stable, NX 1 | C1, C2, C3 |
 | `compare-fold-end-rest` (f), Fold own, Borrow array, NW 0 | C1r, C2, C4 |
 | `compare-pull` (g), Borrow array, NW 2 | C1, C2, C4 |
+| `compare-pull-snap` (h1), Borrow array, NW 2 | C1, C2, C4 |
 | `compare-develop-watch` (a), Borrow array, NW 2 | C1, C2 |
 | `IoRead.cfg` (develop) | C1, C2 (`witness-two-mechanisms`: not C3) |
 
@@ -264,3 +280,21 @@ inductive for every K ≥ 1 and NE ≥ 0 at NP = 2, NX = 0, NW = 0 (CInit).
     costs ~130–170 cycles more per increment at 8–16 threads; with no work between increments 12 ns (1 thread),
     379 ns (8), 789 ns (16).
 - spec sha256 `25711f7be556b70deadd138f1ec4b92ae2babfec6db7a660c4da740f7b9bbf62  IoRead.tla` (run `CBRD-29037-20261217-201327-241588`).
+- 2026-12-17, after the owner's second and third questions (watch check cost, (h), cache misses, cpp-perf-rules):
+  `pull_snap` added; `tools/tla/tla-check --final docs/tla/CBRD-29037` → `RESULT: OK`, run dir
+  `.git_ignored_dir/scratch/tla/CBRD-29037-20261217-213341-739747` (31 cfgs PASS; `compare-pull-snap` 76,250 /
+  30,474 states, depth 23).
+  - `perf c2c record -u -p <cub_server>` during base N = 8 cold scans with statdump watching (78 K samples, 787
+    load HITM): `pstat_Global`'s line 245 loads, 0 stores, 0 HITM (rank 13,253); the `global_stats` line holding
+    `NUM_FETCHES` (+0x08) and `NUM_IOREADS` (+0x18) rank 5 with 13 HITM, 9 of them at the ioread offset; the top
+    line is another `global_stats` line (hash anchor statistics, 34 HITM); `pgbuf_Pool` second (28).
+  - microbenchmark `mb2.c`, cycles:u per iteration of ~4,300 cycles of work, 5 runs: increment only 4,302–4,324;
+    re-read `n_watchers` and test, then increment 4,297–4,347 (8 and 16 threads, also with `n_watchers` moved every
+    100 µs). Summing one field of 4,235 entries 1,528 B apart: 14–18 K ref-cycles warm, 90–95 K cold.
+  - system parameters: the only `prm_get_*` on the fix and unfix path (`pgbuf_get_check_page_validation_level`,
+    `page_buffer.c:2322`, `:3106`) is compiled out in release (`#if !defined(NDEBUG)`, `:12203`).
+  - thread entries: allocated once (`thread_manager.cpp:94`, freed only at shutdown `:77`); `claim_entry` /
+    `retire_entry` hand them out and back without re-constructing, so a retired thread's field stays in the sum;
+    the main entry (`:333`) is summed apart as `pgbuf_monitor_sum_fix_req` does; a `UINT64` raised a million times a
+    second wraps after ~585,000 years.
+- spec sha256 `c8867c4d1d267d189da21dd36454ad4c3807a607aa023df1521f8bcbffffd70a  IoRead.tla` (run `CBRD-29037-20261217-213341-739747`).

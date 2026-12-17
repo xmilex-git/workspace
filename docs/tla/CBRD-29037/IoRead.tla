@@ -36,7 +36,7 @@ Look == {"fix", "read", "store", "wait", "end"}      \* inside one heap lookup's
 
 VARIABLES buf, pc, page, nlk, tcnt, gstat, tstat, wstat, tlw, wlw, wArr, merged, pend, nx, hcnt, hr, before, ev,
           missed, own, pr, phys, nev, sigErr, sigOwn, twoMech, waited, wmiss,
-          watch, nw, wphys, tphys, fdone, hfold, rdg
+          watch, nw, wphys, tphys, fdone, hfold, rdg, gacc, snap
 \* apalache-type: buf Int -> Str
 \* apalache-type: pc Str -> Str
 \* apalache-type: page Str -> Int
@@ -72,11 +72,13 @@ VARIABLES buf, pc, page, nlk, tcnt, gstat, tstat, wstat, tlw, wlw, wArr, merged,
 \* apalache-type: fdone Str -> Bool
 \* apalache-type: hfold Bool
 \* apalache-type: rdg Bool
+\* apalache-type: gacc Int
+\* apalache-type: snap Int
 
 vars == <<buf, pc, page, nlk, tcnt, gstat, tstat, wstat, tlw, wlw, wArr, merged, pend, nx, hcnt, hr, before, ev,
           missed, own, pr, phys, nev, sigErr, sigOwn, twoMech, waited, wmiss,
-          watch, nw, wphys, tphys, fdone, hfold, rdg>>
-fvars == <<watch, nw, wphys, tphys, fdone, hfold, rdg>>
+          watch, nw, wphys, tphys, fdone, hfold, rdg, gacc, snap>>
+fvars == <<watch, nw, wphys, tphys, fdone, hfold, rdg, gacc, snap>>
 
 \* buf[p]: "out" (not in the buffer), "loading" (a holder reads it: pgbuf_lock_page holder), "in".
 \* tcnt[t]: the thread entry counter (develop: pgbuf_io_read_cnt; fold_*: the one counter).
@@ -92,6 +94,7 @@ fvars == <<watch, nw, wphys, tphys, fdone, hfold, rdg>>
 \* tphys[t]: the fold designs' thread entry field of disk reads (all volumes); hcnt holds
 \*   H's; pull counts there only the reads made while someone watches.  fdone[t]: t's query end folded it;
 \*   hfold: H folded.  rdg: a read step wrote the global value (ghost of the cost claim).
+\* gacc, snap: pull_snap's value kept at the last watch stop and the thread field sum at the last watch start.
 \* own[t]: this lookup read its page from disk itself.
 \* pr[t], phys: physical reads by t and in all (ghosts).  sigErr: a lookup's signal differed from
 \*   missed; sigOwn: from own (ghosts).  twoMech: one physical read raised both the thread entry counter
@@ -115,18 +118,21 @@ Sig(t) ==
 \* of misses for the join, a field of disk reads), a read writes no global value; fold_end adds a thread's disk
 \* reads to Num_data_page_ioreads at its query end when someone watches; pull counts in the thread field only the
 \* reads made while someone watches (the check perfmon_inc_stat_for_trace makes today) and sums the fields of every
-\* thread entry when statdump reads the value (the walk of pgbuf_monitor_sum_fix_req).
-FoldSig == Design \in {"fold_end", "pull"}
+\* thread entry when statdump reads the value (the walk of pgbuf_monitor_sum_fix_req).  pull_snap (the owner's
+\* second question): the field is raised on every read with no watch check, and the watched window is rebuilt
+\* from the sum taken when watching starts (n_watchers 0 -> 1) and added when it stops (1 -> 0).
+FoldSig == Design \in {"fold_end", "pull", "pull_snap"}
 SumT == tphys["L"] + tphys["W"] + hcnt
 
 \* statdump's Num_data_page_ioreads (the global value).
 GView ==
   IF Design \in {"fold_read", "fold_wait"} THEN tcnt["L"] + tcnt["W"] + hcnt
   ELSE IF Design = "pull" THEN SumT
+  ELSE IF Design = "pull_snap" THEN gacc + (IF watch THEN SumT - snap ELSE 0)
   ELSE gstat
 
 PerfmonCounts == Design \in {"develop", "perfmon_always", "perfmon_wait", "perfmon_lockwait"}
-ThreadCounts == Design \in {"develop", "fold_read", "fold_wait", "fold_end", "pull"}
+ThreadCounts == Design \in {"develop", "fold_read", "fold_wait", "fold_end", "pull", "pull_snap"}
 
 \* L's tran_stats row gets the read: develop only while watched or traced, the perfmon designs always.
 LLocal == wArr \/ PerfmonSig
@@ -152,7 +158,7 @@ Init ==
   /\ nev = 0
   /\ sigErr = FALSE /\ sigOwn = FALSE /\ twoMech = FALSE /\ waited = FALSE /\ wmiss = FALSE
   /\ watch = TRUE /\ nw = 0 /\ wphys = 0 /\ tphys = [t \in Thr |-> 0] /\ fdone = [t \in Thr |-> FALSE]
-  /\ hfold = FALSE /\ rdg = FALSE
+  /\ hfold = FALSE /\ rdg = FALSE /\ gacc = 0 /\ snap = 0
 
 \* scan_next_index_lookup_heap: io_before is read, then heap_get_visible_version fixes the page.
 Start(t) ==
@@ -191,11 +197,11 @@ Fix(t) ==
         /\ phys' = phys + 1
         /\ wphys' = IF watch THEN wphys + 1 ELSE wphys
         /\ tcnt' = IF ThreadCounts THEN [tcnt EXCEPT ![t] = @ + 1] ELSE tcnt
-        /\ tphys' = IF Design = "fold_end" \/ (Design = "pull" /\ (watch \/ Mutant = "pull_all")) THEN [tphys EXCEPT ![t] = @ + 1] ELSE tphys
+        /\ tphys' = IF Design \in {"fold_end", "pull_snap"} \/ (Design = "pull" /\ (watch \/ Mutant = "pull_all")) THEN [tphys EXCEPT ![t] = @ + 1] ELSE tphys
         \* perfmon_inc_stat_for_trace adds to the global value only while someone watches
         /\ gstat' = IF PerfmonCounts /\ watch THEN gstat + 1 ELSE gstat
         /\ rdg' = (rdg \/ (PerfmonCounts /\ watch))
-        /\ UNCHANGED <<watch, nw, fdone, hfold>>
+        /\ UNCHANGED <<watch, nw, fdone, hfold, gacc, snap>>
         /\ wstat' = IF PerfmonCounts /\ t = "W" /\ wArr THEN wstat + 1 ELSE wstat
         /\ twoMech' = (twoMech \/ (ThreadCounts /\ PerfmonCounts))
         /\ wmiss' = (wmiss \/ t = "W")
@@ -237,7 +243,7 @@ ReadDone(t) ==
 Wake(t) ==
   /\ pc[t] = "wait"
   /\ buf[page[t]] # "loading"
-  /\ LET cnt == (Design = "develop" /\ Mutant # "no_wait_count") \/ Design \in {"fold_wait", "fold_end", "pull"} IN
+  /\ LET cnt == (Design = "develop" /\ Mutant # "no_wait_count") \/ Design \in {"fold_wait", "fold_end", "pull", "pull_snap"} IN
      /\ tcnt' = IF cnt THEN [tcnt EXCEPT ![t] = @ + 1] ELSE tcnt
      /\ ev' = IF cnt THEN [ev EXCEPT ![t] = @ + 1] ELSE ev
   \* perfmon_wait: the wait is counted like a read, L's row add taken as one step (its cfgs grow no table)
@@ -301,7 +307,7 @@ ForeignRead ==
   /\ hcnt' = IF ThreadCounts /\ (Design # "pull" \/ watch \/ Mutant = "pull_all") THEN hcnt + 1 ELSE hcnt
   /\ gstat' = IF PerfmonCounts /\ watch THEN gstat + 1 ELSE gstat
   /\ rdg' = (rdg \/ (PerfmonCounts /\ watch))
-  /\ UNCHANGED <<watch, nw, tphys, fdone, hfold>>
+  /\ UNCHANGED <<watch, nw, tphys, fdone, hfold, gacc, snap>>
   /\ tstat' = IF Borrow = "row" /\ PerfmonCounts /\ LLocal THEN tstat + 1 ELSE tstat
   /\ twoMech' = (twoMech \/ (ThreadCounts /\ PerfmonCounts))
   /\ UNCHANGED <<buf, pc, page, nlk, tcnt, wstat, tlw, wlw, wArr, merged, pend, nx, before, ev, missed, own, pr, nev,
@@ -316,7 +322,7 @@ FoldEnd(t) ==
   /\ gstat' = IF watch THEN gstat + tphys[t] ELSE gstat
   /\ UNCHANGED <<buf, pc, page, nlk, tcnt, tstat, wstat, tlw, wlw, wArr, merged, pend, nx, hcnt, hr, before, ev,
                  missed, own, pr, phys, nev, sigErr, sigOwn, twoMech, waited, wmiss,
-                 watch, nw, wphys, tphys, hfold, rdg>>
+                 watch, nw, wphys, tphys, hfold, rdg, gacc, snap>>
 
 \* fold_end with Fold = "own": H adds its reads at the end of its own loop or request.
 FoldH ==
@@ -326,7 +332,7 @@ FoldH ==
   /\ gstat' = IF watch THEN gstat + hcnt ELSE gstat
   /\ UNCHANGED <<buf, pc, page, nlk, tcnt, tstat, wstat, tlw, wlw, wArr, merged, pend, nx, hcnt, hr, before, ev,
                  missed, own, pr, phys, nev, sigErr, sigOwn, twoMech, waited, wmiss,
-                 watch, nw, wphys, tphys, fdone, rdg>>
+                 watch, nw, wphys, tphys, fdone, rdg, gacc, snap>>
 
 \* statdump (or collect_exec_stats, or the slow query log of one execution) stops or starts the last watch:
 \* perfmon_stop_watch / perfmon_start_watch move n_watchers.
@@ -335,6 +341,8 @@ Watch ==
   \* dead-ok: NW = 0 except in the cfgs that check a watch window
   /\ nw' = nw + 1
   /\ watch' = ~watch
+  /\ gacc' = IF Design = "pull_snap" /\ watch THEN gacc + SumT - snap ELSE gacc
+  /\ snap' = IF Design = "pull_snap" /\ ~watch THEN SumT ELSE snap
   /\ UNCHANGED <<buf, pc, page, nlk, tcnt, gstat, tstat, wstat, tlw, wlw, wArr, merged, pend, nx, hcnt, hr, before,
                  ev, missed, own, pr, phys, nev, sigErr, sigOwn, twoMech, waited, wmiss,
                  wphys, tphys, fdone, hfold, rdg>>
@@ -378,7 +386,7 @@ TypeOK ==
   /\ wArr \in BOOLEAN /\ merged \in BOOLEAN
   /\ pend \in {"none", "cur", "stale"} /\ nx \in Nat /\ nx <= NX /\ hcnt \in Nat /\ hr \in 0..1
   /\ watch \in BOOLEAN /\ nw \in 0..NW /\ wphys \in Nat /\ tphys \in [Thr -> Nat] /\ fdone \in [Thr -> BOOLEAN]
-  /\ hfold \in BOOLEAN /\ rdg \in BOOLEAN
+  /\ hfold \in BOOLEAN /\ rdg \in BOOLEAN /\ gacc \in Nat /\ snap \in Nat
   /\ sigErr \in BOOLEAN /\ sigOwn \in BOOLEAN /\ twoMech \in BOOLEAN /\ waited \in BOOLEAN /\ wmiss \in BOOLEAN
 
 \* C1: Num_data_page_ioreads rises by the number of physical reads made while someone watches, as they happen.
@@ -429,7 +437,7 @@ LookupIdx ==
 PhysSplit == phys = pr["L"] + pr["W"] + hr /\ hr = 0 /\ hcnt = 0
 WatchAll ==
   /\ watch /\ nw = 0 /\ wphys = phys /\ tphys = [t \in Thr |-> 0] /\ fdone = [t \in Thr |-> FALSE]
-  /\ ~hfold /\ (rdg <=> phys > 0)
+  /\ ~hfold /\ (rdg <=> phys > 0) /\ gacc = 0 /\ snap = 0
 WStat == wstat = IF wArr THEN pr["W"] ELSE 0
 LockWaits == tlw = 0 /\ wlw = 0
 TStat == tstat + (IF pend = "cur" THEN 1 ELSE 0) = IF wArr THEN pr["L"] + (IF merged THEN wstat ELSE 0) ELSE 0
