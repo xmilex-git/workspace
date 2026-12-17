@@ -701,6 +701,19 @@ is applied, and its provisional status is carried into what it decides.
   statdump's value or the batch join signal; the orchestrator answered Q1 "(a) keep both, no change". The user:
   "같은게 2개인거아냐?" then "아니 같은역할이 2개니까 하나로 줄이자고" — the session was reopened to grill how to merge.
 
+## A change kept only for performance that measures no gain is dropped, not merged as a cleanup
+
+- **Rule:** when a change's remaining purpose is performance (its first goal fell away or it never had another) and
+  its wall-time measurement shows no gain outside the noise, it does not go on as "구조 정리" that adds code: the
+  orchestrator brings the stop to the user at the measurement report, before CI, ready or a reviewer request. On
+  the user's yes the PR and its TC PRs are closed with one line and the JIRA issue gets the reason with the numbers
+  and is resolved `Won't Do` (transition "Resolve without fix"); prototype branches are archived under
+  `.git_ignored_dir/patches/` and deleted.
+- **Case (2026-12-18):** CBRD-29037. Merging the two read counters was impossible, so the PR (#9331) kept only
+  "count watched reads in the thread entry, sum at statdump". It measured −1.3%~+1.1% wall time (95% intervals all
+  across 0) and still went through CI, ready and a reviewer request. Asked "9331저거 근데 굳이 안해도 되는상황이야?",
+  the orchestrator recommended closing; the user: "닫아 그냥 하지말자. 이슈에 안하는 이유적고 닫아".
+
 ## Per-thread engine state lives under thread_p, not in thread_local
 
 - **Rule:** a per-thread counter, cache or flag a session adds to the server goes into `THREAD_ENTRY` (reached through
