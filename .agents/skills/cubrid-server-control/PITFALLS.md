@@ -15,10 +15,11 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: CUBRID_SSOT.md §3.17, docs/agents/port-registry.md
 
 ### P2 — the conf before the start
-- Rule: Before a start, read the install's `conf/cubrid.conf`: `data_buffer_size=512M` on every server any session starts on this host (a 70 GiB host; two full gates at 16 × ~1 GB per lane ran it out), the claimed `cubrid_port_id`, and — when the run needs engine defaults — a conf holding only `cubrid_port_id`, because the campaign conf that `just conf` and `port-claim` write has `double_write_buffer_size=0` and `parallelism=24`.
+- Rule: Before a start, read the install's `conf/cubrid.conf`: `data_buffer_size=512M` on every server any session starts on this host (a 70 GiB host; two full gates at 16 × ~1 GB per lane ran it out), the claimed `cubrid_port_id`, and — when the run needs engine defaults — a conf holding only `cubrid_port_id`, because the campaign conf that `just conf` and `port-claim` write has `double_write_buffer_size=0` and `parallelism=24`; the wrapper's `start` and `restart` refuse an install whose conf has `cubrid_port_id=1523` or none, because `just incr` reinstalls the template conf, which has 1523.
 - Applies at: Before starting
 - Case (2026-10-19, CBRD-27583): the host had 60.1 GiB of 70.4 GiB used by processes, mostly two lanes' full gate shards; the user set 512M for every server, no overlapping targeted and full CTP, and no smoke server during a gate.
 - Case (2026-09-28, #348 triage): every campaign CTP server had run with the DWB off since 2026-09-16; the redo-assert observations came only from such servers.
+- Case (2026-12-17, CBRD-29057): after a `just incr optdebug` the install conf was the template again (`cubrid_port_id=1523`); the session printed the port and started a server anyway, which registered with another session's master on 1523 (CUBRID-cf744-unit) until it was stopped two minutes later — the wrapper's port guard was added.
 - Source: memory:data-buffer-512m-all-servers, memory:campaign-conf-disables-dwb
 
 ### P3 — the master respawns a killed server

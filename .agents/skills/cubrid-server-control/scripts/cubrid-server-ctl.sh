@@ -77,6 +77,17 @@ stamp="$(date +%Y%m%d-%H%M%S)"
 LOG="$LOGDIR/${action}${db:+-$db}-$stamp.log"
 TIMEOUT="${CUBRID_SERVER_CTL_TIMEOUT:-120}"
 
+# --- refuse the default master port (P2): `just incr` reinstalls the template conf, which has 1523 ---
+if [ "$action" = start ] || [ "$action" = restart ]; then
+  conf="$(dirname "$(dirname "$CUBRID_BIN")")/conf/cubrid.conf"
+  port="$(sed -n 's/^[[:space:]]*cubrid_port_id[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$conf" 2>/dev/null | tail -1)"
+  if [ "${port:-1523}" = 1523 ]; then
+    echo "ERROR: $conf has cubrid_port_id=${port:-1523 (unset)}, the default master port, which no session claims;" >&2
+    echo "       claim a port (just port-claim <db> <effort>) and apply its conf (CONF=<session conf> CUBRID=<install> just conf)" >&2
+    exit 2
+  fi
+fi
+
 # --- run the command with fds DETACHED from any capturing pipe -----------------
 # stdin  <- /dev/null   (no controlling terminal needed)
 # stdout -> log file    (regular file: the daemon inheriting this fd cannot hang us)
