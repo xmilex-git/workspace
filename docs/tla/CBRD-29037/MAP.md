@@ -1,88 +1,139 @@
-# CBRD-29037 — one counter for data page disk reads (grill-with-tla, 2026-12-17)
+# CBRD-29037 — counting data page disk reads (grill-with-tla, 2026-12-17)
 
 Model `IoRead.tla`: the page buffer's miss path (`pgbuf_claim_bcb_for_fix`) and the two readers of a
 data page disk read count — statdump's `Num_data_page_ioreads` (`PSTAT_PB_NUM_IOREADS`) and the batched
 nested-loop join's miss signal (`scan_next_index_lookup_heap`, CBRD-28887). Two threads of one
-transaction (the leader `L`, a parallel worker `W`) look up heap pages; a statdump of another
-transaction watches the whole time. `Design` is the counting design under decision. Engine sha:
-develop `0e338fecd8` (the counting code is as merged by CBRD-28887, `69ce4d29d3`).
+transaction (the leader `L`, a parallel worker `W`) look up heap pages; a third thread `H` (a daemon such
+as a vacuum worker, a request that is not a query, or a helper borrowing the transaction index) reads one
+page of its own; a statdump of another transaction watches, and may stop and start again (`Watch`).
+`Design` is the counting design under decision. Engine sha: develop `ac6dd56b81` (the counting code is as
+merged by CBRD-28887, `69ce4d29d3`; unchanged to `a777976d7c`).
 
-trace-exempt: no engine change (D1); the develop counting the model reads is two adjacent statements
-in one function (`page_buffer.c:9324`, `:9328`) and the wait branch (`:9257`), and the CS run below
-measured the model's one runtime consequence (thread entry counter sum = disk reads + waits).
+trace-exempt: design under decision (D3, round 1): no implementation of the chosen design exists yet;
+develop's counting is two adjacent statements in one function (`page_buffer.c:9324`, `:9328`) and the
+wait branch (`:9257`), and the CS run below measured its one runtime consequence (thread entry counter
+sum = disk reads + waits). The chosen design gets trace validation when it is implemented.
 
 ## Claim and sources
 
 | # | Claim | Source |
 |---|---|---|
-| C1 | While statdump watches, `Num_data_page_ioreads` rises by the number of data page physical reads, each read once. | CBRD-29037 Specification Changes ("statdump 의 Num_data_page_ioreads ... 지금과 같습니다"); develop counts it only on the holder path (`page_buffer.c:9328`), not when `pgbuf_lock_page` returns `PGBUF_LOCK_WAITER` (`:9252`) |
+| C1 | `Num_data_page_ioreads` rises by the number of data page physical reads made while someone watches statistics, each read once, as the reads happen. | CBRD-29037 Specification Changes ("statdump 의 Num_data_page_ioreads ... 지금과 같습니다"); develop adds a read to the global value only while `perfmon_is_perf_tracking ()` (`perf_monitor.h:1017`, `:1575`: `n_watchers > 0`) and only on the holder path (`page_buffer.c:9328`) |
 | C2 | A heap lookup in `scan_next_index_lookup_heap` signals a miss (`nl_miss_notify`) exactly when its page fix did not find the page in the buffer: the thread read it, or waited for another thread's read of it. Another thread's reads never make it signal. | CBRD-28887 PR #9217 ("영구 볼륨 페이지의 버퍼 miss(디스크 읽기 또는 다른 스레드의 읽기 대기)"); `thread_entry.hpp:257` comment; CBRD-29037 AC2 |
+| C4 | A data page disk read writes no global (shared) counter: the read path adds to fields of its own thread entry only. | owner 2026-12-17 via the orchestrator ("돌릴때는 글로벌에 안쓰니 CAS연산 부담이 적어서 좋잖아"), D3 |
 
-## Dropped claim
+## Open claims (round 1, the owner's)
 
 | # | Claim | Source | State |
 |---|---|---|---|
-| Q-C3 | A data page physical read raises one counting mechanism: the thread entry counter or perfmon, not both. | CBRD-29037 AC1 ("데이터 페이지 디스크 읽기 한 번에 계수 하나만 오름") | dropped by D1 (owner, 2026-12-17): no design in the model keeps C1, C2 and Q-C3 together |
+| C1r | C1 weakened to rest: once every reader's reads have been added (each query ended and folded, every other reader folded), `Num_data_page_ioreads` equals the physical reads made while watched. | the owner's fold-at-query-end design (D3) does not keep C1 (`mutant-fold-end-now`) | asked in Q1 |
+
+## Dropped claims
+
+| # | Claim | Source | State |
+|---|---|---|---|
+| C3 | A data page physical read raises one counting mechanism: the thread entry counter or perfmon, not both. | CBRD-29037 AC1 | restored by D2, dropped again by D3 (both counters stay) |
+| C2b | A heap lookup signals exactly when its own fix read the page from disk. | round 1 of D2, option (b) | moot with D3 (the join keeps `pgbuf_io_read_cnt`, C2) |
 
 ## Decisions (grill-with-tla, 2026-12-17)
 
 | # | Decision | Settled in the spec | Struck options |
 |---|---|---|---|
-| D1 | The two counters stay: `pgbuf_io_read_cnt` counts buffer misses (a read or a wait for another thread's read), `Num_data_page_ioreads` counts data page disk reads; they answer different questions and no engine change is made (no PR, no TC). CBRD-29037 AC1 (Q-C3) is dropped. | `IoRead.cfg` (develop) passes C1 and C2; `witness-diverged` | `fold_read` (`mutant-fold-read`: C2), `fold_wait` (`mutant-fold-wait`: C1), direction (1) `perfmon_always` (`mutant-perfmon-always`, `mutant-perfmon-always-arr`: C2) |
+| D1 | superseded by D2. Was: the two counters stay, AC1 dropped, no engine change. | — | — |
+| D2 | superseded by D3. Was: the owner reduced the two counters to one (C3). | — | the one-counter options of the D2 round (table below) |
+| D3 | The owner (2026-12-17, third direction): both counters stay; the thread-side counter is a field of the thread entry (`THREAD_ENTRY`), not a TLS variable; `Num_data_page_ioreads` is not raised by each read in the global statistics but added from the thread side ("질의 끝날때 통합", when statistics are on) — C4. | `mutant-develop-global-on-read` (develop writes the global value on each read) | develop's per-read global add as the end state |
+
+## Round 1 options (Q1: how the thread side feeds `Num_data_page_ioreads`, D3)
+
+| Option | Design / cfg | Read path | `Num_data_page_ioreads` | TLC |
+|---|---|---|---|---|
+| (a) develop | `develop`, `IoRead.cfg`, `compare-develop-watch` | `pgbuf_io_read_cnt++`, and while watched `ATOMIC_INC_64` on the global value (plus the plain add to the watched transaction's row) | current at every moment | C1, C2 pass (also with the watch stopping and starting, NW 2); C4 violated (`mutant-develop-global-on-read`) |
+| (f) fold at query end (the owner's words) | `fold_end`, `compare-fold-end-rest` | `pgbuf_io_read_cnt++` (misses, join) and a second field of disk reads (all volumes); no global write | the query end (L: end of execution, W: end of its task) adds the thread's reads when someone watches then | C2, C4 pass; C1 violated mid-query (`mutant-fold-end-now`: 0 while the query runs); C1r violated by a reader with no fold point (`mutant-fold-end-query-only`) and by a watch that stops before the fold (`mutant-fold-end-watch`); C1r passes only with a fold point for every reader and a watch that does not change (`compare-fold-end-rest`, Fold own, NW 0) |
+| (g) pull at statdump | `pull`, `compare-pull` | `pgbuf_io_read_cnt++` and, when `perfmon_is_perf_tracking ()` (the check develop makes now), a second field of watched disk reads; no global write | the statdump copy (`xperfmon_server_copy_global_stats` → `perfmon_get_peek_stats`) sums that field over every thread entry (`pgbuf_monitor_sum_fix_req`'s walk) | C1, C2, C4 pass with the watch stopping and starting (NW 2); counting the field without the watch check violates C1 (`mutant-pull-no-watch-check`) |
+
+## Superseded options of the D2 round (reduce to one counter)
+
+| Option | Design / cfg | TLC |
+|---|---|---|
+| (b) perfmon only, own reads | `perfmon_always`, `compare-perfmon-one` (ArrMode always, Rows stable, Borrow array) | C1, C2b, C3 pass; C2 violated (`mutant-perfmon-always-arr`); a worker with no array (`mutant-perfmon-always`), a row that moves on `perfmon_expand_tran_stats` (`mutant-perfmon-rows-move`), a borrowed thread adding to the leader's row (`mutant-perfmon-borrow-row`) violate C2b |
+| (b') thread entry only, own reads | `fold_read`, `compare-fold-read` | C1, C2b, C3 pass; C2 violated (`mutant-fold-read`) |
+| (c) one counter of misses | `fold_wait`, `perfmon_wait` | C2, C3 pass; C1 violated (`mutant-fold-wait`, `mutant-perfmon-wait`) |
+| (e) perfmon reads plus its page lock waits | `perfmon_lockwait`, `compare-perfmon-lockwait` | C1, C2, C3 pass; a moving row violates C2 (`mutant-perfmon-lockwait-rows-move`) |
 
 ## Refinement map (model -> code)
 
-| Model | Code (develop `0e338fecd8`) | One step because |
+| Model | Code (develop `ac6dd56b81`) | One step because |
 |---|---|---|
 | `buf[p]` | the BCB of the page in the hash chain (`"in"`), the page's entry in the buffer lock chain `hash_anchor->lock_next` while its holder reads it (`"loading"`), neither (`"out"`) | `hash_anchor->hash_mutex` guards both chains |
-| `Start(t)` | `scan_next_index_lookup_heap` (`scan_manager.c:8970`) reads `io_before = thread_p->pgbuf_io_read_cnt` | the thread's own field, single writer |
+| `Start(t)` | `scan_next_index_lookup_heap` (`scan_manager.c:8970`) reads `io_before = thread_p->pgbuf_io_read_cnt` (perfmon designs: `perfmon_get_from_statistic (thread_p, PSTAT_PB_NUM_IOREADS)`) | the thread's own field, single writer; a perfmon read is a plain load of the current row |
 | `Fix(t)` hit | `pgbuf_fix` finds the BCB in the hash chain | under `hash_mutex` |
-| `Fix(t)` read | `pgbuf_claim_bcb_for_fix`: `pgbuf_lock_page` returns `PGBUF_LOCK_HOLDER` (`page_buffer.c:8905`), `pgbuf_allocate_bcb`, `pgbuf_io_read_cnt++` (`:9324`), `perfmon_inc_stat_for_trace (PSTAT_PB_NUM_IOREADS)` (`:9328`, `perfmon_add_at_offset`: `global_stats` by `ATOMIC_INC_64`, `tran_stats[tran]` when watched or on trace, `m_px_stats` for a worker that has one, global only for one that has none, `perf_monitor.h:1061-1087`), then `dwb_read_page` | the holder entry in the lock chain makes this thread the page's only reader; the two counters are this thread's own (single writer) or atomic |
+| `Fix(t)` read | `pgbuf_claim_bcb_for_fix`: `pgbuf_lock_page` returns `PGBUF_LOCK_HOLDER` (`page_buffer.c:8905`), `pgbuf_allocate_bcb`, `pgbuf_io_read_cnt++` (`:9324`), `perfmon_inc_stat_for_trace (PSTAT_PB_NUM_IOREADS)` (`:9328`, `perfmon_add_at_offset`: `global_stats` by `ATOMIC_INC_64`, `m_px_stats` for a worker that has one, global only for one that has none, `perf_monitor.h:1061-1087`), then `dwb_read_page`; L's row pointer `pstat_Global.tran_stats[tran_index]` is loaded here | the holder entry in the lock chain makes this thread the page's only reader; the thread entry counter and the worker array are this thread's own, the global value atomic |
+| `Store(t)` | the plain add `pstat_Global.tran_stats[tran_index][offset] += amount` (`perf_monitor.h:1084`) through the pointer loaded in `Fix`: develop when the transaction is watched or traced (`wArr`), the perfmon designs always | a plain read-modify-write outside any lock; `perfmon_expand_tran_stats` can publish a new block in between |
 | `Fix(t)` wait | `pgbuf_lock_page` finds the page in the lock chain and `pgbuf_sleep`s (`:8847`) | `hash_mutex` released by the sleep |
 | `ReadDone(t)` | the holder's `pgbuf_unlock_page` after the read: the BCB enters the hash chain, waiters are woken | under `hash_mutex` |
-| `Wake(t)` | `pgbuf_lock_page` returns `PGBUF_LOCK_WAITER` (woken or interrupted); `pgbuf_claim_bcb_for_fix` does `pgbuf_io_read_cnt++` when `fetch_mode != NEW_PAGE` on a permanent volume (`:9257`), sets `*try_again`, the caller looks the page up again | the thread's own field |
-| `End(t)` | `scan_manager.c:8985`: `pgbuf_io_read_cnt != io_before` → `nl_miss_notify` | the thread's own field |
+| `Wake(t)` | `pgbuf_lock_page` returns `PGBUF_LOCK_WAITER` (woken or interrupted; `perfmon_inc_stat (PSTAT_LK_NUM_WAITED_ON_PAGES)` at `:8888`/`:8896`); `pgbuf_claim_bcb_for_fix` does `pgbuf_io_read_cnt++` when `fetch_mode != NEW_PAGE` on a permanent volume (`:9257`), sets `*try_again`, the caller looks the page up again | the thread's own field; the perfmon adds of `perfmon_wait`/`perfmon_lockwait` are taken as one step because their cfgs keep rows in place (Rows stable) or grow no table |
+| `End(t)` | `scan_manager.c:8985`: the counter `!= io_before` → `nl_miss_notify` (`qexec_nl_batch_note_miss`, `query_executor.c:14170`: batching becomes active for the rest of the statement) | the thread's own field |
 | `Merge` | `perfmon_add_values_to_local` of the worker's array by the leader after it joined the worker (`px_scan_trace_handler.cpp:119`, `px_query_executor.cpp:301,320`, `query_hash_join.c:9440,11915`, `px_merge_join.cpp:94`), not inside a heap lookup | leader thread only |
+| `Expand` | `perfmon_expand_tran_stats` (`perf_monitor.c:3370`, from `logtb_expand_trantable` when `logtb_allocate_tran_index` finds the table full): `memcpy` of every row to a new block, then the new `tran_stats` is published; an add through a pointer loaded before lands in the retired block ("A daemon that still writes to an old array loses that update", `perf_monitor.c:3366`) | the copy and the publish are taken as one step: an add between them is lost like one after both |
 | `Evict(p)` | page replacement of an unfixed BCB | under the BCB and hash mutexes |
-| `tcnt[t]` | develop: `thread_p->pgbuf_io_read_cnt`; `fold_*`: the one counter of that design | single writer |
+| `ForeignRead` | H's `pgbuf_claim_bcb_for_fix` read: a vacuum worker (`vacuum_worker_task`, `vacuum.c:946`), log recovery at restart (`log_recovery`, `log_recovery.c:781`), a request that is not a query (`xlocator_fetch`, `xstats_update_statistics`, `xbtree_load_index`, `xqfile_get_list_file_page`, loaddb), or a helper that borrows the transaction index (`qexec_gby_px_worker`, `query_executor.c:8426`; the sort and hash join helpers) | as `Fix` read, H's own thread entry |
+| `FoldEnd(t)` | `fold_end` only: L at the end of `xqmgr_execute_query` (`query_manager.c:1463`), W at the end of its task, adding the thread's disk-read field to the global value when `perfmon_is_perf_tracking ()` | one atomic add |
+| `FoldH` | `fold_end` with Fold = "own": H's fold point at the end of its loop or request (`css_internal_request_handler`, `server_support.c:531`; the vacuum worker task; the end of recovery) | one atomic add |
+| `Watch` | `perfmon_start_watch` / `perfmon_stop_watch` (`perf_monitor.c:3514`, `:3548`) moving `n_watchers` across 0: statdump starting or ending, `SET @collect_exec_stats`, the slow query log of one execution (`net_exec_log_start`, `network_interface_sr.cpp:6832`, when `sql_trace_slow_msecs >= 0`) | `ATOMIC_INC_32` |
+| `tcnt[t]` | develop, `fold_end`, `pull`: `thread_p->pgbuf_io_read_cnt`; `fold_read`/`fold_wait`: the one counter of that design | single writer |
+| `tphys[t]`, `hcnt` | `fold_end`: a new thread entry field of disk reads (all volumes, as `PSTAT_PB_NUM_IOREADS` counts them); `pull`: the same field raised only while `perfmon_is_perf_tracking ()`; `hcnt` is H's (and the fold designs' third counter) | single writer, plain add |
+| `watch`, `nw` | `pstat_Global.n_watchers > 0`; watch changes so far | |
+| `fdone`, `hfold` | the fold of L/W and of H done | |
 | `gstat`, `tstat`, `wstat` | `pstat_Global.global_stats`, `pstat_Global.tran_stats[tran]`, the worker's `m_px_stats`, at `PSTAT_PB_NUM_IOREADS` | |
-| `wArr` | `perfmon_parallel_stats_needed` at the worker's start (`perf_monitor.c:3646`: on trace or `is_watching[tran]`); develop's leader writes `tran_stats` under the same condition | decided once per statement |
-| `Sig(t)` | develop, `fold_*`: the thread entry counter; `perfmon_always`: `perfmon_get_from_statistic (thread_p, PSTAT_PB_NUM_IOREADS)` (`perf_monitor.h:1466`: a worker with no array returns 0 after `assert (false)`) | |
-| `GView` | statdump's global value (`xperfmon_server_copy_global_stats`); `fold_*`: the sum of the thread entry counters | |
-| `Design` | `develop`: as merged. `fold_read`: one thread entry counter of physical reads, perfmon's value derived from it. `fold_wait`: the same counter also counting waits. `perfmon_always`: `PSTAT_PB_NUM_IOREADS` counted whether or not anyone watches, the thread entry counter removed (CBRD-29037 direction (1)) | the option under decision |
-| `before`, `ev`, `missed`, `pr`, `phys`, `sigErr`, `twoMech`, `waited`, `wmiss` | ghosts | not code |
+| `tlw`, `wlw` | `tran_stats[tran]` and `m_px_stats` at `PSTAT_LK_NUM_WAITED_ON_PAGES` (`Num_page_locks_waits`) | read only by `perfmon_lockwait` |
+| `wArr` | `perfmon_parallel_stats_needed` at the worker's start (`perf_monitor.c:3646`: on trace or `is_watching[tran]`); develop's leader writes `tran_stats` under the same condition; `ArrMode = "always"`: every worker gets its own array | decided once per statement |
+| `pend`, `nx` | L's add between `Fix` and `Store` (`"cur"`; `"stale"` once `Expand` published a new block); expansions so far | |
+| `Sig(t)` | develop, `fold_*`: the thread entry counter; perfmon designs: `perfmon_get_from_statistic (thread_p, PSTAT_PB_NUM_IOREADS)` (`perf_monitor.h:1466`: a worker with no array returns 0 after `assert (false)`), plus `PSTAT_LK_NUM_WAITED_ON_PAGES` for `perfmon_lockwait` | |
+| `GView` | statdump's global value (`xperfmon_server_copy_global_stats`); `fold_read`/`fold_wait`: the sum of the thread entry counters; `pull`: the sum of the watched-read fields over every thread entry, taken in `perfmon_get_peek_stats` (`perf_monitor.c:4327`) | |
+| `Design` | `develop`: as merged. `fold_read`: one thread entry counter of physical reads, perfmon's value derived from it. `fold_wait`: the same counter also counting waits. `perfmon_always`: `PSTAT_PB_NUM_IOREADS` counted in the thread's own values whether or not anyone watches, the thread entry counter removed. `perfmon_wait`: the same, the waits also counted there. `perfmon_lockwait`: `perfmon_always`, and the join adds `PSTAT_LK_NUM_WAITED_ON_PAGES`, also counted in the thread's own values always. `fold_end`: D3 as worded, fold at the query end. `pull`: D3 with the sum taken when statdump reads | the option under decision |
+| `Rows` | `"move"`: develop's `perfmon_expand_tran_stats` (one block, copied); `"stable"`: a row keeps its address when the table grows | the option under decision for the perfmon designs |
+| `before`, `ev`, `missed`, `own`, `pr`, `phys`, `wphys`, `sigErr`, `sigOwn`, `twoMech`, `waited`, `wmiss`, `rdg`, `hr` | ghosts | not code |
 
 Callers: `pgbuf_claim_bcb_for_fix` is the one place a data page is read into the buffer
 (`pgbuf_fix` → hash miss); the other `PSTAT_PB_NUM_IOREADS` increment (`page_buffer.c:5355`) is inside
-`#if defined(ENABLE_UNUSED_FUNCTION)`. The miss signal has the one reader `scan_next_index_lookup_heap`.
-SA mode has no waits: `pgbuf_lock_page` is `SERVER_MODE` only, so the two counters agree there except
-for temporary volumes (CBRD-29037's 16 = 16 measurement was SA).
+`#if defined(ENABLE_UNUSED_FUNCTION)`. The miss signal has the one reader `scan_next_index_lookup_heap`;
+its notifier is set for the serial join (`query_executor.c:12337`, `:17726`) and for the inner scans of a
+parallel heap scan's workers (`px_scan_pre_execution_info.cpp:221`). SA mode has no waits: `pgbuf_lock_page` is
+`SERVER_MODE` only. `perfmon_parallel_stats_needed` has 11 callers (px scan, px query, px merge join,
+hash join, external sort, btree load, heap file); the perfmon designs need an array for every worker
+that runs a heap lookup with a notifier (px scan, px query task).
 
 ## Properties
 
 | Name | Kind | Statement | Claim |
 |---|---|---|---|
-| `StatCountsReads` | invariant | `GView = phys` | C1 |
+| `StatCountsReads` | invariant | `GView = wphys` (reads made while watched) | C1 |
+| `StatCountsReadsAtRest` | invariant | `AtRest => GView = wphys` | C1r (open) |
+| `NoGlobalOnRead` | invariant | no read step wrote the global value | C4 |
 | `SignalIffMiss` | invariant | no lookup ended with signal ≠ missed | C2 |
-| `OneMechanism` | invariant | no physical read raised both the thread entry counter and perfmon | Q-C3 (dropped, D1) |
-| `IndInv` | inductive invariant | `TypeOK`, develop constants, `LookupCount`, `Holder`, `OneHolder`, `PageSet`, `LookupIdx`, `PhysSplit`, `WStat`, `TStat`, `MergedDone`, `TwoMechReads`, `StatCountsReads`, `SignalIffMiss` | C1, C2 |
+| `SignalIffOwnRead` | invariant | no lookup ended with signal ≠ own read | C2b (open) |
+| `OneMechanism` | invariant | no physical read raised both the thread entry counter and perfmon | C3 (dropped by D3) |
+| `IndInv` | inductive invariant | `TypeOK`, develop constants, `LookupCount`, `Holder`, `OneHolder`, `PageSet`, `LookupIdx`, `PhysSplit`, `WatchAll`, `WStat`, `TStat`, `LockWaits`, `Pend`, `MergedDone`, `TwoMechReads`, `StatCountsReads`, `SignalIffMiss` | C1, C2 (develop) |
 
 ## Fault model and environment assumptions
 
 | Fault | Modeled as |
 |---|---|
-| error return | `dwb_read_page` / `pgbuf_allocate_bcb` failure: both counters are already raised before the read (`:9324`, `:9328`) in develop, so a failed read counts as a read in both; not modeled: it moves both the same way and no claim separates them |
+| error return | `dwb_read_page` / `pgbuf_allocate_bcb` failure: both counters are already raised before the read (`:9324`, `:9328`) in develop, so a failed read counts as a read in both; not modeled: it moves every counter of every design the same way and no claim separates them |
 | interrupt / query cancel | an interrupted wait returns `PGBUF_LOCK_WAITER` like a woken one (`:8849-8897`): `Wake` covers both |
 | lock timeout, deadlock victim | not applicable: no lock |
 | conditional latch failure | not applicable: the counting is before the latch |
-| OOM | not applicable: no allocation on the counting path |
+| OOM | the worker array's `calloc` (`perf_monitor.c:3586`) failing leaves the worker with no array: `ArrMode = "any"` (`mutant-perfmon-always`) is that state for the perfmon designs |
 | crash / `kill -9` | not applicable: counters are memory only |
 | spurious wakeup | `Wake` is enabled only once the holder finished (`buf # "loading"`); a wake before that is the interrupt row |
 | concurrent DML, vacuum | not applicable: the claims are about counts, not row versions |
 | checkpoint, flush, page replacement | `Evict` (bounded by `NE`), so a page can miss again |
 | HA log apply | not applicable |
-| nested statement (SP SQL) | `perfmon_start_watch` of a nested statement `memset`s `tran_stats` on the leader thread between its heap lookups (`perf_monitor.c:3537`, `network_interface_sr.cpp:6832`); no lookup window contains it, so C2 is not affected in any design; not modeled in round 1 |
-| statdump starting or stopping | not modeled in round 1: the statdump watches the whole run, so C1 reads one interval |
+| nested statement (SP SQL), slow query log | `perfmon_start_watch` of a nested statement or of `net_exec_log_start` (`network_interface_sr.cpp:6832`) `memset`s `tran_stats` on the leader thread between its heap lookups (`perf_monitor.c:3537`); no lookup window contains it, so C2/C2b are not affected in any design; not modeled |
+| transaction table growth | `Expand` (bounded by `NX`): enabled (NX = 1) only in the `perfmon_always`/`perfmon_lockwait` cfgs, where a claim reads L's `tran_stats` row; develop and the fold designs read no row in any claim (NX = 0, P96); `perfmon_wait` cfgs keep NX = 0 since that option already fails C1 |
+| other threads of L's transaction | every thread that shares the transaction index while L runs a lookup is a parallel worker with `m_uses_px_stats` (its adds go to its own array or to the global value only), so no third writer of L's row is modeled |
+| statdump starting or stopping | `Watch` (bounded by `NW`): NW = 2 in `compare-develop-watch`, `compare-pull`, `mutant-pull-no-watch-check`, NW = 1 in `mutant-fold-end-watch`; NW = 0 elsewhere, where every claim reads one watch window |
+| reads outside a query | `ForeignRead` (H): enabled (Borrow array) in the fold and perfmon option cfgs, where C1/C1r count every reader; develop's main cfg keeps two threads (IndInv), and `compare-develop-watch` enables it |
 
 ## Mutants
 
@@ -90,19 +141,33 @@ for temporary volumes (CBRD-29037's 16 = 16 measurement was SA).
 |---|---|---|---|
 | `mutant-no-wait-count` | develop without `pgbuf_io_read_cnt++` on the wait branch (`:9257`) | `SignalIffMiss` violated | C2 |
 | `mutant-wait-counts-stat` | develop also counting `PSTAT_PB_NUM_IOREADS` on the wait branch | `StatCountsReads` violated | C1 |
-| `mutant-fold-read` | option `fold_read` | `SignalIffMiss` violated: the waiter's lookup missed and its counter did not move | C2 |
-| `mutant-fold-wait` | option `fold_wait` | `StatCountsReads` violated: a wait counts as a read | C1 |
-| `mutant-perfmon-always` | option `perfmon_always` | `SignalIffMiss` violated: a worker with no array reads 0 before and after its miss | C2 |
-| `mutant-perfmon-always-arr` | option `perfmon_always`, every worker with an array | `SignalIffMiss` violated: the wait case | C2 |
+| `mutant-fold-read` | option (b') | `SignalIffMiss` violated: the waiter's lookup missed and its counter did not move | C2 |
+| `mutant-fold-wait` | option (c), thread entry store | `StatCountsReads` violated: a wait counts as a read | C1 |
+| `mutant-perfmon-always` | option (b), a worker with no array (develop's `perfmon_parallel_stats_needed`) | `SignalIffOwnRead` violated: the worker reads 0 before and after its own read | C2b |
+| `mutant-perfmon-always-arr` | option (b), every worker with an array | `SignalIffMiss` violated: the wait case | C2 |
+| `mutant-perfmon-rows-move` | option (b), develop's `perfmon_expand_tran_stats` | `SignalIffOwnRead` violated: L's add lands in the retired block | C2b |
+| `mutant-perfmon-wait` | option (c), perfmon store | `StatCountsReads` violated | C1 |
+| `mutant-perfmon-lockwait-rows-move` | option (e), develop's `perfmon_expand_tran_stats` | `SignalIffMiss` violated | C2 |
+| `mutant-perfmon-borrow-row` | option (b), a borrowed thread without an array adding to the leader's row | `SignalIffOwnRead` violated | C2b |
+| `mutant-fold-end-now` | option (f) read mid-query | `StatCountsReads` violated: statdump 0 while the query read 1 | C1 |
+| `mutant-fold-end-query-only` | option (f), H without a fold point | `StatCountsReadsAtRest` violated: H's read never added | C1r |
+| `mutant-fold-end-watch` | option (f), the watch stops before the fold | `StatCountsReadsAtRest` violated: a read made while watched dropped | C1r |
+| `mutant-develop-global-on-read` | develop's per-read `ATOMIC_INC_64` on the global value (`perf_monitor.h:1061`), the step D3 removes | `NoGlobalOnRead` violated | C4 |
+| `mutant-pull-no-watch-check` | option (g) raising the field on every read | `StatCountsReads` violated: reads made while nobody watched counted | C1 |
 
 ## Comparison cfgs (options, claims each keeps)
 
 | cfg | Keeps |
 |---|---|
-| `compare-fold-read` | C1, Q-C3 |
-| `compare-fold-wait` | C2, Q-C3 |
-| `compare-perfmon-always` | C1, Q-C3 |
-| `IoRead.cfg` (develop) | C1, C2 (`witness-two-mechanisms`: not Q-C3) |
+| `compare-fold-read` (b') | C1, C2b, C3 |
+| `compare-fold-wait` (c) | C2, C3 |
+| `compare-perfmon-one` (b), ArrMode always, Rows stable, NX 1 | C1, C2b, C3 |
+| `compare-perfmon-wait` (c) | C2, C3 |
+| `compare-perfmon-lockwait` (e), ArrMode always, Rows stable, NX 1 | C1, C2, C3 |
+| `compare-fold-end-rest` (f), Fold own, Borrow array, NW 0 | C1r, C2, C4 |
+| `compare-pull` (g), Borrow array, NW 2 | C1, C2, C4 |
+| `compare-develop-watch` (a), Borrow array, NW 2 | C1, C2 |
+| `IoRead.cfg` (develop) | C1, C2 (`witness-two-mechanisms`: not C3) |
 
 ## Witnesses
 
@@ -111,7 +176,7 @@ for temporary volumes (CBRD-29037's 16 = 16 measurement was SA).
 | `witness-wait` | a lookup waits for another thread's read of its page |
 | `witness-worker-miss` | the worker's lookup misses |
 | `witness-diverged` | the sum of the thread entry counters differs from `Num_data_page_ioreads` (the two count different events) |
-| `witness-two-mechanisms` | develop raises both mechanisms for one read (CBRD-29037 AC1 does not hold on develop) |
+| `witness-two-mechanisms` | develop raises both mechanisms for one read (C3 does not hold on develop) |
 
 ## Dead expressions
 
@@ -119,10 +184,12 @@ Explained inline in `IoRead.tla` with `\* dead-ok:`.
 
 ## Bounds
 
-Main K = 2 lookups per thread, NP = 1 page, NE = 1 replacement; scale K = 3, NP = 2, NE = 2. Apalache
-checks IndInv inductive for every K ≥ 1 and NE ≥ 0 at NP = 2 (CInit).
+Main K = 2 lookups per thread, NP = 1 page, NE = 1 replacement, NX = 0 (develop) or 1 (perfmon options),
+NW = 0 (develop main) or up to 2 (watch cfgs), one H read; scale K = 3, NP = 2, NE = 2. Apalache checks IndInv
+inductive for every K ≥ 1 and NE ≥ 0 at NP = 2, NX = 0, NW = 0 (CInit).
 
 ## Result
+
 
 - 2026-12-17, round 1: `tools/tla/tla-check --final docs/tla/CBRD-29037` → `RESULT: OK`, run dir
   `.git_ignored_dir/scratch/tla/CBRD-29037-20261217-190658-3997825`.
@@ -158,3 +225,42 @@ checks IndInv inductive for every K ≥ 1 and NE ≥ 0 at NP = 2 (CInit).
   ticket's SA measurement did. Scripts and output `.git_ignored_dir/scratch/cbrd29037/` (deleted at
   the end of the session).
 - spec sha256 `8b4b7fbe580831d5d5e6979c5e72374f7d18cba68dda36bd8f08bfbd596db6a6  IoRead.tla`.
+- 2026-12-17, D2/D3 round 1 (spec extended: `Store`, `Expand`, `ForeignRead`, `FoldEnd`, `FoldH`, `Watch`;
+  designs `perfmon_*`, `fold_end`, `pull`): `tools/tla/tla-check --final docs/tla/CBRD-29037` → `RESULT: OK`,
+  run dir `.git_ignored_dir/scratch/tla/CBRD-29037-20261217-201327-241588`. `IoRead` (develop) 2,821 states / 1,585 distinct, depth 23; `scale-3` 336,636 /
+  138,800, depth 37; `compare-pull` 69,968 / 26,872; `compare-develop-watch` 62,526 / 22,844;
+  `compare-fold-end-rest` 15,790 / 6,312. Apalache `apalache-indinv` passes (develop, every K ≥ 1 and NE ≥ 0,
+  NP = 2, NX = NW = 0). Every mutant violates its claim, every witness is reached (tables above). TLAPS 요청 없음.
+- Runtime, this host (Xeon Silver 4216, 64 CPUs, load average 50–70 during the runs; data_buffer_size=512M;
+  release builds of develop `ac6dd56b81`: base = a copy of `~/release/CUBRID-develop-ac6dd56b81`, libcubrid sha256
+  `7c3a197405aa…`; option (b) prototype `fa1a17fd7f` sha256 `b0cff901f5d6…`; no-global prototype Q `bbf116f5d3`
+  sha256 `a41eb3c60cce…`, which drops only the global add of `PSTAT_PB_NUM_IOREADS` and keeps the watched/traced local add;
+  scripts and logs `.git_ignored_dir/scratch/cbrd29037/`, deleted at the end of the session):
+  - hit path, SA, `perf stat -e instructions:u` of csql -S, NL join with 2,000,000 heap lookups all in the buffer
+    (second run of the session minus the first): base 28,202,096,478, option (b) 28,269,532,913 instructions
+    (+33.7 per lookup, +0.24 %); spread between 5 runs ≤ 0.005 %.
+  - cold scans, CS, `parallelism=1`, each run on a freshly started server, N sessions each scanning 8 tables of
+    1,000,000 rows in rotation (72,773 data page disk reads for N = 1), server counters by `perf stat -p`
+    (threads 136 before and after every run): mean of 3 runs
+
+    | build | statdump | N | cycles:u | instructions:u | locked loads | `Num_data_page_ioreads` |
+    |---|---|---:|---:|---:|---:|---:|
+    | base | watching | 1 | 1.402 G | 2.925 G | 3.22 M | 72,773 |
+    | base | off | 1 | 1.368 G | 2.865 G | 2.04 M | — |
+    | base | watching | 8 | 15.484 G | 23.436 G | 26.94 M | 538,684 |
+    | base | off | 8 | 12.734 G | 22.938 G | 17.14 M | — |
+    | Q (no global add) | watching | 1 | 1.295 G | 2.923 G | 3.15 M | 0 (not added) |
+    | base (7 runs, 4 interleaved with Q) | watching | 8 | 14.575 G (13.41–15.77) | 23.448 G | 27.07 M | 494,428–582,093 |
+    | Q (7 runs) | watching | 8 | 14.477 G (12.95–16.07) | 23.370 G | 25.64 M | 0 (not added) |
+
+    Watching adds 1.18 M locked instructions at N = 1 (16 per disk read) and ~9.9 M at N = 8 (18 per disk
+    read); the ioread add is one of them. Q removes 70 K locked loads at N = 1 (the 72,773 global adds); its
+    cycles differ from base within the spread of the runs at N = 1 (1.24–1.40 G against 1.33–1.53 G) and at
+    N = 8 (−0.7 % on the means), so no gain is measurable on this host; the microbenchmark below bounds it at
+    ~140 cycles × 538 K reads ≈ 75 M cycles, 0.5 % of the N = 8 run.
+
+  - microbenchmark (`mb.c`), cycles:u per operation, an increment every ~4,350 cycles of work, median of 5:
+    1 thread atomic 4,383 / own field 4,374; 8 threads 4,494 / 4,355; 16 threads 4,537 / 4,408 — a shared atomic
+    costs ~130–170 cycles more per increment at 8–16 threads; with no work between increments 12 ns (1 thread),
+    379 ns (8), 789 ns (16).
+- spec sha256 `25711f7be556b70deadd138f1ec4b92ae2babfec6db7a660c4da740f7b9bbf62  IoRead.tla` (run `CBRD-29037-20261217-201327-241588`).
