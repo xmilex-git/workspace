@@ -1,0 +1,6 @@
+214a215,217
+> -- the index of Case 16 would let the block skip its sort, and the item would not be evaluated after it
+> drop index i28839_a_v on t28839_a;
+> 
+218d220
+< drop index i28839_a_v on t28839_a;

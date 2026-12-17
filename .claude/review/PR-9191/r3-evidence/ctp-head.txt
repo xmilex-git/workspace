@@ -1,0 +1,3 @@
+[ctp-run] provenance: install=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9191/runtime/head/CUBRID image=docker.io/cubridci/cubridci@sha256:16034cb1f0965880f62b8b95477c7a6bf6561e28701cfb9c01dbef7131830608 ctp=01c8d8f testcases=cubrid-testcases@pull/5015/head(7598099b4083) suite=sql shards=1 ref-src=--tc-ref volatile=/home/CUBRID/databases pinned=data_buffer_size=512M,parallelism=4,max_parallel_workers=100,max_clients=20 plan=lpt
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+head exit 0
