@@ -28,6 +28,7 @@ The lead runs these itself (source: .agents/AGENTS.md): a targeted subset in the
 
 - Every CTP run, whole or subset, goes through `just ctp <sql|medium|shell|ha_shell> [DIRS...]` (containers) or `just ctp-rerun <CI URL>`. Never `ctp.sh` on the host, never resurrect a host-side recipe.
 - The testcase ref is never implicit: pass `PR=<n>` or `TC_REF=<ref>`, or let it infer the PR from `WORKSPACE`. A run with none of the three refuses rather than validate a PR against develop testcases.
+- A TC-only PR from a fork (no `tc/pr-<N>` branch) runs with `TC_REF=pull/<TC PR>/head`; check that the `testcases=` sha on the `provenance:` line is the PR head, because a ref origin cannot fetch falls back to develop with only a warning.
 
 Keep the prompt to the commands and the facts to report. Add the host gotchas: `/usr/bin/grep` for `-E`, inline `VAR=x cmd` rather than bare `env`, and multi-command logic in a script run as `bash <script>`. Every CTP run is `just ctp` from the tooling repo root. Runs isolate containers and serialize testcase checkout with a lock, so an A/B pair runs at once.
 
