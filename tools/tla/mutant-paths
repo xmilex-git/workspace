@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # usage: tools/tla/mutant-paths <engine worktree> <unit build dir> <test target> <spec dir under unit_tests/tla_paths>
 #        [<module>]
+# (the spec dir as its name, CBRD-27430-A3; a path to it is taken by its name)
 #
 # Proves the mutant path tests of one spec (cubrid-unit-test skill, "TLA+ spec to unit test"): for every
 # <spec dir>/*.mutant-*.path, applies <spec dir>/mutants/<Mutant>.patch (the cfg's Mutant constant, the model's
@@ -8,7 +9,7 @@
 # rebuilds the test target, runs that path's ctest item and expects it to FAIL,
 # then reverts the patch. The same items pass on the code without a patch (run them first). Prints one line per
 # mutant and `RESULT: OK` when every mutant item failed on its own build and every other spec's mutants/*.patch
-# still applies at this head (a `STALE` line each), else `RESULT: FAILED`.
+# still applies at this head (a `STALE` line each), else `RESULT: FAILED` (exit status 1).
 # The worktree must have no uncommitted change in the files the patches touch.
 # <module>: only that spec module's paths (<module>.mutant-*.path), for a directory whose modules have test targets of
 # their own (tla_path_items' third argument).
@@ -22,7 +23,15 @@ module="${5:-}"
 # mutant and end in RESULT: OK
 case "$build" in /*) ;; *) build="$ws/$build";; esac
 [ -f "$build/CTestTestfile.cmake" ] || { echo "NOBUILD: $build is no configured unit build"; echo "RESULT: FAILED"; exit 1; }
+# a spec named by its path (unit_tests/tla_paths/CBRD-27430-A3/, the worktree's full path) is its directory's name; a
+# name that is no directory there is refused before anything runs, with the names there are
+spec="${spec%/}"; spec="${spec#unit_tests/tla_paths/}"; spec="${spec##*/unit_tests/tla_paths/}"
 dir="$ws/unit_tests/tla_paths/$spec"
+if [ -z "$spec" ] || [ "${spec#*/}" != "$spec" ] || [ ! -d "$dir" ]; then
+  echo "NOSPEC: no spec directory '$spec' under $ws/unit_tests/tla_paths; the specs:"
+  (cd "$ws/unit_tests/tla_paths" && ls -d */ | tr -d / | tr '\n' ' '; echo)
+  echo "RESULT: FAILED"; exit 1
+fi
 tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$tool/tools/ci-gcc/env.sh" >/dev/null
 # ninja before 1.9 compares mtimes in whole seconds: a file patched in the second its object was built looks up to date,
@@ -81,4 +90,6 @@ done
 cmake --build "$build" -j "${JOBS:-8}" --target "$target" > /dev/null 2>&1
 # every mutant NOITEM: this build proved none of them (a stale item list, the wrong build dir)
 [ ${#paths[@]} -gt 0 ] && [ "$killed" = 0 ] && { echo "NONE KILLED: no mutant item of ${module:-$spec} ran in $build"; failed=1; }
-[ "$failed" = 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"
+[ "$failed" = 0 ] && { echo "RESULT: OK"; exit 0; }
+echo "RESULT: FAILED"
+exit 1

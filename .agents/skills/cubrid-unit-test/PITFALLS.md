@@ -564,6 +564,29 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   passed 20/20, the 80 `CBRD-27430-files` items passed and the 10 ToolFiles mutants were still killed.
 - Source: ws-743
 
+### P55 — a develop static that is a process variable in the fold
+- Rule: A develop merge into the fold runs `tools/fold-v2/statics-census.sh <pre-merge tree> <merge tree> <worktree> <develop ref>` on two optdebug trees and judges every line before landing: a NEW SHARED variable is safe only when nothing writes it after server boot or it is synchronized, a NEW TLS one ends each session as the thread began it or goes into `tls_Kept`, and an UNLISTED file goes into `test_fold_statics` SOURCES; develop's `CUB_THREAD_LOCAL` is empty, so a variable develop marks with it is a process variable in the fold until the merge makes it `thread_local` or the session's.
+- Applies at: Selective run (develop merges of map #618)
+- Case (2026-12-17, #746): the merge of develop `ac6dd56b81` brought `query_set_one_shot_plan_key`'s
+  `static CUB_THREAD_LOCAL` `hash_text` and `one_shot_count` (query_cl.c, CBRD-26929): `.bss`, one buffer for every
+  session thread that streams a LOB value read from a file; it was seen by `readelf` after the build, not by the
+  merge. The census of the merge (fold tip `2496eb7a4c` tree against the merge tree) listed 22 NEW lines (11 SHARED, all
+  written only at boot or synchronized; 11 TLS) and 0 UNLISTED of 125 client-only files. `test_fold_statics` checks
+  the process variables of the SOURCES files only, so it misses a static in the client-only part of a file develop's
+  server also compiles and a new client-only file no one adds to SOURCES.
+- Source: ws-746
+
+### P56 — a signal that ends csql and not its statement
+- Rule: A fold test that holds statements to observe them (long `sleep`s) ends them itself with `cubrid killtran --kill-transaction-index` of the indexes `tranlist` shows for the statements' own user, or `KILL TRANSACTION`: a signal ends a `csql -c` process (it has no SIGINT handler) and leaves its statement running, and `--kill-user-name` matches the OS login, not the database user.
+- Applies at: Timing-dependent cases
+- Case (2026-12-17, #746): `FoldRequestSlot.SleepingStatementsHoldUpNobody` lost its wall-time bounds: six
+  `select sleep(v+60)` are held until the test ends them. SIGINT to the six csql processes ended csql (only an
+  interactive csql installs `signal_intr`, csql.c) and the server slept on, so the pool stayed above two slots for
+  30 s; `killtran --kill-user-name=U_SLEEP --force` answered "There is not a transaction with the specified argument
+  values." (`doesmatch_transaction` compares `login_name`). The indexes of `U_SLEEP` from `tranlist` with
+  `--kill-transaction-index` passed 5/5 repeats of the item and its `_mc` twin.
+- Source: ws-746
+
 ### P57 — the same macro line in 160 functions
 - Rule: A macro line repeated in many functions, differing only in its arguments, counts as covered when an item executes the macro's body and a mechanical check shows every site's arguments are right; a changed function nothing calls is only reported.
 - Applies at: Selective run
@@ -576,3 +599,14 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   code develop's twin passes to `net_client_request*`: 160/160 equal, the allowlist equal to develop's 20 codes, and
   two planted wrong codes were both reported. `test_fold_stmt_fail` runs the macro's body (`stmt_fail_refuse`).
 - Source: ws-747
+
+### P58 — keys typed after the prompt, before the program reads keys
+- Rule: A test that types into a program on a terminal of its own types once the terminal is in the mode the program reads it in (`tcgetattr` on the pty's master: ICANON off for a pager's key), not when the prompt shows, and ends its input (VEOF) once the program reads a line; a program prints its question before it switches the mode.
+- Applies at: Timing-dependent cases
+- Case (2026-12-17, #746): `FoldUtilWorkFlashback.SummaryOnTerminalWhoseInputEnds` fed `script(1)` its keys 2 s after
+  the start and ended the input 2 s later, and failed once in a run of four items at once. The thin tool's pager
+  (`util_thin_prompt`, util_cs.c) prints "press 'q' to quit ..." and then turns ICANON off: keys that came before were
+  echoed as a line, not as `x-1^J`, and an end of input that came while a pager waited was read as a key. Waiting for
+  `reads_keys ()` before the keys and for "Enter transaction id" before VEOF passed 5/5 repeats of the item and its
+  `_mc` twin at -j4 with two builds running.
+- Source: ws-746

@@ -102,6 +102,10 @@ In this order (`LAYERS.md` has the code of each):
 4. A poll of the observable outcome until a deadline (`wait_for_vacuum (pred, timeout)`), never a bare `sleep`
    followed by an assertion.
 
+A fold test that holds statements to observe them (long `sleep`s) ends them itself with `cubrid killtran --kill-transaction-index` of the indexes `tranlist` shows for the statements' own user, or `KILL TRANSACTION`: a signal ends a `csql -c` process (it has no SIGINT handler) and leaves its statement running, and `--kill-user-name` matches the OS login, not the database user. (P56)
+
+A test that types into a program on a terminal of its own types once the terminal is in the mode the program reads it in (`tcgetattr` on the pty's master: ICANON off for a pager's key), not when the prompt shows, and ends its input (VEOF) once the program reads a line; a program prints its question before it switches the mode. (P58)
+
 ## Build and run
 
 The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST*` option compiles
@@ -156,6 +160,7 @@ its items through the build graph and the labels, a changed engine function the 
 coverage map of an ancestor commit, and a function more than 30 % of the items execute (the boot path) one item per
 label. The agent runs that one line and takes its result; no rule outside the tool adds items to it.
 - After a pre-landing rebase (`<old-base>` → `<new-base>`), follow `WORKSPACE=<wt> just gate-plan <old-base> <new-base>` verbatim (rerun only what `[RERUN]` lists and paste `[REUSE + EVIDENCE]` into the landing report, #739/#740).
+- A develop merge into the fold runs `tools/fold-v2/statics-census.sh <pre-merge tree> <merge tree> <worktree> <develop ref>` on two optdebug trees and judges every line before landing: a NEW SHARED variable is safe only when nothing writes it after server boot or it is synchronized, a NEW TLS one ends each session as the thread began it or goes into `tls_Kept`, and an UNLISTED file goes into `test_fold_statics` SOURCES; develop's `CUB_THREAD_LOCAL` is empty, so a variable develop marks with it is a process variable in the fold until the merge makes it `thread_local` or the session's. (P55)
 - A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a ticket's last
   commit, at a map's final gate, when the change touches a build file outside a `unit_tests` module (exit 3), and
   when the map is rebuilt; otherwise the selected items are the unit-test evidence of the change.

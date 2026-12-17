@@ -23,5 +23,8 @@ if any file is added there. Only tooling that cannot be a `UNIT_TESTS` GoogleTes
   stdout or stderr (relocations to stdout, stderr, printf, vprintf, puts, putchar, perror) with
   file:line and function; `unit_tests/fold/test_fold_statics.cpp` `FoldToolConsole` keeps the
   utilities' files at zero.
+- `statics-census.sh <base tree> <new tree> [<worktree> <develop ref>]` — the process and TLS variables a change (a
+  develop merge) adds to the server library, object by object, and the client-only files of develop that
+  `test_fold_statics` SOURCES does not list (`cubrid-unit-test` P55).
 - `recover/` — archival transcript replay scripts from the 2026-11-24 scratch recovery
   (`extract.py`, `replay.py`, `diverge.py`, `audit.py`).

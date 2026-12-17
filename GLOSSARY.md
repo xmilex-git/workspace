@@ -416,6 +416,10 @@ _Avoid_: "METHOD 미지원"(내장 메서드와 PL 루틴은 지원된다)
 폴드 서버에서 AREA 할당 실패가 트랜잭션을 abort하는 범위: 등록된 세션 브래킷의 client 절반(`db_on_server == 0`, dispatch 안 포함)일 때만, 국면(컴파일·읽기·변이) 무관하게 abort한다(develop CAS와 같음, ADR 0050). 브래킷 없는 스레드·등록 클라이언트 없는 브래킷·서버 절반은 할당만 실패시킨다.
 _Avoid_: "OOM이면 세션 abort"(서버 절반은 문장 에러), "변이 중 OOM만 abort"(#128 D8의 대체된 문언)
 
+**발급 로케이터 (issued internal LOB locator)**:
+서버가 한 세션의 결과로 보낸 내부 BLOB/CLOB 값의 로케이터다(CBRD-26929). 그 세션은 테이블을 읽을 권한 없이도(뷰만 읽는 사용자) 발급 로케이터로 값의 내용을 읽는다. 발급되지 않은 로케이터는 테이블의 SELECT 권한이 있어야 읽는다. develop은 집합을 CAS 프로세스에 두고 CAS가 클라이언트를 놓을 때 서버 세션에 넘긴다. 폴드는 처음부터 서버 세션에 둔다(ADR 0083 결정 79). 세션을 다시 잡은 클라이언트는 두 쪽 모두 그 집합을 본다.
+_Avoid_: 채택 로케이터(클라이언트가 보낸 값으로 서버가 받지 않는 로케이터), 업로드 토큰
+
 **파서 중첩 한도 (parser nesting limit)**:
 식 트리의 중첩 깊이 한도 16384(`PT_MAX_NESTING_DEPTH`). 넘으면 파스 에러이며 CS·SA·폴드 모두 같다(ADR 0051). 목록을 사슬로 펴는 구문은 목록 길이 + 인자 깊이로 세고, 중첩 서브쿼리는 세지 않는다. VALUES 행, IN 목록, SELECT 목록처럼 나열만 하는 목록의 길이도 세지 않으며 한도가 없다(#731). 집합 연산(UNION·DIFFERENCE·INTERSECTION) 사슬의 깊이는 따로 `max_recursion_sql_depth`(기본 400)와 비교해, 넘으면 develop 실행기와 같은 -1137이며 `CREATE VIEW`·`PREPARE`도 그때 거절된다(#736).
 _Avoid_: "스택 가드"(스택 잔량을 재지 않는다)

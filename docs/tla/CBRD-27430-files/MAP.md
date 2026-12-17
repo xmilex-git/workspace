@@ -239,9 +239,12 @@ The test's settings, which the model's steps do not change:
   of this model's steps (the writer sees only the queue). One row is one heap page, so each area is one block.
 - The session thread's file operations the path does not model are done by the test as the tool, answered as they
   ask: the class list's open, reads and close (before `SOpen`), the object file's header writes (between `SPreOp`
-  and `SStart`), and the log's operations beyond the path's `SPreOp` / `SPostOp` steps. This over-approximates
+  and `SStart`), the log's operations beyond the path's `SPreOp` / `SPostOp` steps, and the LOB sidecar's
+  (`<prefix>_lob`, CBRD-26929, develop `ac6dd56b81` merged in #746): an unload opens it before the writer starts and
+  writes and closes it in its cleanup after the join, a load opens the one beside its object file. This over-approximates
   nothing in the model: they are file operations of the session thread before the writer starts or after it was
-  joined, on a connection no other thread uses then. A recorded run models every operation and has none of them.
+  joined, on a connection no other thread uses then. A recorded run models every operation and has none of them
+  except the sidecar's, which the runs (recorded before it existed) lack: the test does those as the tool there too.
 
 Over-approximation (`Followable`, the `ACTION_CONSTRAINT` of every witness, mutant and recorded-run cfg): the model
 lets the session thread do what the code does not: a file operation while the writer runs (`SRunLog`), an unload's
