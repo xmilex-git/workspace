@@ -1,5 +1,5 @@
 ------------------------ MODULE RuntimeMemManager ------------------------
-EXTENDS Integers, FiniteSets
+EXTENDS Integers, FiniteSets, TLC
 
 \* Core server-wide runtime memory (rtmem) manager:
 \* - Separates tunable work memory, untunable runtime memory, and per-thread freeable pool
@@ -26,9 +26,11 @@ CONSTANTS Threads,
 \* apalache-type: Mutant Str
 
 VARIABLES phase,
+          policy,
           untunable,
           tunable,
           grant,
+          countedInAuto,
           freeable,
           reclaimReq,
           abortReq,
@@ -36,16 +38,20 @@ VARIABLES phase,
           gTunable,
           gFreeable,
           gGranted,
+          gActiveAuto,
           gBound,
           badAbortWithFreeable,
           shrankOnce,
           abortedOnce,
-          reclaimedOnce
+          reclaimedOnce,
+          policyToggledOnce
 
 \* apalache-type: phase Str -> Str
+\* apalache-type: policy Str
 \* apalache-type: untunable Str -> Int
 \* apalache-type: tunable Str -> Int
 \* apalache-type: grant Str -> Int
+\* apalache-type: countedInAuto Str -> Bool
 \* apalache-type: freeable Str -> Int
 \* apalache-type: reclaimReq Str -> Bool
 \* apalache-type: abortReq Str -> Bool
@@ -53,15 +59,17 @@ VARIABLES phase,
 \* apalache-type: gTunable Int
 \* apalache-type: gFreeable Int
 \* apalache-type: gGranted Int
+\* apalache-type: gActiveAuto Int
 \* apalache-type: gBound Int
 \* apalache-type: badAbortWithFreeable Bool
 \* apalache-type: shrankOnce Bool
 \* apalache-type: abortedOnce Bool
 \* apalache-type: reclaimedOnce Bool
+\* apalache-type: policyToggledOnce Bool
 
-vars == <<phase, untunable, tunable, grant, freeable, reclaimReq, abortReq,
-          gUntunable, gTunable, gFreeable, gGranted, gBound,
-          badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
+vars == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+          gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+          badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 \* @type: (Str -> Int) => Int;
 SumThreads(f) ==
@@ -72,7 +80,7 @@ SumThreads(f) ==
 Max2(a, b) == IF a >= b THEN a ELSE b
 Min2(a, b) == IF a <= b THEN a ELSE b
 
-ActiveWorkareas == {t \in Threads : grant[t] > 0}
+ActiveWorkareas == {t \in Threads : grant[t] > 0 /\ countedInAuto[t]}
 NumActive == Cardinality(ActiveWorkareas)
 
 AutoTarget(u) == IF SoftTarget > u THEN SoftTarget - u ELSE 0
@@ -91,9 +99,11 @@ ReportedTotal ==
 
 Init ==
   /\ phase = [t \in Threads |-> "idle"]
+  /\ policy = "auto"
   /\ untunable = [t \in Threads |-> 0]
   /\ tunable = [t \in Threads |-> 0]
   /\ grant = [t \in Threads |-> 0]
+  /\ countedInAuto = [t \in Threads |-> FALSE]
   /\ freeable = [t \in Threads |-> 0]
   /\ reclaimReq = [t \in Threads |-> FALSE]
   /\ abortReq = [t \in Threads |-> FALSE]
@@ -101,19 +111,28 @@ Init ==
   /\ gTunable = 0
   /\ gFreeable = 0
   /\ gGranted = 0
+  /\ gActiveAuto = 0
   /\ gBound = Min2(OpMax, SoftTarget)
   /\ badAbortWithFreeable = FALSE
   /\ shrankOnce = FALSE
   /\ abortedOnce = FALSE
   /\ reclaimedOnce = FALSE
+  /\ policyToggledOnce = FALSE
+
+TogglePolicy ==
+  /\ policy' = IF policy = "auto" THEN "manual" ELSE "auto"
+  /\ policyToggledOnce' = TRUE
+  /\ UNCHANGED <<phase, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
 
 StartQuery(t) ==
   /\ phase[t] = "idle"
   /\ ~abortReq[t]
   /\ phase' = [phase EXCEPT ![t] = "running"]
-  /\ UNCHANGED <<untunable, tunable, grant, freeable, reclaimReq, abortReq,
-                 gUntunable, gTunable, gFreeable, gGranted, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
+  /\ UNCHANGED <<policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 AllocUntunable(t) ==
   /\ phase[t] = "running"
@@ -129,28 +148,34 @@ AllocUntunable(t) ==
         /\ gUntunable' = newGU
         /\ gFreeable' = newGF
         /\ gBound' = ComputeBound(newGU, NumActive)
-        /\ UNCHANGED <<phase, tunable, grant, reclaimReq, abortReq,
-                       gTunable, gGranted, badAbortWithFreeable,
-                       shrankOnce, abortedOnce, reclaimedOnce>>
+        /\ UNCHANGED <<phase, policy, tunable, grant, countedInAuto, reclaimReq, abortReq,
+                       gTunable, gGranted, gActiveAuto, badAbortWithFreeable,
+                       shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 AcquireWorkarea(t) ==
   /\ phase[t] = "running"
   /\ ~abortReq[t]
   /\ grant[t] = 0
-  /\ LET nNew == NumActive + 1
-         b == ComputeBound(gUntunable, nNew)
-         avail == IF SoftTarget > gUntunable + gGranted
-                  THEN SoftTarget - (gUntunable + gGranted)
-                  ELSE 0
-         gVal == IF Mutant = "no_prereserve"
-                 THEN OpMax
-                 ELSE IF avail >= b THEN b ELSE Max2(Floor, Min2(b, avail))
-     IN /\ grant' = [grant EXCEPT ![t] = gVal]
-        /\ gGranted' = gGranted + gVal
-        /\ gBound' = b
-        /\ UNCHANGED <<phase, untunable, tunable, freeable, reclaimReq, abortReq,
-                       gUntunable, gTunable, gFreeable,
-                       badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
+  /\ IF policy = "manual"
+     THEN /\ grant' = [grant EXCEPT ![t] = OpMax]
+          /\ countedInAuto' = [countedInAuto EXCEPT ![t] = FALSE]
+          /\ UNCHANGED <<gGranted, gActiveAuto, gBound>>
+     ELSE LET nNew == NumActive + 1
+              b == ComputeBound(gUntunable, nNew)
+              avail == IF SoftTarget > gUntunable + gGranted
+                       THEN SoftTarget - (gUntunable + gGranted)
+                       ELSE 0
+              gVal == IF Mutant = "no_prereserve"
+                      THEN OpMax
+                      ELSE IF avail >= b THEN b ELSE Max2(Floor, Min2(b, avail))
+          IN /\ grant' = [grant EXCEPT ![t] = gVal]
+             /\ countedInAuto' = [countedInAuto EXCEPT ![t] = TRUE]
+             /\ gGranted' = gGranted + gVal
+             /\ gActiveAuto' = gActiveAuto + 1
+             /\ gBound' = b
+  /\ UNCHANGED <<phase, policy, untunable, tunable, freeable, reclaimReq, abortReq,
+                 gUntunable, gTunable, gFreeable,
+                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 GrowTunable(t) ==
   /\ phase[t] = "running"
@@ -163,13 +188,15 @@ GrowTunable(t) ==
         /\ freeable' = [freeable EXCEPT ![t] = freeable[t] - usePool]
         /\ gTunable' = gTunable + inc
         /\ gFreeable' = gFreeable - usePool
-        /\ UNCHANGED <<phase, untunable, grant, reclaimReq, abortReq,
-                       gUntunable, gGranted, gBound,
-                       badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
+        /\ UNCHANGED <<phase, policy, untunable, grant, countedInAuto, reclaimReq, abortReq,
+                       gUntunable, gGranted, gActiveAuto, gBound,
+                       badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 PullShrink(t) ==
   /\ phase[t] = "running"
   /\ ~abortReq[t]
+  /\ countedInAuto[t]
+  /\ policy = "auto"
   /\ grant[t] > Max2(Floor, gBound)
   /\ LET newG == Max2(Floor, gBound)
          newT == Min2(tunable[t], newG)
@@ -185,17 +212,17 @@ PullShrink(t) ==
         /\ gTunable' = gTunable - spilled
         /\ gFreeable' = gFreeable - freeable[t] + kept
         /\ shrankOnce' = TRUE
-        /\ UNCHANGED <<phase, untunable, reclaimReq, abortReq,
-                       gUntunable, gBound, badAbortWithFreeable, abortedOnce, reclaimedOnce>>
+        /\ UNCHANGED <<phase, policy, untunable, countedInAuto, reclaimReq, abortReq,
+                       gUntunable, gActiveAuto, gBound, badAbortWithFreeable, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 MonitorRequestReclaim ==
   /\ ReportedTotal > HardLimit
   /\ gFreeable > 0
   /\ \E t \in Threads : freeable[t] > 0 /\ ~reclaimReq[t]
   /\ reclaimReq' = [t \in Threads |-> IF freeable[t] > 0 THEN TRUE ELSE reclaimReq[t]]
-  /\ UNCHANGED <<phase, untunable, tunable, grant, freeable, abortReq,
-                 gUntunable, gTunable, gFreeable, gGranted, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, abortReq,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 ThreadDrainFreeable(t) ==
   /\ reclaimReq[t]
@@ -204,9 +231,9 @@ ThreadDrainFreeable(t) ==
         /\ gFreeable' = gFreeable - rel
         /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
         /\ reclaimedOnce' = TRUE
-        /\ UNCHANGED <<phase, untunable, tunable, grant, abortReq,
-                       gUntunable, gTunable, gGranted, gBound,
-                       badAbortWithFreeable, shrankOnce, abortedOnce>>
+        /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, abortReq,
+                       gUntunable, gTunable, gGranted, gActiveAuto, gBound,
+                       badAbortWithFreeable, shrankOnce, abortedOnce, policyToggledOnce>>
 
 MonitorAbortLargest ==
   /\ ReportedTotal > HardLimit
@@ -219,9 +246,9 @@ MonitorAbortLargest ==
        /\ abortReq' = [abortReq EXCEPT ![t] = TRUE]
        /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gFreeable > 0))
        /\ abortedOnce' = TRUE
-  /\ UNCHANGED <<phase, untunable, tunable, grant, freeable, reclaimReq,
-                 gUntunable, gTunable, gFreeable, gGranted, gBound,
-                 shrankOnce, reclaimedOnce>>
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 shrankOnce, reclaimedOnce, policyToggledOnce>>
 
 FinishQuery(t) ==
   /\ phase[t] = "running"
@@ -231,15 +258,20 @@ FinishQuery(t) ==
          kept == IF Mutant = "no_trim_on_end"
                  THEN rawFreeable
                  ELSE IF underPressure THEN 0 ELSE Min2(RetainCap, rawFreeable)
-         newG == gGranted - grant[t]
+         wasCounted == IF Mutant = "policy_toggle_drift"
+                       THEN (grant[t] > 0 /\ policy = "auto")
+                       ELSE countedInAuto[t]
+         newG == IF wasCounted THEN Max2(0, gGranted - grant[t]) ELSE gGranted
+         newAct == IF wasCounted THEN Max2(0, gActiveAuto - 1) ELSE gActiveAuto
          newGU == gUntunable - untunable[t]
          newGT == gTunable - tunable[t]
          newGF == gFreeable - freeable[t] + kept
-         nRem == IF grant[t] > 0 THEN NumActive - 1 ELSE NumActive
+         nRem == IF countedInAuto[t] THEN NumActive - 1 ELSE NumActive
      IN /\ phase' = [phase EXCEPT ![t] = "idle"]
         /\ untunable' = [untunable EXCEPT ![t] = 0]
         /\ tunable' = [tunable EXCEPT ![t] = 0]
         /\ grant' = [grant EXCEPT ![t] = 0]
+        /\ countedInAuto' = [countedInAuto EXCEPT ![t] = FALSE]
         /\ freeable' = [freeable EXCEPT ![t] = kept]
         /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
         /\ abortReq' = [abortReq EXCEPT ![t] = FALSE]
@@ -247,8 +279,9 @@ FinishQuery(t) ==
         /\ gTunable' = newGT
         /\ gFreeable' = newGF
         /\ gGranted' = newG
+        /\ gActiveAuto' = newAct
         /\ gBound' = ComputeBound(newGU, nRem)
-        /\ UNCHANGED <<badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce>>
+        /\ UNCHANGED <<policy, badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce>>
 
 Next ==
   \/ \E t \in Threads :
@@ -259,6 +292,7 @@ Next ==
        \/ PullShrink(t)
        \/ ThreadDrainFreeable(t)
        \/ FinishQuery(t)
+  \/ TogglePolicy
   \/ MonitorRequestReclaim
   \/ MonitorAbortLargest
 
@@ -266,12 +300,14 @@ Spec == Init /\ [][Next]_vars
 
 TypeOK ==
   /\ phase \in [Threads -> {"idle", "running"}]
+  /\ policy \in {"auto", "manual"}
   /\ untunable \in [Threads -> Int]
   /\ \A t \in Threads : untunable[t] >= 0 /\ untunable[t] <= MaxUntunable
   /\ tunable \in [Threads -> Int]
   /\ \A t \in Threads : tunable[t] >= 0 /\ tunable[t] <= OpMax
   /\ grant \in [Threads -> Int]
   /\ \A t \in Threads : grant[t] >= 0 /\ grant[t] <= OpMax
+  /\ countedInAuto \in [Threads -> BOOLEAN]
   /\ freeable \in [Threads -> Int]
   /\ \A t \in Threads : freeable[t] >= 0 /\ freeable[t] <= RetainCap + MaxUntunable + OpMax
   /\ reclaimReq \in [Threads -> BOOLEAN]
@@ -280,17 +316,20 @@ TypeOK ==
   /\ gTunable \in 0..(Cardinality(Threads) * OpMax * 2)
   /\ gFreeable \in 0..(Cardinality(Threads) * (RetainCap + MaxUntunable + OpMax))
   /\ gGranted \in 0..(Cardinality(Threads) * OpMax)
+  /\ gActiveAuto \in 0..Cardinality(Threads)
   /\ gBound \in Floor..OpMax
   /\ badAbortWithFreeable \in BOOLEAN
   /\ shrankOnce \in BOOLEAN
   /\ abortedOnce \in BOOLEAN
   /\ reclaimedOnce \in BOOLEAN
+  /\ policyToggledOnce \in BOOLEAN
 
 C1_AccountingExact ==
   /\ gUntunable = SumThreads(untunable)
   /\ gTunable = SumThreads(tunable)
   /\ gFreeable = SumThreads(freeable)
-  /\ gGranted = SumThreads(grant)
+  /\ gGranted = SumThreads([t \in Threads |-> IF countedInAuto[t] THEN grant[t] ELSE 0])
+  /\ gActiveAuto = NumActive
   /\ ReportedTotal = gUntunable + gTunable + gFreeable
 
 C2_GrantBounded ==
@@ -301,17 +340,20 @@ C2_GrantBounded ==
 
 \* Well-formedness: every active workarea holds at least Floor, and freeable stays <= RetainCap
 GrantWellFormed ==
-  /\ \A t \in Threads : grant[t] = 0 \/ grant[t] >= Floor
+  /\ \A t \in Threads : (grant[t] = 0 \/ grant[t] >= Floor)
+  /\ \A t \in Threads : (grant[t] = 0) => ~countedInAuto[t]
   /\ \A t \in Threads : freeable[t] <= RetainCap
 
 C3_IdleClean ==
-  \A t \in Threads :
-    phase[t] = "idle" =>
-      /\ untunable[t] = 0
-      /\ tunable[t] = 0
-      /\ grant[t] = 0
-      /\ freeable[t] <= RetainCap
-      /\ ~abortReq[t]
+  /\ (\A t \in Threads :
+        phase[t] = "idle" =>
+          /\ untunable[t] = 0
+          /\ tunable[t] = 0
+          /\ grant[t] = 0
+          /\ ~countedInAuto[t]
+          /\ freeable[t] <= RetainCap
+          /\ ~abortReq[t])
+  /\ ((\A t \in Threads : phase[t] = "idle") => (gActiveAuto = 0 /\ gGranted = 0))
 
 C4_ReclaimBeforeAbort == ~badAbortWithFreeable
 
@@ -326,6 +368,9 @@ IndInv ==
 NotShrank == ~shrankOnce
 NotReclaimed == ~reclaimedOnce
 NotAborted == ~abortedOnce
+NotPolicyToggled == ~policyToggledOnce
+
+ThreadSym == Permutations(Threads)
 
 CInit ==
   /\ Threads = {"t1", "t2"}

@@ -9,8 +9,16 @@ EXTENDS Integers, FiniteSets
 \*   receiver calls AdoptShard (CAS detached -> dst_tid + drain remote_free) and frees locally.
 \* - Concurrent streaming path: while another thread owns shard s, caller pushes to MPSC
 \*   remote_free (1 CAS); owner drains via atomic_exchange(NULL) or receiver drains on AdoptShard.
-\* - Safety-net path: when ActiveCount reaches 0 on RequestDestroy or final Detach with
-\*   destroyPending, all remaining shards/live chunks are unconditionally reclaimed (zero leak).
+\* - Unified single atomic refcount (ctxRefs): owner starts with 1 (dropped once via
+\*   atomic_exchange(destroy_pending, 1) == 0 -> fetch_sub(1)), each attach adds 1, each
+\*   detach subtracts 1. Eliminates the x86-64 TSO StoreLoad race between store(destroy_pending)
+\*   and load(active_users) (caught by mutant-storeload-split.cfg).
+\* - Account refcount (accRefs): workmem_query_account_t starts with 1 (owner qctx). External
+\*   operators (e.g. memoize::storage on a cached XASL clone) hold an extra ref via
+\*   workmem_account_ref so destroying query_ctx unlinks the account without UAF until the
+\*   last external holder calls workmem_account_unref (caught by mutant-account-free-on-destroy.cfg).
+\* - Safety-net path: when ctxRefs reaches 0 on RequestDestroy or final Detach, all remaining
+\*   shards/live chunks are unconditionally reclaimed (zero leak).
 
 CONSTANTS Threads,
           Shards,
@@ -23,6 +31,10 @@ CONSTANTS Threads,
 \* apalache-type: Mutant Str
 
 VARIABLES ctxState,
+          ctxRefs,
+          accState,
+          accRefs,
+          extHolders,
           attached,
           shardOwner,
           shardLive,
@@ -36,9 +48,14 @@ VARIABLES ctxState,
           concurrentPxOnce,
           killedWhileBusyOnce,
           adoptedOnce,
-          remoteFreeOnce
+          remoteFreeOnce,
+          accountOutlivedOnce
 
 \* apalache-type: ctxState Str
+\* apalache-type: ctxRefs Int
+\* apalache-type: accState Str
+\* apalache-type: accRefs Int
+\* apalache-type: extHolders Int
 \* apalache-type: attached Str -> Bool
 \* apalache-type: shardOwner Str -> Str
 \* apalache-type: shardLive Str -> Int
@@ -53,11 +70,13 @@ VARIABLES ctxState,
 \* apalache-type: killedWhileBusyOnce Bool
 \* apalache-type: adoptedOnce Bool
 \* apalache-type: remoteFreeOnce Bool
+\* apalache-type: accountOutlivedOnce Bool
 
-vars == <<ctxState, attached, shardOwner, shardLive, shardRemote,
+vars == <<ctxState, ctxRefs, accState, accRefs, extHolders,
+          attached, shardOwner, shardLive, shardRemote,
           ctxMem, gQueryMem, destroyPending, uafDetected, shardRaceDetected,
           handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-          adoptedOnce, remoteFreeOnce>>
+          adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 ActiveSet == {t \in Threads : attached[t]}
 ActiveCount == Cardinality(ActiveSet)
@@ -69,6 +88,10 @@ SumShards(f) ==
 
 Init ==
   /\ ctxState = "absent"
+  /\ ctxRefs = 0
+  /\ accState = "absent"
+  /\ accRefs = 0
+  /\ extHolders = 0
   /\ attached = [t \in Threads |-> FALSE]
   /\ shardOwner = [s \in Shards |-> "none"]
   /\ shardLive = [s \in Shards |-> 0]
@@ -83,21 +106,37 @@ Init ==
   /\ killedWhileBusyOnce = FALSE
   /\ adoptedOnce = FALSE
   /\ remoteFreeOnce = FALSE
+  /\ accountOutlivedOnce = FALSE
 
-\* RPC 1 (execute) on thread t creates query_ctx and opens its initial shard s
+DestroyAccount ==
+  IF Mutant = "account_free_on_destroy"
+  \* dead-ok: mutant-only branch tested by QueryCtxHandoff.mutant-account-free-on-destroy.cfg
+  THEN /\ accState' = "absent"
+       /\ accRefs' = 0
+  ELSE IF accRefs = 1
+       THEN /\ accState' = "absent"
+            /\ accRefs' = 0
+       ELSE /\ accState' = "unlinked"
+            /\ accRefs' = accRefs - 1
+
+\* RPC 1 (execute) on thread t creates query_ctx (owner ref 1 + attach ref 1 = 2) and account (ref 1)
 CreateAndAttach(t, s) ==
   /\ ctxState = "absent"
+  /\ accState = "absent"
   /\ ~attached[t]
   /\ shardOwner[s] = "none"
   /\ ctxState' = "live"
+  /\ ctxRefs' = 2
+  /\ accState' = "active"
+  /\ accRefs' = 1
   /\ attached' = [attached EXCEPT ![t] = TRUE]
   /\ shardOwner' = [shardOwner EXCEPT ![s] = t]
   /\ shardLive' = [shardLive EXCEPT ![s] = 1]
   /\ ctxMem' = 1
   /\ gQueryMem' = gQueryMem + 1
-  /\ UNCHANGED <<shardRemote, destroyPending, uafDetected, shardRaceDetected,
+  /\ UNCHANGED <<extHolders, shardRemote, destroyPending, uafDetected, shardRaceDetected,
                  handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                 adoptedOnce, remoteFreeOnce>>
+                 adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 \* Parallel worker thread t attaches concurrently and opens its own free shard s
 ParallelWorkerAttach(t, s) ==
@@ -106,12 +145,13 @@ ParallelWorkerAttach(t, s) ==
   /\ ~destroyPending
   /\ ~attached[t]
   /\ shardOwner[s] = "none"
+  /\ ctxRefs' = ctxRefs + 1
   /\ attached' = [attached EXCEPT ![t] = TRUE]
   /\ shardOwner' = [shardOwner EXCEPT ![s] = t]
   /\ concurrentPxOnce' = TRUE
-  /\ UNCHANGED <<ctxState, shardLive, shardRemote, ctxMem, gQueryMem,
+  /\ UNCHANGED <<ctxState, accState, accRefs, extHolders, shardLive, shardRemote, ctxMem, gQueryMem,
                  destroyPending, uafDetected, shardRaceDetected,
-                 handedOffOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce>>
+                 handedOffOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 \* Another worker-pool thread t attaches for RPC 2 (fetch) when detached (ActiveCount = 0)
 AttachForFetch(t) ==
@@ -119,11 +159,45 @@ AttachForFetch(t) ==
   /\ ActiveCount = 0
   /\ ~destroyPending
   /\ ~attached[t]
+  /\ ctxRefs' = ctxRefs + 1
   /\ attached' = [attached EXCEPT ![t] = TRUE]
   /\ handedOffOnce' = TRUE
-  /\ UNCHANGED <<ctxState, shardOwner, shardLive, shardRemote, ctxMem, gQueryMem,
+  /\ UNCHANGED <<ctxState, accState, accRefs, extHolders, shardOwner, shardLive, shardRemote, ctxMem, gQueryMem,
                  destroyPending, uafDetected, shardRaceDetected,
-                 concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce>>
+                 concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
+
+\* External operator (e.g. memoize::storage on cached XASL clone) acquires workmem_account_ref
+AcquireAccountRef(t) ==
+  /\ ctxState = "live"
+  /\ attached[t]
+  /\ accState = "active"
+  /\ extHolders < 1
+  /\ extHolders' = extHolders + 1
+  /\ accRefs' = accRefs + 1
+  /\ UNCHANGED <<ctxState, ctxRefs, accState, attached, shardOwner, shardLive, shardRemote,
+                 ctxMem, gQueryMem, destroyPending, uafDetected, shardRaceDetected,
+                 handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
+                 adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
+
+\* External operator calls workmem_area_release -> workmem_account_unref (may run after query_ctx destroy)
+ReleaseAccountRef ==
+  /\ extHolders > 0
+  /\ IF accState = "absent"
+     \* dead-ok: UAF branch unreachable under Mutant = "none" (accRefs keeps account alive)
+     THEN /\ uafDetected' = TRUE
+          /\ extHolders' = extHolders - 1
+          /\ UNCHANGED <<accState, accRefs, accountOutlivedOnce>>
+     ELSE /\ extHolders' = extHolders - 1
+          /\ accRefs' = accRefs - 1
+          /\ UNCHANGED uafDetected
+          /\ IF accRefs = 1
+             THEN /\ accState' = "absent"
+                  /\ accountOutlivedOnce' = TRUE
+             ELSE /\ UNCHANGED <<accState, accountOutlivedOnce>>
+  /\ UNCHANGED <<ctxState, ctxRefs, attached, shardOwner, shardLive, shardRemote,
+                 ctxMem, gQueryMem, destroyPending, shardRaceDetected,
+                 handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
+                 adoptedOnce, remoteFreeOnce>>
 
 \* Thread t allocates locally on a shard it owns (0 locks, 0 atomics on fast path)
 ShardLocalAlloc(t, s) ==
@@ -131,26 +205,26 @@ ShardLocalAlloc(t, s) ==
   /\ IF ctxState = "absent"
      \* dead-ok: UAF branch unreachable under Mutant = "none" (C8_RefcountNoUaf prevents destroy while attached)
      THEN /\ uafDetected' = TRUE
-          /\ UNCHANGED <<ctxState, attached, shardOwner, shardLive, shardRemote,
+          /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardOwner, shardLive, shardRemote,
                          ctxMem, gQueryMem, destroyPending, shardRaceDetected,
                          handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                         adoptedOnce, remoteFreeOnce>>
+                         adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
      ELSE /\ IF shardOwner[s] = t
              THEN /\ ctxMem < MaxMem
                   /\ shardLive' = [shardLive EXCEPT ![s] = @ + 1]
                   /\ ctxMem' = ctxMem + 1
                   /\ gQueryMem' = gQueryMem + 1
-                  /\ UNCHANGED <<ctxState, attached, shardOwner, shardRemote,
+                  /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardOwner, shardRemote,
                                  destroyPending, uafDetected, shardRaceDetected,
                                  handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                                 adoptedOnce, remoteFreeOnce>>
+                                 adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
              ELSE IF Mutant = "use_after_transfer" /\ shardOwner[s] \in (Threads \cup {"detached"})
              \* dead-ok: mutant-only branch tested by QueryCtxHandoff.mutant-use-after-transfer.cfg
              THEN /\ shardRaceDetected' = TRUE
-                  /\ UNCHANGED <<ctxState, attached, shardOwner, shardLive, shardRemote,
+                  /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardOwner, shardLive, shardRemote,
                                  ctxMem, gQueryMem, destroyPending, uafDetected,
                                  handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                                 adoptedOnce, remoteFreeOnce>>
+                                 adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
              \* dead-ok: unreachable guard branch
              ELSE /\ FALSE /\ UNCHANGED vars
 
@@ -163,10 +237,10 @@ ShardLocalFree(t, s) ==
   /\ shardLive' = [shardLive EXCEPT ![s] = @ - 1]
   /\ ctxMem' = ctxMem - 1
   /\ gQueryMem' = gQueryMem - 1
-  /\ UNCHANGED <<ctxState, attached, shardOwner, shardRemote,
+  /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardOwner, shardRemote,
                  destroyPending, uafDetected, shardRaceDetected,
                  handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                 adoptedOnce, remoteFreeOnce>>
+                 adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 \* Cross-thread streaming free (e.g. HJOIN_EXCH_BATCH): thread t pushes to another shard's MPSC remote_free
 RemoteFreePush(t, s) ==
@@ -177,9 +251,9 @@ RemoteFreePush(t, s) ==
   /\ shardLive[s] > shardRemote[s]
   /\ shardRemote' = [shardRemote EXCEPT ![s] = @ + 1]
   /\ remoteFreeOnce' = TRUE
-  /\ UNCHANGED <<ctxState, attached, shardOwner, shardLive, ctxMem, gQueryMem,
+  /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardOwner, shardLive, ctxMem, gQueryMem,
                  destroyPending, uafDetected, shardRaceDetected,
-                 handedOffOnce, concurrentPxOnce, killedWhileBusyOnce, adoptedOnce>>
+                 handedOffOnce, concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, accountOutlivedOnce>>
 
 \* Shard owner t drains its MPSC remote_free stack via 1 atomic_exchange(NULL)
 OwnerDrainRemote(t, s) ==
@@ -192,9 +266,9 @@ OwnerDrainRemote(t, s) ==
         /\ shardRemote' = [shardRemote EXCEPT ![s] = 0]
         /\ ctxMem' = ctxMem - d
         /\ gQueryMem' = gQueryMem - d
-        /\ UNCHANGED <<ctxState, attached, shardOwner, destroyPending,
+        /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardOwner, destroyPending,
                        uafDetected, shardRaceDetected, handedOffOnce,
-                       concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce>>
+                       concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 \* O(1) shard ownership transfer (rtmem_qctx_adopt_shard): CAS owner detached -> t + drain remote_free
 AdoptShard(t, s) ==
@@ -208,16 +282,16 @@ AdoptShard(t, s) ==
              /\ ctxMem' = ctxMem - d
              /\ gQueryMem' = gQueryMem - d
              /\ adoptedOnce' = TRUE
-             /\ UNCHANGED <<ctxState, attached, destroyPending, uafDetected,
+             /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, destroyPending, uafDetected,
                             shardRaceDetected, handedOffOnce, concurrentPxOnce,
-                            killedWhileBusyOnce, remoteFreeOnce>>
+                            killedWhileBusyOnce, remoteFreeOnce, accountOutlivedOnce>>
      ELSE IF Mutant = "double_adopt" /\ shardOwner[s] \in Threads /\ shardOwner[s] # t
      \* dead-ok: mutant-only branch tested by QueryCtxHandoff.mutant-double-adopt.cfg
      THEN /\ shardOwner' = [shardOwner EXCEPT ![s] = t]
           /\ shardRaceDetected' = TRUE
-          /\ UNCHANGED <<ctxState, attached, shardLive, shardRemote, ctxMem, gQueryMem,
+          /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, attached, shardLive, shardRemote, ctxMem, gQueryMem,
                          destroyPending, uafDetected, handedOffOnce, concurrentPxOnce,
-                         killedWhileBusyOnce, adoptedOnce, remoteFreeOnce>>
+                         killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
      \* dead-ok: unreachable guard branch
      ELSE /\ FALSE /\ UNCHANGED vars
 
@@ -229,12 +303,13 @@ Detach(t) ==
      \* dead-ok: UAF branch unreachable under Mutant = "none" (C8_RefcountNoUaf prevents destroy while attached)
      THEN /\ uafDetected' = TRUE
           /\ attached' = [attached EXCEPT ![t] = FALSE]
-          /\ UNCHANGED <<ctxState, shardOwner, shardLive, shardRemote, ctxMem, gQueryMem,
-                         destroyPending, shardRaceDetected, handedOffOnce,
-                         concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce>>
+          /\ UNCHANGED <<ctxState, ctxRefs, accState, accRefs, extHolders, shardOwner, shardLive, shardRemote,
+                         ctxMem, gQueryMem, destroyPending, shardRaceDetected, handedOffOnce,
+                         concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
      ELSE /\ attached' = [attached EXCEPT ![t] = FALSE]
-          /\ IF (ActiveCount = 1) /\ destroyPending
+          /\ IF ctxRefs = 1
              THEN /\ ctxState' = "absent"
+                  /\ ctxRefs' = 0
                   /\ shardOwner' = [s \in Shards |-> "none"]
                   /\ shardLive' = [s \in Shards |-> 0]
                   /\ shardRemote' = [s \in Shards |-> 0]
@@ -243,9 +318,11 @@ Detach(t) ==
                                   THEN gQueryMem
                                   ELSE gQueryMem - ctxMem
                   /\ destroyPending' = FALSE
+                  /\ DestroyAccount
              ELSE LET drained == SumShards([s \in Shards |->
                                    IF shardOwner[s] = t THEN shardRemote[s] ELSE 0])
-                  IN /\ shardOwner' = [s \in Shards |->
+                  IN /\ ctxRefs' = ctxRefs - 1
+                     /\ shardOwner' = [s \in Shards |->
                           IF shardOwner[s] = t THEN "detached" ELSE shardOwner[s]]
                      /\ shardLive' = [s \in Shards |->
                           IF shardOwner[s] = t THEN shardLive[s] - shardRemote[s] ELSE shardLive[s]]
@@ -253,62 +330,85 @@ Detach(t) ==
                           IF shardOwner[s] = t THEN 0 ELSE shardRemote[s]]
                      /\ ctxMem' = ctxMem - drained
                      /\ gQueryMem' = gQueryMem - drained
-                     /\ UNCHANGED <<ctxState, destroyPending>>
-          /\ UNCHANGED <<uafDetected, shardRaceDetected, handedOffOnce,
-                         concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce>>
+                     /\ UNCHANGED <<ctxState, destroyPending, accState, accRefs>>
+          /\ UNCHANGED <<extHolders, uafDetected, shardRaceDetected, handedOffOnce,
+                         concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 \* end_query / KILL TRANSACTION from an unattached thread t:
-\* - ActiveCount = 0: safety-net bulk reclaim destroys query_ctx immediately (even if leaked chunks > 0)
-\* - ActiveCount > 0: defer destruction until last attached thread detaches
+\* atomic_exchange(destroy_pending, 1) == 0 -> fetch_sub(ctxRefs, 1):
+\* - ctxRefs = 1 (owner was last ref): safety-net bulk reclaim destroys query_ctx immediately
+\* - ctxRefs > 1: defer destruction until last attached thread drops ctxRefs to 0
 RequestDestroy(t) ==
   /\ ~attached[t]
   /\ ctxState = "live"
   /\ ~destroyPending
-  /\ IF ActiveCount = 0
+  /\ IF ctxRefs = 1
      THEN /\ ctxState' = "absent"
+          /\ ctxRefs' = 0
           /\ shardOwner' = [s \in Shards |-> "none"]
           /\ shardLive' = [s \in Shards |-> 0]
           /\ shardRemote' = [s \in Shards |-> 0]
           /\ ctxMem' = 0
           /\ gQueryMem' = gQueryMem - ctxMem
-          /\ UNCHANGED <<attached, destroyPending, uafDetected, shardRaceDetected,
+          /\ DestroyAccount
+          /\ UNCHANGED <<extHolders, attached, destroyPending, uafDetected, shardRaceDetected,
                          handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                         adoptedOnce, remoteFreeOnce>>
+                         adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
+     ELSE IF Mutant = "storeload_split_destroy" /\ ActiveCount = 1
+     \* dead-ok: mutant-only branch modeling pre-fix TSO StoreLoad reordering between store(destroy_pending) and load(active_users)
+     THEN /\ destroyPending' = TRUE
+          /\ ctxRefs' = 0
+          /\ attached' = [x \in Threads |-> FALSE]
+          /\ shardOwner' = [s \in Shards |-> IF shardOwner[s] \in Threads THEN "detached" ELSE shardOwner[s]]
+          /\ UNCHANGED <<ctxState, accState, accRefs, extHolders, shardLive, shardRemote, ctxMem, gQueryMem,
+                         uafDetected, shardRaceDetected, handedOffOnce, concurrentPxOnce,
+                         killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
      ELSE IF Mutant = "destroy_while_attached"
      \* dead-ok: mutant-only branch tested by QueryCtxHandoff.mutant-destroy-while-attached.cfg
      THEN /\ ctxState' = "absent"
+          /\ ctxRefs' = 0
           /\ shardOwner' = [s \in Shards |-> "none"]
           /\ shardLive' = [s \in Shards |-> 0]
           /\ shardRemote' = [s \in Shards |-> 0]
           /\ ctxMem' = 0
           /\ gQueryMem' = gQueryMem - ctxMem
-          /\ UNCHANGED <<attached, destroyPending, uafDetected, shardRaceDetected,
+          /\ accState' = "absent"
+          /\ accRefs' = 0
+          \* dead-ok: mutant-only branch tested by QueryCtxHandoff.mutant-destroy-while-attached.cfg
+          /\ UNCHANGED <<extHolders, attached, destroyPending, uafDetected, shardRaceDetected,
                          handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
-                         adoptedOnce, remoteFreeOnce>>
+                         adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
      ELSE /\ destroyPending' = TRUE
+          /\ ctxRefs' = ctxRefs - 1
           /\ killedWhileBusyOnce' = TRUE
-          /\ UNCHANGED <<ctxState, attached, shardOwner, shardLive, shardRemote,
+          /\ UNCHANGED <<ctxState, accState, accRefs, extHolders, attached, shardOwner, shardLive, shardRemote,
                          ctxMem, gQueryMem, uafDetected, shardRaceDetected,
-                         handedOffOnce, concurrentPxOnce, adoptedOnce, remoteFreeOnce>>
+                         handedOffOnce, concurrentPxOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce>>
 
 Next ==
-  \E t \in Threads :
-    \/ AttachForFetch(t)
-    \/ Detach(t)
-    \/ RequestDestroy(t)
-    \/ \E s \in Shards :
-         \/ CreateAndAttach(t, s)
-         \/ ParallelWorkerAttach(t, s)
-         \/ ShardLocalAlloc(t, s)
-         \/ ShardLocalFree(t, s)
-         \/ RemoteFreePush(t, s)
-         \/ OwnerDrainRemote(t, s)
-         \/ AdoptShard(t, s)
+  \/ ReleaseAccountRef
+  \/ \E t \in Threads :
+       \/ AttachForFetch(t)
+       \/ AcquireAccountRef(t)
+       \/ Detach(t)
+       \/ RequestDestroy(t)
+       \/ \E s \in Shards :
+            \/ CreateAndAttach(t, s)
+            \/ ParallelWorkerAttach(t, s)
+            \/ ShardLocalAlloc(t, s)
+            \/ ShardLocalFree(t, s)
+            \/ RemoteFreePush(t, s)
+            \/ OwnerDrainRemote(t, s)
+            \/ AdoptShard(t, s)
 
 Spec == Init /\ [][Next]_vars
 
 TypeOK ==
   /\ ctxState \in {"absent", "live"}
+  /\ ctxRefs \in 0..(Cardinality(Threads) + 1)
+  /\ accState \in {"absent", "active", "unlinked"}
+  /\ accRefs \in 0..2
+  /\ extHolders \in 0..1
   /\ attached \in [Threads -> BOOLEAN]
   /\ shardOwner \in [Shards -> Threads \cup {"detached", "none"}]
   /\ shardLive \in [Shards -> Int]
@@ -325,11 +425,16 @@ TypeOK ==
   /\ killedWhileBusyOnce \in BOOLEAN
   /\ adoptedOnce \in BOOLEAN
   /\ remoteFreeOnce \in BOOLEAN
+  /\ accountOutlivedOnce \in BOOLEAN
 
-\* C8: No UAF; absent query_ctx has zero attached threads and no pending destroy
+\* C8: No UAF; unified ctxRefs exact; no leaked live ctx; account refcount exact across destroy
 C8_RefcountNoUaf ==
   /\ ~uafDetected
-  /\ (ctxState = "absent") => (ActiveCount = 0 /\ ~destroyPending)
+  /\ (ctxState = "absent") => (ActiveCount = 0 /\ ~destroyPending /\ ctxRefs = 0)
+  /\ (ctxState = "live") => (ctxRefs = ActiveCount + (IF destroyPending THEN 0 ELSE 1) /\ ctxRefs >= 1)
+  /\ (accState = "absent") => (ctxState = "absent" /\ accRefs = 0 /\ extHolders = 0)
+  /\ (accState = "active") => (ctxState = "live" /\ accRefs = 1 + extHolders)
+  /\ (accState = "unlinked") => (ctxState = "absent" /\ extHolders >= 1 /\ accRefs = extHolders)
 
 \* C9: Global query runtime memory counter equals ctxMem and exact sum of shard live chunks (0 when absent)
 C9_QueryMemExact ==
@@ -358,6 +463,7 @@ NotHandedOff == ~handedOffOnce
 NotConcurrentPx == ~concurrentPxOnce
 NotKilledWhileBusy == ~killedWhileBusyOnce
 NotAdoptedAndRemote == ~(adoptedOnce /\ remoteFreeOnce)
+NotAccountOutlived == ~accountOutlivedOnce
 
 CInit ==
   /\ Threads = {"t1", "t2", "t3"}

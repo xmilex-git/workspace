@@ -53,16 +53,20 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `RuntimeMemManager.mutant-omit-freeable.cfg` | C1 | Omits `gFreeable` from `ReportedTotal` |
 | `RuntimeMemManager.mutant-no-prereserve.cfg` | C2 | Skips pre-reservation against `gGranted` (N×OpMax stampede) |
 | `RuntimeMemManager.mutant-no-trim-on-end.cfg` | C3 | Leaves full freed memory in thread pool at query end without trimming to `RetainCap` |
+| `RuntimeMemManager.mutant-policy-toggle-drift.cfg` | C3 | Releases against current `policy` instead of latched `countedInAuto` (leaks `gActiveAuto`/`gGranted` after idle) |
 | `RuntimeMemManager.mutant-skip-reclaim.cfg` | C4 | Initiates Stage 2 abort while `gFreeable > 0` |
 | `RuntimeMemManager.witness-shrink.cfg` | `PullShrink` | Proves dynamic pull-based work memory shrink is reachable |
 | `RuntimeMemManager.witness-reclaim.cfg` | `ThreadDrainFreeable` | Proves Stage 1 freeable reclaim under hard-limit pressure is reachable |
 | `RuntimeMemManager.witness-abort.cfg` | `MonitorAbortLargest` | Proves Stage 2 abort of largest untunable query is reachable |
+| `RuntimeMemManager.witness-policy-toggle.cfg` | `TogglePolicy` | Proves dynamic `auto <-> manual` toggle is reachable |
 | `ParallelRuntimeMem.mutant-omit-worker.cfg` | C5 | Omits worker allocations from coordinator's combined `qParallelTotal` |
 | `ParallelRuntimeMem.mutant-orphan-worker.cfg` | C6 | Lets coordinator finish while a parallel worker is still busy |
 | `ParallelRuntimeMem.mutant-leak-pool.cfg` | C7 | Skips trimming worker's `wFreeable` down to `WorkerIdleCap` on pool return |
 | `ParallelRuntimeMem.witness-abort-prop.cfg` | `WorkerSeeAbort` | Proves hard-limit abort propagates from coordinator to attached worker |
 | `ParallelRuntimeMem.witness-abort-cancel.cfg` | `MonitorCancelAbort` | Proves pending abort is cancelled cleanly if pressure subsides |
 | `QueryCtxHandoff.mutant-destroy-while-attached.cfg` | C8 | Destroys `query_ctx` while another RPC/worker thread is still attached (UAF) |
+| `QueryCtxHandoff.mutant-storeload-split.cfg` | C8 | Models pre-fix x86-64 TSO StoreLoad reordering between `store(destroy_pending)` and `load(active_users)` (leaks live `query_ctx`) |
+| `QueryCtxHandoff.mutant-account-free-on-destroy.cfg` | C8 | Frees `workmem_query_account_t` on `query_ctx` destroy while an external operator still holds a pointer (UAF on `ReleaseAccountRef`) |
 | `QueryCtxHandoff.mutant-leak-deferred.cfg` | C9 | Forgets to subtract `ctxMem` from `gQueryMem` on deferred destroy |
 | `QueryCtxHandoff.mutant-use-after-transfer.cfg` | C10 | Former owner writes locally to a detached/transferred shard |
 | `QueryCtxHandoff.mutant-double-adopt.cfg` | C10 | Second thread steals an actively owned shard without CAS on `"detached"` |
@@ -70,17 +74,24 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `QueryCtxHandoff.witness-concurrent-px.cfg` | `ParallelWorkerAttach` | Proves concurrent coordinator+worker attach (`ActiveCount >= 2`) is reachable |
 | `QueryCtxHandoff.witness-deferred-kill.cfg` | `RequestDestroy` (busy) | Proves concurrent kill defers destroy until last active thread detaches |
 | `QueryCtxHandoff.witness-adopt-and-remote.cfg` | `AdoptShard` + `RemoteFreePush` | Proves O(1) shard transfer and streaming MPSC `remote_free` coexist cleanly |
+| `QueryCtxHandoff.witness-account-outlives-ctx.cfg` | `ReleaseAccountRef` | Proves `workmem_query_account_t` safely outlives `query_ctx` destroy (`unlinked -> absent`) while referenced externally |
+
+## Why the initial model missed the `cbrd_28247` / policy-toggle bugs
+
+- **`workmem_query_account_t` UAF**: the initial `QueryCtxHandoff.tla` omitted external operators (e.g. `memoize::storage` on a cached XASL clone) and bound thread heaps holding a pointer to `qctx->account` beyond `query_ctx` destroy; now modeled via `accState`/`accRefs`/`extHolders` and `mutant-account-free-on-destroy.cfg`.
+- **`rtmem_qctx` StoreLoad race**: the initial `QueryCtxHandoff.tla` modeled `Detach` (decrement + read `destroyPending`) and `RequestDestroy` (write `destroyPending` + read `ActiveCount`) as single sequentially-consistent transitions, hiding x86-64 TSO StoreLoad reordering; fixed by unifying into a single atomic `ctxRefs` (owner ref 1 dropped once via `atomic_exchange(destroy_pending, 1) == 0`) and pinned by `mutant-storeload-split.cfg`.
+- **`work_memory_policy` toggle drift**: the initial `RuntimeMemManager.tla` had no dynamic `TogglePolicy` transition; added `policy`, `countedInAuto`, `gActiveAuto`, idle-zero invariant in `C3_IdleClean`, and `mutant-policy-toggle-drift.cfg`.
 
 ## Result
 
-- Date: 2026-12-17 (`--final` full check)
-- Verdict: **`RESULT: OK`** (30/30 cfgs passed; TLAPS 요청 없음)
-- Run dir: `.git_ignored_dir/scratch/tla/CBRD-28848-20261217-173431-3249742`
+- Date: 2026-12-17 (`--final` full check, updated after `cbrd_28247` + policy-toggle fixes)
+- Verdict: **`RESULT: OK`** (35/35 cfgs passed; TLAPS 요청 없음)
+- Run dir: `.git_ignored_dir/scratch/tla/CBRD-28848-20261217-210633-618104`
 - Spec SHA-256:
-  - `RuntimeMemManager.tla`: `5f1a159913618be8df45f4ee7140fd5a943ea5d8b400ec704fb07cd9dd25f426`
+  - `RuntimeMemManager.tla`: `c97ba3a5d0775b774e6d464159db2536343cb48e188b8ed97f6d611d27a0e2e2`
   - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
-  - `QueryCtxHandoff.tla`: `ffd1a300b185ed9d7b444b3b20bb7b7bfa1cd3c1f855238cbe6267253b81a64f`
+  - `QueryCtxHandoff.tla`: `b03df4e2c6a9ad24e51a249d061997d1ce110eb326cc37cc2938d610bc696cea`
 - Summary per module:
-  - `RuntimeMemManager`: main PASS (`299,429/51,488`, depth 44, 7s), `scale-1` PASS (`66,242,185/7,488,328`, depth 50, 655s), 5/5 mutants killed, 3/3 witnesses reached, **`apalache-indinv` PASS (10s)**.
-  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (6s)**.
-  - `QueryCtxHandoff`: main PASS (`40,468/7,405`, depth 16, 3s), `scale-1` PASS (`87,202/14,719`, depth 18, 3s), 4/4 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (8s)**.
+  - `RuntimeMemManager`: main PASS (`2,093,121/317,984`, depth 47, 27s), `scale-1` PASS (`83,346,261/9,206,816`, depth 45, 988s), 6/6 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (10s)**.
+  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 4s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (10s)**.
+  - `QueryCtxHandoff`: main PASS (`197,193/29,620`, depth 20, 4s), `scale-1` PASS (`420,609/58,876`, depth 22, 6s), 6/6 mutants killed, 5/5 witnesses reached, **`apalache-indinv` PASS (7s)**.
