@@ -162,7 +162,7 @@ label. The agent runs that one line and takes its result; no rule outside the to
 - A changed function that no item executes, in a file some item executes, stops the selective run (exit 2): add a
   test that executes it in the same change, commit, measure that test's items with `just unit-map -R '<items>'` (a
   partial map of HEAD, laid over the full map) and select again; it is never covered by running everything. A changed
-  file no item executes (broker, cas) is reported and left to CTP.
+  file no item executes (broker, cas) is reported and left to CTP. A macro line repeated in many functions, differing only in its arguments, counts as covered when an item executes the macro's body and a mechanical check shows every site's arguments are right; a changed function nothing calls is only reported. (P57)
 - A lane's first `just unit-select` finds a map only under `.git_ignored_dir/unit-map/<its own worktree>/`: a new worktree copies the newest map of an ancestor commit from another worktree's directory (`git merge-base --is-ancestor <map commit> <base>`) into its own before it selects; without one the recipe stops ("no unit map of an ancestor") and runs nothing. (P46)
 
 ## TLA+ spec to unit test

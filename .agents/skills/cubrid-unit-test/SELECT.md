@@ -41,7 +41,7 @@ unmapped N`):
 | boot | a coverage hunk more than `BOOT_SHARE` (30 %) of the build's items reach | one item per label among them: the fastest in the map, not a `_mc` twin |
 | unmapped | an engine change while the build has items the map lacks | those items, until a map (or a partial map) has them |
 | — | comments or blank space only, `.md` | nothing |
-| exit 2 | a function no item executed, in a file items execute | the change adds a test that executes it |
+| exit 2 | a function no item executed, in a file items execute | the change adds a test that executes it, except a repeated macro line and a function nothing calls (P57) |
 | — | a file no item executes (broker, cas, utilities) | reported; CTP covers it |
 | exit 3 | a `CMakeLists.txt` outside a `unit_tests` module, `*.cmake`, `CMakePresets.json` | the whole suite |
 
@@ -52,6 +52,8 @@ graph are the tree's), then runs the selected items (`just unit-test <mode> -R <
 - A selected run shows only that the items which execute the changed code passed; a defect no assertion observes passes the selected run and the whole suite alike, so a fix still needs its own test failing before the fix (Proof of a fix). (P21)
 
 - A changed function with no line counts of its own is looked up through its call sites before it is called uncovered: an inlined static function keeps no counts under `-O2` (gcov 8) while the line that calls it does, so the items that executed a call site (code-index `callers`, up to three levels) are its items. (P22)
+
+- A macro line repeated in many functions, differing only in its arguments, counts as covered when an item executes the macro's body and a mechanical check shows every site's arguments are right; a changed function nothing calls is only reported. The check's output goes into the change's report, with the uncalled functions listed. (P57)
 
 ## When the whole suite runs
 

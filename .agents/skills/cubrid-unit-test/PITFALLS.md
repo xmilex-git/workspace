@@ -563,3 +563,16 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   the same thread overwrote; the plain items passed on stale bytes. With `bridge_csql_wire_end` the three `_mc` items
   passed 20/20, the 80 `CBRD-27430-files` items passed and the 10 ToolFiles mutants were still killed.
 - Source: ws-743
+
+### P57 — the same macro line in 160 functions
+- Rule: A macro line repeated in many functions, differing only in its arguments, counts as covered when an item executes the macro's body and a mechanical check shows every site's arguments are right; a changed function nothing calls is only reported.
+- Applies at: Selective run
+- Case (2026-12-17, #747): the stmt-fail refusal put `RETURN_IF_STMT_FAIL_REFUSED (NET_SERVER_X, ...)` (or
+  `STMT_FAIL_REFUSES`) before `enter_server` in 160 wrappers of `network_interface_cl.c`. `just unit-select 2496eb7a4c`
+  selected 1561 items, all passed, and exited 2 on 29 wrappers no item executed, 10 of them with no caller outside the
+  file (`heap_destroy`, `tran_is_blocked`, `tran_server_start_topop`, ...). A test per wrapper would show only that the
+  line falls through on a clear mark, and no test can reach an uncalled one; what differs per site is the request code,
+  which decides the allowlist. An awk check compared each site's code with the code its `enter_server` takes and the
+  code develop's twin passes to `net_client_request*`: 160/160 equal, the allowlist equal to develop's 20 codes, and
+  two planted wrong codes were both reported. `test_fold_stmt_fail` runs the macro's body (`stmt_fail_refuse`).
+- Source: ws-747
