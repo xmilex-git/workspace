@@ -17,6 +17,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-10-15, PR 7658): `prepare st … execute st` returned the previous execution's value in csql -C and in a CTP shell case, correct values in csql -S and in the CTP sql (JDBC) case — the freed per-execution block was reused, so the stale pointer read the right value unless the network packed it.
 - Case (SSOT §1.6): a selftest passed in SA mode while the same query crashed a live server; the resource tracker's leak checks run per request in CS mode only.
 - Case (2026-10-20): a tran_info probe copied a shell TC's `grep '$USER'` inside `unshare -U` and marked all 4196 loaddb rows as mismatches — the login user shows as `root` there.
+- Case (2026-12-17, CBRD-29037): the ticket filed 12-16 concluded from an SA gdb run (16 = 16) that `pgbuf_io_read_cnt` and `Num_data_page_ioreads` count the same event; SA never waits in `pgbuf_lock_page` (SERVER_MODE only) for another thread's read of the page. A CS run on 11.5.0.3505-7722adc release, cold buffer, 2 and 4 sessions scanning one 3,297-page table: counter sum 4,276 and 9,220 against 3,297 ioreads (979 and 5,923 page waits) — the ticket's premise was false.
 - Source: memory:sa-probe-gotchas, memory:stale-read-defects-need-cs-csql-path, CUBRID_SSOT.md §1.6
 
 ### P2 — archive builds on the host
