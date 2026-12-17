@@ -224,9 +224,10 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:check-display-where-user-reads
 
 ### P25 — heads are re-fetched right before posting
-- Rule: Right before posting, every PR's head is fetched again: a moved engine head is compared by `git range-diff` and an identical patch is posted at the new head with `commit_id` updated, while a moved TC head is re-read and a finding it already fixed is dropped and the event recomputed (an evidence-backed Approve needs the new answer run).
+- Rule: Right before posting, every PR's head is fetched again: a moved engine head is compared by `git range-diff` and an identical patch is posted at the new head with `commit_id` updated, while a moved TC head is re-read and a finding it already fixed is dropped and the event recomputed (an evidence-backed Approve needs the new answer run); a head that moved by merging develop is also compared by its effective diff (old merge-base..old head against new merge-base..new head), because `git range-diff` leaves merge commits out and with them the conflict resolution.
 - Applies at: Step 6
 - Case (2026-10-30, PR #8318 CBRD-27794): between analysis and posting the author rebased the engine PR (c75b1c11a -> 72ad4e886, range-diff all `=`) and pushed TC commit a5fc0dd91 that deleted the stray file behind the planned Request changes; the TC was approved after a one-case `just ctp sql` PASS with 0-line diff on the new answer.
+- Case (2026-12-17, PR #9278 r3, CBRD-28844): between the r3 runs on c0af23dff and posting, the author merged develop (05d21083, private-ex #5886 be944eac) to resolve a `system_parameter.c/.h` conflict with CBRD-27508; range-diff showed the four PR commits all `=`, and only the effective-diff comparison showed what the merge changed in the PR (2 lines: the two parameters went before develop's HA parameters, so `PRM_LAST_ID` stayed develop's), which the enum, `prm_Def` and the TC answers were then checked to follow.
 - Source: session 2026-10-30 PR 8318 review
 
 ### P35 — paginate PR comments and deduplicate local peer-session handovers
