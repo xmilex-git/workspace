@@ -85,6 +85,9 @@ is applied, and its provisional status is carried into what it decides.
   "로컬로 먼저, 서버는 나중".
 - **Case (2026-12-08):** #684 class-lock fastpath, local YCSB C +2.0% median inside 4.3% noise (fastpath used,
   class-lock share 3.1% → 0.87%): "성능 서버 결과를 보고 정한다".
+- **Case (2026-12-17):** #727's YCSB C p99 split was held overnight for the 13:00 window. The user: "성능 서버 말고
+  이 환경에서는 측정못하나? 일 미루려는것처럼 보이네". A p99 or a cause split is also measured here first
+  (SKILL.md P50).
 
 ## Concurrency over a few percent of performance
 

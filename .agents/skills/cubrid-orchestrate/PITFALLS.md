@@ -298,3 +298,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels (agy session)
 - Case (2026-12-16 02:30–03:07): the #740 merge into #739 and the #730/#732 check sat queued in ws-739 for about 40 minutes while it migrated harness tests under its old step list; the user: "머하는데 아직도안됨?" `hc keys ws-739 alt+m` delivered both at once.
 - Source: the user, to the orchestrator session
+
+### P50 — the orchestrator held a perf ticket for the perf servers' hours although the principles measure locally first
+- Rule: A ticket is never paused or held until the perf servers' hours (13:00–22:00 KST): a number it needs, a p99 or a cause split included, is measured on this host now under principles.md ("Measure locally first, perf servers later"; "A review's regression check may time on this host when the perf servers are closed": builds alternated, three or more rounds each, host load recorded, median against the spread, cores pinned to the node's count), the report says it is this host's number, and only the perf-server confirmation waits for the window; the perf servers are waited for only when the host load is well above the cores the run needs.
+- Applies at: Handoff step 2 (pausing and resuming a fold session), Answering a work session
+- Case (2026-12-16 21:2x → 12-17 09:18): #727's head raised YCSB C read p99 on perf-node0 (base 24.4–26.8 ms, head 28.9–31.7 ms). The orchestrator held the landing and paused ws-727 until the 12-17 13:00 window for a base/head/a/b split. The host stood at load 9–13 on 32 cores with one heavy seat busy, and the split's builds were already installed, so the seat sat idle all night and morning. The user: "성능 서버 말고 이 환경에서는 측정못하나? 일 미루려는것처럼 보이네". ws-727 was reopened at 09:2x for a local split (Latin square, load recorded, 8 pinned cores) plus a per-request query-end count; the 13:00 run became confirmation only.
+- Source: the user, to the orchestrator session
