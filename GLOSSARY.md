@@ -1916,6 +1916,10 @@ _Avoid_: 상관 여부(있다/없다로 읽힘), 심볼 스택 깊이(목록의 
 **문장 전체 거짓 접기 (whole-statement false folding)**:
 WHERE가 늘 거짓인 SELECT를 컴파일 때 행 없는 문장으로 접는 일(`pt_false_where`)로, 접힌 문장은 XASL이 없어 `;plan`이 아무것도 찍지 않는다. 집계만 있고 GROUP BY가 없는 SELECT(`count(*)`)는 한 행을 돌려줘야 하므로 접지 않는다(CBRD-28774).
 
+**질의로 남는 자리 (stay-query position)**:
+문장이 실행하거나 행·열을 가져오는 질의의 자리다: 맨 바깥 SELECT, INSERT·REPLACE가 행을 가져오는 SELECT(트리거 동작 안의 것 포함), CREATE TABLE ... AS SELECT와 뷰의 질의. 갈래가 모두 상수 거짓인 집합 연산도 이 자리에서는 0행 질의로 남는다(CBRD-28385, CBRD-29057). 부질의와 파생 테이블 안에서는 같은 집합 연산이 빈 집합 값으로 접힌다(CBRD-27957).
+_Avoid_: stays_query 표시(이 자리를 컴파일러에 알리는 수단의 이름), 맨 바깥 질의(INSERT의 SELECT는 맨 바깥이 아니어도 이 자리다)
+
 **미리 실행 오류 (precompute error)**:
 부질의 미리 실행에서 난 오류로, 스캔이 열리기 전에 문장의 오류가 된다(ISO/IEC 9075-2 6.3.3.3, CBRD-28637 결정 2026-12-05). 왼쪽이 컬럼인 `x >= SOME (subq)`는 `(select distinct min(..))` 파생 테이블과의 조인으로 바뀌어 미리 실행 이전에도 스캔 전에 돌았고, 왼쪽이 NULL로 접힌 형태만 #8782 전에 게으르게 남았다.
 
