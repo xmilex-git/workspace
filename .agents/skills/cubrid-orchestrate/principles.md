@@ -652,3 +652,14 @@ is applied, and its provisional status is carried into what it decides.
 
 - **Rule:** when a measurement shows that a non-default format or mode develop already offers is much faster (unloaddb `--data-format 1/2` from CBRD-27239), the default stays as it is and every existing choice stays supported; no default change, no new issue to speed up the default path, unless the user asks for one. Recommend leaving it.
 - **Case (2026-12-16):** #668, binary unload cut loaddb workers by 42–46% and unloaddb by 60% at 1M rows. Asked whether to make LZ4 the default or to speed up text parsing, the user: "CBRD-27239 여기서 만든거네, 그냥 0,1,2 다 지원하게 하는게 맞겠네 그냥".
+
+## A new tooling script is bash
+
+- **Rule:** a script a session adds to this repo (tools/, skill scripts) is bash, built from the host's tools
+  (readelf, nm, awk, sort, comm, /usr/bin/grep -E); Python only where shell gets convoluted (JSON parsing,
+  persistent state), with the reason on its first comment line. The existing Python tools stay. The rule line is
+  in `.agents/AGENTS.md`.
+- **Case (2026-12-17):** ws-746 wrote `tools/fold-v2/statics-census.py` for the develop-merge static census. The
+  user: "py 말고 sh 스크립트로 ㄱㄱ". Asked for the scope (new tools sh by default / no exceptions / this one
+  only), the user chose "새 도구는 sh 기본". ws-746 rewrote it as `statics-census.sh` with diff 0 lines against
+  the Python output.

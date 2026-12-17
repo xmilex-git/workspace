@@ -27,6 +27,7 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 - Skill lessons live in `<skill>/PITFALLS.md` (case) + `<skill>/SKILL.md` (verbatim rule; `tools/skills/check-pitfalls-drift.sh`) per ADR 0033; retire rules once scripts enforce them or workflows end. Engine facts go in `GLOSSARY.md` or the owning skill.
 - Auto-memory (`MEMORY.md`) holds only host/baseline facts, active WIP, and a parking-lot link. Delete state files once closed/merged in trackers, and do not keep completed PR review states in memory (reports live in `.claude/review/PR-<N>/`).
 - Stage tooling-repo edits file by file (never touch other sessions' uncommitted files), `git pull --rebase origin main`, then push. Run `just hygiene-check` after workspace/skill changes.
+- A new tooling script is bash; Python only where shell gets convoluted (JSON parsing, persistent state), with the reason on the script's first comment line. Existing Python tools stay (user 2026-12-17).
 
 ### Communication
 - Address the user (questions, recommendations, status) in Korean. Use 파티션 프루닝 (never 가지치기) and 배치 조인 (never 묶음 조인).
