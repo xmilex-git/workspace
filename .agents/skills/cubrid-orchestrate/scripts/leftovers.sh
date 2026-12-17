@@ -29,6 +29,7 @@ for n in "${nums[@]}"; do
   done
   # tla-check names a run dir after its spec dir: <spec dir basename>-<stamp>-<pid>
   for spec in "$root"/.claude/review/PR-"$n"/tla/*/ "$root"/docs/tla/*"$n"*/; do
+    [[ "$spec" == "$root"/docs/tla/* ]] && ! named "$spec" "$n" && continue
     for d in "$root/.git_ignored_dir/scratch/tla/$(basename "$spec")"-*; do echo "$d"; done
   done
 done | sort -u
