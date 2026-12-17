@@ -700,3 +700,13 @@ is applied, and its provisional status is carried into what it decides.
   another thread's read (2 sessions: 4,276 vs 3,297 reads, 979 waits) and that every single counter breaks either
   statdump's value or the batch join signal; the orchestrator answered Q1 "(a) keep both, no change". The user:
   "같은게 2개인거아냐?" then "아니 같은역할이 2개니까 하나로 줄이자고" — the session was reopened to grill how to merge.
+
+## Per-thread engine state lives under thread_p, not in thread_local
+
+- **Rule:** a per-thread counter, cache or flag a session adds to the server goes into `THREAD_ENTRY` (reached through
+  the `thread_p` the path already carries, or one `thread_get_thread_entry_info` lookup kept in a local), never into a
+  `thread_local`/TLS variable: the user measured TLS as slow, and cpp-perf-rules GLOB-05/A24 keeps thread_local
+  lookups off hot paths. Its release on worker retire and entry teardown sits on the THREAD_ENTRY side.
+- **Case (2026-12-17):** CBRD-29037, the user: "저거 pgbuf_io_read_cnt << 이거 tls 변수 말고 thread_p 밑에 모듈변수로
+  만들어서 관리해. tls 많이 느리더라". The same day CBRD-28848 added two one-slot TLS caches (spare 512 KiB query_ctx
+  segment, workmem buffer) to cut minor faults; the orchestrator had them moved under thread_p before the ABBA rerun.
