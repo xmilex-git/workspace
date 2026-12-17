@@ -1,0 +1,2 @@
+SET SYSTEM PARAMETERS 'oos_read_ahead_pages=0';
+SELECT SUM(CAST(BIT_LENGTH(doc) AS BIGINT)) FROM t_oos;

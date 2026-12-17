@@ -1,0 +1,2 @@
+SET SYSTEM PARAMETERS 'oos_read_ahead_pages=0';
+SELECT COUNT(*) FROM perf_heap_14500 WHERE cold_1 = CAST(REPEAT(X'AA', 5300) AS BIT VARYING);

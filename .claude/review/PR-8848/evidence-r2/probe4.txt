@@ -1,0 +1,14 @@
+q1 | base fetch: 7805, ioread: 3973 | head fetch: 8498, ioread: 3973
+q2 | base fetch: 5805, ioread: 3973 | head fetch: 6498, ioread: 3973
+q3 | base fetch: 7805, ioread: 3973 | head fetch: 8498, ioread: 3973
+q4 | base fetch: 5805, ioread: 3973 | head fetch: 6498, ioread: 3973
+q5 | base fetch: 5805, ioread: 3973 | head fetch: 6498, ioread: 3973
+q6 | base fetch: 41, ioread: 21 | head fetch: 51, ioread: 27
+q7 | base fetch: 9975, ioread: 9966 | head fetch: 9975, ioread: 9966
+q8 | base fetch: 9975, ioread: 9966 | head fetch: 9975, ioread: 9966
+q9 | base fetch: 83, ioread: 34 | head fetch: 83, ioread: 34
+q10 | base fetch: 5153, ioread: 2299 | head fetch: 5177, ioread: 2299
+q11 | base fetch: 5153, ioread: 2299 | head fetch: 5177, ioread: 2299
+q12 | base fetch: 5805, ioread: 3973 | head fetch: 6498, ioread: 3973
+q13 | base fetch: 5805, ioread: 3973 | head fetch: 6498, ioread: 3973
+q14 | base fetch: 13, ioread: 5 | head fetch: 13, ioread: 5

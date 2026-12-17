@@ -172,6 +172,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-12-17, PR 9191 r2 / TC PR CUBRID/cubrid-testcases#5015, CBRD-28839, work session cbrd-28839): Hamkua found a wrong result of the correlated subquery result cache on f29cb75024; the author fixed it in 7f6e99a405 and added Case 17 "to guard" it. `just ctp sql _36_guava/cbrd_28839` passed on the f29cb75024 debug tarball too: Case 17 ran after Case 16's `create index i28839_a_v (v, id, g)`, so its block read `t28839_a` by a covering index and skipped the ORDER BY (trace `covered: true`, no ORDERBY), and the moved item and the cache key never came into play. With `drop index i28839_a_v` before Case 17 and one `0` block in the answer, an adhoc run failed on f29cb75024 (rows id 2, 3, 5) and passed on the head merge build b067b26d38; review 6385478938 asked for it.
 - Source: review session judgment
 
+### P64 — a read-ahead gain measured on one layout read as a gain on every layout
+- Rule: A read-ahead or prefetch PR's cold-cache gain is measured on a layout where the pages it hints lie contiguous on disk (one large column, rows in insert order) beside the layout its author measured, against develop and the feature turned off: the kernel's own readahead already reads a contiguous run, so the hint gains only where the pages it names have gaps and costs its look-ahead everywhere else, cold included; a proposed fix for that cost runs on both layouts before it is posted.
+- Applies at: Step 3c, develop-diff table (P59)
+- Case (2026-12-17, PR 8848 r2 / CBRD-27791, work session cbrd-27791): the author's cold numbers came from a fixture with three OOS columns of which the query reads one (`perf_overflow_22000`, 32.89s on develop -> 3.68s on perf-node0). A table with one OOS column loaded in row order read at disk speed on develop (2.62s cold, 1329MB) and the head was 2.77s, its range disjoint over 4 rounds; the OS-cached state cost +2.8-7.6% on every layout. A three-line variant that returns no hint for a window whose sorted VPIDs form one run (local release builds, same run) kept the overflow gain (3.64s) and removed the contiguous-layout cost (2.63s cold, OS-cached 0.925s -> 0.87s), and only then went into the inline (review 6388403376).
+- Source: review session judgment
+
 ## TLA+ verification (Step 3d)
 
 ### P27 — the TLA+ step ends at RESULT: OK

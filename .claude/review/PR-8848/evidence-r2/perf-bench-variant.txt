@@ -1,0 +1,75 @@
+install-6852595cee5a 100000
+install-ce5726d8fb35 100000
+oscache base fOx3.sql times=[ . 1.972221 . 1.899090 . 1.904399 ] sda_read_MB=0 load=0.38
+oscache head fOx3.sql times=[ . 1.997331 . 1.924876 . 1.919741 ] sda_read_MB=0 load=0.48
+oscache off fOx3_off.sql times=[ . 1.841430 . 1.758475 . 1.758253 ] sda_read_MB=0 load=0.56
+cold base fOx1.sql times=[ . 3.679549 ] sda_read_MB=1985 load=0.59
+cold head fOx1.sql times=[ . 3.656713 ] sda_read_MB=1985 load=0.63
+cold off fOx1_off.sql times=[ . 29.939863 ] sda_read_MB=2069 load=0.66
+oscache base fHx3.sql times=[ . 1.923307 . 1.723956 . 1.714145 ] sda_read_MB=0 load=0.81
+oscache head fHx3.sql times=[ . 1.745185 . 1.669078 . 1.669281 ] sda_read_MB=0 load=0.83
+oscache off fHx3_off.sql times=[ . 1.726884 . 1.651474 . 1.652678 ] sda_read_MB=0 load=0.85
+cold base fHx1.sql times=[ . 3.505944 ] sda_read_MB=2089 load=0.86
+cold head fHx1.sql times=[ . 3.482535 ] sda_read_MB=2090 load=0.88
+cold off fHx1_off.sql times=[ . 3.612190 ] sda_read_MB=2090 load=0.89
+oscache base fOx3.sql times=[ . 2.102238 . 1.906500 . 1.913717 ] sda_read_MB=0 load=0.90
+oscache head fOx3.sql times=[ . 1.978973 . 1.906664 . 1.907316 ] sda_read_MB=0 load=0.91
+oscache off fOx3_off.sql times=[ . 1.843420 . 1.764822 . 1.763647 ] sda_read_MB=0 load=1.00
+cold base fOx1.sql times=[ . 3.606119 ] sda_read_MB=1985 load=1.00
+cold head fOx1.sql times=[ . 3.635121 ] sda_read_MB=1985 load=1.00
+cold off fOx1_off.sql times=[ . 28.283104 ] sda_read_MB=2069 load=1.00
+oscache base fHx3.sql times=[ . 1.908078 . 1.705592 . 1.703187 ] sda_read_MB=0 load=1.00
+oscache head fHx3.sql times=[ . 1.728550 . 1.659567 . 1.658562 ] sda_read_MB=0 load=1.00
+oscache off fHx3_off.sql times=[ . 1.735057 . 1.660008 . 1.647810 ] sda_read_MB=0 load=1.08
+cold base fHx1.sql times=[ . 3.503095 ] sda_read_MB=2089 load=1.07
+cold head fHx1.sql times=[ . 3.497280 ] sda_read_MB=2090 load=1.06
+cold off fHx1_off.sql times=[ . 3.628760 ] sda_read_MB=2090 load=1.06
+oscache base fOx3.sql times=[ . 2.122586 . 1.924071 . 1.916316 ] sda_read_MB=0 load=1.05
+oscache head fOx3.sql times=[ . 1.994594 . 1.917690 . 1.920838 ] sda_read_MB=0 load=1.04
+oscache off fOx3_off.sql times=[ . 1.872683 . 1.798213 . 1.804931 ] sda_read_MB=0 load=1.04
+cold base fOx1.sql times=[ . 3.630910 ] sda_read_MB=1985 load=1.03
+cold head fOx1.sql times=[ . 3.457445 ] sda_read_MB=1985 load=1.03
+cold off fOx1_off.sql times=[ . 28.227053 ] sda_read_MB=2069 load=1.03
+oscache base fHx3.sql times=[ . 1.922860 . 1.721616 . 1.718132 ] sda_read_MB=0 load=1.02
+oscache head fHx3.sql times=[ . 1.735204 . 1.658805 . 1.662204 ] sda_read_MB=0 load=1.01
+oscache off fHx3_off.sql times=[ . 1.728173 . 1.649952 . 1.654180 ] sda_read_MB=0 load=1.01
+cold base fHx1.sql times=[ . 3.464714 ] sda_read_MB=2089 load=1.01
+cold head fHx1.sql times=[ . 3.599411 ] sda_read_MB=2090 load=1.01
+cold off fHx1_off.sql times=[ . 3.621923 ] sda_read_MB=2090 load=1.01
+oscache base q3x3.sql times=[ . 2.099874 . 2.022178 . 2.022788 ] sda_read_MB=0 load=1.01
+oscache head q3x3.sql times=[ . 2.069203 . 1.991112 . 1.994450 ] sda_read_MB=0 load=1.01
+oscache off q3x3_off.sql times=[ . 2.058045 . 1.985288 . 1.980165 ] sda_read_MB=0 load=1.00
+cold base q3x1.sql times=[ . 2.771370 ] sda_read_MB=1328 load=1.00
+cold head q3x1.sql times=[ . 2.610428 ] sda_read_MB=1329 load=1.00
+cold off q3x1_off.sql times=[ . 2.679947 ] sda_read_MB=1329 load=1.00
+oscache base q4x3.sql times=[ . 0.999233 . 0.926336 . 0.929162 ] sda_read_MB=0 load=1.00
+oscache head q4x3.sql times=[ . 0.968275 . 0.895796 . 0.895761 ] sda_read_MB=0 load=1.00
+oscache off q4x3_off.sql times=[ . 0.935963 . 0.862641 . 0.863858 ] sda_read_MB=0 load=1.00
+cold base q4x1.sql times=[ . 2.154418 ] sda_read_MB=1328 load=1.00
+cold head q4x1.sql times=[ . 2.122802 ] sda_read_MB=1329 load=1.00
+cold off q4x1_off.sql times=[ . 2.164632 ] sda_read_MB=1329 load=1.00
+oscache base q3x3.sql times=[ . 2.119228 . 2.041312 . 2.044092 ] sda_read_MB=0 load=1.00
+oscache head q3x3.sql times=[ . 2.069912 . 1.997777 . 1.997143 ] sda_read_MB=0 load=1.00
+oscache off q3x3_off.sql times=[ . 2.057389 . 1.984351 . 1.983339 ] sda_read_MB=0 load=1.00
+cold base q3x1.sql times=[ . 2.758828 ] sda_read_MB=1328 load=1.00
+cold head q3x1.sql times=[ . 2.632620 ] sda_read_MB=1329 load=1.00
+cold off q3x1_off.sql times=[ . 2.627253 ] sda_read_MB=1329 load=1.00
+oscache base q4x3.sql times=[ . 1.007596 . 0.919521 . 0.921872 ] sda_read_MB=0 load=1.00
+oscache head q4x3.sql times=[ . 0.937792 . 0.864569 . 0.865915 ] sda_read_MB=0 load=1.00
+oscache off q4x3_off.sql times=[ . 0.950869 . 0.874705 . 0.874566 ] sda_read_MB=0 load=1.00
+cold base q4x1.sql times=[ . 2.169921 ] sda_read_MB=1328 load=1.00
+cold head q4x1.sql times=[ . 2.138541 ] sda_read_MB=1329 load=1.00
+cold off q4x1_off.sql times=[ . 2.145607 ] sda_read_MB=1329 load=1.00
+oscache base q3x3.sql times=[ . 2.127876 . 2.051769 . 2.053984 ] sda_read_MB=0 load=1.00
+oscache head q3x3.sql times=[ . 2.054793 . 1.978090 . 1.979764 ] sda_read_MB=0 load=1.00
+oscache off q3x3_off.sql times=[ . 2.050099 . 1.964836 . 1.968580 ] sda_read_MB=0 load=1.00
+cold base q3x1.sql times=[ . 2.771025 ] sda_read_MB=1328 load=1.00
+cold head q3x1.sql times=[ . 2.628026 ] sda_read_MB=1329 load=1.00
+cold off q3x1_off.sql times=[ . 2.615753 ] sda_read_MB=1329 load=1.00
+oscache base q4x3.sql times=[ . 0.997896 . 0.929298 . 0.922630 ] sda_read_MB=0 load=1.00
+oscache head q4x3.sql times=[ . 0.938859 . 0.870772 . 0.880491 ] sda_read_MB=0 load=1.00
+oscache off q4x3_off.sql times=[ . 0.941087 . 0.864747 . 0.878731 ] sda_read_MB=0 load=1.00
+cold base q4x1.sql times=[ . 2.173307 ] sda_read_MB=1328 load=1.00
+cold head q4x1.sql times=[ . 2.152472 ] sda_read_MB=1329 load=1.00
+cold off q4x1_off.sql times=[ . 2.141900 ] sda_read_MB=1329 load=1.00
+PERFSRV exec rc=0 log=/home/cubrid/perf-runs/20261217-172851-248/out/exec-181454-34407.log
