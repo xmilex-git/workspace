@@ -22,6 +22,7 @@ as one loop over a single spec directory, `docs/tla/<CBRD-key or slug>/`:
   precise goes into GLOSSARY.md at once (domain-modeling).
 - **ADRs.** A decision that meets domain-modeling's three ADR conditions cites the spec directory,
   the claim it settles and the `RESULT: OK` run that verified it.
+- **Performance designs.** A design whose options differ in engine performance (counters, atomics, shared state on a hot path, a cost the owner names) is read against the `cpp-perf-rules` skill before its first round: each option's row in the round's table carries the rule IDs it keeps or violates, with the address, `perf c2c` or microbenchmark number behind each, and the recommendation is argued from those rules. (P2)
 - **Path tests.** Only in a large program that already carries its own unit-test suite (the CAS fold map #618): when the design is implemented, its verified spec's witness, mutant and liveness cfgs become path tests in the engine's `unit_tests/tla_paths/` and its behavioral/smoke checks go into `unit_tests/fold/` in the same change (cubrid-unit-test `TLA-PATHS.md`; never shell scripts under `tools/fold-v2/harness/`, #739), and the spec's cfgs are written so that their paths can be followed by threads of the code. Any other design ends with CTP testcases (`cubrid-tc-author`) and no path or unit tests. (P1)
 
 The session is done when the grilling frontier is empty, `tools/tla/tla-check --final docs/tla/<key>/`

@@ -11,3 +11,12 @@ paid for the rule.
   that a model step one thread of the code cannot take (a releaser that starts its next request before its own
   give) makes a witness path unfollowable; such a step is excluded for path generation with an `ACTION_CONSTRAINT`.
 - Case (2026-12-10, CBRD-28805): a CBRD improvement grilled with TLA+ was about to carry the path-test framework and 14 path items into its public PR; the user: "그 cas fold 같이 큰 일이 아니면 tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
+
+### P2 — a performance design is read against cpp-perf-rules before round 1
+- Rule: A design whose options differ in engine performance (counters, atomics, shared state on a hot path, a cost the owner names) is read against the `cpp-perf-rules` skill before its first round: each option's row in the round's table carries the rule IDs it keeps or violates, with the address, `perf c2c` or microbenchmark number behind each, and the recommendation is argued from those rules.
+- Applies at: SKILL.md Performance designs
+- Case (2026-12-17, CBRD-29037): round 1 of "keep both counters, no global write per read" compared fold, pull and
+  per-read atomics by TLC and cycle counts but cited no rule; the owner, "cpp perf rules도 안 봤니??". Read
+  afterwards, GLOB-09/A27 (shard + sum on read) was the owner's own (h), COH-04/PAR-01 named develop's per-read
+  `ATOMIC_INC_64`, and GLOB-01/GLOB-02 with an `nm` address and a `perf c2c` run (0 HITM on `pstat_Global`)
+  answered "does the watch check miss" before any microbenchmark.
