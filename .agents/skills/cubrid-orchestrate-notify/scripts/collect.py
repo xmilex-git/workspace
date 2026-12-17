@@ -34,6 +34,8 @@ BOT_STOP_MARK = "<!-- tc-pin stopped "
 # it the gate stays red until we merge the TC PRs. Delete with the skills' Transition sections: then always on.
 # JIRA status a triaged issue reaches; an issue becomes work only in it (P5).
 CONFIRMED = "Confirmed"
+# The skills' JIRA credential file (cubrid-jira-issue-write, jira-phase.sh), read when the environment has none (P13).
+JIRA_CRED = Path.home() / ".config/cubrid-skills/jira.env"
 # Weekdays my ready, green engine PR may wait with no reviewer's decision before the orchestrator hears of it (P11).
 APPROVAL_WAIT_DAYS = 2
 # gha-ci contexts outside the required checks (user 2026-12-09: sql_by_cci is not required).
@@ -56,8 +58,8 @@ PR_FIELDS = """
 """
 
 
-def run(cmd):
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+def run(cmd, env=None):
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=env)
     if p.returncode != 0:
         raise RuntimeError(f"{cmd[0]} {cmd[1]}: rc={p.returncode} {p.stderr.strip()[:300]}")
     return p.stdout
@@ -260,8 +262,27 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
     return rec
 
 
+def jira_env():
+    # cubrid-jira reads anonymously when it finds no credentials, and an anonymous currentUser() matches no issue: an hc
+    # terminal has no ~/.zshrc exports, so take them from the skills' credential file, and fail rather than read blind (P13)
+    env = dict(os.environ)
+    if env.get("CUBRID_JIRA_USER") and env.get("CUBRID_JIRA_PASSWORD"):
+        return env
+    kv = {}
+    if JIRA_CRED.exists():
+        for line in JIRA_CRED.read_text().splitlines():
+            k, sep, v = line.strip().removeprefix("export ").partition("=")
+            if sep:
+                kv[k.strip()] = v.strip().strip("'\"")
+    if not (kv.get("JIRA_USERNAME") and kv.get("JIRA_PASSWORD")):
+        raise RuntimeError(f"cubrid-jira: no credentials (CUBRID_JIRA_USER/PASSWORD unset, none in {JIRA_CRED}); "
+                           "an anonymous read sees no assigned issue")
+    env["CUBRID_JIRA_USER"], env["CUBRID_JIRA_PASSWORD"] = kv["JIRA_USERNAME"], kv["JIRA_PASSWORD"]
+    return env
+
+
 def jira_jql(jql, fields, max_n=100):
-    out = run(["cubrid-jira", "jql", jql, "--output", "json", "--fields", fields, "--max", str(max_n)])
+    out = run(["cubrid-jira", "jql", jql, "--output", "json", "--fields", fields, "--max", str(max_n)], env=jira_env())
     return json.loads(out)["issues"]
 
 

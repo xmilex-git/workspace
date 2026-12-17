@@ -21,6 +21,8 @@ prints is new since the last tick.
 
 My merged engine PR stays in view (`kind: landed`) while a bot TC PR of it is open, because the bot merges the TC PR only after the engine PR: TC Pin's comment that it could not merge one (`<!-- tc-pin stopped`) is `tc_bot_merge_stopped`, and from the bot merge on a failed `Check TC PRs` on my open engine PR (TC Merge Gate — Merge Blocked) is `tc_gate_blocked`, both sent as 확인 필요; a run stopped on a merge conflict is `ci_finished` with `result: conflict`, sent as `CI 충돌`. The bot's merge-guard statuses on TC PRs ("Do not merge by hand", "OK to merge.") and its reopen comments raise no event. (P12)
 
+`collect.py` never reads JIRA without credentials: `cubrid-jira` falls back to an anonymous read when it finds none, and an anonymous `assignee = currentUser()` returns no issue without an error, so every assignment goes unseen; a process with no `CUBRID_JIRA_USER`/`CUBRID_JIRA_PASSWORD` (an hc terminal or a Claude session started by hc gets no `~/.zshrc` exports) takes them from `~/.config/cubrid-skills/jira.env`, and with neither the collection fails as 수집 실패. (P13)
+
 - `{"error": ..., "repeat": false}` → send `[notify] 수집 실패: <error>` and stop (no commit). `"repeat": true` → stop silently.
 - `"baseline": true` → send `[notify] 감시 시작: 내 PR <mine>, 리뷰 중 <review>, 봇 TC PR <tc>, 내 JIRA <jira_assigned>`, then `$C commit --sent 1`, stop.
 - `"events": []` → `$C commit --sent 0`, stop.
