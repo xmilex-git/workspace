@@ -78,16 +78,22 @@ is applied, and its provisional status is carried into what it decides.
   one now on this host: `instructions:u` for serial work, a local YCSB or benchmark run with the host load
   recorded for concurrent work, and the report says it is this host's number. The perf-server measurement is
   done later and does not hold a ticket's other steps; a ticket whose verdict is a performance number stays
-  open for it with that one item. A change whose only purpose is performance and whose local gain stays inside
-  the noise is not pushed: it waits, gated and rebased, for the perf-server verdict.
+  open for it with that one item. No landing or merge readiness waits for the perf servers, a change whose only
+  purpose is performance included: when this host's measurement shows no regression outside its noise, the
+  change lands on the fork or goes to 머지 준비 완료 (the merge still takes the user's yes); the perf-server run
+  follows as confirmation, and a regression it finds is fixed inside the same ticket or PR.
 - **Cases (2026-12-08):** "성능은 나중에 재고 다음티켓 진행해" (#668 U2), "684 그거 로컬기준으로 재서 성공했는지 봐"
   (#684), "일단 instruction 기준으로 분석하던가" (CBRD-28345 JOB 10c/19d). Asked for the principle, the user chose
   "로컬로 먼저, 서버는 나중".
 - **Case (2026-12-08):** #684 class-lock fastpath, local YCSB C +2.0% median inside 4.3% noise (fastpath used,
-  class-lock share 3.1% → 0.87%): "성능 서버 결과를 보고 정한다".
+  class-lock share 3.1% → 0.87%): "성능 서버 결과를 보고 정한다" (superseded 2026-12-17, below).
 - **Case (2026-12-17):** #727's YCSB C p99 split was held overnight for the 13:00 window. The user: "성능 서버 말고
   이 환경에서는 측정못하나? 일 미루려는것처럼 보이네". A p99 or a cause split is also measured here first
   (SKILL.md P50).
+- **Case (2026-12-17):** the local split showed no build raising p99 outside the range (node p99 +20% unexplained,
+  its tail not reproduced here), and the orchestrator held the landing for the 13:00 node run. The user: "13시까지
+  기다리지말고 착지하자". Asked for the principle among fold-only / everything / this case only, the user chose
+  "전부 안 기다림".
 
 ## Concurrency over a few percent of performance
 
