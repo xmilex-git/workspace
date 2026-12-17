@@ -511,8 +511,8 @@ is applied, and its provisional status is carried into what it decides.
 
 ## Our TC PRs get their reviewer when the engine PR leaves draft
 
-- **Rule:** once the bot opens TC PRs ready and merges them itself (CUBRIDQA-1742, from 2026-12-16), each TC PR of
-  ours with changed files gets `shparkcubrid` requested in the same step that takes the engine PR out of draft
+- **Rule:** the bot merges TC PRs itself after the engine PR (CUBRIDQA-1742, from 2026-12-16) and opens them as drafts
+  (engine #9301, from 2026-12-17), so each TC PR of ours with changed files is marked ready and gets `shparkcubrid` requested in the same step that takes the engine PR out of draft
   (`ci-test-result-handle` on green); the engine merge still needs only the engine PR's approval, and every human
   inline comment on a TC PR is answered before it (cubrid-pr-merge P10). Recommend that timing.
 - **Case (2026-12-14):** asked when TC PRs get a reviewer now that they never leave draft by our hand (options: with

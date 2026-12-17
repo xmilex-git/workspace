@@ -129,8 +129,8 @@ Every PR of ours that leaves draft — the engine PR and each TC PR in either TC
 
 `mode: merged` (the engine PR is already in develop, the TC PR is opened ready) → request `shparkcubrid` as
 above and write `reviewer: shparkcubrid` in `<rundir>/reviewer.md`. Open mode (the TC rides the engine PR's
-bot branch; the bot opens its TC PR ready and merges it after the engine PR, and `ci-test-result-handle` requests
-`shparkcubrid` on it in the step that takes the engine PR out of draft) and review mode get no request here: write "no reviewer: <open mode|review mode>" in `<rundir>/reviewer.md`.
+bot branch; the bot opens its TC PR as a draft and merges it after the engine PR, and `ci-test-result-handle` marks it ready
+and requests `shparkcubrid` on it in the step that takes the engine PR out of draft) and review mode get no request here: write "no reviewer: <open mode|review mode>" in `<rundir>/reviewer.md`.
 
 Done when `reviewer.md` holds the skip line (open or review mode), or `gh pr view <tc-pr> --json
 reviewRequests` lists `shparkcubrid` (merged mode). The QA logins CODEOWNERS requests at

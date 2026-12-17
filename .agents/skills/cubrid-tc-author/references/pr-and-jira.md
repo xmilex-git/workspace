@@ -38,7 +38,7 @@ while the issue is being fixed (SKILL.md Step 0): new cases and changes to exist
    `git worktree add ../tc-pr-<PR> origin/tc/pr-<PR>`; write, verify, commit as above;
    `git push origin HEAD:tc/pr-<PR>` (pushing to this upstream branch is the one allowed exception
    to the fork-only rule — it already exists and belongs to the engine PR).
-3. The TC PR already exists, opened ready by the bot (`[CBRD-x] TC changes for PR CUBRID/cubrid#<PR>`),
+3. The TC PR already exists, opened as a draft by the bot (`[CBRD-x] TC changes for PR CUBRID/cubrid#<PR>`),
    in each of the two TC repos: `gh pr list -R CUBRID/<cubrid-testcases|cubrid-testcases-private-ex> --head tc/pr-<PR> --json number,url`.
    Edit the title and body (§2–§3) of each one that received commits with
    `gh pr edit <n> -R <repo> --title ... --body-file ...`; a repo with no TC change keeps the bot's empty
