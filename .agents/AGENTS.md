@@ -62,7 +62,6 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 
 ### Host Safety and Gotchas
 - **Workspace root hygiene**: Never run `cubrid createdb`, `cubrid loaddb`, `cubrid server`, or `csql` with `/home/cubrid/dev/workspace` as cwd — always run inside `.git_ignored_dir/scratch/<task>/`.
-- **No kernel uprobes**: Never run `perf probe -x`, bpftrace `uprobe`/`uretprobe`/`usdt`, or SystemTap (panicked shared host kernel on 2026-12-10; guarded by `tools/hooks/no-uprobe.sh`). Use `valgrind --tool=callgrind`, scratch-build counters/logs, or probe-free `perf stat`/`perf record`.
 - **Shell gotchas**: Use `/usr/bin/grep` for `-E`/`-P` (`grep` is wrapped by `rg`); use inline `VAR=x cmd` (`~/.local/bin/env` shadows `/usr/bin/env`); put multi-command logic in a script (`bash <script>`); match cores by pid; never write a `pgrep -f <pattern>` wait loop (it matches itself).
 
 ### Tickets and Handovers
