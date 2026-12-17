@@ -687,3 +687,16 @@ is applied, and its provisional status is carried into what it decides.
   constant false fails when it fires ("No error message available"), while the same MERGE run as a statement
   affects 0 rows. The orchestrator answered "no separate JIRA, record only" by the fold criterion; the user: "merge 도
   해결해야하는거아님?" — the MERGE defect went into CBRD-29057.
+
+## A refactoring that merges two mechanisms keeps its goal when they differ in an edge case
+
+- **Rule:** when a refactoring issue's goal is to keep one of two mechanisms that do the same job, and the session
+  finds they differ in some case (another thread's wait, a mode), the goal stands: the session designs the merged
+  mechanism and brings the user which behavior the one mechanism keeps (with what each choice changes for users and
+  for performance). The orchestrator does not settle "both stay, no engine change" on that finding; dropping the
+  goal is the user's call.
+- **Case (2026-12-17):** CBRD-29037 (count data page disk reads in one counter instead of `Num_data_page_ioreads` and
+  the per-thread batch join counter). The session showed in SERVER mode the per-thread counter also counts waits on
+  another thread's read (2 sessions: 4,276 vs 3,297 reads, 979 waits) and that every single counter breaks either
+  statdump's value or the batch join signal; the orchestrator answered Q1 "(a) keep both, no change". The user:
+  "같은게 2개인거아냐?" then "아니 같은역할이 2개니까 하나로 줄이자고" — the session was reopened to grill how to merge.
