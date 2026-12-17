@@ -109,7 +109,7 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
 
 | Recipe | Does |
 |---|---|
-| `JOBS=8 WORKSPACE=<wt> [FOLD_PORT_BASE=… FOLD_BROKER_BASE=… FOLD_PORT_SLOTS=…] just unit-build [optdebug\|release\|coverage] ["OOS TLA_PATHS FOLD"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: `-DUNIT_TESTS=ON`; fold roots go under `~/fu/<wt>/<mode>` |
+| `JOBS=8 WORKSPACE=<wt> [FOLD_PORT_BASE=… FOLD_BROKER_BASE=… FOLD_PORT_SLOTS=…] just unit-build [optdebug\|release\|coverage] ["OOS TLA_PATHS FOLD"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: an existing tree keeps the modules it was configured with, a new one gets `-DUNIT_TESTS=ON`; a module list sets `-DUNIT_TESTS=OFF` and those modules; fold roots go under `~/fu/<wt>/<mode>` |
 | `WORKSPACE=<wt> just unit-test [mode] [ctest args]` | `ctest --no-tests=error` with the unit install's environment; `MEMCHECK=1` adds the glibc checks and the system malloc |
 | `WORKSPACE=<wt> just unit-map` | the coverage map of every item (`build_unit_coverage`) → `.git_ignored_dir/unit-map/<wt>/<commit>.json` |
 | `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items the change `<base>..HEAD` touches (`SELECT.md`); `-j`/`UNIT_JOBS` auto-throttle by host load (`tools/load-jobs`) |

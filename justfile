@@ -294,7 +294,8 @@ ctest mode="debug":
 # engine library, so they live in a build tree and install of their own (never build_preset_<mode>):
 #   build tree <WORKSPACE>/build_unit_<mode>, install ~/<mode>/CUBRID-<worktree>-unit (+ databases/ inside it).
 #   just unit-build [mode] [MODULES]   configure + build + install; MODULES "OOS TLA_PATHS" -> -DUNIT_TEST_OOS=ON ...,
-#                                      empty -> -DUNIT_TESTS=ON (every module). mode: optdebug | release | coverage
+#                                      (and UNIT_TESTS=OFF); empty -> a new tree gets -DUNIT_TESTS=ON (every module), an
+#                                      existing tree keeps its modules. mode: optdebug | release | coverage
 #                                      (coverage: optdebug with --coverage, the tree the selection map is made from)
 #   just unit-test [mode] [ARGS]       ctest --no-tests=error on the unit install; ARGS go to ctest (-R, -L, ...).
 #                                      MEMCHECK=1: MALLOC_CHECK_=3 MALLOC_PERTURB_=165 and use_system_malloc=yes
@@ -320,7 +321,10 @@ unit-build mode="optdebug" MODULES="": _submodules
     # cubconn::statistics::worker_to_string as worker_to_string[abi:cxx11], which its list of shared names does not hold
     [ "${CI_GCC:-}" != host ] || { echo "ERROR: unit trees build with the CI compiler; unset CI_GCC=host (a compiler A/B is for just build/incr)." >&2; exit 1; }
     opts=()
-    if [ -z "{{MODULES}}" ]; then opts=(-DUNIT_TESTS=ON); else for m in {{MODULES}}; do opts+=("-DUNIT_TEST_${m^^}=ON"); done; fi
+    # no module list: an existing tree keeps the modules it was configured with (gate-plan's rebuild at a rebased HEAD),
+    # a new one gets all; a module list also turns UNIT_TESTS off, which the cache would otherwise keep ON
+    if [ -n "{{MODULES}}" ]; then opts=(-DUNIT_TESTS=OFF); for m in {{MODULES}}; do opts+=("-DUNIT_TEST_${m^^}=ON"); done
+    elif [ ! -f "$ws/build_unit_$mode/CMakeCache.txt" ]; then opts=(-DUNIT_TESTS=ON); fi
     # unit_tests/fold starts servers and brokers on fixed ports: the lane passes its claimed ports, never CMake's defaults
     fold=0
     if [ -f "$ws/unit_tests/fold/CMakeLists.txt" ]; then
