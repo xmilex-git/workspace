@@ -41,6 +41,7 @@ sum = disk reads + waits). The chosen design gets trace validation when it is im
 |---|---|---|---|
 | D1 | superseded by D2. Was: the two counters stay, AC1 dropped, no engine change. | — | — |
 | D2 | superseded by D3. Was: the owner reduced the two counters to one (C3). | — | the one-counter options of the D2 round (table below) |
+| D4 | Q1 of round 1 (owner 2026-12-17, "g 로 해 그럼"): option (g). A data page disk read made while someone watches raises `THREAD_ENTRY::pgbuf_io_read_watched_cnt` (the check is `perf->is_perf_tracking`, read once at the fix start); `xperfmon_server_copy_global_stats` adds the sum over every thread entry and the main entry to `Num_data_page_ioreads`; the watched transaction's row and a traced thread's row take the read as before; `pgbuf_io_read_cnt` stays for the join (C2). Implemented on branch `CBRD-29037` `1a9e5aaa91`. | `compare-pull` | (f) `mutant-fold-end-*`, (h0) `mutant-pull-no-watch-check`, (h1) per-watch-change walks, (a) `mutant-develop-global-on-read` |
 | D3 | The owner (2026-12-17, third direction): both counters stay; the thread-side counter is a field of the thread entry (`THREAD_ENTRY`), not a TLS variable; `Num_data_page_ioreads` is not raised by each read in the global statistics but added from the thread side ("질의 끝날때 통합", when statistics are on) — C4. | `mutant-develop-global-on-read` (develop writes the global value on each read) | develop's per-read global add as the end state |
 
 ## Round 1 options (Q1: how the thread side feeds `Num_data_page_ioreads`, D3)
@@ -298,3 +299,70 @@ inductive for every K ≥ 1 and NE ≥ 0 at NP = 2, NX = 0, NW = 0 (CInit).
     the main entry (`:333`) is summed apart as `pgbuf_monitor_sum_fix_req` does; a `UINT64` raised a million times a
     second wraps after ~585,000 years.
 - spec sha256 `c8867c4d1d267d189da21dd36454ad4c3807a607aa023df1521f8bcbffffd70a  IoRead.tla` (run `CBRD-29037-20261217-213341-739747`).
+
+---
+
+# Module `FixCount.tla` — the page buffer's own fix count and perfmon's fetches (round 2, owner's question)
+
+The owner (2026-12-17): "pgbuf fix/unfix는 통계에도 수집하고 자체 모니터링 거기에도 수집하는데, 하나만 남길수있으면
+하나만 남기는게 낫지않아?". The model: two threads fix pages (each fix counted as a request at `pgbuf_fix_release`'s
+entry, then failing or succeeding), the page flush daemon walks the entries for one period, statdump watches
+throughout. `Design`: `two` (develop, with or without Q2's shards), `one_reset` (statdump's fetches read from the page
+buffer's count as it is), `one_mono` (one per-thread count of successful fixes, never zeroed; the daemon keeps its last
+sum).
+
+## FixCount: facts the design reads (develop `54147d8ecf`)
+
+| Page buffer's own count | perfmon statistic | Counted event | When | Reader | Reset |
+|---|---|---|---|---|---|
+| `THREAD_ENTRY::pgbuf_fix_req_cnt` (`int`, `page_buffer.c:2319`) | `Num_data_page_fetches` (`:2652`) and `Num_data_page_fix_ext` (`perfmon_pbx_fix`, `:2684`) | each `pgbuf_fix` call, before `try_again` (`:2362`): failed conditional latches, `OLD_PAGE_IF_IN_BUFFER` misses and errors included / each successful fix | always / while watched or traced | the flush daemon's LRU miss rate `lru_victim_req_cnt / fix_req_cnt` (`pgbuf_flush_victim_candidates`, `:4515-4520`), `pgbuf_is_hit_ratio_low` (`:18088`) / statdump, SHOW TRACE `fetch`, `Num_data_page_hit_ratio` (`perf_monitor.c:1926`) | the daemon zeroes every entry each pass (`pgbuf_monitor_sum_fix_req (true)`, `:2202`) / never |
+| `THREAD_ENTRY::pgbuf_pg_unfix_cnt` (`int`, `:7518`) | `Num_unfix_lru_*` (`:7546-7626`, some only with the victimization activation flag `:7611`) and `Num_data_page_unfix_ext` (`perfmon_pbx_unfix`, `:3194`) | an unfix that leaves the page at fix count 0, not moved to the bottom and with no blocked waiter / the same unfixes by zone and action; every unfix | always / while watched | `pgbuf_adjust_quotas` activity threshold (`:15563`, `:15568`) / statdump | zeroed by `pgbuf_adjust_quotas` / never |
+| `pgbuf_Pool.monitor.lru_victim_req_cnt` (global atomic, `:10044`) | victimization statistics (`PSTAT_PB_*VICTIM*`, with the activation flag) | victim requests | always / while watched and activated | the flush daemon (`ATOMIC_TAS_32` to 0, `:4515`) / statdump | zeroed / never |
+
+## FixCount: claims
+
+| # | Claim | Source |
+|---|---|---|
+| C1f | `Num_data_page_fetches` rises by the successful fixes made while someone watches. | the statistic's meaning (statdump, hit ratio); develop counts it at `page_buffer.c:2652` |
+| P1 | (observation, not a claim of this ticket) no page buffer count is dropped or undone by the daemon's zeroing. | develop's flush policy treats the count as an approximate rate |
+
+## FixCount: refinement map
+
+| Model | Code | One step because |
+|---|---|---|
+| `Req(t)` | `pgbuf_fix_release`: the load of `thread_p->pgbuf_fix_req_cnt++` (`:2319`) | a plain read-modify-write: load and store are two steps the daemon's store can split |
+| `ReqStore(t)` | ... its store | |
+| `Fail(t)` | a fix that returns NULL: conditional latch refused, `OLD_PAGE_IF_IN_BUFFER` not found (`:2425`), an error | |
+| `Succeed(t)` | the fix returns the page: `perfmon_inc_stat_for_trace (PSTAT_PB_NUM_FETCHES)` (`:2652`; one atomic add, or Q2's shard add); `one_mono`: the load of its count | |
+| `OkStore(t)` | `one_mono`: the store | |
+| `DStart`, `DRead`, `DZero` | `pgbuf_monitor_sum_fix_req (true)` (`:2182-2215`): `total += all_entries[i].pgbuf_fix_req_cnt;` then `all_entries[i].pgbuf_fix_req_cnt = 0;` per entry | two plain accesses to another thread's field |
+| `ic`, `sh`, `GView` | `pgbuf_fix_req_cnt`; perfmon's fetch count; statdump's `Num_data_page_fetches` (`one_*`: the sum of `ic`) | |
+| `ld`, `dcur`, `dval`, `wsucc`, `lost` | the owner's loaded value, the daemon's entry and read value; ghosts | |
+
+## FixCount: fault model
+
+| Fault | Modeled as |
+|---|---|
+| error return, conditional latch failure, `OLD_PAGE_IF_IN_BUFFER` miss | `Fail(t)`: counted as a request, not as a fetch |
+| interrupt, lock timeout, OOM, crash, vacuum, DML, HA, nested statement | not applicable: counters only, memory only |
+| statdump starting or stopping | not modeled here: statdump watches throughout; the watch window is `IoRead`'s (`pull`, `pull_snap`) |
+| `pgbuf_adjust_quotas` zeroing `pgbuf_pg_unfix_cnt` | the same shape as the fix count's zeroing; not modeled apart |
+
+## FixCount: properties, mutants, witnesses, comparisons
+
+| Name | Kind | Statement | Claim |
+|---|---|---|---|
+| `StatCountsFetches` | invariant | statdump's fetches = successful fixes (no store pending) | C1f |
+| `NoLostCount` | invariant | no count changed between a load and its store | P1 |
+| `IndInv` | inductive invariant | `TypeOK`, `Design = "two"`, no `okst`, perfmon sum = successes, `StatCountsFetches` | C1f |
+
+| cfg | Expected | Shows |
+|---|---|---|
+| `FixCount.cfg`, `FixCount.scale-3.cfg` | pass | develop / Q2 keeps C1f (K 2: 24,959 states; K 3: 161,221) |
+| `FixCount.mutant-one-reset` | violation `StatCountsFetches` | reading statdump's fetches from the page buffer's count breaks C1f: it counts failed fixes, and the daemon zeroes it |
+| `FixCount.witness-reset-race` | violation `NotLost` | develop's race: daemon starts its pass; A's request loads 0; the daemon reads A's 0; A stores 1; the daemon zeroes A — A's request is in neither period |
+| `FixCount.compare-one-mono` | pass (C1f, P1) | one never-zeroed count of successful fixes serves statdump and the daemon (the daemon takes differences); the watch window then needs `IoRead`'s `pull_snap` sums |
+| `FixCount.apalache-indinv` | pass | IndInv inductive for every K ≥ 1 |
+
+Dead expressions: inline `\* dead-ok:` in `FixCount.tla`. Bounds: K = 2 fixes per thread, two threads, one daemon pass;
+scale K = 3.
