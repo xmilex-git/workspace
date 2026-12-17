@@ -1,0 +1,242 @@
+===================================================
+0
+===================================================
+0
+===================================================
+50
+===================================================
+0
+===================================================
+50
+===================================================
+0
+===================================================
+16
+===================================================
+0
+===================================================
+17
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+k    count(*)    
+3     16667     
+5     16666     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (semi join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_gap_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o semi join [dba.part_gap] s on s.k=o.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pa.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pb.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pc.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+1     16667     
+2     16667     
+4     16667     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_gap_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o anti join [dba.part_gap] s on s.k=o.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pa.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pb.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pc.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+k    count(*)    
+1     16667     
+4     16667     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (semi join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_list_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o semi join [dba.part_list] s on s.k=o.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_list.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__la.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__lb.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__lc.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+2     16667     
+3     16667     
+5     16666     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_list_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o anti join [dba.part_list] s on s.k=o.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_list.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__la.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__lb.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__lc.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+k    count(*)    
+3     16667     
+5     16666     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (semi join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_gap_k_a) (key range: o.k=s.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o semi join [dba.part_gap] s on o.k=s.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pa.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pb.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_gap__p__pc.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+k    count(*)    
+2     16667     
+3     16667     
+4     16667     
+5     16666     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (semi join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_inner_r_k_a) (key range: s.k=o.k, key filter: (s.k>= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o semi join [dba.part_inner_r] s on (s.k>= ?:? ) and s.k=o.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+1     16667     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_part_inner_r_k_a) (key range: s.k=o.k, key filter: (s.k>= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_NL */ o.k, count(*) from [dba.outer_big] o anti join [dba.part_inner_r] s on (s.k>= ?:? ) and s.k=o.k group by o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0

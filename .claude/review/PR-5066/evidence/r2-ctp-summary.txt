@@ -1,0 +1,16 @@
+== r2-sql-debug
+  env passthrough (fixed): CUBRID CTP_HOME CUBRID_DATABASES WORKDIR TEST_REPORT TZ LC_ALL TEST_SCENARIO TEST_EXCLUDE
+  ALL     -        0        1        1        0        1
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+[ctp-run] webconsole: merged 1 shards -> /home/cubrid/ctp-run-out/workspace/sql-20261216T015159Z-1973095/webconsole/y2026/m12/schedule_linux_sql_64bit_parallel_1797386033_sql-20261216T015159Z-1973095_11.5.0.3492-2da3f51 (success=1 fail=0 total=1)
+== r2-sql-release
+  env passthrough (fixed): CUBRID CTP_HOME CUBRID_DATABASES WORKDIR TEST_REPORT TZ LC_ALL TEST_SCENARIO TEST_EXCLUDE
+  ALL     -        0        1        1        0        1
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+[ctp-run] webconsole: merged 1 shards -> /home/cubrid/ctp-run-out/workspace/sql-20261216T015159Z-1973096/webconsole/y2026/m12/schedule_linux_sql_64bit_parallel_1797386029_sql-20261216T015159Z-1973096_11.5.0.3492-2da3f51 (success=1 fail=0 total=1)
+== r2-cci-debug
+  env passthrough (fixed): CUBRID CTP_HOME CUBRID_DATABASES WORKDIR TEST_REPORT TZ LC_ALL TEST_SCENARIO TEST_EXCLUDE
+  ALL     -        0        1        1        0        1
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+[ctp-run] webconsole: merged 1 shards -> /home/cubrid/ctp-run-out/workspace/sql_by_cci-20261216T015359Z-1983943/webconsole/y2026/m12/schedule_linux_sql_by_cci_64bit_parallel_1797386142_sql_by_cci-20261216T015359Z-1983943_unknown (success=0 fail=0 total=0)
+TestCase: sql/_36_guava/cbrd_27485/cases/cbrd_27485.sql	:OK:4116

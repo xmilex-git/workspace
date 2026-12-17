@@ -1,0 +1,21 @@
+== develop ac6dd56b CI tarballs (run 49938829914), TC 9b53c52e5b
+debug  libcubrid.so.11.5 sha256 5607518cf4f82e2e34697708821164c92b3455915e5797f2b923d54752e5006c
+release libcubrid.so.11.5 sha256 59a525a185718a493e5608c0da22ad7908ce0ecfd124befbd7d3aa1bf5227f3d
+-- ctp-sql-debug
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+[ctp-run] webconsole: merged 1 shards -> /home/cubrid/ctp-run-out/workspace/sql-20261217T010237Z-1522974/webconsole/y2026/m12/schedule_linux_sql_64bit_parallel_1797469460_sql-20261217T010237Z-1522974_11.5.0.3521-ac6dd56 (success=1 fail=0 total=1)
+-- ctp-sql-release
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+[ctp-run] webconsole: merged 1 shards -> /home/cubrid/ctp-run-out/workspace/sql-20261217T010236Z-1522968/webconsole/y2026/m12/schedule_linux_sql_64bit_parallel_1797469462_sql-20261217T010236Z-1522968_11.5.0.3521-ac6dd56 (success=1 fail=0 total=1)
+-- ctp-cci-debug
+[ctp-run] RESULT: PASSED (fail=0, total=1 over 1 shards)
+[ctp-run] webconsole: merged 1 shards -> /home/cubrid/ctp-run-out/workspace/sql_by_cci-20261217T010235Z-1522969/webconsole/y2026/m12/schedule_linux_sql_by_cci_64bit_parallel_1797469456_sql_by_cci-20261217T010235Z-1522969_unknown (success=0 fail=0 total=0)
+cci summary: TestCase: sql/_36_guava/cbrd_27485/cases/cbrd_27485.sql :OK:4957
+cores: 0 in sql-20261217T010237Z-1522974 (debug), sql-20261217T010236Z-1522968 (release), sql_by_cci-20261217T010235Z-1522969
+
+== pre-fix d4385858be optdebug local build 11.5.0.2627-d438585, libcubrid.so.11.5 sha256 f1d3ca422a21ac20e8d035e0d3da5b8aaeb5959420628f2601488315cbcbab7b
+rv5066_new run1 sql-20261217T012853Z-1633039, rep2 sql-20261217T013200Z-1648367, rep3 sql-20261217T013200Z-1648366: each console
+  cub_server: src/query/partition.c:903: int pruningset_to_spec_list(PRUNING_CONTEXT*, const PRUNING_BITSET*): Assertion er_errid () != 0 failed.
+  run1 core bt: SIGABRT __assert_fail <- pruningset_to_spec_list <- partition_prune_spec <- parallel_scan::task<3,0>::initialize <- task::execute
+rv5066_old sql-20261217T012855Z-1633038: core bt SIGSEGV scan_reset_scan_block (s_id=0x118) <- parallel_scan::task<3,0>::drain_slot_oids <- task::loop (at Case 6 traced recompile EXISTS on part_inner_r)
+rv5066_c13 sql-20261217T012856Z-1633042: parallel k=0 16666 only, parallel(0) k=0,2,3,5; cores 0
