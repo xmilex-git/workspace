@@ -141,3 +141,9 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Applies at: 1. Read the run, step 5; cubrid-pr-merge §1
 - Case (2026-12-14, CUBRIDQA-1742): from the bot merge on, TC Merge Gate blocks only when the bot could not merge a TC PR after the engine PR. Asked how to clear a TC PR that conflicts with TC develop after a green run, the user chose the three-repo sync and a new `/run all` over a TC-only 'Update branch' that keeps the engine green: "b로 해." Only after the engine merge, when the bot's TC merge stops on a conflict, is TC develop merged into `tc/pr-<N>` alone.
 - Source: the user, to the orchestrator session
+
+### P21 — the TEMP push is on the remote before the /run, and the run's checkout shows it
+- Rule: The `/run` that follows a TEMP commit is posted only after `git ls-remote origin refs/heads/tc/pr-<N>` in that TC repository prints the TEMP sha, and the run is read as testing it only when its `<suite>/plan/checkout` line for that repository names the sha; a commit's committer date is never compared with a GitHub comment time to judge the order, because it comes from this host's clock and is taken before the push.
+- Applies at: Temporary exclusion, step 4
+- Case (2026-12-17, #9327): the orchestrator read the TEMP commits 0004ccae1 (committer 21:46:37 KST) and c72b599d4 (23:24:58 KST) as pushed after the `/run all` comments 7806390112 (12:46:37Z) and 7809048799 (14:24:46Z). This host's clock ran 31 s ahead of GitHub's (`date -u` 14:31:10Z against the GitHub API `Date` 14:30:39 GMT). Each push had been followed by `git ls-remote` printing the TEMP sha before the comment, and the `[checkout] cubrid-testcases-private-ex @ tc/pr-9327` lines of runs 50056198189 and 50075205235 named 0004ccae1 and c72b599d4.
+- Source: the orchestrator's order check, to the CBRD-29057 work session

@@ -63,6 +63,7 @@ When a PR's CI fails on cases it did not break, the TEMP commit titled "[TEMP, r
 1. Sync the three branches (`cubrid-pr-sync`); the worktree of `tc/pr-<N>` fast-forwards to the synced tip.
 2. One commit per pass that deletes the excluded case files (case, answer, and for shell the case directory), titled `[TEMP, revert before merge] exclude <n> cases for CI`, body = one line per case with its verdict. Push to `origin` (fast-forward). A file deleted on `tc/pr-<N>` that TC develop has would be deleted on TC develop by the bot's squash merge, which is why the revert is owed.
 3. Record the sha, post the run of P19.
+4. The `/run` that follows a TEMP commit is posted only after `git ls-remote origin refs/heads/tc/pr-<N>` in that TC repository prints the TEMP sha, and the run is read as testing it only when its `<suite>/plan/checkout` line for that repository names the sha; a commit's committer date is never compared with a GitHub comment time to judge the order, because it comes from this host's clock and is taken before the push. (P21)
 
 The TEMP commits are reverted by `cubrid-pr-merge` right before the merge; the green under exclusion stays the merge evidence (ADR 0076).
 
