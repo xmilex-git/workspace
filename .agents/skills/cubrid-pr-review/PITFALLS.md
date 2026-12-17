@@ -160,6 +160,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-11-30, PR #8620 r2, CBRD-28183, TC #4310): gha-ci run 45948258705 passed `cbrd_28183` in `test_sql` and failed it in `test_sql_by_cci` on two result lines (`avg(o_amount)` 49.74812240235277 vs 49.748122402, a FLOAT key 1.6777216E7 vs 16777216.0); the first round had judged the TC from a local `just ctp sql` run only.
 - Source: session 2026-11-30 PR 8620 review
 
+### P62 — a TC case reused a cache entry an earlier recompile had replaced
+- Rule: A TC case whose header says it runs on a plan an earlier run cached (without trace, with other bind values) is checked against every earlier statement of the file with the same text apart from `/*+ recompile */`, which the XASL cache key leaves out, so a recompile of that text replaces the entry and its clones; the precondition is shown on the pre-fix build, where the case must hit the defect the precondition exists for (its assert or wrong result), never by a pass on develop.
+- Applies at: Step 3c, Approval Criteria (TC)
+- Case (2026-12-17, TC PR CUBRID/cubrid-testcases#5066 r3, CBRD-27485, work session cbrd-27485): rounds 1 and 2 approved Case 11 "on the plans cached without trace", but Case 6 had run the same text with `/*+ recompile */` and trace on, so the entry Case 11 reused was the traced one (plandump: same sha1, Recompiles 0 -> 1); bagus-kim caught it. The fixed case (alias `r`, its own untraced runs first) aborted 3/3 on a local d4385858be optdebug build in `pruningset_to_spec_list` via `parallel_scan::task::initialize`, the defect's second path, while the old order died earlier at Case 6 in `scan_reset_scan_block` (`s_id=0x118`), the first path.
+- Source: review session judgment
+
 ## TLA+ verification (Step 3d)
 
 ### P27 — the TLA+ step ends at RESULT: OK
