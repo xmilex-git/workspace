@@ -663,3 +663,14 @@ is applied, and its provisional status is carried into what it decides.
   user: "py 말고 sh 스크립트로 ㄱㄱ". Asked for the scope (new tools sh by default / no exceptions / this one
   only), the user chose "새 도구는 sh 기본". ws-746 rewrote it as `statics-census.sh` with diff 0 lines against
   the Python output.
+
+## In a relayed grill round, a question the user's answer leaves out takes the recommendation
+
+- **Rule:** when the user answers a grill round relayed from a work session and names only some of its questions,
+  every question left out is settled as its recommended answer, an explicit approval: the session is sent the
+  whole list of settled answers (the named ones verbatim, the left-out ones as "권고대로"), and none of them is asked
+  again. A question the user answers with a question of their own is not left out: it goes back to the session
+  for facts and a re-ask.
+- **Case (2026-12-17):** CBRD-28848 (agy session cbrd-28848, the user's own runtime-memory design) round 3 asked
+  Q3 and Q5–Q10. The user: "언급없는건 추천대로 명시적 승인으로간주. Q3 - malloc들도 질의에 귀속되면 런타임으로
+  최대한 보내야지". Q5–Q10 went down as settled by recommendation, Q3 as the user's wider reading.
