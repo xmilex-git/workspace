@@ -1,0 +1,15 @@
+create table t1 (c1 int, c2 int);
+create table t2 (c1 int, c2 int);
+create table t3 (c1 int);
+create table t4 (id int, x int);
+insert into t1 values (1, 10), (1, 20), (2, 30);
+insert into t2 values (1, 100), (1, 200), (2, 50);
+insert into t3 values (5), (150);
+insert into t4 values (1, 3), (1, 7), (2, 1);
+create table sa (id int primary key, v int, k int);
+create table sb (id int primary key, a_id int);
+insert into sa select rownum, mod(rownum * 7919, 2003), mod(rownum, 3) from db_class c1, db_class c2, db_class c3 where rownum <= 2000;
+insert into sb select rownum, mod(rownum, 2000) + 1 from db_class c1, db_class c2, db_class c3 where rownum <= 1000;
+create table so (id int primary key, k int, c2 int);
+insert into so values (1, 1, 100), (2, 1, 200), (3, 2, 300);
+commit;

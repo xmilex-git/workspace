@@ -1,0 +1,50 @@
+Execute OK. (0.000262 sec) Committed. (0.000077 sec) 
+Execute OK. (0.000097 sec) Committed. (0.000046 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+           id                     w
+===================================
+            1                  2503
+
+1 row selected. (0.008751 sec) Committed. (0.000015 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (c)
+
+  rewritten query: (select count(*) from [dba.sb] c where (c.a_id>o.k*500))
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: (select (select count(*) from [dba.sb] c where (c.a_id>o.k*500))+ cast(a.v as bigint), a.v, a.id from [dba.sa] a where a.k=o.k order by 2 desc , 3 for orderby_num()<= ?:1 )
+
+  TABLE SCAN (d3201)
+
+  rewritten query: (select d3201.a_1 from ((select (select count(*) from [dba.sb] c where (c.a_id>o.k*500))+ cast(a.v as bigint), a.v, a.id from [dba.sa] a where a.k=o.k order by 2 desc , 3 for orderby_num()<= ?:1 ) as [w]) d3201 (a_1, a_2, a_3))
+
+  INDEX SCAN (o.pk_so_id) (key range: o.id= ?:0 )
+
+  rewritten query: select o.id, (select d3201.a_1 from ((select (select count(*) from [dba.sb] c where (c.a_id>o.k*500))+ cast(a.v as bigint), a.v, a.id from [dba.sa] a where a.k=o.k order by 2 desc , 3 for orderby_num()<= ?:1 ) as [w]) d3201 (a_1, a_2, a_3)) from [dba.so] o where o.id= ?:0 
+
+
+Trace Statistics:
+  SELECT (time: 2, fetch: 27, fetch_time: 0, ioread: 14)
+    SCAN (index: dba.so.pk_so_id), (btree time: 0, fetch: 2, ioread: 1, readkeys: 1, filteredkeys: 1, rows: 1) (lookup time: 0, rows: 1)
+    SUBQUERY (correlated)
+      SELECT (time: 1, fetch: 20, fetch_time: 0, ioread: 12)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 1, rows: 1)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 10, fetch_time: 0, ioread: 6)
+            SCAN (table: dba.sb), (heap time: 0, fetch: 5, ioread: 5, readrows: 1000, rows: 501)
+          SELECT (time: 0, fetch: 10, fetch_time: 0, ioread: 6)
+            SCAN (table: dba.sa), (heap time: 0, fetch: 5, ioread: 5, readrows: 2000, rows: 667)
+            ORDERBY (time: 0, topnsort: true)
+'
+
+1 row selected. (0.001750 sec) Committed. (0.000010 sec) 

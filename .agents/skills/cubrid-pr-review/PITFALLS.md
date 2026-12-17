@@ -166,6 +166,12 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Case (2026-12-17, TC PR CUBRID/cubrid-testcases#5066 r3, CBRD-27485, work session cbrd-27485): rounds 1 and 2 approved Case 11 "on the plans cached without trace", but Case 6 had run the same text with `/*+ recompile */` and trace on, so the entry Case 11 reused was the traced one (plandump: same sha1, Recompiles 0 -> 1); bagus-kim caught it. The fixed case (alias `r`, its own untraced runs first) aborted 3/3 on a local d4385858be optdebug build in `pruningset_to_spec_list` via `parallel_scan::task::initialize`, the defect's second path, while the old order died earlier at Case 6 in `scan_reset_scan_block` (`s_id=0x118`), the first path.
 - Source: review session judgment
 
+### P63 — a case added for a review-found defect passed on the head that had the defect
+- Rule: A TC case added in a later round to guard a defect found on an earlier head of the same PR runs on that earlier head's build (its CI tarball), where it must fail, and its plan there is read with trace: a case appended after statements that create an index or update statistics runs on the plan they leave (a covering index scan that skips the sort), which can step around the path the defect is on, so a pass on the fixed head or on develop proves nothing; a fix the review proposes is run the same way (adhoc tree, both builds) before it is posted.
+- Applies at: Step 3c, Approval Criteria (TC)
+- Case (2026-12-17, PR 9191 r2 / TC PR CUBRID/cubrid-testcases#5015, CBRD-28839, work session cbrd-28839): Hamkua found a wrong result of the correlated subquery result cache on f29cb75024; the author fixed it in 7f6e99a405 and added Case 17 "to guard" it. `just ctp sql _36_guava/cbrd_28839` passed on the f29cb75024 debug tarball too: Case 17 ran after Case 16's `create index i28839_a_v (v, id, g)`, so its block read `t28839_a` by a covering index and skipped the ORDER BY (trace `covered: true`, no ORDERBY), and the moved item and the cache key never came into play. With `drop index i28839_a_v` before Case 17 and one `0` block in the answer, an adhoc run failed on f29cb75024 (rows id 2, 3, 5) and passed on the head merge build b067b26d38; review 6385478938 asked for it.
+- Source: review session judgment
+
 ## TLA+ verification (Step 3d)
 
 ### P27 — the TLA+ step ends at RESULT: OK

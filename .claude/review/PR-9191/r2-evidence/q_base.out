@@ -1,0 +1,102 @@
+
+=== <Result of SELECT Command in Line 2> ===
+
+           c1           c2                     v
+================================================
+            1           10                    12
+            1           20                    22
+            2           30                    32
+
+3 rows selected. (0.005155 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+           c1           c2                     v
+================================================
+            1           10                    12
+            1           20                    22
+            2           30                    32
+
+3 rows selected. (0.003267 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+           c1           c2                     v
+================================================
+            1           10                    14
+            1           20                    24
+            2           30                    34
+
+3 rows selected. (0.003474 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 8> ===
+
+           c1           c2                     v
+================================================
+            1           10                    12
+            1           20                    22
+            2           30                    32
+
+3 rows selected. (0.003615 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+           c1           c2            v
+=======================================
+            1           10           15
+            1           20           25
+            2           30           35
+
+3 rows selected. (0.003190 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+           c1           c2                     v
+================================================
+            1           10                    12
+            1           20                    22
+            2           30                    32
+
+3 rows selected. (0.003754 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 14> ===
+
+           c1           c2                     v
+================================================
+            1           10                  2010
+            1           20                  2020
+            2           30                  NULL
+
+3 rows selected. (0.003115 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 16> ===
+
+           id            v                   cnt
+================================================
+          280         2002                     1
+          560         2001                     1
+          840         2000                     1
+         1120         1999                     0
+         1400         1998                     0
+
+5 rows selected. (0.255772 sec) Committed. (0.000015 sec) 
+
+=== <Result of SELECT Command in Line 18> ===
+
+           id                     w
+===================================
+            1                  2503
+            2                  2503
+            3                  2002
+
+3 rows selected. (0.005598 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 20> ===
+
+           id                     w
+===================================
+            1                   101
+            2                   201
+            3                   301
+
+3 rows selected. (0.594608 sec) Committed. (0.000018 sec) 

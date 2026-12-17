@@ -1,0 +1,11 @@
+set trace on;
+select a.id, a.v, (select count(*) from sb b where b.a_id = a.id) as cnt from sa a order by a.v desc, a.id limit 5;
+show trace;
+select /* T9 */ o.id, (select (select count(*) from sb c where c.a_id > o.k * 500) + a.v from sa a where a.k = o.k order by a.v desc, a.id limit 1) as w from so o where o.id = 1;
+show trace;
+select /* T1 */ a.c1, a.c2, (select (select count(*) from t3 c where c.c1 > a.c1) + a.c2 from t2 b where b.c1 = a.c1 order by b.c2 limit 1) as v from t1 a order by a.c2;
+show trace;
+select /* T5 */ a.c1, a.c2, (select (select max(c.c1) from t3 c where c.c1 < b.c2 union select -1 from db_root where 1 = 0) + a.c2 from t2 b where b.c1 = a.c1 order by b.c2 limit 1) as v from t1 a order by a.c2;
+show trace;
+select /* T4 */ a.c1, a.c2, (select (select count(*) from t3 c where c.c1 > a.c1 and exists (select 1 from t3 e where e.c1 < b.c2)) + a.c2 from t2 b where b.c1 = a.c1 order by b.c2 limit 1) as v from t1 a order by a.c2;
+show trace;

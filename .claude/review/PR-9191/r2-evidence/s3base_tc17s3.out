@@ -1,0 +1,508 @@
+Execute OK. (0.001125 sec) Committed. (0.005186 sec) 
+Execute OK. (0.024369 sec) Committed. (0.003094 sec) 
+Execute OK. (0.008993 sec) Committed. (0.001495 sec) 
+40 rows affected. (0.040331 sec) Committed. (0.000254 sec) 
+1 row affected. (0.003456 sec) Committed. (0.000012 sec) 
+40 rows affected. (0.032717 sec) Committed. (0.000275 sec) 
+60 rows affected. (0.029724 sec) Committed. (0.000193 sec) 
+0 row affected. (0.002783 sec) Committed. (0.000009 sec) 
+1 row affected. (0.003156 sec) Committed. (0.000009 sec) 
+Statistics updated successfully: 2 tables, 11 columns.
+Execute OK. (0.007186 sec) Committed. (0.001429 sec) 
+
+=== <Result of EVALUATE Command in Line 65> ===
+
+  Result              
+======================
+  'Case 1: ORDER BY ... LIMIT returns its rows, the failing row is outside the limit'
+
+Execute OK. (0.000042 sec) Committed. (0.000058 sec) 
+
+In the command from line 66,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 69,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 73> ===
+
+  Result              
+======================
+  'Case 2: the failing row is inside the limit, and the statement still fails; result = error -459 for both statements'
+
+Execute OK. (0.000034 sec) Committed. (0.000060 sec) 
+
+In the command from line 74,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 77,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 80> ===
+
+  Result              
+======================
+  'Case 3: LIMIT with an offset, the failing row is before the offset'
+
+Execute OK. (0.000024 sec) Committed. (0.000050 sec) 
+
+In the command from line 81,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 84,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 87> ===
+
+  Result              
+======================
+  'Case 4: the same block written as a CTE and as a derived table with the ORDER BY outside'
+
+Execute OK. (0.000030 sec) Committed. (0.000055 sec) 
+
+In the command from line 88,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 91,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 94> ===
+
+  Result              
+======================
+  'Case 5: the sort key is not in the SELECT list'
+
+Execute OK. (0.000030 sec) Committed. (0.000053 sec) 
+
+In the command from line 95,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 98,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 101> ===
+
+  Result              
+======================
+  'Case 6: FOR ORDERBY_NUM() with a range'
+
+Execute OK. (0.000031 sec) Committed. (0.000048 sec) 
+
+In the command from line 102,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 105,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 108> ===
+
+  Result              
+======================
+  'Case 7: several items with a subquery, an item evaluated at the row between them, columns of each type'
+
+Execute OK. (0.000029 sec) Committed. (0.000048 sec) 
+
+In the command from line 109,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 116> ===
+
+  Result              
+======================
+  'Case 8: a join, the subqueries read columns of both tables, with a nested loop, a hash and a merge join'
+
+Execute OK. (0.000030 sec) Committed. (0.000059 sec) 
+
+In the command from line 118,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 123,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 128,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 132> ===
+
+  Result              
+======================
+  'Case 9: an outer join, the subqueries read columns of the null supplied side, in matched and in unmatched rows'
+
+Execute OK. (0.000036 sec) Committed. (0.000070 sec) 
+
+In the command from line 133,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 138> ===
+
+  Result              
+======================
+  'Case 10: the block as a derived table, as a correlated subquery, and as the source of INSERT ... SELECT'
+
+Execute OK. (0.000039 sec) Committed. (0.000077 sec) 
+
+In the command from line 139,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 142,
+
+ERROR: Query result contains more than a single tuple. 
+
+Execute OK. (0.019308 sec) Committed. (0.002013 sec) 
+
+In the command from line 147,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of SELECT Command in Line 149> ===
+
+There are no results.
+0 row selected. (0.001495 sec) Committed. (0.000008 sec) 
+
+=== <Result of EVALUATE Command in Line 151> ===
+
+  Result              
+======================
+  'Case 11: a prepared statement run with different values'
+
+Execute OK. (0.000027 sec) Committed. (0.000046 sec) 
+Execute OK. (0.001144 sec) Committed. (0.000046 sec) 
+
+In the command from line 153,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of SELECT Command in Line 154> ===
+
+           id  w                   
+===================================
+            8  1080                
+           38  1380                
+
+2 rows selected. (0.002929 sec) Committed. (0.000069 sec) 
+
+In the command from line 155,
+
+ERROR: Query result contains more than a single tuple. 
+
+Execute OK. (0.000059 sec) Committed. (0.000034 sec) 
+
+=== <Result of EVALUATE Command in Line 158> ===
+
+  Result              
+======================
+  'Case 12: LIMIT 0 and a block with no row'
+
+Execute OK. (0.000026 sec) Committed. (0.000033 sec) 
+
+=== <Result of SELECT Command in Line 159> ===
+
+There are no results.
+0 row selected. (0.003171 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 162> ===
+
+There are no results.
+0 row selected. (0.001568 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 165> ===
+
+              count(*)     max(t.w)
+===================================
+                     0         NULL
+
+1 row selected. (0.001755 sec) Committed. (0.000006 sec) 
+
+=== <Result of EVALUATE Command in Line 169> ===
+
+  Result              
+======================
+  'Case 13: blocks that keep the subquery at the row still fail; result = error -459 for each of the five statements'
+
+Execute OK. (0.000027 sec) Committed. (0.000047 sec) 
+
+In the command from line 170,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 173,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 176,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 179,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 182,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 185> ===
+
+  Result              
+======================
+  'Case 14: a predicate subquery and a nested subquery in the item'
+
+Execute OK. (0.000034 sec) Committed. (0.000063 sec) 
+
+In the command from line 186,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 196> ===
+
+  Result              
+======================
+  'Case 15: GROUP BY with ORDER BY and a limit, the subquery runs for the groups the limit leaves'
+
+Execute OK. (0.000040 sec) Committed. (0.000070 sec) 
+
+In the command from line 197,
+
+ERROR: Query result contains more than a single tuple. 
+
+Execute OK. (0.008527 sec) Committed. (0.001521 sec) 
+Statistics updated successfully: 1 table, 7 columns.
+Execute OK. (0.004300 sec) Committed. (0.001350 sec) 
+
+=== <Result of EVALUATE Command in Line 206> ===
+
+  Result              
+======================
+  'Case 16: an index gives the sort order and the ORDER BY is skipped, the failing row is not reached or is before the offset'
+
+Execute OK. (0.000050 sec) Committed. (0.000060 sec) 
+
+=== <Result of SELECT Command in Line 208> ===
+
+           id            v            w
+=======================================
+           30          110          300
+           19          107          190
+            8          104           80
+           38          103          380
+           27          100          270
+
+5 rows selected. (0.003529 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 212> ===
+
+           id            v            w
+=======================================
+           11           13          110
+           22           16          220
+           33           19          330
+            3           20           30
+
+4 rows selected. (0.002063 sec) Committed. (0.000008 sec) 
+Execute OK. (0.008404 sec) Committed. (0.001566 sec) 
+6 rows affected. (0.002462 sec) Committed. (0.000011 sec) 
+
+=== <Result of EVALUATE Command in Line 220> ===
+
+  Result              
+======================
+  'Case 17: the block as a correlated subquery, an outer column is read by its output item only'
+
+Execute OK. (0.000036 sec) Committed. (0.000056 sec) 
+
+=== <Result of SELECT Command in Line 221> ===
+
+           id            k           c2                     w
+=============================================================
+            1            2          100                   197
+            2            2          200                   297
+            3            2          200                   297
+            4            3          100                   195
+            5            3         NULL                  NULL
+            6            2          100                   197
+
+6 rows selected. (0.003011 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 226> ===
+
+           id            k           c2                     w
+=============================================================
+            1            2          100                    30
+            2            2          200                    20
+            3            2          200                    20
+            4            3          100                    30
+            5            3         NULL                     0
+            6            2          100                    30
+
+6 rows selected. (0.002875 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 231> ===
+
+           id            k           c2                     w
+=============================================================
+            1            2          100                   144
+            2            2          200                   244
+            3            2          200                   244
+            4            3          100                   173
+            5            3         NULL                  NULL
+            6            2          100                   144
+
+6 rows selected. (0.002739 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000079 sec) Committed. (0.000035 sec) 
+
+=== <Result of SELECT Command in Line 237> ===
+
+           id                     w
+===================================
+            1                   144
+            2                   244
+            3                   244
+            4                   173
+            5                  NULL
+            6                   144
+
+6 rows selected. (0.003079 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 238> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (b)
+
+  rewritten query: (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))
+
+  INDEX SCAN (a.i28839_a_v) (key filter: a.g=o.k, covered: true)
+  skip order by: true
+
+  rewritten query: (select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 )
+
+  TABLE SCAN (d3201)
+
+  rewritten query: (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2))
+
+  INDEX SCAN (o.pk_t28839_k_id) ()
+  skip order by: true
+
+  rewritten query: select o.id, (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2)) from [dba.t28839_k] o order by 1
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 188, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.t28839_k.pk_t28839_k_id), (btree time: 0, fetch: 100, ioread: 0, readkeys: 6, filteredkeys: 6, rows: 6) (lookup time: 0, rows: 6)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 84, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 6, rows: 6)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 84, fetch_time: 0, ioread: 0)
+            SCAN (index: dba.t28839_a.i28839_a_v), (btree time: 0, fetch: 48, ioread: 0, readkeys: 34, filteredkeys: 12, rows: 6, covered: true)
+            SUBQUERY (correlated)
+              SELECT (time: 0, fetch: 12, fetch_time: 0, ioread: 0)
+                SCAN (table: dba.t28839_b), (heap time: 0, fetch: 8, ioread: 0, readrows: 202, rows: 117)
+                SUBQUERY_CACHE (hit: 4, miss: 2, size: 150840, status: enabled)
+'
+
+1 row selected. (0.001018 sec) Committed. (0.000007 sec) 
+Execute OK. (0.004977 sec) Committed. (0.002771 sec) 
+
+=== <Result of SELECT Command in Line 240> ===
+
+           id                     w
+===================================
+            1                   144
+            2                   244
+            3                   244
+            4                   173
+            5                  NULL
+            6                   144
+
+6 rows selected. (0.003892 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 241> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (b)
+
+  rewritten query: (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: (select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 )
+
+  TABLE SCAN (d3201)
+
+  rewritten query: (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2))
+
+  INDEX SCAN (o.pk_t28839_k_id) ()
+  skip order by: true
+
+  rewritten query: select o.id, (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2)) from [dba.t28839_k] o order by 1
+
+
+Trace Statistics:
+  SELECT (time: 1, fetch: 224, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.t28839_k.pk_t28839_k_id), (btree time: 0, fetch: 100, ioread: 0, readkeys: 6, filteredkeys: 6, rows: 6) (lookup time: 0, rows: 6)
+    SUBQUERY (correlated)
+      SELECT (time: 1, fetch: 120, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 6, rows: 6)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 1, fetch: 120, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.t28839_a), (heap time: 0, fetch: 24, ioread: 0, readrows: 240, rows: 60)
+            ORDERBY (time: 0, topnsort: true)
+            SUBQUERY (correlated)
+              SELECT (time: 0, fetch: 84, fetch_time: 0, ioread: 0)
+                SCAN (table: dba.t28839_b), (heap time: 0, fetch: 80, ioread: 0, readrows: 2020, rows: 985)
+                SUBQUERY_CACHE (hit: 40, miss: 20, size: 153072, status: enabled)
+'
+
+1 row selected. (0.000345 sec) Committed. (0.000006 sec) 
+Execute OK. (0.059211 sec) Committed. (0.003348 sec) 

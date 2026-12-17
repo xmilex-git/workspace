@@ -1,0 +1,186 @@
+Execute OK. (0.000154 sec) Committed. (0.000067 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+           id            v                   cnt
+================================================
+          280         2002                     1
+          560         2001                     1
+          840         2000                     1
+         1120         1999                     0
+         1400         1998                     0
+
+5 rows selected. (0.691262 sec) Committed. (0.000016 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 666, fetch: 40028, fetch_time: 82, ioread: 0)
+    SCAN (table: dba.sa), (heap time: 5, fetch: 20, ioread: 0, readrows: 2000, rows: 2000)
+    ORDERBY (time: 0, topnsort: true)
+    SUBQUERY (correlated)
+      SELECT (time: 614, fetch: 40004, fetch_time: 53, ioread: 0)
+        SCAN (table: dba.sb), (heap time: 555, fetch: 40000, ioread: 0, readrows: 2000000, rows: 1000)
+'
+
+1 row selected. (0.005402 sec) Committed. (0.000014 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+           id                     w
+===================================
+            1                  2503
+
+1 row selected. (0.015144 sec) Committed. (0.000015 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (c)
+
+  rewritten query: (select count(*) from [dba.sb] c where (c.a_id>o.k*500))
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: (select (select count(*) from [dba.sb] c where (c.a_id>o.k*500))+ cast(a.v as bigint), a.v, a.id from [dba.sa] a where a.k=o.k order by 2 desc , 3 for orderby_num()<= ?:1 )
+
+  TABLE SCAN (d3201)
+
+  rewritten query: (select d3201.a_1 from ((select (select count(*) from [dba.sb] c where (c.a_id>o.k*500))+ cast(a.v as bigint), a.v, a.id from [dba.sa] a where a.k=o.k order by 2 desc , 3 for orderby_num()<= ?:1 ) as [w]) d3201 (a_1, a_2, a_3))
+
+  INDEX SCAN (o.pk_so_id) (key range: o.id= ?:0 )
+
+  rewritten query: select o.id, (select d3201.a_1 from ((select (select count(*) from [dba.sb] c where (c.a_id>o.k*500))+ cast(a.v as bigint), a.v, a.id from [dba.sa] a where a.k=o.k order by 2 desc , 3 for orderby_num()<= ?:1 ) as [w]) d3201 (a_1, a_2, a_3)) from [dba.so] o where o.id= ?:0 
+
+
+Trace Statistics:
+  SELECT (time: 1, fetch: 72, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.so.pk_so_id), (btree time: 0, fetch: 20, ioread: 0, readkeys: 1, filteredkeys: 1, rows: 1) (lookup time: 0, rows: 1)
+    SUBQUERY (correlated)
+      SELECT (time: 1, fetch: 48, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 1, rows: 1)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 24, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.sb), (heap time: 0, fetch: 20, ioread: 0, readrows: 1000, rows: 501)
+            SUBQUERY_CACHE (hit: 667, miss: 1, size: 150716, status: enabled)
+          SELECT (time: 0, fetch: 24, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.sa), (heap time: 0, fetch: 20, ioread: 0, readrows: 2000, rows: 667)
+            ORDERBY (time: 0, topnsort: true)
+'
+
+1 row selected. (0.000603 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+           c1           c2                     v
+================================================
+            1           10                    12
+            1           20                    22
+            2           30                    32
+
+3 rows selected. (0.007257 sec) Committed. (0.000014 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 0, fetch: 36, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.t1), (heap time: 0, fetch: 4, ioread: 0, readrows: 3, rows: 3)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 28, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 3, rows: 3)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 12, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.t3), (heap time: 0, fetch: 8, ioread: 0, readrows: 4, rows: 4)
+            SUBQUERY_CACHE (hit: 6, miss: 2, size: 150840, status: enabled)
+          SELECT (time: 0, fetch: 16, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.t2), (heap time: 0, fetch: 12, ioread: 0, readrows: 9, rows: 5)
+            ORDERBY (time: 0, topnsort: true)
+'
+
+1 row selected. (0.002651 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 8> ===
+
+           c1           c2            v
+=======================================
+            1           10           15
+            1           20           25
+            2           30           35
+
+3 rows selected. (0.003519 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 0, fetch: 40, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.t1), (heap time: 0, fetch: 4, ioread: 0, readrows: 3, rows: 3)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 32, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 3, rows: 3)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 32, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.t2), (heap time: 0, fetch: 12, ioread: 0, readrows: 9, rows: 5)
+            ORDERBY (time: 0, topnsort: true)
+            SUBQUERY (correlated)
+              SELECT (time: 0, fetch: 16, fetch_time: 0, ioread: 0)
+                SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 3, rows: 3)
+                SUBQUERY_CACHE (hit: 2, miss: 3, size: 150952, status: enabled)
+                ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+                SUBQUERY (uncorrelated)
+                  SELECT (time: 0, fetch: 16, fetch_time: 0, ioread: 0)
+                    SCAN (table: dba.t3), (heap time: 0, fetch: 12, ioread: 0, readrows: 6, rows: 4)
+'
+
+1 row selected. (0.004621 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+           c1           c2                     v
+================================================
+            1           10                    12
+            1           20                    22
+            2           30                    32
+
+3 rows selected. (0.005920 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 11> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 0, fetch: 64, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.t1), (heap time: 0, fetch: 4, ioread: 0, readrows: 3, rows: 3)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 56, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 3, rows: 3)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 56, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.t2), (heap time: 0, fetch: 12, ioread: 0, readrows: 9, rows: 5)
+            ORDERBY (time: 0, topnsort: true)
+            SUBQUERY (correlated)
+              SELECT (time: 0, fetch: 40, fetch_time: 0, ioread: 0)
+                SCAN (table: dba.t3), (heap time: 0, fetch: 20, ioread: 0, readrows: 10, rows: 10)
+                SUBQUERY (uncorrelated)
+                  SELECT (time: 0, fetch: 16, fetch_time: 0, ioread: 0)
+                    SCAN (table: dba.t3), (heap time: 0, fetch: 12, ioread: 0, readrows: 6, rows: 4)
+                    SUBQUERY_CACHE (hit: 7, miss: 3, size: 150928, status: enabled)
+'
+
+1 row selected. (0.000463 sec) Committed. (0.000008 sec) 

@@ -1,0 +1,687 @@
+Execute OK. (0.001214 sec) Committed. (0.001353 sec) 
+Execute OK. (0.025983 sec) Committed. (0.001454 sec) 
+Execute OK. (0.007961 sec) Committed. (0.001484 sec) 
+40 rows affected. (0.035207 sec) Committed. (0.000222 sec) 
+1 row affected. (0.003186 sec) Committed. (0.000011 sec) 
+40 rows affected. (0.028434 sec) Committed. (0.000190 sec) 
+60 rows affected. (0.029638 sec) Committed. (0.000186 sec) 
+0 row affected. (0.002187 sec) Committed. (0.000010 sec) 
+1 row affected. (0.002225 sec) Committed. (0.000011 sec) 
+Statistics updated successfully: 2 tables, 11 columns.
+Execute OK. (0.007997 sec) Committed. (0.001409 sec) 
+
+=== <Result of EVALUATE Command in Line 65> ===
+
+  Result              
+======================
+  'Case 1: ORDER BY ... LIMIT returns its rows, the failing row is outside the limit'
+
+Execute OK. (0.000052 sec) Committed. (0.000058 sec) 
+
+=== <Result of SELECT Command in Line 66> ===
+
+           id            v            w
+=======================================
+           30          110          300
+           19          107          190
+            8          104           80
+           38          103          380
+           27          100          270
+
+5 rows selected. (0.003338 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 69> ===
+
+           id                   cnt            w
+================================================
+           30                     2          300
+           19                     3          190
+            8                     3           80
+           38                     3          380
+           27                     2          270
+           16                     3          160
+            5                     3           50
+           35                     3          350
+           24                     2          240
+           13                     3          130
+            2                     2           20
+           32                     3          320
+           21                     2          210
+           10                     3          100
+           40                     2          400
+           29                     3          290
+           18                     2          180
+            7                     3           70
+           37                     2          370
+           26                     3          260
+           15                     2          150
+            4                     3           40
+           34                     2          340
+           23                     3          230
+           12                     2          120
+           31                     2          310
+           20                     3          200
+            9                     2           90
+           39                     2          390
+           28                     2          280
+           17                     3          170
+            6                     2           60
+           36                     2          360
+           25                     2          250
+           14                     3          140
+            3                     2           30
+           33                     2          330
+           22                     3          220
+           11                     3          110
+
+39 rows selected. (0.004555 sec) Committed. (0.000012 sec) 
+
+=== <Result of EVALUATE Command in Line 73> ===
+
+  Result              
+======================
+  'Case 2: the failing row is inside the limit, and the statement still fails; result = error -459 for both statements'
+
+Execute OK. (0.000049 sec) Committed. (0.000067 sec) 
+
+In the command from line 74,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 77,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 80> ===
+
+  Result              
+======================
+  'Case 3: LIMIT with an offset, the failing row is before the offset'
+
+Execute OK. (0.000039 sec) Committed. (0.000066 sec) 
+
+=== <Result of SELECT Command in Line 81> ===
+
+           id            v            w
+=======================================
+           11           13          110
+           22           16          220
+           33           19          330
+            3           20           30
+
+4 rows selected. (0.003691 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 84> ===
+
+           id            v            w
+=======================================
+           33           19          330
+           22           16          220
+           11           13          110
+
+3 rows selected. (0.001995 sec) Committed. (0.000010 sec) 
+
+=== <Result of EVALUATE Command in Line 87> ===
+
+  Result              
+======================
+  'Case 4: the same block written as a CTE and as a derived table with the ORDER BY outside'
+
+Execute OK. (0.000036 sec) Committed. (0.000062 sec) 
+
+=== <Result of SELECT Command in Line 88> ===
+
+           id            v            w
+=======================================
+           30          110          300
+           19          107          190
+            8          104           80
+           38          103          380
+
+4 rows selected. (0.002083 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 91> ===
+
+           id            v            w
+=======================================
+            8          104           80
+           38          103          380
+           27          100          270
+           16           97          160
+
+4 rows selected. (0.002156 sec) Committed. (0.000009 sec) 
+
+=== <Result of EVALUATE Command in Line 94> ===
+
+  Result              
+======================
+  'Case 5: the sort key is not in the SELECT list'
+
+Execute OK. (0.000034 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 95> ===
+
+           id            w
+==========================
+           30          300
+           19          190
+            8           80
+           38          380
+           27          270
+
+5 rows selected. (0.002051 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 98> ===
+
+            w
+=============
+          300
+          190
+           80
+          380
+          270
+
+5 rows selected. (0.002001 sec) Committed. (0.000009 sec) 
+
+=== <Result of EVALUATE Command in Line 101> ===
+
+  Result              
+======================
+  'Case 6: FOR ORDERBY_NUM() with a range'
+
+Execute OK. (0.000034 sec) Committed. (0.000054 sec) 
+
+=== <Result of SELECT Command in Line 102> ===
+
+           id            w
+==========================
+            8           80
+           38          380
+           27          270
+           16          160
+
+4 rows selected. (0.001913 sec) Committed. (0.000007 sec) 
+
+=== <Result of SELECT Command in Line 105> ===
+
+           id            w
+==========================
+           19          190
+
+1 row selected. (0.001804 sec) Committed. (0.000006 sec) 
+
+=== <Result of EVALUATE Command in Line 108> ===
+
+  Result              
+======================
+  'Case 7: several items with a subquery, an item evaluated at the row between them, columns of each type'
+
+Execute OK. (0.000031 sec) Committed. (0.000054 sec) 
+
+=== <Result of SELECT Command in Line 109> ===
+
+            w  s                     xs                    d                                        e  sn                             nn           mi           id
+==================================================================================================================================================================
+          300  'str3'                'y0str3'              12:00:00.000 AM 01/11/2026              32  343.50                       NULL         NULL           30
+          190  'str18'               'y3str18'             12:00:00.000 AM 01/10/2026              22  272.75                          4           19           19
+           80  'str10'               'y2str10'             12:00:00.000 AM 01/09/2026               8  126.00                          3            8            8
+          380  'str13'               'y0str13'             12:00:00.000 AM 01/19/2026              40  453.50                          3           38           38
+          270  'str5'                'y3str5'              12:00:00.000 AM 01/18/2026              30  311.75                       NULL         NULL           27
+          160  'str20'               'y2str20'             12:00:00.000 AM 01/17/2026              16  240.00                          1           16           16
+
+6 rows selected. (0.004737 sec) Committed. (0.000014 sec) 
+
+=== <Result of EVALUATE Command in Line 116> ===
+
+  Result              
+======================
+  'Case 8: a join, the subqueries read columns of both tables, with a nested loop, a hash and a merge join'
+
+Execute OK. (0.000057 sec) Committed. (0.000077 sec) 
+
+=== <Result of SELECT Command in Line 118> ===
+
+           id           id            w                   cnt
+=============================================================
+           30           30          300                     1
+           30          136          300                     2
+           19           19          190                     1
+           19          119          190                     3
+           19          159          190                     2
+            8            8           80                     1
+            8          102           80                     3
+
+7 rows selected. (0.004993 sec) Committed. (0.000015 sec) 
+
+=== <Result of SELECT Command in Line 123> ===
+
+           id           id            w                   cnt
+=============================================================
+           30           30          300                     1
+           30          136          300                     2
+           19           19          190                     1
+           19          119          190                     3
+           19          159          190                     2
+            8            8           80                     1
+            8          102           80                     3
+
+7 rows selected. (0.003392 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 128> ===
+
+           id           id            w                   cnt
+=============================================================
+           30           30          300                     1
+           30          136          300                     2
+           19           19          190                     1
+           19          119          190                     3
+           19          159          190                     2
+            8            8           80                     1
+            8          102           80                     3
+
+7 rows selected. (0.003774 sec) Committed. (0.000012 sec) 
+
+=== <Result of EVALUATE Command in Line 132> ===
+
+  Result              
+======================
+  'Case 9: an outer join, the subqueries read columns of the null supplied side, in matched and in unmatched rows'
+
+Execute OK. (0.000044 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 133> ===
+
+           id           id            w                   cnt  x                   
+===================================================================================
+           30         NULL          300                     2  NULL                
+           19          119          190                     3  'y3'                
+            8          102           80                     3  'y2'                
+           38          112          380                     3  'y0'                
+           27         NULL          270                     2  NULL                
+           16          118          160                     3  'y2'                
+            5          101           50                     3  'y1'                
+           35          111          350                     3  'y3'                
+
+8 rows selected. (0.012996 sec) Committed. (0.000017 sec) 
+
+=== <Result of EVALUATE Command in Line 138> ===
+
+  Result              
+======================
+  'Case 10: the block as a derived table, as a correlated subquery, and as the source of INSERT ... SELECT'
+
+Execute OK. (0.000049 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 139> ===
+
+           id        t.w+1
+==========================
+           16          161
+           19          191
+           27          271
+           30          301
+           38          381
+
+5 rows selected. (0.002620 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 142> ===
+
+           id        top_w
+==========================
+            1           51
+            2          302
+            3          193
+            4           84
+            5           55
+            6          306
+
+6 rows selected. (0.002974 sec) Committed. (0.000009 sec) 
+Execute OK. (0.020610 sec) Committed. (0.011736 sec) 
+5 rows affected. (0.003756 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 149> ===
+
+           id            v            w
+=======================================
+            8          104           80
+           38          103          380
+           27          100          270
+           16           97          160
+            5           94           50
+
+5 rows selected. (0.001225 sec) Committed. (0.000008 sec) 
+
+=== <Result of EVALUATE Command in Line 151> ===
+
+  Result              
+======================
+  'Case 11: a prepared statement run with different values'
+
+Execute OK. (0.000026 sec) Committed. (0.000049 sec) 
+Execute OK. (0.000991 sec) Committed. (0.000046 sec) 
+
+=== <Result of SELECT Command in Line 153> ===
+
+           id  w                   
+===================================
+           30  301                 
+           19  191                 
+           38  381                 
+
+3 rows selected. (0.002210 sec) Committed. (0.000059 sec) 
+
+=== <Result of SELECT Command in Line 154> ===
+
+           id  w                   
+===================================
+            8  1080                
+           38  1380                
+
+2 rows selected. (0.000404 sec) Committed. (0.000042 sec) 
+
+=== <Result of SELECT Command in Line 155> ===
+
+           id  w                   
+===================================
+           30  301                 
+           19  191                 
+           38  381                 
+
+3 rows selected. (0.000349 sec) Committed. (0.000047 sec) 
+Execute OK. (0.000043 sec) Committed. (0.000047 sec) 
+
+=== <Result of EVALUATE Command in Line 158> ===
+
+  Result              
+======================
+  'Case 12: LIMIT 0 and a block with no row'
+
+Execute OK. (0.000022 sec) Committed. (0.000035 sec) 
+
+=== <Result of SELECT Command in Line 159> ===
+
+There are no results.
+0 row selected. (0.001307 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 162> ===
+
+There are no results.
+0 row selected. (0.001299 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 165> ===
+
+              count(*)     max(t.w)
+===================================
+                     0         NULL
+
+1 row selected. (0.001718 sec) Committed. (0.000008 sec) 
+
+=== <Result of EVALUATE Command in Line 169> ===
+
+  Result              
+======================
+  'Case 13: blocks that keep the subquery at the row still fail; result = error -459 for each of the five statements'
+
+Execute OK. (0.000022 sec) Committed. (0.000039 sec) 
+
+In the command from line 170,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 173,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 176,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 179,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+In the command from line 182,
+
+ERROR: Query result contains more than a single tuple. 
+
+
+=== <Result of EVALUATE Command in Line 185> ===
+
+  Result              
+======================
+  'Case 14: a predicate subquery and a nested subquery in the item'
+
+Execute OK. (0.000042 sec) Committed. (0.000086 sec) 
+
+=== <Result of SELECT Command in Line 186> ===
+
+           id  f1                    f2                              w
+======================================================================
+           30  'out'                 'y'                           300
+           19  'in'                  'y'                           190
+            8  'in'                  'y'                            80
+           38  'out'                 'y'                           380
+           27  'in'                  'y'                           270
+           16  'in'                  'y'                           160
+
+6 rows selected. (0.007456 sec) Committed. (0.000011 sec) 
+
+=== <Result of EVALUATE Command in Line 196> ===
+
+  Result              
+======================
+  'Case 15: GROUP BY with ORDER BY and a limit, the subquery runs for the groups the limit leaves'
+
+Execute OK. (0.000043 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 197> ===
+
+            g     max(a.v)            w
+=======================================
+            3          107           40
+            2          110           30
+
+2 rows selected. (0.002410 sec) Committed. (0.000010 sec) 
+Execute OK. (0.007554 sec) Committed. (0.002461 sec) 
+Statistics updated successfully: 1 table, 7 columns.
+Execute OK. (0.004034 sec) Committed. (0.001337 sec) 
+
+=== <Result of EVALUATE Command in Line 206> ===
+
+  Result              
+======================
+  'Case 16: an index gives the sort order and the ORDER BY is skipped, the failing row is not reached or is before the offset'
+
+Execute OK. (0.000051 sec) Committed. (0.000059 sec) 
+
+=== <Result of SELECT Command in Line 208> ===
+
+           id            v            w
+=======================================
+           30          110          300
+           19          107          190
+            8          104           80
+           38          103          380
+           27          100          270
+
+5 rows selected. (0.003248 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 212> ===
+
+           id            v            w
+=======================================
+           11           13          110
+           22           16          220
+           33           19          330
+            3           20           30
+
+4 rows selected. (0.002332 sec) Committed. (0.000011 sec) 
+Execute OK. (0.007784 sec) Committed. (0.002067 sec) 
+6 rows affected. (0.002496 sec) Committed. (0.000013 sec) 
+
+=== <Result of EVALUATE Command in Line 220> ===
+
+  Result              
+======================
+  'Case 17: the block as a correlated subquery, an outer column is read by its output item only'
+
+Execute OK. (0.000042 sec) Committed. (0.000073 sec) 
+
+=== <Result of SELECT Command in Line 221> ===
+
+           id            k           c2                     w
+=============================================================
+            1            2          100                   197
+            2            2          200                   297
+            3            2          200                   297
+            4            3          100                   195
+            5            3         NULL                  NULL
+            6            2          100                   197
+
+6 rows selected. (0.003043 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 226> ===
+
+           id            k           c2                     w
+=============================================================
+            1            2          100                    30
+            2            2          200                    20
+            3            2          200                    20
+            4            3          100                    30
+            5            3         NULL                     0
+            6            2          100                    30
+
+6 rows selected. (0.002666 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 231> ===
+
+           id            k           c2                     w
+=============================================================
+            1            2          100                   144
+            2            2          200                   244
+            3            2          200                   244
+            4            3          100                   173
+            5            3         NULL                  NULL
+            6            2          100                   144
+
+6 rows selected. (0.002663 sec) Committed. (0.000011 sec) 
+Execute OK. (0.000092 sec) Committed. (0.000039 sec) 
+
+=== <Result of SELECT Command in Line 237> ===
+
+           id                     w
+===================================
+            1                   144
+            2                   244
+            3                   244
+            4                   173
+            5                  NULL
+            6                   144
+
+6 rows selected. (0.002740 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 238> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (b)
+
+  rewritten query: (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))
+
+  INDEX SCAN (a.i28839_a_v) (key filter: a.g=o.k, covered: true)
+  skip order by: true
+
+  rewritten query: (select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 )
+
+  TABLE SCAN (d3201)
+
+  rewritten query: (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2))
+
+  INDEX SCAN (o.pk_t28839_k_id) ()
+  skip order by: true
+
+  rewritten query: select o.id, (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2)) from [dba.t28839_k] o order by 1
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 29, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.t28839_k.pk_t28839_k_id), (btree time: 0, fetch: 7, ioread: 0, readkeys: 6, filteredkeys: 6, rows: 6) (lookup time: 0, rows: 6)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 21, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 6, rows: 6)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 21, fetch_time: 0, ioread: 0)
+            SCAN (index: dba.t28839_a.i28839_a_v), (btree time: 0, fetch: 12, ioread: 0, readkeys: 34, filteredkeys: 12, rows: 6, covered: true)
+            SUBQUERY (correlated)
+              SELECT (time: 0, fetch: 3, fetch_time: 0, ioread: 0)
+                SCAN (table: dba.t28839_b), (heap time: 0, fetch: 2, ioread: 0, readrows: 202, rows: 117)
+                SUBQUERY_CACHE (hit: 4, miss: 2, size: 150816, status: enabled)
+'
+
+1 row selected. (0.000957 sec) Committed. (0.000006 sec) 
+Execute OK. (0.003557 sec) Committed. (0.001490 sec) 
+
+=== <Result of SELECT Command in Line 240> ===
+
+           id                     w
+===================================
+            1                   144
+            2                   244
+            3                   244
+            4                   173
+            5                  NULL
+            6                   144
+
+6 rows selected. (0.003113 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 241> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (b)
+
+  rewritten query: (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: (select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 )
+
+  TABLE SCAN (d3201)
+
+  rewritten query: (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2))
+
+  INDEX SCAN (o.pk_t28839_k_id) ()
+  skip order by: true
+
+  rewritten query: select o.id, (select d3201.a_1 from ((select (select count(*) from [dba.t28839_b] b where (b.a_id>a.id))+ cast(o.c2 as bigint), a.v from [dba.t28839_a] a where a.g=o.k order by 2 for orderby_num()<= ?:0 ) as [w]) d3201 (a_1, a_2)) from [dba.t28839_k] o order by 1
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 20, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.t28839_k.pk_t28839_k_id), (btree time: 0, fetch: 7, ioread: 0, readkeys: 6, filteredkeys: 6, rows: 6) (lookup time: 0, rows: 6)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 12, fetch_time: 0, ioread: 0)
+        SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 6, rows: 6)
+        SUBQUERY (uncorrelated)
+          SELECT (time: 0, fetch: 12, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.t28839_a), (heap time: 0, fetch: 6, ioread: 0, readrows: 240, rows: 60)
+            ORDERBY (time: 0, topnsort: true)
+            SUBQUERY (correlated)
+              SELECT (time: 0, fetch: 3, fetch_time: 0, ioread: 0)
+                SCAN (table: dba.t28839_b), (heap time: 0, fetch: 2, ioread: 0, readrows: 202, rows: 117)
+                SUBQUERY_CACHE (hit: 4, miss: 2, size: 150816, status: enabled)
+'
+
+1 row selected. (0.000357 sec) Committed. (0.000005 sec) 
+Execute OK. (0.057529 sec) Committed. (0.002398 sec) 

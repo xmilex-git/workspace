@@ -1,0 +1,4 @@
+[ctp-run] provenance: install=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9191/runtime/f29/CUBRID image=docker.io/cubridci/cubridci@sha256:16034cb1f0965880f62b8b95477c7a6bf6561e28701cfb9c01dbef7131830608 ctp=01c8d8f testcases=cubrid-testcases@as-is:/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9191/tc-adhoc(8c1a97c3b0b5) suite=sql shards=1 ref-src=--testcases-as-is volatile=/home/CUBRID/databases pinned=data_buffer_size=512M,parallelism=4,max_parallel_workers=100,max_clients=20 plan=lpt
+[ctp-run] ERROR: RESULT: FAILED
+error: recipe `ctp` failed with exit code 1
+exit 1
