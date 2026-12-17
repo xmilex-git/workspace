@@ -16,6 +16,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | C8 | safety | `C8_RefcountNoUaf`: A query-lifetime context (`query_ctx`) never frees while any RPC or parallel worker thread is attached (`ActiveCount > 0`); concurrent `KILL`/end sets `destroyPending` so the last detaching thread destroys it cleanly (zero UAF). | CBRD-28848 Q11=A (confirmed) |
 | C9 | safety | `C9_QueryMemExact`: Global query-lifetime runtime memory counter matches `ctxMem` and the exact sum of shard live memory, returning to `0` on immediate or deferred safety-net destruction (zero leak). | CBRD-28848 Q11=A, Q13=A (confirmed) |
 | C10 | safety | `C10_ShardOwnershipExclusive`: Each `query_ctx` shard has at most one active owner thread at a time (`Threads ∪ {"detached", "none"}`), live owners must be attached, `AdoptShard` transitions exclusively from `"detached"` (no double-adopt or use-after-transfer), and `shardRemote[s] <= shardLive[s]`. | CBRD-28848 Q12=A/(a), Q12-3=1 (confirmed) |
+| C11 | safety | `C11_CacheNoAba`: Per-heap `last_qctx`/`last_shard` cache is tagged with a monotonically increasing unique `qctx->gen` (`lastCtxGen[t] <= ctxGen`), so recycling a parked `spare_qctx` at the same address never lets an undetached parallel worker bypass the `inline_shard` CAS (`inlineUsed`) or dereference a freed heap shard; residual `inlineStaleOwner` is cleared when parked. | CBRD-28848 `d0bc4b3f8b` (`cbrd_27594.sql` fix) |
 
 ## Refinement map (Design — pre-implementation)
 
@@ -32,7 +33,8 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `ShardLocalAlloc` / `ShardLocalFree` | `rtmem_qctx_alloc` / `rtmem_free` (`owner_tid == self_tid`) | thread-exclusive shard freelist (0 locks, 0 atomics) |
 | `RemoteFreePush` / `OwnerDrainRemote` | `rtmem_free` cross-thread (`query_hash_join.c` `HJOIN_EXCH_BATCH`) | lock-free MPSC CAS push + owner `atomic_exchange(NULL)` drain |
 | `AdoptShard` | `rtmem_qctx_adopt_shard` (`BUILDVALUE_OPT` barrier, RPC attach) | O(1) CAS `DETACHED -> self_tid` + `remote_free` drain |
-| `Detach` / `RequestDestroy` | `rtmem_qctx_detach` / `rtmem_qctx_destroy` (`QMGR_QUERY_ENTRY`) | atomic refcount + `destroyPending` safety-net bulk reclaim |
+| `Detach` / `RequestDestroy` | `rtmem_qctx_detach` / `rtmem_qctx_destroy` (`QMGR_QUERY_ENTRY`) | atomic refcount + `destroyPending` safety-net bulk reclaim + park into `spare_qctx` (clears caller's `last_qctx` and `inline_shard.owner_tid`/`qctx`) |
+| `UndetachedWorkerTouch` / `HeapClear` | `rtmem_qctx_get_or_create_shard` (e.g. `px_query_task`) / `rtmem_heap_clear_internal` | generation-checked `last_qctx` cache hit/miss, `inline_shard_used` CAS `0 -> 1`, and request-end cache drop |
 
 ## Fault table
 
@@ -70,11 +72,14 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `QueryCtxHandoff.mutant-leak-deferred.cfg` | C9 | Forgets to subtract `ctxMem` from `gQueryMem` on deferred destroy |
 | `QueryCtxHandoff.mutant-use-after-transfer.cfg` | C10 | Former owner writes locally to a detached/transferred shard |
 | `QueryCtxHandoff.mutant-double-adopt.cfg` | C10 | Second thread steals an actively owned shard without CAS on `"detached"` |
+| `QueryCtxHandoff.mutant-last-qctx-aba.cfg` | C8, C11 | Models pre-fix `last_qctx` cache without `qctx->gen` or `HeapClear` drop; catches UAF of freed non-inline heap shard `"s2"` after `spare_qctx` reuse |
+| `QueryCtxHandoff.mutant-inline-shard-aba.cfg` | C10, C11 | Same `last_qctx_aba` mutant without clearing `inline_shard.owner_tid` on `spare_qctx` park; catches ABA double-use bypassing `inline_shard_used` CAS on `"s1"` |
 | `QueryCtxHandoff.witness-handoff.cfg` | `AttachForFetch` | Proves cross-RPC thread handoff (T1 -> T2) is reachable |
 | `QueryCtxHandoff.witness-concurrent-px.cfg` | `ParallelWorkerAttach` | Proves concurrent coordinator+worker attach (`ActiveCount >= 2`) is reachable |
 | `QueryCtxHandoff.witness-deferred-kill.cfg` | `RequestDestroy` (busy) | Proves concurrent kill defers destroy until last active thread detaches |
 | `QueryCtxHandoff.witness-adopt-and-remote.cfg` | `AdoptShard` + `RemoteFreePush` | Proves O(1) shard transfer and streaming MPSC `remote_free` coexist cleanly |
 | `QueryCtxHandoff.witness-account-outlives-ctx.cfg` | `ReleaseAccountRef` | Proves `workmem_query_account_t` safely outlives `query_ctx` destroy (`unlinked -> absent`) while referenced externally |
+| `QueryCtxHandoff.witness-spare-recycle.cfg` | `CreateAndAttach` (recycled) | Proves `spare_qctx` address recycling across generations (`spareParked -> live`) is reachable |
 
 ## Why the initial model missed the `cbrd_28247` / policy-toggle bugs
 
@@ -82,17 +87,19 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 - **`rtmem_qctx` StoreLoad race**: the initial `QueryCtxHandoff.tla` modeled `Detach` (decrement + read `destroyPending`) and `RequestDestroy` (write `destroyPending` + read `ActiveCount`) as single sequentially-consistent transitions, hiding x86-64 TSO StoreLoad reordering; fixed by unifying into a single atomic `ctxRefs` (owner ref 1 dropped once via `atomic_exchange(destroy_pending, 1) == 0`) and pinned by `mutant-storeload-split.cfg`.
 - **`work_memory_policy` toggle drift**: the initial `RuntimeMemManager.tla` had no dynamic `TogglePolicy` transition; added `policy`, `countedInAuto`, `gActiveAuto`, idle-zero invariant in `C3_IdleClean`, and `mutant-policy-toggle-drift.cfg`.
 - **C4 idle-pool abort & C1/C2/C10 code↔model sync**: `MonitorAbortLargest` previously guarded on `gFreeable = 0`, which matched neither idle client-waiting threads (which self-drain only on next activity) nor the fixed `total - freeable > limit` (`gUntunable + gTunable > HardLimit`) guard in `runtime_memory.c`. Updated `MonitorAbortLargest` and `badAbortWithFreeable` accordingly (`mutant-skip-reclaim` still killed). In code, `C1` (double-count) was fixed via `workmem_area_t::backed_by_heap` + `rtmem_workbuf_alloc`, `C2` uses lock-free CAS pre-reservation on `g_wm_grant.granted_bytes` (linearized at the successful CAS, matching `AcquireWorkarea`), and `C10` (worker attach) is enforced uniformly by `rtmem_worker_guard` (including hash-join workers).
+- **`last_qctx`/`last_shard` ABA & `inline_shard` race (`cbrd_27594.sql`)**: `QueryCtxHandoff.tla` did not previously model the per-heap `last_qctx`/`last_shard` fast-path cache, `spare_qctx` address recycling, or `inline_shard_used` CAS acquisition (`0 -> 1`). An undetached parallel worker (such as `px_query_task` inside its parent barrier) kept `last_qctx`/`last_shard` pointing at a recycled `spare_qctx` whose residual `inline_shard.owner_tid` still matched the worker, letting it bypass the `inline_shard_used` CAS and collide concurrently with another thread on `&qctx->inline_shard` (or dereference a freed heap shard). Added `ctxGen`, `spareParked`, `inlineUsed`, `inlineStaleOwner`, `lastCtxGen`, `lastShard`, `UndetachedWorkerTouch`, `HeapClear`, `C11_CacheNoAba`, and `mutant-last-qctx-aba.cfg`.
 
 ## Result
 
-- Date: 2026-12-18 (`--final` full check, updated after C4 `total - freeable > limit` sync)
-- Verdict: **`RESULT: OK`** (35/35 cfgs passed; TLAPS 요청 없음)
-- Run dir: `.git_ignored_dir/scratch/tla/CBRD-28848-20261218-043643-1988591`
+- Date: 2026-12-18 (`--final` full check, updated after `cbrd_27594.sql` `last_qctx` ABA / `spare_qctx` recycling / `inline_shard` CAS extension)
+- Verdict: **`38/38` cfgs passed** (TLAPS 요청 없음):
+  - `QueryCtxHandoff*` (17/17 PASS, 0 failed): `.git_ignored_dir/scratch/tla/CBRD-28848-20261218-071615-2892842` (`--final --only 'QueryCtxHandoff*'`)
+  - Unchanged `RuntimeMemManager` (13/13 PASS) & `ParallelRuntimeMem` (8/8 PASS): `.git_ignored_dir/scratch/tla/CBRD-28848-20261218-065640-2831071` (`--final`, identical spec SHA-256s)
 - Spec SHA-256:
   - `RuntimeMemManager.tla`: `e9328b66e2570a1b3bea9513b08e35d3d4c126aa150b961613e00b531c2459c8`
   - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
-  - `QueryCtxHandoff.tla`: `b03df4e2c6a9ad24e51a249d061997d1ce110eb326cc37cc2938d610bc696cea`
+  - `QueryCtxHandoff.tla`: `f556f2b434ee9b1972f808720fb72c75e61f241d57e952af9fbf1772da5d69ca`
 - Summary per module:
-  - `RuntimeMemManager`: main PASS (`2,161,633/328,344`, depth 47, 26s), `scale-1` PASS (`89,881,467/9,898,157`, depth 45, 998s), 6/6 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (11s)**.
-  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (6s)**.
-  - `QueryCtxHandoff`: main PASS (`197,193/29,620`, depth 20, 4s), `scale-1` PASS (`420,609/58,876`, depth 22, 7s), 6/6 mutants killed, 5/5 witnesses reached, **`apalache-indinv` PASS (8s)**.
+  - `RuntimeMemManager`: main PASS (`2,161,633/328,344`, depth 47, 26s), `scale-1` PASS (`89,881,467/9,898,157`, depth 45, 919s), 6/6 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (11s)**.
+  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 1s), `scale-1` PASS (`177,603/24,876`, depth 27, 2s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (5s)**.
+  - `QueryCtxHandoff`: main PASS (`5,910,749/776,565`, depth 23, 69s), `scale-1` PASS (`11,905,942/1,490,695`, depth 25, 110s), **8/8 mutants killed** (incl. `mutant-last-qctx-aba` → `C8_RefcountNoUaf` depth 8, `mutant-inline-shard-aba` → `C10_ShardOwnershipExclusive` depth 8), **6/6 witnesses reached** (incl. `witness-spare-recycle` depth 6), **`apalache-indinv` PASS (8s)**.
