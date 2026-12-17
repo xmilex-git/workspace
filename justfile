@@ -505,6 +505,8 @@ gate-plan OLD_BASE NEW_BASE HEAD="HEAD":
 #   CTP_PIN_PARAMS=0     keep the install's server params. Default: every CTP server runs the engine
 #                        defaults data_buffer_size=512M parallelism=4 max_parallel_workers=100, plus
 #                        max_clients=20 for sql/medium (ADR 0017 D8); an explicit CONF= still wins
+#   CTP_INSTALL_CONF=any  run on an install conf that is neither its build's factory template nor the campaign
+#                        conf (default: refused with the differing lines; ctp-run P4)
 #   CTP_CORE_STORE=<dir>  where shard cores go (default /bench/hdd/core/ctp; shard_N/cores is a symlink into it)
 #   CTP_ARGS="…"  extra ctp_run.sh flags, verbatim
 # ---------------------------------------------------------------------------

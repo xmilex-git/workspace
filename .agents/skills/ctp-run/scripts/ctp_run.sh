@@ -557,8 +557,8 @@ materialize_tc_worktree_unlocked() {
 
 PROVENANCE=""
 build_provenance() {
-  PROVENANCE="$(printf 'install=%s image=%s ctp=%s testcases=%s@%s(%.12s) suite=%s shards=%s ref-src=%s volatile=%s pinned=%s plan=%s' \
-    "${ARG_BUILD:-<none>}" "$ARG_IMAGE" "$(ctp_revision)" \
+  PROVENANCE="$(printf 'install=%s install-conf=%s image=%s ctp=%s testcases=%s@%s(%.12s) suite=%s shards=%s ref-src=%s volatile=%s pinned=%s plan=%s' \
+    "${ARG_BUILD:-<none>}" "$INSTALL_CONF_LABEL" "$ARG_IMAGE" "$(ctp_revision)" \
     "$SUITE_TCREPO" "$TC_REF" "${TC_SHA:-unknown}" "$ARG_SUITE" "$NSHARDS" "${TC_REF_SRC:-n/a}" \
     "$(printf '%s' "${VOLATILE_TARGETS:-off}" | tr ' ' ',')" "$(pinned_label | tr ' ' ',')" "$(printf '%s' "$PLAN_LABEL" | tr ' ' '_')")"
 }
@@ -570,6 +570,7 @@ write_provenance() {
   {
     printf 'suite\t%s\n' "$ARG_SUITE"
     printf 'install\t%s\n' "${ARG_BUILD:-}"
+    printf 'install_conf\t%s\n' "$INSTALL_CONF_LABEL"
     printf 'image\t%s\n' "$ARG_IMAGE"
     printf 'image_digest\t%s\n' "$(podman image inspect "$ARG_IMAGE" --format '{{.Digest}}' 2>/dev/null || echo unknown)"
     printf 'ctp\t%s\t%s\n' "$ARG_CTP" "$(ctp_revision)"
@@ -596,6 +597,94 @@ write_provenance() {
 # Host preflight — podman must exist for a real run. Runs BEFORE any
 # work dirs are created, so a missing podman leaves nothing behind.
 #####################################################################
+#####################################################################
+# Install conf check (ctp-run P4). Every suite's server starts from the install's
+# conf/cubrid.conf ([common] for shell/HA, plus CTP's section for sql/medium), so a
+# session or smoke conf left there changes what the cases test. Accepted states:
+# cubrid.conf equal to the factory template of the build's own commit (what
+# `just incr` installs) or to the campaign conf (what `just build` applies), and
+# cubrid_broker.conf equal to its factory template. Anything else is refused with
+# the differing lines; CTP_INSTALL_CONF=any runs with it and records that.
+#####################################################################
+INSTALL_CONF_MODE="${CTP_INSTALL_CONF:-check}"
+INSTALL_CONF_LABEL="unchecked"
+CAMPAIGN_CONF="${CTP_CAMPAIGN_CONF:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/cubrid.conf}"
+
+# key=value lines of a conf (file or stdin) without comments, blanks or spaces, in file order
+conf_norm() {
+  sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "${1:--}"
+}
+
+# The build's commit as the install's library names it (11.5.0.3555-7fd03fc -> 7fd03fc).
+install_build_sha() {
+  local lib ver
+  lib="$(ls "$ARG_BUILD"/lib/libcubrid.so.* 2>/dev/null | head -1 || true)"
+  [ -n "$lib" ] || return 0
+  ver="$(grep -a -m1 -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{7,}' "$lib" 2>/dev/null | head -1 || true)"
+  [ -n "$ver" ] && printf '%s' "${ver##*-}"
+  return 0
+}
+
+# Print "<repo> <rev>" of the factory template conf/<name>: the build's commit when an
+# engine clone has it, else origin/develop (a CI build of a fork PR head); nothing if none.
+factory_template_rev() {
+  local name="$1" sha="$2" repo rev
+  for rev in "$sha" origin/develop; do
+    [ -n "$rev" ] || continue
+    for repo in "${CTP_ENGINE_REPO:-}" "$ARG_WS" "$HOME/dev/cubrid-worktree/develop"; do
+      [ -n "$repo" ] && [ -d "$repo" ] || continue
+      if git -C "$repo" cat-file -e "$rev:conf/$name" 2>/dev/null; then
+        printf '%s %s' "$repo" "$rev"
+        return 0
+      fi
+    done
+  done
+  return 0
+}
+
+check_install_confs() {
+  case "$INSTALL_CONF_MODE" in
+    check|any) : ;;
+    *) die "CTP_INSTALL_CONF must be 'check' or 'any' (got: '$INSTALL_CONF_MODE')" ;;
+  esac
+  local sha name inst fac src repo rev state labels="" bad=0
+  sha="$(install_build_sha)"
+  for name in cubrid.conf cubrid_broker.conf; do
+    [ -f "$ARG_BUILD/conf/$name" ] || die "the install has no conf/$name: $ARG_BUILD"
+    inst="$(conf_norm "$ARG_BUILD/conf/$name")"
+    src="$(factory_template_rev "$name" "$sha")"
+    repo="${src%% *}"; rev="${src#* }"
+    fac=""
+    [ -n "$src" ] && fac="$(git -C "$repo" show "$rev:conf/$name" | conf_norm)"
+    if [ -n "$src" ] && [ "$inst" = "$fac" ]; then
+      state="factory@$rev"
+    elif [ "$name" = cubrid.conf ] && [ -f "$CAMPAIGN_CONF" ] && [ "$inst" = "$(conf_norm "$CAMPAIGN_CONF")" ]; then
+      state="campaign"
+    else
+      state="differs"; bad=1
+      if [ -z "$src" ]; then
+        err "conf/$name: no factory template found for build ${sha:-<unknown sha>} (looked in CTP_ENGINE_REPO, --workspace, ~/dev/cubrid-worktree/develop)."
+      else
+        err "conf/$name of $ARG_BUILD differs from the factory template ($rev:conf/$name)$([ "$name" = cubrid.conf ] && echo ' and from the campaign conf'):"
+        diff <(printf '%s\n' "$fac") <(printf '%s\n' "$inst") | grep -E '^[<>]' | sed 's/^/[ctp-run]     /' >&2 || true
+        err "  restore: git -C $repo show $rev:conf/$name > $ARG_BUILD/conf/$name$([ "$name" = cubrid.conf ] && echo "   (or: CUBRID=$ARG_BUILD just conf)")"
+      fi
+    fi
+    labels="${labels:+$labels,}$name=$state"
+  done
+  INSTALL_CONF_LABEL="$labels"
+  if [ "$bad" -eq 1 ]; then
+    if [ "$INSTALL_CONF_MODE" = any ]; then
+      warn "install conf differs; running with it because CTP_INSTALL_CONF=any (recorded in provenance)."
+      INSTALL_CONF_LABEL="any:$labels"
+    else
+      die "the install's conf is not a reference state (a smoke or session conf left behind?); restore it, or set CTP_INSTALL_CONF=any to run with it on purpose."
+    fi
+  else
+    info "install conf: $labels"
+  fi
+}
+
 host_preflight() {
   if ! command -v podman >/dev/null 2>&1; then
     err "podman is not installed or not on PATH."
@@ -2612,6 +2701,7 @@ main() {
   # podman preflight FIRST (real runs only) — before any work dirs exist.
   if [ "$ARG_DRYRUN" -eq 0 ]; then
     host_preflight
+    check_install_confs
   fi
 
   choose_shards
