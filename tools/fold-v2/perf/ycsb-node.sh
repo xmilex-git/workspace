@@ -5,6 +5,7 @@
 #   ycsb-node.sh run <label> <C|A> <round> copy pristine over the DB, start server + broker, warm up, run SECS seconds, stop
 # The YCSB kit (cubrid-perftools-internal ycsb/ycsb: lib/, workloads/, cubrid/) lies in <run>/ycsb.
 # PRE="chrt -b 0" starts cub_master and cub_server under another scheduling policy (a scheduler-sensitivity probe).
+# TARGET=<ops/s> paces the measured run at that total rate (YCSB -target), to compare latencies at one offered load.
 # FOLD=1 makes the broker hand its clients to the server (DIRECT_HANDOFF=ON, the default is OFF = cub_cas).
 # Conf: the standard perf conf with max_clients=250 (100 client threads; a folded session is a server client).
 # Exception to unit_tests/fold (#739): release performance benchmark on perf-node0/1 (UNIT_TESTS builds cannot be timed).
@@ -48,7 +49,7 @@ run)
   up $T
   yc $Y/workloads/workloadc -t $THREADS -p operationcount=$WARM > "$O/$T.warm" 2>&1
   [ -n "${HOOK:-}" ] && { bash "$HOOK" $T > "$O/$T.hook" 2>&1 & }
-  yc $WF -t $THREADS -p operationcount=2000000000 -p maxexecutiontime=$SECS > "$O/$T.out" 2>&1
+  yc $WF -t $THREADS -p operationcount=2000000000 -p maxexecutiontime=$SECS ${TARGET:+-target $TARGET} > "$O/$T.out" 2>&1
   wait
   cas=$(pgrep -c cub_cas); srv=$(ps -o nlwp= -C cub_server | tr -d ' ')
   down $T

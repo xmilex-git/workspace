@@ -239,6 +239,8 @@ path to the end.
 
 ## Result
 
+2026-12-16 (#727, the request start's clear is `xlogtb_set_interrupt` called in place, no `enter_server`; spec unchanged), `tools/tla/tla-check --final docs/tla/CBRD-27430-B5`: **`RESULT: OK`**, 42 cfgs PASS, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-B5-20261216-201233-2838883`: the main and scale distinct state counts are the 2026-12-13 run's (`ThinCancel` 8,499, `.driver` 59,673, `.scale-3` 60,435, `.scale-driver-4` 778,163, `DirectConnectFd` 1,519, `.scale-3` 19,803), 3 Apalache `IndInv`. Path items at the landed `cas-fold-v2` `3dd812c5d4`: ThinCancel 24 and ThinCancelTrace 18, `_mc` twins included, pass.
+
 2026-12-13 (#706, `ThinCancel`'s request start clears the interrupt, three mutants and `close_before_unreg`
 removed), `tools/tla/tla-check docs/tla/CBRD-27430-B5`: **`RESULT: OK`**, 42 cfgs PASS, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-B5-20261213-093454-2605957`: `ThinCancel` 26,457 / 8,499 (depth 27),
