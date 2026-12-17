@@ -366,3 +366,23 @@ sum).
 
 Dead expressions: inline `\* dead-ok:` in `FixCount.tla`. Bounds: K = 2 fixes per thread, two threads, one daemon pass;
 scale K = 3.
+
+## Round 2 measurements (Q2: perfmon's global counters in thread shards; owner: "성능이 빨라진다면")
+
+Builds (release, develop `54147d8ecf`): G = branch `CBRD-29037` `1a9e5aaa91` (D4), libcubrid sha256
+`220a54d801828fdd…`; S = G + prototype `23b60bb981` (`perfmon_add_at_offset` and both timer updaters write row
+`thread_p->index & 63` of 64 rows of `n_stat_values`, `xperfmon_server_copy_global_stats` folds the rows),
+`371ef00ee9705d16…`. Both read 72,773 ioreads and 73,159 fetches on the N = 1 cold scan, as base does; G's SHOW TRACE
+and SHOW EXEC STATISTICS values equal base's (9,094 / 9,096 ioreads). Conf `parallelism=1`, `data_buffer_size=512M`,
+statdump `-i 1 -c` watching, CPUs 48–63 (`taskset`), order G S S G G S per workload, a fresh server per run, load
+average 54–62 during the runs.
+
+| workload (N = 8) | wall median (range) G → S | cycles:u median (range) G → S | instructions:u G → S |
+|---|---|---|---|
+| cold scans (8 tables × 1 M rows in rotation) | 1.273 s (1.250–1.281) → 1.273 s (1.263–1.291) | 15.81 G (15.77–16.02) → 15.41 G (15.34–15.43) | 23.49 G → 23.52 G |
+| warm scans (`s1` × 16 per session) | 1.423 s (1.418–1.440) → 1.344 s (1.342–1.415) | 27.92 G (27.78–28.22) → 26.96 G (26.75–27.07) | 44.56 G → 44.62 G |
+| OLTP (PK point selects, 8 × 4,000) | 2.108 s (2.107–2.273) → 2.209 s (2.147–2.255) | 10.19 G (10.08–10.83) → 10.65 G (10.27–10.74) | 3.794 G → 3.813 G |
+
+Locked loads are the same in G and S (S still adds atomically, to an uncontended row). The page flush daemon's
+zeroing pass runs on its period (`page_bg_flush_interval_msecs` 1,000 by default, `system_parameter.c:1913`), so its
+4,235 cross-thread stores per pass cost nothing measurable.
