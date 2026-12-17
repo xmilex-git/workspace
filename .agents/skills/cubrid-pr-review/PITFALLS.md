@@ -309,9 +309,10 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: this review
 
 ### P45 — the merge-prefix ask that the real data refuted
-- Rule: A fix direction a review proposes with an expected effect is first run on the real values, by a script over the table's data that reproduces the code's procedure and matches the current code's measured count, and the comment quotes the simulated numbers with that basis, never a prediction.
+- Rule: A fix direction a review proposes with an expected effect is first run on the real values, by a script over the table's data that reproduces the code's procedure and matches the current code's measured count, and the comment quotes the simulated numbers with that basis, never a prediction; a proposed skip condition also runs on the shape the PR's own goal names with the condition's action inside the load (a periodic reclaim that resets its baseline while the load still holds the memory it frees afterwards).
 - Applies at: Step 3c, Step 6
 - Case (2026-12-07, PR #8906 r4): the planned ask "keep an 8-byte normalized-key prefix per merge head" was run on the 6,001,215 `l_comment` values in load order with 253 runs. The linear-insertion merge reproduced the measured counts (9.48 against 10.45 per row at 8 inputs, 7.96 against 8.42 at 4), and the 8-byte prefix told apart only 9.5% of the head comparisons, because merge heads sit next to each other in key order. A tree of losers with offset-value codes (2-byte value) decided 68.9% of them and was posted instead.
+- Case (2026-12-17, PR #9278 r1 -> r2, CBRD-28844): r1 proposed trimming only when RSS grew 64 MB past the RSS right after the last trim, measured on perf-node0 with a 40-session burst that ended before the first trim. The author adopted it in 31a8e91c6, and r2 found that a trim during a load sets the baseline at the peak, so the memory the load frees afterwards stays: XASL cache filled with 2,000 queries then dropped by `cubrid plandump -d` kept 929,468 KB for 10 rounds, against 711,292 KB on 3b778ec8c. r2 requested changes against the reviewer's own r1 suggestion and posted a skip cap only after the same server demo showed it (704,676 KB).
 - Source: this review
 
 ### P46 — the isolation failures QA listed were not all the affected cases
