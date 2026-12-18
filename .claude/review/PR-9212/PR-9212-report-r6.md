@@ -9,11 +9,11 @@
 **리뷰 일시:** 2026-12-18
 **리뷰 결정:** 게시 없음. r5 엔진 Approve `6363540379` (`f0f8b4cd25`)와 TC #5040 Approve `6363540473`을 그대로 둔다 (critical 결함 없음, cubrid-orchestrate P52)
 
-> **TL;DR** (Non-blocking): 범위는 증분 `f0f8b4cd25..3a98295600`이고 critical 결함(오답, 크래시, 데이터 손실, hang, 큰 회귀)만 찾았다. 찾은 것은 없다. 이번 증분이 새로 병렬로 읽게 한 scan(DISTINCT, 키와 순서 무관 집계만 읽는 GROUP BY, 자기 ORDER BY 블록, ORDER BY가 있는 UNION ALL의 피연산자, hash build 입력)을 head·이전 head·develop optdebug에서 돌렸다. SQL이 약속하는 순서 서명은 head의 반복 실행과 직렬 쌍둥이가 모두 같고, 달라지는 것은 ORDER BY 동순위 안의 순서뿐이다.
+> **TL;DR** (Non-blocking): 범위는 증분 `f0f8b4cd25..3a98295600`이고 critical 결함(오답, 크래시, 데이터 손실, hang, 큰 회귀)만 찾았다. 찾은 것은 없다. 이번 증분이 새로 병렬로 읽게 한 scan(DISTINCT, 키와 순서 무관 집계만 읽는 GROUP BY, 자기 ORDER BY 블록, ORDER BY가 있는 UNION ALL의 피연산자, hash build 입력)을 head·이전 head·develop optdebug에서 돌렸다. SQL이 약속하는 순서 서명은 head의 반복 실행과 직렬 쌍둥이가 모두 같고, 달라지는 것은 ORDER BY 동순위 안의 순서와, hash join에서 probe 행 하나에 붙는 build 행들의 순서뿐이다.
 
 ## Summary
 
-- **변경 요약**: soheejung-cs 인라인 2건(정렬 뷰를 묶은 UNION ALL과 CONNECT BY 뷰를 순서를 지닌 list로 보기, serial `NEXT_VALUE`·키 없는 WHERE의 세션 변수가 있는 블록은 입력 list를 순서 미관측으로 표시하지 않기)과 Hamkua 코멘트 7795145553의 q1~q3(조인 안쪽·hash build 입력·자기 ORDER BY 블록·ORDER BY가 있는 UNION ALL의 피연산자가 읽는 정렬된 list를 병렬로)을 반영했다.
+- **변경 요약**: soheejung-cs 인라인 2건(정렬 뷰를 묶은 UNION ALL과 CONNECT BY 뷰를 순서를 지닌 list로 보기, serial `NEXT_VALUE`·컬럼 참조 없는 WHERE의 세션 변수가 있는 블록은 입력 list를 순서 미관측으로 표시하지 않기)과 Hamkua 코멘트 7795145553의 q1~q3(조인 안쪽·hash build 입력·자기 ORDER BY 블록·ORDER BY가 있는 UNION ALL의 피연산자가 읽는 정렬된 list를 병렬로)을 반영했다.
 - **주요 이슈**: 없음
 - **확인 필요 사항**: 없음
 
@@ -34,7 +34,7 @@ r5까지의 판정(충족)은 그대로 두고, 이번 증분이 바꾼 항목�
 | 항목 | PR 상태 | 판정 |
 |---|---|---|
 | UNION ALL·CONNECT BY 뷰의 순서 보존 (soheejung-cs 4958204774) | `f38b193555`: `is_ordered_list_source ()`가 UNION ALL(피연산자 하나라도 정렬)과 plain CONNECT BY 블록을 순서를 지닌 list로 본다. TC Case 25~32 쌍둥이와 같음 | 충족 |
-| 집계 인자·select list·WHERE의 `NEXT_VALUE`, 키 없는 WHERE의 세션 변수 (soheejung-cs 4958204784) | `6a35e7c6fe`: `ROW_ORDER_BOUND`, `if_pred`·`after_join_pred`·`during_join_pred`·GROUP BY 집계 인자 검사, 공유 뷰 제외. Case 33~37 쌍둥이와 같음. `ROW_ORDER_BOUND`는 `follows_row_order`에서만 읽혀 scan을 직렬로 만들지 않는다 | 충족 |
+| 집계 인자·select list·WHERE의 `NEXT_VALUE`, 컬럼 참조 없는 WHERE의 세션 변수 (soheejung-cs 4958204784) | `6a35e7c6fe`: `ROW_ORDER_BOUND`, `if_pred`·`after_join_pred`·`during_join_pred`·GROUP BY 집계 인자 검사, 공유 뷰 제외. Case 33~37 쌍둥이와 같음. `ROW_ORDER_BOUND`는 `follows_row_order`에서만 읽혀 scan을 직렬로 만들지 않는다 | 충족 |
 | Hamkua q1~q3 병렬 복원 | `3a98295600`, `f38b193555`: `scan_ptr` 체인, hash build 입력, `sorts_own_output`, ORDER BY 있는 UNION ALL 피연산자 표시. Case 38~42 trace `parallel workers` | 충족 |
 
 ## develop 대비 달라지는 것
@@ -53,7 +53,7 @@ r5 표에 더해 이번 증분이 바꾸는 것만 적는다.
 | 시나리오 | 근거 | 판정 |
 |---|---|---|
 | UNION ALL·CONNECT BY 뷰, 이를 구동하는 hash join | Case 25~32 | 충족 |
-| `NEXT_VALUE`·키 없는 WHERE 세션 변수·공유 뷰 | Case 33~37 | 충족 |
+| `NEXT_VALUE`·컬럼 참조 없는 WHERE 세션 변수·공유 뷰 | Case 33~37 | 충족 |
 | hash build 입력·NL 안쪽·자기 ORDER BY·UNION ALL ORDER BY·DISTINCT/GROUP BY/MEDIAN 병렬 | Case 38~42 (trace) | 충족 |
 | 첫 행 열을 읽는 GROUP BY, ROWNUM 있는 DISTINCT/GROUP BY 직렬 가드 | Case 43, 44 | 충족 |
 | CONNECT BY 블록의 세션 변수 컷오프 | Case 45~50 | 충족 |
