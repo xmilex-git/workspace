@@ -21,7 +21,15 @@
      C4 (NoUploadCancelMissed): A cancel accepted while an upload is open - between the upload's
          requests or too late to stop the request that was running - ends the upload: its next
          data or end request ends interrupted, unless the driver aborts the upload first. A
-         session with no request running and no upload open keeps no interrupt.
+         session with no request running and no upload open keeps no interrupt of a cancel.
+     C5 (KillKept): another transaction's KILL QUERY on the session's transaction is not dropped by
+         the session's request boundaries: they clear only the interrupt the session's cancel set
+         (tdes->cancel_interrupt), so a KILL QUERY sent while the session waits ends its next
+         request that checks the interrupt (ER_INTERRUPTED), as a CAS process clears only the
+         interrupt its own cancel signal set. Accepted, as with a CAS process: a boundary that clears
+         the session's cancel drops a KILL QUERY pending with it (one flag).
+
+   Another transaction's KILL QUERY (Kill, at most MaxKill) sets the same interrupt at any moment.
 
    Two clients share the server side (handle_cancel, the request bracket): Client = "thin" is
    the thin csql (one cancel thread, drained before the next request; it opens no upload),
@@ -30,6 +38,7 @@
 
    Constants:
      MaxReq     maximum sequential requests the client issues
+     MaxKill    KILL QUERYs other transactions send
      MaxFrames  frames per request (1 = final only, 2 = 1 partial + final)
      DrainMode  "drain" (client waits for in-flight cancel EOF before next request)
                 | "none" (fire-and-forget cancel, no wait before next request)
@@ -40,13 +49,16 @@
                 | "clear_on_partial"  (cdb9da11e csql_wire.c:1003: clears awaiting on partial frame)
                 | "exec_only"         (6a06b1e675: a cancel is accepted only while a request executes)
                 | "ack_no_upload"     (an idle cancel is accepted but an open upload is not interrupted)
-                | "no_keep"           (request end clears the interrupt although the upload stays open) *)
+                | "no_keep"           (request end clears the interrupt although the upload stays open)
+                | "clear_always"      (the request boundaries clear the interrupt whether or not the
+                                       session's cancel set it) *)
 EXTENDS Integers, FiniteSets
 
-CONSTANTS MaxReq, MaxFrames, Mutant, Client
+CONSTANTS MaxReq, MaxFrames, MaxKill, Mutant, Client
 
 \* apalache-type: MaxReq Int
 \* apalache-type: MaxFrames Int
+\* apalache-type: MaxKill Int
 \* apalache-type: Mutant Str
 \* apalache-type: Client Str
 \* apalache-type: cltState Str
@@ -82,6 +94,12 @@ CONSTANTS MaxReq, MaxFrames, Mutant, Client
 \* apalache-type: wIdleAck Bool
 \* apalache-type: wLateKept Bool
 \* apalache-type: wAbortClear Bool
+\* apalache-type: mark Bool
+\* apalache-type: kills Int
+\* apalache-type: killPend Bool
+\* apalache-type: killIdle Bool
+\* apalache-type: killLost Bool
+\* apalache-type: wKillHit Bool
 
 VARIABLES cltState,       \* "idle" | "wait" | "done"
   cltReq,         \* 0..MaxReq: request currently issued or last completed
@@ -96,7 +114,7 @@ VARIABLES cltState,       \* "idle" | "wait" | "done"
   srvState,       \* "idle" | "exec"
   srvReq,         \* 0..MaxReq: request server is executing (0 when idle)
   tranInt,        \* session transaction interrupt flag
-  intOrigin,      \* 0..MaxReq: request number whose cancel set tranInt (99 = spoof)
+  intOrigin,      \* 0..MaxReq: request number whose cancel set tranInt (99 = spoof, 98 = a driver's cancel, 97 = a KILL QUERY)
   cancelNet,      \* set of in-flight CANCEL messages [req |-> r, sid |-> 1|2, id |-> cid]
   cancelDone,     \* set of cancel ids processed by server (for AF_UNIX EOF wait)
   nextCid,        \* next cancel id (bounded by MaxCid)
@@ -115,14 +133,23 @@ VARIABLES cltState,       \* "idle" | "wait" | "done"
   wUpHit,         \* ghost: a data or end request ended interrupted by a cancel pending at its start
   wIdleAck,       \* ghost: an idle session without an upload accepted a cancel
   wLateKept,      \* ghost: a cancel too late for its request stayed pending on the open upload
-  wAbortClear     \* ghost: an abort request ended an upload that owed a cancel
+  wAbortClear,    \* ghost: an abort request ended an upload that owed a cancel
+  mark,           \* tdes->cancel_interrupt: the session's cancel set tranInt
+  kills,          \* KILL QUERYs sent
+  killPend,       \* ghost: a KILL QUERY's interrupt is pending, neither taken nor dropped
+  killIdle,       \* ghost: the pending KILL QUERY came while no request ran
+  killLost,       \* ghost: a boundary dropped a pending KILL QUERY with no cancel of the session pending
+  wKillHit        \* ghost: a request ended interrupted by a KILL QUERY sent while no request ran
 
 vars == <<cltState, cltReq, awaiting, sem, cancelState, cancelReq, reqWire,
           partialSent, partialRecvd, replySent, srvState, srvReq, tranInt,
           intOrigin, cancelNet, cancelDone, nextCid, activeCid,
           staleInt, wrongReqInt, wrongSidInt, goodCancel, partialCancel,
           upOpen, srvKind, intAtStart, owed, validRefused, upMissed,
-          wUpHit, wIdleAck, wLateKept, wAbortClear>>
+          wUpHit, wIdleAck, wLateKept, wAbortClear,
+          mark, kills, killPend, killIdle, killLost, wKillHit>>
+
+killVars == <<mark, kills, killPend, killIdle, killLost, wKillHit>>
 
 upVars == <<upOpen, srvKind, intAtStart, owed, validRefused, upMissed,
             wUpHit, wIdleAck, wLateKept, wAbortClear>>
@@ -147,12 +174,14 @@ DrainEnabled == Mutant # "no_drain"
 CInit ==
   /\ MaxReq = 2
   /\ MaxFrames = 2
+  /\ MaxKill = 1
   /\ Mutant = "none"
   /\ Client = "thin"
 
 CInitDriver ==
   /\ MaxReq = 2
   /\ MaxFrames = 1
+  /\ MaxKill = 1
   /\ Mutant = "none"
   /\ Client = "driver"
 
@@ -170,7 +199,7 @@ TypeOK ==
   /\ srvState \in {"idle", "exec"}
   /\ srvReq \in Reqs
   /\ tranInt \in BOOLEAN
-  /\ intOrigin \in (Reqs \union {98, 99})
+  /\ intOrigin \in (Reqs \union {97, 98, 99})
   /\ cancelNet \in SUBSET [req: Reqs, sid: Sids, id: Cids]
   /\ cancelDone \in SUBSET Cids
   /\ nextCid \in 1..(MaxCid + 1)
@@ -190,6 +219,12 @@ TypeOK ==
   /\ wIdleAck \in BOOLEAN
   /\ wLateKept \in BOOLEAN
   /\ wAbortClear \in BOOLEAN
+  /\ mark \in BOOLEAN
+  /\ kills \in 0..MaxKill
+  /\ killPend \in BOOLEAN
+  /\ killIdle \in BOOLEAN
+  /\ killLost \in BOOLEAN
+  /\ wKillHit \in BOOLEAN
 
 Init ==
   /\ cltState = "idle"
@@ -225,12 +260,19 @@ Init ==
   /\ wIdleAck = FALSE
   /\ wLateKept = FALSE
   /\ wAbortClear = FALSE
+  /\ mark = FALSE
+  /\ kills = 0
+  /\ killPend = FALSE
+  /\ killIdle = FALSE
+  /\ killLost = FALSE
+  /\ wKillHit = FALSE
 
 (* Client main thread: send next request.
    With DrainEnabled, wire_roundtrip waits until any in-flight cancel thread finishes
    (cancelState = "idle" /\ sem = 0) before setting awaiting and sending the next request. *)
 SendReq ==
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cltState = "idle"
   /\ cltReq < MaxReq
   /\ reqWire = 0
@@ -253,6 +295,7 @@ SendReq ==
 RecvPartial ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cltState = "wait"
   /\ partialRecvd < partialSent
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
@@ -266,6 +309,7 @@ RecvPartial ==
 (* Client receives final reply frame CAS_CSQL_CHUNK_END after all partial frames. *)
 RecvFinal ==
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cltState = "wait"
   /\ partialRecvd = partialSent
   /\ replySent = cltReq
@@ -280,6 +324,7 @@ RecvFinal ==
 Sigint ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ Client = "thin"
   /\ cltState # "done"
   /\ awaiting = TRUE
@@ -295,6 +340,7 @@ Sigint ==
 CancelWakeSend ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cancelState = "idle"
   /\ sem = 1
   /\ awaiting = TRUE
@@ -311,6 +357,7 @@ CancelWakeSend ==
 CancelWakeDrop ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cancelState = "idle"
   /\ sem = 1
   /\ awaiting = FALSE
@@ -327,6 +374,7 @@ CancelWakeDrop ==
 CancelSend ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cancelState = "sending"
   /\ nextCid <= MaxCid
   /\ LET cid == nextCid IN
@@ -343,6 +391,7 @@ CancelSend ==
 CancelEof ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ cancelState = "wait_eof"
   /\ activeCid \in cancelDone
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
@@ -357,6 +406,7 @@ CancelEof ==
 (* A spoofed or stale-TID cancel with wrong session id (sid = 2) arrives on the channel. *)
 SpoofCancel ==
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ (srvState = "exec" \/ upOpen)
   /\ nextCid <= MaxCid
   /\ LET cid == nextCid IN
@@ -384,11 +434,12 @@ DriverCancel ==
                  staleInt, wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
   \* dead-ok: DriverCancel`): guarded by `Client = "driver"`, dead in the `Client = "thin"` cfgs only; the driver cfgs fire it.
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
 
 (* Server session thread: read request from wire and enter execution (executing = true).
-   Before it, a request with no upload open clears the transaction's interrupt (cas_process_request:
-   db_set_interrupt (0), which reaches the session's transaction in the server); a request of an open upload
-   keeps it: the upload's next request takes it.
+   Before it, a request with no upload open clears the interrupt the session's cancel set
+   (cas_process_request: db_set_interrupt (0), logtb_clear_tran_index_cancel in the server); a request of an
+   open upload keeps it: the upload's next request takes it. Another transaction's KILL QUERY stays.
    The thin csql sends plain requests only. A driver's request is one of the upload's own
    (data, end, abort) or one the open upload does not admit (other) while an upload is open,
    and a plain request or STREAM_INIT otherwise. *)
@@ -404,16 +455,22 @@ SrvStartK(k) ==
   /\ srvReq' = reqWire
   /\ reqWire' = 0
   /\ srvKind' = k
-  /\ LET pending == upOpen /\ tranInt IN
-     /\ tranInt' = pending
-     /\ intOrigin' = IF pending THEN intOrigin ELSE 0
-     /\ intAtStart' = pending
-     /\ staleInt' = (staleInt \/ (pending /\ ~upOpen))
+  /\ LET clr == ~upOpen /\ (mark \/ Mutant = "clear_always")
+         int1 == IF clr THEN FALSE ELSE tranInt IN
+     /\ tranInt' = int1
+     /\ intOrigin' = IF int1 THEN intOrigin ELSE 0
+     /\ intAtStart' = int1
+     /\ staleInt' = (staleInt \/ (int1 /\ ~upOpen /\ ~killPend))
+     /\ mark' = IF clr THEN FALSE ELSE mark
+     /\ killPend' = IF clr THEN FALSE ELSE killPend
+     /\ killIdle' = IF clr THEN FALSE ELSE killIdle
+     /\ killLost' = (killLost \/ (clr /\ killPend /\ ~mark))
   /\ UNCHANGED <<cltState, cltReq, awaiting, sem, cancelState, cancelReq,
                  partialSent, partialRecvd, replySent,
                  cancelNet, cancelDone, nextCid, activeCid,
                  wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
   /\ UNCHANGED <<upOpen, owed, validRefused, upMissed, wUpHit, wIdleAck, wLateKept, wAbortClear>>
+  /\ UNCHANGED <<kills, wKillHit>>
 
 SrvStart == \E k \in Kinds : SrvStartK(k)
 
@@ -421,6 +478,7 @@ SrvStart == \E k \in Kinds : SrvStartK(k)
 SrvPartial ==
   \* dead-ok: RecvPartial`), ``, ``, `` (`Sigint`), ``, ``, ``, ``, `` (`CancelWakeSend`), ``, ``, `` (`CancelWakeDrop`), ``, ``, `...
   /\ UNCHANGED upVars
+  /\ UNCHANGED killVars
   /\ srvState = "exec"
   /\ ~tranInt
   /\ partialSent < MaxFrames - 1
@@ -433,7 +491,7 @@ SrvPartial ==
 
 (* Server completes execution without an interrupt error and sends the final reply.
    Under binding->mutex: sets srvState = "idle", records whether an upload stays open (u) and
-   clears tranInt unless it does. A data or end request that found the
+   clears the interrupt the session's cancel set unless it does. A data or end request that found the
    interrupt at its start cannot end this way: the server half of the stream request checks it
    before it takes the data. An abort and a request the upload does not admit do no such work. *)
 \* @type: (Bool) => Bool;
@@ -441,9 +499,13 @@ SrvFinishNormalU(u) ==
   /\ srvState = "exec"
   /\ ~(intAtStart /\ srvKind \in StreamKinds)
   /\ u \in NextUp(srvKind)
-  /\ LET keep == u /\ Mutant # "no_keep" IN
-     /\ tranInt' = IF keep THEN tranInt ELSE FALSE
-     /\ intOrigin' = IF keep THEN intOrigin ELSE 0
+  /\ LET clr == (~u \/ Mutant = "no_keep") /\ (mark \/ Mutant = "clear_always") IN
+     /\ tranInt' = IF clr THEN FALSE ELSE tranInt
+     /\ intOrigin' = IF clr THEN 0 ELSE intOrigin
+     /\ mark' = IF clr THEN FALSE ELSE mark
+     /\ killPend' = IF clr THEN FALSE ELSE killPend
+     /\ killIdle' = IF clr THEN FALSE ELSE killIdle
+     /\ killLost' = (killLost \/ (clr /\ killPend /\ ~mark))
   /\ srvState' = "idle"
   /\ replySent' = srvReq
   /\ srvReq' = 0
@@ -458,11 +520,13 @@ SrvFinishNormalU(u) ==
                  partialSent, partialRecvd, cancelNet, cancelDone, nextCid, activeCid,
                  staleInt, wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
   /\ UNCHANGED <<validRefused, wUpHit, wIdleAck>>
+  /\ UNCHANGED <<kills, wKillHit>>
 
 SrvFinishNormal == \E u \in BOOLEAN : SrvFinishNormalU(u)
 
-(* Server ends the request with the interrupt error: the transaction is rolled back and with
-   it an open upload; the request end clears the interrupt. *)
+(* Server ends the request with the interrupt error: a check took the interrupt, whether a cancel
+   or a KILL QUERY set it; the transaction is rolled back and with it an open upload; the request
+   end clears the session's cancel. *)
 SrvFinishInterrupted ==
   /\ srvState = "exec"
   /\ tranInt = TRUE
@@ -480,10 +544,15 @@ SrvFinishInterrupted ==
   /\ goodCancel' = (goodCancel \/ (intOrigin = srvReq))
   /\ partialCancel' = (partialCancel \/ (intOrigin = srvReq /\ partialRecvd > 0))
   /\ wUpHit' = (wUpHit \/ (intAtStart /\ srvKind \in StreamKinds))
+  /\ mark' = FALSE
+  /\ killPend' = FALSE
+  /\ killIdle' = FALSE
+  /\ wKillHit' = (wKillHit \/ (killPend /\ killIdle))
   /\ UNCHANGED <<cltState, cltReq, awaiting, sem, cancelState, cancelReq, reqWire,
                  partialSent, partialRecvd, cancelNet, cancelDone, nextCid, activeCid,
                  staleInt, wrongSidInt>>
   /\ UNCHANGED <<validRefused, upMissed, wIdleAck, wLateKept, wAbortClear>>
+  /\ UNCHANGED <<kills, killLost>>
 
 (* Server adoption channel: handle_cancel pops a CANCEL from cancelNet. Under binding->mutex it
    checks that the cancel names the session (CancelAcked: the reply), and interrupts the
@@ -509,8 +578,9 @@ SrvHandleCancelM(m) ==
        /\ tranInt' = TRUE
        /\ intOrigin' = IF m.sid = 2 THEN 99 ELSE IF m.sid = 3 THEN 98 ELSE m.req
        /\ wrongSidInt' = (wrongSidInt \/ (m.sid = 2))
+       /\ mark' = TRUE
      ELSE
-       /\ UNCHANGED <<tranInt, intOrigin, wrongSidInt>>
+       /\ UNCHANGED <<tranInt, intOrigin, wrongSidInt, mark>>
   /\ owed' = (owed \/ (m.sid # 2 /\ CancelAcked(m) /\ srvState = "idle" /\ upOpen))
   /\ validRefused' = (validRefused \/ (m.sid # 2 /\ ~CancelAcked(m)))
   /\ wIdleAck' = (wIdleAck \/ (m.sid # 2 /\ CancelAcked(m) /\ srvState = "idle" /\ ~upOpen))
@@ -518,8 +588,25 @@ SrvHandleCancelM(m) ==
                  partialSent, partialRecvd, replySent, srvState, srvReq, nextCid, activeCid,
                  staleInt, wrongReqInt, goodCancel, partialCancel>>
   /\ UNCHANGED <<upOpen, srvKind, intAtStart, upMissed, wUpHit, wLateKept, wAbortClear>>
+  /\ UNCHANGED <<kills, killPend, killIdle, killLost, wKillHit>>
 
 SrvHandleCancel == \E m \in cancelNet : SrvHandleCancelM(m)
+
+(* Another transaction's KILL QUERY on the session's transaction (xlogtb_kill_or_interrupt_tran:
+   logtb_set_tran_index_interrupt), at any moment; it does not mark the session. *)
+Kill ==
+  /\ kills < MaxKill
+  /\ kills' = kills + 1
+  /\ tranInt' = TRUE
+  /\ intOrigin' = IF tranInt THEN intOrigin ELSE 97
+  /\ killPend' = TRUE
+  /\ killIdle' = (killIdle \/ srvState = "idle")
+  /\ UNCHANGED <<cltState, cltReq, awaiting, sem, cancelState, cancelReq, reqWire,
+                 partialSent, partialRecvd, replySent, srvState, srvReq,
+                 cancelNet, cancelDone, nextCid, activeCid,
+                 staleInt, wrongReqInt, wrongSidInt, goodCancel, partialCancel>>
+  /\ UNCHANGED upVars
+  /\ UNCHANGED <<mark, killLost, wKillHit>>
 
 Next ==
   \/ SendReq
@@ -537,6 +624,7 @@ Next ==
   \/ SrvFinishNormal
   \/ SrvFinishInterrupted
   \/ SrvHandleCancel
+  \/ Kill
 
 Spec == Init /\ [][Next]_vars
 
@@ -544,7 +632,8 @@ Spec == Init /\ [][Next]_vars
 NoStaleInterrupt == ~staleInt
 NoWrongReqInterrupt == ~wrongReqInt
 NoWrongSidInterrupt == ~wrongSidInt
-IdleNeverInterrupted == (srvState = "idle" /\ ~upOpen => ~tranInt)
+IdleNeverInterrupted == (srvState = "idle" /\ ~upOpen /\ tranInt => killPend)
+KillKept == ~killLost
 NoValidRefused == ~validRefused
 NoUploadCancelMissed == ~upMissed
 PartialStillAwaiting == (cltState = "wait" => awaiting)
@@ -557,6 +646,7 @@ NotUpHit == ~wUpHit
 NotIdleAck == ~wIdleAck
 NotLateKept == ~wLateKept
 NotAbortClear == ~wAbortClear
+NotKillHit == ~wKillHit
 
 (* Inductive invariant *)
 IndInv ==
@@ -568,6 +658,7 @@ IndInv ==
   /\ PartialStillAwaiting
   /\ NoValidRefused
   /\ NoUploadCancelMissed
+  /\ KillKept
   /\ (Client \in {"thin", "driver"})
   /\ (Client = "thin" => ~upOpen /\ ~owed /\ srvKind \in {"none", "plain"} /\ (\A m \in cancelNet : m.sid # 3))
   /\ (Client = "driver" => sem = 0 /\ cancelState = "idle" /\ (\A m \in cancelNet : m.sid # 1))
@@ -575,7 +666,12 @@ IndInv ==
   /\ (srvState = "exec" => srvKind # "none")
   /\ (srvState = "exec" /\ srvKind \in {"data", "end", "abort", "other"} => upOpen)
   /\ (srvState = "exec" /\ srvKind \in {"plain", "init"} => ~upOpen)
-  /\ (intAtStart => tranInt /\ upOpen)
+  /\ (intAtStart => tranInt)
+  /\ (intAtStart /\ ~upOpen => killPend)
+  /\ (mark => tranInt /\ (srvState = "exec" \/ upOpen))
+  /\ (killPend => tranInt)
+  /\ (killIdle => killPend)
+  /\ (tranInt => mark \/ killPend)
   /\ (owed => tranInt /\ upOpen)
   /\ (srvState = "exec" /\ owed => intAtStart)
   /\ (awaiting => cltState = "wait")
@@ -584,7 +680,7 @@ IndInv ==
   /\ (cltState = "done" => ~awaiting /\ reqWire = 0 /\ srvState = "idle" /\ cltReq = MaxReq)
   /\ (reqWire > 0 => cltState = "wait" /\ reqWire = cltReq /\ srvState = "idle" /\ replySent = 0)
   /\ (srvState = "exec" => cltState = "wait" /\ srvReq = cltReq /\ reqWire = 0 /\ replySent = 0)
-  /\ (srvState = "idle" => srvReq = 0 /\ (intOrigin # 0 => upOpen))
+  /\ (srvState = "idle" => srvReq = 0 /\ (intOrigin # 0 => upOpen \/ killPend))
   /\ (replySent > 0 => cltState \in {"wait", "idle", "done"} /\ replySent = cltReq /\ srvState = "idle" /\ reqWire = 0)
   /\ (partialRecvd <= partialSent)
   /\ (partialSent > 0 => cltReq >= 1)
@@ -596,8 +692,12 @@ IndInv ==
   /\ (\A d \in cancelDone : d < nextCid)
   /\ (DrainEnabled => \A m \in cancelNet : m.sid = 1 => (cancelState = "wait_eof" /\ m.id = activeCid /\ m.req = cltReq))
   /\ (DrainEnabled => (cancelState = "sending" => cancelReq = cltReq))
-  /\ (DrainEnabled /\ Client = "thin" => (tranInt => intOrigin = srvReq))
-  /\ (Client = "driver" => (tranInt => intOrigin = 98))
+  /\ (DrainEnabled /\ Client = "thin" => (tranInt /\ intOrigin # 97 => intOrigin = srvReq))
+  /\ (Client = "driver" => (tranInt => intOrigin \in {97, 98}))
+  /\ (intOrigin = 97 => killPend)
+  /\ (killPend => kills >= 1)
+  /\ (killPend /\ ~mark => intOrigin = 97)
+  /\ (tranInt => intOrigin # 0)
   /\ (tranInt => intOrigin # 99)
   /\ (~tranInt => intOrigin = 0)
   /\ (DrainEnabled /\ srvState = "exec" /\ cltState = "wait" /\ sem = 1 => cltReq = srvReq)
