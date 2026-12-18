@@ -51,7 +51,7 @@ ver  := env_var_or_default("CUBRID_VERSION", "11.5.develop")
 default:
     @just --list
 
-# Ensure build-critical git submodules are present (cubrid-cci). Inits on first build.
+# Ensure build-critical git submodules are present (cubrid-cci, cubrid-jdbc, cubridmanager). Inits on first build.
 _submodules:
     #!/usr/bin/env bash
     set -eu
@@ -62,6 +62,9 @@ _submodules:
     # CMake builds the JDBC driver only `if(EXISTS cubrid-jdbc/src)`: a fresh worktree without the
     # submodule silently installs no jdbc/ jar, and CTP's console then dies on cubrid.sql.CUBRIDOID.
     [ -d "$ws/cubrid-jdbc/src" ] || git -C "$ws" submodule update --init cubrid-jdbc
+    # CMake builds cub_manager and cm_admin only `if(EXISTS cubridmanager/server/CMakeLists.txt)`, and CI
+    # initializes every submodule: without it a local gate skips binaries CI links (cubrid-build P16).
+    [ -f "$ws/cubridmanager/server/CMakeLists.txt" ] || git -C "$ws" submodule update --init cubridmanager
 
 # Configure a preset's build tree with install prefix = ~/<mode>/CUBRID-<version>.
 configure mode="debug" version=ver: _submodules
@@ -132,9 +135,11 @@ incr mode="release": _submodules
     # A tree configured while cubrid-jdbc/src was missing has no JDBC targets
     # (CMakeLists: if(WITH_JDBC AND EXISTS cubrid-jdbc/src)), and rebuilding it never
     # adds them: it keeps installing without jdbc/. _submodules has restored the source,
-    # so configure the tree again, with its own prefix, to bring the driver back.
-    if ! grep -q '/cubrid-jdbc/' "$ws/build_preset_$mode/CMakeFiles/TargetDirectories.txt" 2>/dev/null; then
-        echo "build_preset_$mode has no JDBC targets (configured without cubrid-jdbc/src, or dropped above) — configuring"
+    # so configure the tree again, with its own prefix, to bring the driver back. The same for the manager
+    # server's cub_manager and cm_admin, which a tree configured while cubridmanager was empty lacks.
+    targets="$ws/build_preset_$mode/CMakeFiles/TargetDirectories.txt"
+    if ! grep -q '/cubrid-jdbc/' "$targets" 2>/dev/null || ! grep -q '/cubridmanager/server/' "$targets" 2>/dev/null; then
+        echo "build_preset_$mode has no JDBC or manager server targets (configured without their submodules, or dropped above) — configuring"
         ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" )
     fi
     eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
