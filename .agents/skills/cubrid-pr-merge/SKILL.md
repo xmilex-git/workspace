@@ -12,8 +12,6 @@ Input: one `CUBRID/cubrid` PR number or URL (engine merge **+ Jira Resolved**), 
 
 Terms (GLOSSARY): **bot branch** = `tc/pr-<N>` in `cubrid-testcases` (sql, medium) and `cubrid-testcases-private-ex` (shell); **temporary exclusion**. Why a green under exclusion counts: ADR 0076. The engine PR merges first and the bot (TC Pin) then squash-merges its TC PRs with changes and closes the empty ones: this skill never merges, closes or readies a TC PR (ADR 0093).
 
-A gha-ci switch is under way: until the sign in [Transition](#transition-temporary) is seen, read that section first; it overrides the rules it names.
-
 Under `cubrid-orchestrate` this skill is typed into the PR's work session only after the user approved the orchestrator's 머지 준비 완료 report, so its loop normally starts at green.
 
 ## State

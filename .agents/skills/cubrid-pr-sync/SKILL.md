@@ -15,8 +15,6 @@ Terms: **sync** = this three-repo merge of each develop into the PR's three bran
 
 ## Run
 
-A gha-ci switch is under way: until the sign in [Transition](#transition-temporary) is seen, read that section first; it overrides the rules it names.
-
 Every `/run all` follows a three-repo sync (`cubrid-pr-sync`) right before it, and so does every push that follows a failed run: an engine fix is committed on the synced engine branch and pushed with the sync, then `/run all`; a TC-side fix (our TC's answer, a TEMP exclusion) goes onto the synced `tc/pr-<N>` after the sync, then `/run rerun <run id>` when the sync left the engine head where it was and `/run all` when it moved it. (P10) gha-ci merges develop into the three branches for every `/run` anyway (a merged run, ADR 0093); the sync is still done, never skipped on that ground.
 
 Develop content reaches a PR only through this three-repo sync — never `git merge origin/develop` into one of the three branches alone; a single-repo merge that already exists is dropped (stash, reset to the remote tip, sync, fast-forward, pop), and before the sync the engine side is checked with `git merge-tree --write-tree HEAD origin/develop`, knowing that a clean merge-tree does not prove the merged head builds. (P1) The one exception is after the engine merge: a TC PR the bot could not merge for a conflict gets TC develop merged into its `tc/pr-<N>` alone (`cubrid-pr-merge` P22).

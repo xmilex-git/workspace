@@ -11,8 +11,6 @@ Terms (GLOSSARY): **bot branch** = `tc/pr-<N>` in `cubrid-testcases` (sql, mediu
 
 Without asking, this skill runs `cubrid-pr-sync`, posts `/run all`, `/run rerun` and `/run sql sql_by_cci`, and pushes TEMP commits to the bot branches. It edits no engine code and merges nothing: an engine-caused failure goes back to the PR's lead, a merge to `cubrid-pr-merge`.
 
-Two gha-ci switches are under way: until both signs in [Transition](#transition-temporary) are seen, read that section first; it overrides the rules it names.
-
 ## State
 
 Keep the PR's CI state in its auto-memory state file (`pr<N>-ci-state.md` when the PR has none): engine head sha, current run id and its E, rerun count, each failed case with its verdict and evidence, each TEMP commit sha. Every invocation starts by reading it and `gh pr view <N> -R CUBRID/cubrid --json state,headRefOid,mergeStateStatus`; a merged or closed PR ends the work. A verdict without its evidence line in the state file is not a verdict.
