@@ -53,7 +53,7 @@ PR_FIELDS = """
   } } } } } }
   reviews(last: 30) { nodes { id author { __typename login } state body submittedAt commit { oid } } }
   comments(last: 30) { nodes { id author { __typename login } createdAt body } }
-  reviewThreads(last: 50) { nodes { comments(last: 10) { nodes { id author { __typename login } createdAt body path } } } }
+  reviewThreads(last: 50) { nodes { comments(last: 10) { nodes { id author { __typename login } createdAt body path replyTo { author { login } } } } } }
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }
 """
 
@@ -171,8 +171,21 @@ def items_of(pr):
         out.append((c["id"], "comment", c["author"], c["createdAt"], c["body"], {}))
     for t in pr["reviewThreads"]["nodes"]:
         for c in t["comments"]["nodes"]:
-            out.append((c["id"], "thread", c["author"], c["createdAt"], c["body"], {"path": c["path"]}))
+            out.append((c["id"], "thread", c["author"], c["createdAt"], c["body"],
+                        {"path": c["path"], "reply_to": ((c.get("replyTo") or {}).get("author") or {}).get("login")}))
     return out
+
+
+def answers_other(ikind, body, extra, items, me, pr_author):
+    """The PR author's reply in another reviewer's thread, or a comment quoting another reviewer, that never names me (P14)."""
+    if f"@{me}" in (body or ""):
+        return False
+    if ikind == "thread":
+        return extra.get("reply_to") not in (None, me, pr_author)
+    quoted = [l.lstrip("> ").strip() for l in (body or "").splitlines() if l.startswith(">")]
+    quoted = [q for q in quoted if len(q) >= 20]
+    others = [b or "" for _, _, a, _, b, _ in items if a and a.get("login") not in (me, pr_author)]
+    return bool(quoted) and any(quoted[0] in b for b in others)
 
 
 def ci_of(pr):
@@ -256,6 +269,11 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
             continue
         if not is_human(author, me):
             continue
+        if ikind == "review" and extra["state"] == "COMMENTED" and not (body or "").strip():
+            continue  # the envelope of inline replies: they arrive as thread events
+        if kind == "review" and author["login"] == (pr.get("author") or {}).get("login") \
+                and answers_other(ikind, body, extra, items, me, author["login"]):
+            continue  # the author answers another reviewer's round; mine starts when the author asks me (P14)
         events.append({**base, "type": ikind, "author": author["login"], "created": created,
                        "by_pr_author": author["login"] == (pr.get("author") or {}).get("login"),  # P3
                        "body": (body or "")[:BODY_MAX], **extra})
