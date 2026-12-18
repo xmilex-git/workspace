@@ -150,10 +150,25 @@ DestroyAccount ==
   THEN /\ accState' = "absent"
        /\ accRefs' = 0
   ELSE IF accRefs = 1
-       THEN /\ accState' = "absent"
+       THEN /\ accState' \in {"parked", "absent"}
             /\ accRefs' = 0
+       ELSE IF Mutant = "park_account_with_ext"
+       \* dead-ok: mutant-only branch tested by QueryCtxHandoff.mutant-park-account-with-ext.cfg
+       THEN /\ accState' = "parked"
+            /\ accRefs' = accRefs - 1
        ELSE /\ accState' = "unlinked"
             /\ accRefs' = accRefs - 1
+
+\* rtmem_heap_drop_spare_caches unlinks a parked account from g_rtmem_accounts under bucket->lock and frees it.
+DropParkedAccount ==
+  /\ ctxState = "absent"
+  /\ accState = "parked"
+  /\ accRefs = 0
+  /\ accState' = "absent"
+  /\ UNCHANGED <<ctxState, ctxRefs, cacheVars, accRefs, extHolders, attached, shardOwner, shardLive, shardRemote,
+                 ctxMem, gQueryMem, destroyPending, uafDetected, shardRaceDetected,
+                 handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
+                 adoptedOnce, remoteFreeOnce, accountOutlivedOnce, spareRecycledOnce>>
 
 \* RPC 1 (execute) on thread t creates query_ctx (or pops parked spare_qctx at the same address)
 \* with a strictly newer generation (owner ref 1 + attach ref 1 = 2) and account (ref 1).
@@ -161,7 +176,7 @@ DestroyAccount ==
 \* inline_shard unclaimed so a worker may claim it first (matching cbrd_27594).
 CreateAndAttach(t, s) ==
   /\ ctxState = "absent"
-  /\ accState = "absent"
+  /\ accState \in {"absent", "parked"}
   /\ ctxGen < MaxGen
   /\ ~attached[t]
   /\ shardOwner[s] = "none"
@@ -268,7 +283,7 @@ HeapClear(t) ==
 \* Terminal stutter once finite generation bound MaxGen is exhausted and system is idle
 StutterAtMaxGen ==
   /\ ctxState = "absent"
-  /\ accState = "absent"
+  /\ accState \in {"absent", "parked"}
   /\ ctxGen = MaxGen
   /\ UNCHANGED vars
 
@@ -525,6 +540,7 @@ RequestDestroy(t) ==
 
 Next ==
   \/ ReleaseAccountRef
+  \/ DropParkedAccount
   \/ StutterAtMaxGen
   \/ \E t \in Threads :
        \/ AttachForFetch(t)
@@ -554,7 +570,7 @@ TypeOK ==
   /\ lastCtxGen \in [Threads -> Int]
   /\ \A t \in Threads : lastCtxGen[t] >= 0 /\ lastCtxGen[t] <= MaxGen
   /\ lastShard \in [Threads -> Shards \cup {"none"}]
-  /\ accState \in {"absent", "active", "unlinked"}
+  /\ accState \in {"absent", "active", "unlinked", "parked"}
   /\ accRefs \in 0..2
   /\ extHolders \in 0..1
   /\ attached \in [Threads -> BOOLEAN]
@@ -582,6 +598,7 @@ C8_RefcountNoUaf ==
   /\ (ctxState = "absent") => (ActiveCount = 0 /\ ~destroyPending /\ ctxRefs = 0)
   /\ (ctxState = "live") => (ctxRefs = ActiveCount + (IF destroyPending THEN 0 ELSE 1) /\ ctxRefs >= 1)
   /\ (accState = "absent") => (ctxState = "absent" /\ accRefs = 0 /\ extHolders = 0)
+  /\ (accState = "parked") => (ctxState = "absent" /\ accRefs = 0 /\ extHolders = 0 /\ ctxMem = 0)
   /\ (accState = "active") => (ctxState = "live" /\ accRefs = 1 + extHolders)
   /\ (accState = "unlinked") => (ctxState = "absent" /\ extHolders >= 1 /\ accRefs = extHolders)
 

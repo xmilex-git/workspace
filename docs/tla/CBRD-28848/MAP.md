@@ -61,6 +61,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `RuntimeMemManager.witness-reclaim.cfg` | `ThreadDrainFreeable` | Proves Stage 1 freeable reclaim under hard-limit pressure is reachable |
 | `RuntimeMemManager.witness-abort.cfg` | `MonitorAbortLargest` | Proves Stage 2 abort of largest untunable query is reachable |
 | `RuntimeMemManager.witness-policy-toggle.cfg` | `TogglePolicy` | Proves dynamic `auto <-> manual` toggle is reachable |
+| `RuntimeMemManager.mutant-abort-parked.cfg` | C3, C5 | Allows Stage 2 to abort a parked (`refcount == 0`, `accParked = TRUE`) account without Dekker `SEQ_CST` pressure/refcount guard |
 | `ParallelRuntimeMem.mutant-omit-worker.cfg` | C5 | Omits worker allocations from coordinator's combined `qParallelTotal` |
 | `ParallelRuntimeMem.mutant-orphan-worker.cfg` | C6 | Lets coordinator finish while a parallel worker is still busy |
 | `ParallelRuntimeMem.mutant-leak-pool.cfg` | C7 | Skips trimming worker's `wFreeable` down to `WorkerIdleCap` on pool return |
@@ -69,6 +70,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `QueryCtxHandoff.mutant-destroy-while-attached.cfg` | C8 | Destroys `query_ctx` while another RPC/worker thread is still attached (UAF) |
 | `QueryCtxHandoff.mutant-storeload-split.cfg` | C8 | Models pre-fix x86-64 TSO StoreLoad reordering between `store(destroy_pending)` and `load(active_users)` (leaks live `query_ctx`) |
 | `QueryCtxHandoff.mutant-account-free-on-destroy.cfg` | C8 | Frees `workmem_query_account_t` on `query_ctx` destroy while an external operator still holds a pointer (UAF on `ReleaseAccountRef`) |
+| `QueryCtxHandoff.mutant-park-account-with-ext.cfg` | C8 | Parks `workmem_query_account_t` into `spare_acc` while an external holder still holds a ref (`accRefs > 1`) |
 | `QueryCtxHandoff.mutant-leak-deferred.cfg` | C9 | Forgets to subtract `ctxMem` from `gQueryMem` on deferred destroy |
 | `QueryCtxHandoff.mutant-use-after-transfer.cfg` | C10 | Former owner writes locally to a detached/transferred shard |
 | `QueryCtxHandoff.mutant-double-adopt.cfg` | C10 | Second thread steals an actively owned shard without CAS on `"detached"` |
@@ -91,15 +93,14 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 
 ## Result
 
-- Date: 2026-12-18 (`--final` full check, updated after `cbrd_27594.sql` `last_qctx` ABA / `spare_qctx` recycling / `inline_shard` CAS extension)
-- Verdict: **`38/38` cfgs passed** (TLAPS 요청 없음):
-  - `QueryCtxHandoff*` (17/17 PASS, 0 failed): `.git_ignored_dir/scratch/tla/CBRD-28848-20261218-071615-2892842` (`--final --only 'QueryCtxHandoff*'`)
-  - Unchanged `RuntimeMemManager` (13/13 PASS) & `ParallelRuntimeMem` (8/8 PASS): `.git_ignored_dir/scratch/tla/CBRD-28848-20261218-065640-2831071` (`--final`, identical spec SHA-256s)
+- Date: 2026-12-18 (`--final` full check, updated after persistent-registered `spare_acc` parking + Dekker `SEQ_CST` pressure/refcount guard + `g_rtmem_pending_aborts` inline counter in `89ec616872`)
+- Verdict: **`RESULT: OK` (`40/40` cfgs passed)** (TLAPS 요청 없음):
+  - Run ID: `CBRD-28848-20261218-224128-2465032` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261218-224128-2465032`, full `--final`, 0 failed; cached hits from `CBRD-28848-20261218-221327-2267234`, `CBRD-28848-20261218-221645-2289748`, `CBRD-28848-20261218-222231-2330644`, `CBRD-28848-20261218-222238-2330643`)
 - Spec SHA-256:
-  - `RuntimeMemManager.tla`: `e9328b66e2570a1b3bea9513b08e35d3d4c126aa150b961613e00b531c2459c8`
+  - `RuntimeMemManager.tla`: `b913a216af881893989e25ee95486420c79113411f7a31d330a3dc430e71d2e0`
   - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
-  - `QueryCtxHandoff.tla`: `f556f2b434ee9b1972f808720fb72c75e61f241d57e952af9fbf1772da5d69ca`
+  - `QueryCtxHandoff.tla`: `c2b152c27ebefd7b86610433aa944bb60df67e12dffbdf6362e131679bd2e202`
 - Summary per module:
-  - `RuntimeMemManager`: main PASS (`2,161,633/328,344`, depth 47, 26s), `scale-1` PASS (`89,881,467/9,898,157`, depth 45, 919s), 6/6 mutants killed, 4/4 witnesses reached, **`apalache-indinv` PASS (11s)**.
-  - `ParallelRuntimeMem`: main PASS (`21,681/3,876`, depth 24, 1s), `scale-1` PASS (`177,603/24,876`, depth 27, 2s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (5s)**.
-  - `QueryCtxHandoff`: main PASS (`5,910,749/776,565`, depth 23, 69s), `scale-1` PASS (`11,905,942/1,490,695`, depth 25, 110s), **8/8 mutants killed** (incl. `mutant-last-qctx-aba` → `C8_RefcountNoUaf` depth 8, `mutant-inline-shard-aba` → `C10_ShardOwnershipExclusive` depth 8), **6/6 witnesses reached** (incl. `witness-spare-recycle` depth 6), **`apalache-indinv` PASS (8s)**.
+  - `RuntimeMemManager` (14/14 PASS): main PASS (`2,263,561/345,768`, depth 47, 32s), `scale-1` PASS (`99,925,059/11,072,711`, depth 45, 1,117s), **7/7 mutants killed** (incl. `mutant-abort-parked` → `C3_IdleClean` depth 8), 4/4 witnesses reached, **`apalache-indinv` PASS (12s)**.
+  - `ParallelRuntimeMem` (8/8 PASS): main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 2s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (5s)**.
+  - `QueryCtxHandoff` (18/18 PASS): main PASS (`6,068,469/778,485`, depth 23, 61s), `scale-1` PASS (`12,179,165/1,492,615`, depth 25, 104s), **9/9 mutants killed** (incl. `mutant-park-account-with-ext` → `C8_RefcountNoUaf` depth 5, `mutant-last-qctx-aba` → `C8_RefcountNoUaf` depth 8, `mutant-inline-shard-aba` → `C10_ShardOwnershipExclusive` depth 8), **6/6 witnesses reached** (incl. `witness-spare-recycle` depth 6), **`apalache-indinv` PASS (9s)**.
