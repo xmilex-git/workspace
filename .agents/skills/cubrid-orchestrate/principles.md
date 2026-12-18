@@ -723,3 +723,14 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-17):** CBRD-29037, the user: "저거 pgbuf_io_read_cnt << 이거 tls 변수 말고 thread_p 밑에 모듈변수로
   만들어서 관리해. tls 많이 느리더라". The same day CBRD-28848 added two one-slot TLS caches (spare 512 KiB query_ctx
   segment, workmem buffer) to cut minor faults; the orchestrator had them moved under thread_p before the ABBA rerun.
+
+## A PR I approved is looked at again on a re-request, and only narrowly when its behavior changed
+
+- **Rule:** after I approve another author's PR, I review it again only when the author re-requests me or names me.
+  The one exception is an engine PR whose code after my approval changes the behavior I approved (logic on the paths
+  I reviewed): it gets an incremental review that looks only for critical defects (a wrong result, a crash, data
+  loss, a hang, a large regression), conservatively, and posts nothing when it finds none. Fixes for other
+  reviewers' findings, comment and TC edits, and develop merges get nothing.
+- **Case (2026-12-18):** TC #5134, #5145, #5146, #5165 and engine #9212 each got the author's fixes for another
+  reviewer after my approval. Asked whether to look again, the user: "다시요청받을때만 보되, 우리가 승인한 범위에서
+  동작이 크게바뀐 경우에만 한정적,보수적으로 증분리뷰(최대한 안하지만 critical 한거만 리뷰하는느낌)".

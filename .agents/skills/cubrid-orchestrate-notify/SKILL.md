@@ -35,6 +35,7 @@ My merged engine PR stays in view (`kind: landed`) while a bot TC PR of it is op
 | `tc_gate_blocked` | TC Merge Gate blocks my engine PR: a TC PR of it conflicts with TC develop (P12) | always: `확인 필요` ("TC Merge Gate 막힘", gate run URL) |
 | `tc_bot_merge_stopped` | after my engine PR merged, the bot could not merge its TC PR (P12) | always: `확인 필요` ("봇 TC 머지 실패", the reason line of the comment) |
 | `approval_wait` | my ready engine PR, gha-ci green, has had no reviewer's decision for `APPROVAL_WAIT_DAYS` (2) weekdays since it left draft | always: `승인 대기` (with `weekdays`, `reviewers`) |
+| `approved_changed` | on an engine PR I approved, the author posted without naming me and the head moved since my approval (once per head, P15) | always: `승인 뒤 변경` (with `approved_commit`, `head`) |
 | `review_request` | I was asked to review | always: `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
 | `jira_assigned` | an issue newly mine in `Confirmed`, or mine before triage and `Confirmed` now | always: `새 배정` (with `status`) |
 | `jira_assigned_unconfirmed` | an issue newly mine in a status other than `Confirmed` | always: `미확정 배정` (with `status`) |
@@ -53,7 +54,7 @@ A ready engine PR of mine whose gha-ci is green (`test_sql_by_cci` aside) and th
 
 Judging a comment or review — pick exactly one label:
 
-- **증분 리뷰 요청**: on a PR I review (`kind: review`), the author says they addressed findings, pushed fixes, or asks me to look again — in any words, even without a re-request.
+- **증분 리뷰 요청**: on a PR I review (`kind: review`), the author says they addressed findings, pushed fixes, or asks me to look again — in any words, even without a re-request. On a PR I approved, only a re-request or my name (P15).
 - **리뷰** (`review` with state `CHANGES_REQUESTED` or `APPROVED`, or a review body with findings) on my PR (`kind: mine` or `tc`): always send, with the state.
 - **확인 필요**: it asks me something, asks me to do something (it mentions me — `[~<me.jira>]`, `@<me.github>` from the JSON's `me` — or questions the assignee), or reports a failed or questionable review or CI result on my own PR or issue (P6).
 - **skip**: a QA result that only reports success, an FYI or progress share that asks nothing of me, a comment addressed to someone else that needs nothing from me, thanks or acknowledgements.
@@ -64,7 +65,9 @@ A comment that is only a CI command (`/run all`, `/run rerun <id>`, `/run <suite
 
 On a PR I review (`kind: review`), another reviewer's reply that agrees with my comment or adds to it, and another reviewer's own findings, their report that a finding of theirs is now fixed, review or approval, are skipped even when they `@`-mention me, say what they checked, say 재요청 or ask for a fix to be looked at again, or carry a review body with no addressee such as "남긴 의견을 확인 부탁드립니다" (a reviewer's review body speaks to the PR's author; an event whose `by_pr_author` is false is never 증분 리뷰 요청) (증분 리뷰 요청 comes only from the PR's author; a reviewer's 재요청 re-requests the author's fix): the request in them is to the PR author, and what the author does with it reaches me as 증분 리뷰 요청. Send 확인 필요 only when the reply disagrees with me or asks me a question. (P3)
 
-On a PR I review (`kind: review`), the author's answer to another reviewer's round is no event for me: `collect.py` drops, unless it names my login, the author's reply inside another reviewer's thread (`replyTo`), the author's comment whose first quoted line is another reviewer's text, and, while my latest decision is APPROVED, the author's comment that names another reviewer; it also drops any empty COMMENTED review (the envelope of inline replies). My next round starts only when the author asks me. (P14)
+On a PR I review (`kind: review`), the author's answer to another reviewer's round is no event for me: `collect.py` drops, unless it names my login, the author's reply inside another reviewer's thread (`replyTo`) and the author's comment whose first quoted line is another reviewer's text; it also drops any empty COMMENTED review (the envelope of inline replies). My next round starts only when the author asks me. (P14)
+
+On a PR I review whose latest decision of mine is APPROVED, the author's items that do not name my login are never 증분 리뷰 요청: only a re-request (`review_request`) or my name asks me again. `collect.py` drops them on a TC PR, and on an engine PR (`CUBRID/cubrid`) whose head moved since my approval it raises `approved_changed` once per head, sent as `승인 뒤 변경`, for the orchestrator to judge whether what I approved changed enough for a critical-only incremental review. (P15)
 
 A QA reviewer's review-result comment on a JIRA issue (a verdict such as '추가 확인 필요' with its findings) is always skipped, on my issues too, whatever it finds: it is written to the QA assignee, not to me, and no work follows from it. Sent as 확인 필요 are only a comment that mentions me by name (`[~<me.jira>]`) and, on my issue, a QA benchmark report (such as the per-build `JOB 결과입니다`) that names a slowdown of my change past the noise gate and asks for it to be checked: the slowdown is checked and answered even when no code change follows. (P4)
 

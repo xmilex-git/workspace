@@ -85,9 +85,12 @@ none, open one (Handoff) when the action is work, otherwise tell the user. A not
 | 새 배정 | Handoff with the starting skill below |
 | 미확정 배정 | new session for analysis only (`/jira <KEY>`), never the starting skill: see P9 below |
 | 승인 대기 | tell the user and ask whether to remind the reviewer (P30) |
+| 승인 뒤 변경 | judge the change: a critical-only incremental review, or one line to the user (P52) |
 | 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`) |
 
 A `확인 필요` line on TC Merge Gate 막힘 goes to the PR's session, which syncs the three branches and posts `/run all` (ci-test-result-handle P20); one on 봇 TC 머지 실패 goes to the PR's session (a new one reads the merged PR's state), which merges TC develop into `tc/pr-<N>` alone when the bot's comment names a conflict and only reports when it names another error (cubrid-pr-merge P22). A session's `진행: 새 gha-ci 모드 관측` has every skill's Transition section for that switch deleted at once, without asking (principles.md, "A transition rule is deleted the moment the new mode is seen"). (P35)
+
+A `승인 뒤 변경` line (an engine PR I approved whose author posted after a new push without asking me) is judged on `git diff <approved_commit>..<head>` of the PR: when it changes the behavior I approved — logic on the paths I reviewed, not comments, tests, formatting or a develop merge — the review's session (a new one reads `.claude/review/PR-<N>/`) runs an incremental review limited to critical findings (a wrong result, a crash, data loss, a hang, a large regression) and posts only such a finding; otherwise no session is opened and the user gets one line. A TC PR I approved is looked at again only when the author re-requests me or names me. (P52)
 
 The orchestrator never watches the CI of a PR I only review, and a review session's request to be told when such a run ends is answered with "post without it": CI results are routed only for my own PRs, from the notifier. (P7)
 

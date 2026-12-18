@@ -176,20 +176,14 @@ def items_of(pr):
     return out
 
 
-def answers_other(ikind, body, extra, items, me, pr_author, i_approved):
-    """The PR author's answer to another reviewer that never names me (P14): a reply in their thread, a comment quoting
-    them, or, once my latest decision approved, a comment naming them."""
-    body = body or ""
-    if me in body:
-        return False
+def answers_other(ikind, body, extra, items, me, pr_author):
+    """The PR author's answer to another reviewer (P14): a reply in their thread or a comment quoting them."""
     if ikind == "thread":
         return extra.get("reply_to") not in (None, me, pr_author)
-    others = {a["login"]: b or "" for _, _, a, _, b, _ in items if a and a.get("login") not in (me, pr_author)}
-    quoted = [l.lstrip("> ").strip() for l in body.splitlines() if l.startswith(">")]
+    others = [b or "" for _, _, a, _, b, _ in items if a and a.get("login") not in (me, pr_author)]
+    quoted = [l.lstrip("> ").strip() for l in (body or "").splitlines() if l.startswith(">")]
     quoted = [q for q in quoted if len(q) >= 20]
-    if quoted and any(quoted[0] in b for b in others.values()):
-        return True
-    return i_approved and any(login in body for login in others)
+    return bool(quoted) and any(quoted[0] in b for b in others)
 
 
 def ci_of(pr):
@@ -218,12 +212,14 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
     items = items_of(pr)
     my_reviews = [r for r in pr["reviews"]["nodes"] if r["author"] and r["author"]["login"] == me]
     decided = [r for r in my_reviews if r["state"] in ("APPROVED", "CHANGES_REQUESTED")]
-    i_approved = bool(decided) and decided[-1]["state"] == "APPROVED"  # nothing of mine is open with the author (P14)
+    i_approved = bool(decided) and decided[-1]["state"] == "APPROVED"  # nothing of mine is open with the author (P15)
+    approved_oid = (decided[-1]["commit"] or {}).get("oid") if i_approved else None
     if kind == "review":  # my latest decision approves the current head: an author's report asks nothing (P9)
-        base["approved_at_head"] = i_approved and (decided[-1]["commit"] or {}).get("oid") == pr["headRefOid"]
+        base["approved_at_head"] = i_approved and approved_oid == pr["headRefOid"]
     requested = any((n["requestedReviewer"] or {}).get("login") == me for n in pr["reviewRequests"]["nodes"])
     rec = {"kind": kind, "head": pr["headRefOid"], "seen": sorted(i[0] for i in items), "requested": requested,
-           "ci_sig": prev.get("ci_sig"), "updated": pr["updatedAt"], "gate_sig": prev.get("gate_sig")}
+           "ci_sig": prev.get("ci_sig"), "updated": pr["updatedAt"], "gate_sig": prev.get("gate_sig"),
+           "approved_change_sent": prev.get("approved_change_sent")}
     fresh = not prev
     if kind == "mine" and repo == "CUBRID/cubrid":
         gha, other_failed, conflict, gate_failed = ci_of(pr)
@@ -273,11 +269,21 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
             continue
         if not is_human(author, me):
             continue
+        if ikind == "comment" and re.fullmatch(r"/run\b.*", (body or "").strip()):
+            continue  # a CI command asks nothing; its result comes as ci_finished on my PRs (P2)
         if ikind == "review" and extra["state"] == "COMMENTED" and not (body or "").strip():
             continue  # the envelope of inline replies: they arrive as thread events
-        if kind == "review" and author["login"] == (pr.get("author") or {}).get("login") \
-                and answers_other(ikind, body, extra, items, me, author["login"], i_approved):
-            continue  # the author answers another reviewer's round; mine starts when the author asks me (P14)
+        if kind == "review" and author["login"] == (pr.get("author") or {}).get("login") and me not in (body or ""):
+            if i_approved:  # after my approval only a re-request or my name asks me; an engine head that moved is told once (P15)
+                if repo == "CUBRID/cubrid" and approved_oid != pr["headRefOid"] \
+                        and rec["approved_change_sent"] != pr["headRefOid"]:
+                    events.append({**base, "type": "approved_changed", "author": author["login"], "created": created,
+                                   "approved_commit": (approved_oid or "")[:10], "head": pr["headRefOid"][:10],
+                                   "body": (body or "")[:BODY_MAX]})
+                    rec["approved_change_sent"] = pr["headRefOid"]
+                continue
+            if answers_other(ikind, body, extra, items, me, author["login"]):
+                continue  # the author answers another reviewer's round; mine starts when the author asks me (P14)
         events.append({**base, "type": ikind, "author": author["login"], "created": created,
                        "by_pr_author": author["login"] == (pr.get("author") or {}).get("login"),  # P3
                        "body": (body or "")[:BODY_MAX], **extra})
