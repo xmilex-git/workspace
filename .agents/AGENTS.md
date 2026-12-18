@@ -39,7 +39,7 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 ### Design and Scope
 - Make decisions once at their resolve point (no derive-then-override, no fallback to old late-binding paths, no per-row runtime type choice by the server).
 - Keep statements that work on develop working unless broken by an approved spec change (SERIAL, host vars, PL/CSQL, JDBC binds must work; session vars as typed operands are the sole accepted exception).
-- Fix regressions exposed or worsened by this change in-ticket; pre-existing develop defects on equivalent plans are out of scope unless newly reachable.
+- Fix in-ticket the regressions this change exposes or worsens and any defect of the same kind in the same feature the session finds, even one develop already has; other pre-existing develop defects on equivalent plans are out of scope unless newly reachable.
 - Record spec-setting decisions in JIRA (user-authorized issues), `GLOSSARY.md`, and `docs/adr/` together; always re-measure SQL examples on the final HEAD before publishing.
 - Confirmed grilled plans are not re-grilled; resume at the next pending step.
 

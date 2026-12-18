@@ -687,6 +687,10 @@ is applied, and its provisional status is carried into what it decides.
   constant false fails when it fires ("No error message available"), while the same MERGE run as a statement
   affects 0 rows. The orchestrator answered "no separate JIRA, record only" by the fold criterion; the user: "merge 도
   해결해야하는거아님?" — the MERGE defect went into CBRD-29057.
+- **Case (2026-12-18):** CBRD-29127 (a PEEK record read again after an old-representation fetch let its page go).
+  The session filed checkdb's unique-index check, the same defect already on develop, as workspace #749 under
+  AGENTS.md's "pre-existing develop defects are out of scope"; the orchestrator sent it back into the ticket by this
+  rule (fixed as 02350cfc9d) and AGENTS.md now names this case.
 
 ## A refactoring that merges two mechanisms keeps its goal when they differ in an edge case
 
