@@ -236,8 +236,11 @@ registry).
 `unit_tests/tla_paths/test_logwr_stop_paths.cpp` (fork), one item per witness and mutant cfg (`tla_LogwrStop.*`,
 `_mc` twins); `mutants/<Mutant>.patch` per Mutant value. The receiver's session is a real adoption session (a
 LOG_COPIER `DIRECT_CONNECT` and its `CAS_CSQL_SUB_LOGWR` request); the test is its peer. N is a driver's request on a
-direct session (PREPARE of the test table, waiting for the page latch the test's holder keeps on the table's class
-record), so no hangup watch masks D3. A stuttering lasso's end is left when the code moves after it (a round, a wake).
+direct session (`EXECUTE_BATCH` of a SELECT of the test table, waiting for the page latch the test's holder keeps on
+the table's first heap page), so no hangup watch masks D3 (a csql request's `csql_hangup_watch` wakes it when the stop
+closes the connection). Not the class record: a debug build's compile reads it first in a check with interrupts off
+(`heap_does_exist` under `locator_is_exist_class_name_entry`), a wait the stop's wake passes by as
+`css_stop_non_log_writer` does for any such wait; which read came first followed the catalog's layout (#748). A stuttering lasso's end is left when the code moves after it (a round, a wake).
 
 ## Result
 

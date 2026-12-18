@@ -457,7 +457,7 @@ peer 서버에서 로그 페이지를 받아 이 호스트의 사본 로그에 �
 _Avoid_: 로그 복사기, copylogdb 스레드
 
 **로그 적용기 (log applier)**:
-사본 로그를 읽어 이 서버의 DB에 반영하는 HA 스레드 묶음이다. `applylogdb`가 하던 일이며, 소켓이 없는 폴드 세션 하나로 돈다. 한 DB에 로그를 반영하는 적용기는 한 번에 하나다.
+사본 로그를 읽어 이 서버의 DB에 반영하는 HA 스레드 묶음이다. `applylogdb`가 하던 일이며, 그 스레드(coordinator, `ha_apply_worker_count`개 워커, apply info 스레드)가 저마다 소켓이 없는 폴드 세션 하나로 돈다. 묶음의 중지는 이 세션들의 트랜잭션을 모두 인터럽트한다. 한 DB에 로그를 반영하는 적용기는 한 번에 하나다.
 _Avoid_: applylogdb 스레드, 복제 스레드
 
 **로그 전송 세션 (log shipping session)**:

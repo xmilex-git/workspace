@@ -501,6 +501,41 @@ stops and rows over 1..3, one receiver and one applier (a server runs one of eac
 model is shared between peers). The model has no time: D2 says the applier does not enter the 60 seconds, not that
 a row arrives within 40; `test_fold_ha_receiver*` measure that.
 
+## ApplyWorkers — the sessions of one applier ([#748](https://github.com/xmilex-git/workspace/issues/748))
+
+develop's `applylogdb` applies in parallel since CBRD-27508 (`131a88c301`): a coordinator, `ha_apply_worker_count`
+workers and an apply info thread, each on a client connection of its own (`db_restart_sub`). In the fold each of
+those threads is a thread of the server with a session of its own (ADR 0083 decision 85). `ApplyWorkers` models
+the sessions of one applier and the group's stop; it extends no other module of this directory (the group's
+table and cub_master are `HaGroupImpl`'s, the owner record `ApplyOwner`'s).
+
+| Claim | Property | Kind | Sentence | Source |
+|---|---|---|---|---|
+| W1 | `StoredApplied` | safety | The position stored in `_db_ha_apply_info` never passes a task whose changes are not all committed. | `log_applier_coordinator.cpp` `la_coordinator_collect_and_retire` (a result with an error is never retired), `log_applier.c` `la_coordinator_commit_apply_info` (stores `committed_lsa`, which only a retire moves); decision 53 (no store after a stop) |
+| W2 | `EndAfterSessions` | safety | The group ends only after every session of its applier ended. | ADR 0083 decision 42; `log_applier.c` `la_shutdown` → `la_stop_apply_workers` (joins every worker and the apply info thread, each of which ends its session first) |
+| W3 | `StopEnds` | liveness | A stopped applier ends, whatever its sessions wait for. | ADR 0083 decision 33; `server_support.c` `css_ha_group_request_stop` (every transaction in `tran_indexes`), `css_ha_group_add_tran_index` (a session that registers after the stop is interrupted at once) |
+| W4 | `TaskAtomic` | safety | A task commits all its items or none. | `log_applier.c` `la_apply_repl_log`: an item the stop interrupted (`ER_INTERRUPTED` with the stop) fails the task instead of being skipped as a failed item; the applied-tx marker (`LA_APPLIED_TX_MARKER_NAME`) commits with the task, so a restart would never apply a skipped item |
+
+### Refinement map — ApplyWorkers (fork `cas-fold-v2`, #748)
+
+| Model | Code | One step because |
+|---|---|---|
+| `Begin(s)` | `log_applier_worker.cpp` `la_worker_start_session` → `log_applier.c` `la_run_session_begin` → `driver_session.cpp` `internal_session_begin`; a failure is `la_worker_startup_failed` (the session ends, `sess` "closed") | the session is the thread's own until `Register` |
+| `Register(s)` | `server_support.c` `css_ha_group_add_tran_index` | one section of `group->mutex`; the interrupt of a late session is the next step of the same thread, before it takes a task |
+| `StopRequest` | `css_ha_group_request_stop` | the flag and the copy of `tran_indexes` in one section of `group->mutex`; the interrupts follow outside it, which `Register`'s check makes harmless |
+| `Take`, `Apply`, `LockWait`, `Wake` | `log_applier_worker.cpp` `la_worker_run`, `la_task_queue_pop_many`; `log_applier.c` `la_worker_run_task`, `la_apply_repl_log` | a task is one transaction of the worker's session (a batch of tasks is several `Apply` steps whose failure rolls the batch back, as `Apply` "failed" does) |
+| `Retire` | `la_coordinator_collect_and_retire` | in commit order on the coordinator's thread |
+| `Store(s)` | `la_apply_info_thread_main` → `la_apply_info_store`; `la_coordinator_commit_apply_info` (not after a stop) | one transaction of the storing session |
+| `CoordSeesStop`, `Close`, `CoordClose` | `la_need_shutdown_ref`, `la_stop_apply_workers`, `la_run_session_end`; the coordinator's session ends in `internal_session_run` after `la_apply_log_file` returned | — |
+| `GroupEnd` | `server_support.c` `css_ha_group_thread` (out of the table, then the notice) | `HaGroupImpl`'s `GroupFails` / `GroupStopped` |
+
+Mutants: `add_no_check` (`css_ha_group_add_tran_index` without the check of the flag: a worker registered after
+the stop waits for a lock for good, W3), `coordinator_only` (the stop interrupts only the coordinator's
+transaction, as `css_ha_group_set_tran_index` did before #748: W3), `skip_interrupted` (develop's branch for an item
+error, which skips the item and commits the task: W4), `end_before_join` (W2). Witnesses: a worker in a lock wait
+interrupted by the stop and the group still ending (`witness-stopped-in-wait`), a worker that registers after the
+stop (`witness-late-register`), a stored position (`witness-stored`).
+
 ## Result
 
 Verified model of the implementation at fork `cas-fold-v2` `26f2e65d2c` (2026-12-08): the design spec, the
@@ -554,6 +589,16 @@ implementation spec that refines it, and recorded runs of the instrumented build
   421017 / 42, `HaGroupImpl.liveness` 7136 / 33. `tools/tla/mutant-paths` with the fixed tool (workspace `b4c94eb1`):
   every mutant item fails on its own build and passes without it — CopyLogFd 1, ApplyOwner 2, ApplySlots 1,
   HaGroupImpl's server side 2, its cub_master side 5, RecvStop 3. `HaGroupImpl.tla` sha256 7b42b9dd52aa8c66c19e892ec26229fd4fbb1acaa7fc79b89b6d04db09f416a7. TLAPS 요청 없음.
+- `ApplyWorkers` ([#748](https://github.com/xmilex-git/workspace/issues/748), 2026-12-18, develop `6951d57c28`
+  merged into fork `cas-fold-v2`): `tools/tla/tla-check docs/tla/CBRD-27430-U3 --final` `RESULT: OK`, 148 cfgs,
+  run dir `.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261218-063252-2728590`. TLC, distinct states and depth:
+  `ApplyWorkers.cfg` 5805 / 21 (W1–W4 with `StopEnds` under `LiveSpec`), `ApplyWorkers.scale-1` 295094 / 27 (three
+  workers, three tasks); the 4 mutant cfgs rejected (`add_no_check` and `coordinator_only` by `StopEnds`,
+  `skip_interrupted` by `TaskAtomic`, `end_before_join` by `EndAfterSessions`), 3 witnesses reached,
+  `ApplyWorkers.apalache-indinv` passes. The path tests of the module are the `unit_tests/fold` HA items with four
+  workers (`test_fold_ha_*_w4`: a stop, a hand start and the death of the slave server with every worker in a
+  session) and the memory limit items (`test_fold_ha_applierrestartsaftermemorylimit_w1`, `_w4`). `ApplyWorkers.tla`
+  sha256 8f64e801ebd0faf4e7ad044d5a9881c22f6c8c73ecd5ce0b91a53b18a57f3eb4. TLAPS 요청 없음.
 - Not covered: what a receiver and an applier do with the log itself (`logwr_*`, `la_*` are moved as they are);
   the peer server's side of the receiver's session (`xlogwr_get_log_pages` and the log flush thread, unchanged;
   its session form belongs to [the remote adoption ticket](https://github.com/xmilex-git/workspace/issues/682));
