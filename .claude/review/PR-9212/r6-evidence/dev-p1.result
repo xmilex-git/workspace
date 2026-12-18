@@ -1,0 +1,510 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+P1 hash build input     
+
+===================================================
+0
+===================================================
+19997
+===================================================
+'P1 run1'    count(*)    prm    tie    
+P1 run1     19997     10031146887399     498222592887     
+
+===================================================
+0
+===================================================
+19997
+===================================================
+'P1 run2'    count(*)    prm    tie    
+P1 run2     19997     10022578177952     497902603783     
+
+===================================================
+0
+===================================================
+19997
+===================================================
+'P1 twin'    count(*)    prm    tie    
+P1 twin     19997     10001194571005     495975549620     
+
+===================================================
+    
+P2 NL inner     
+
+===================================================
+0
+===================================================
+117
+===================================================
+'P2 run1'    count(*)    prm    tie    
+P2 run1     117     435730116     111739     
+
+===================================================
+0
+===================================================
+117
+===================================================
+'P2 run2'    count(*)    prm    tie    
+P2 run2     117     435730116     111735     
+
+===================================================
+0
+===================================================
+117
+===================================================
+'P2 twin'    count(*)    prm    tie    
+P2 twin     117     435730116     111783     
+
+===================================================
+    
+P3 DISTINCT     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P3 run1'    count(*)    prm    prm2    
+P3 run1     20000     13333692393720     2000089957534     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P3 run2'    count(*)    prm    prm2    
+P3 run2     20000     13333692393720     2000089957534     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P3 twin'    count(*)    prm    prm2    
+P3 twin     20000     13333692393720     2000089957534     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P3b run1'    count(*)    prm    prm2    
+P3b run1     20000     1230045000     2067016655000     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P3b run2'    count(*)    prm    prm2    
+P3b run2     20000     1230045000     2067016655000     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P3b twin'    count(*)    prm    prm2    
+P3b twin     20000     1230045000     2067016655000     
+
+===================================================
+    
+P4 order-free GROUP BY     
+
+===================================================
+0
+===================================================
+10
+===================================================
+'P4 run1'    count(*)    prm    prm2    
+P4 run1     10     330     5499584939     
+
+===================================================
+0
+===================================================
+10
+===================================================
+'P4 twin'    count(*)    prm    prm2    
+P4 twin     10     330     5499584939     
+
+===================================================
+0
+===================================================
+10
+===================================================
+'P4b run1'    count(*)    prm    prm2    
+P4b run1     10     330     2750531     
+
+===================================================
+0
+===================================================
+10
+===================================================
+'P4b twin'    count(*)    prm    prm2    
+P4b twin     10     330     2750531     
+
+===================================================
+0
+===================================================
+7
+===================================================
+'P4c run1'    count(*)    prm    prm2    
+P4c run1     7     112     2796376     
+
+===================================================
+0
+===================================================
+7
+===================================================
+'P4c twin'    count(*)    prm    prm2    
+P4c twin     7     112     2796376     
+
+===================================================
+    
+P5 own ORDER BY     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P5 run1'    count(*)    prm    tie    
+P5 run1     20000     1230045000     2000403623320     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P5 run2'    count(*)    prm    tie    
+P5 run2     20000     1230045000     2000343385100     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+'P5 twin'    count(*)    prm    tie    
+P5 twin     20000     1230045000     1999721342930     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+'P5b run1'    count(*)    prm    prm2    tie    
+P5b run1     3000     1000     2500500     30144310     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+'P5b twin'    count(*)    prm    prm2    tie    
+P5b twin     3000     1000     2500500     29833880     
+
+===================================================
+    
+P6 UNION ALL ORDER BY     
+
+===================================================
+0
+===================================================
+20100
+===================================================
+'P6 run1'    count(*)    prm    prm2    
+P6 run1     20100     13467090522711     2010162656565     
+
+===================================================
+0
+===================================================
+20100
+===================================================
+'P6 twin'    count(*)    prm    prm2    
+P6 twin     20100     13467090522711     2010162656565     
+
+===================================================
+    
+P7 sorted aggregates     
+
+===================================================
+'P7 run1'    median(y.a)    percentile_cont( cast(0.3 as double)) within group (order by y.a)    percentile_disc( cast(0.7 as double)) within group (order by y.a)    cume_dist(50000) within group(order by y.a)    percent_rank(50000) within group(order by y.a)    
+P7 run1     50005.0     29997.399999999998     69997     0.4999750012499375     0.49995     
+
+===================================================
+'P7 twin'    median(y.a)    percentile_cont( cast(0.3 as double)) within group (order by y.a)    percentile_disc( cast(0.7 as double)) within group (order by y.a)    cume_dist(50000) within group(order by y.a)    percent_rank(50000) within group(order by y.a)    
+P7 twin     50005.0     29997.399999999998     69997     0.4999750012499375     0.49995     
+
+===================================================
+    
+P8 ROWNUM over DISTINCT     
+
+===================================================
+'P8 run1'    count(*)    prm    
+P8 run1     20000     13333692393720     
+
+===================================================
+'P8 twin'    count(*)    prm    
+P8 twin     20000     13333692393720     
+
+===================================================
+    
+P9 ROWNUM over hash join     
+
+===================================================
+'P9 run1'    count(*)    prm    tie    
+P9 run1     19997     10036198967575     495922553702     
+
+===================================================
+'P9 run2'    count(*)    prm    tie    
+P9 run2     19997     10050453695776     498998593541     
+
+===================================================
+'P9 twin'    count(*)    prm    tie    
+P9 twin     19997     10000522947269     501382007208     
+
+===================================================
+    
+P10 session variable over hash join     
+
+===================================================
+0
+===================================================
+'P10 run1'    count(*)    prm    tie    
+P10 run1     19997     10015723321297     497317007689     
+
+===================================================
+0
+===================================================
+'P10 twin'    count(*)    prm    tie    
+P10 twin     19997     10013407760368     500122097133     
+
+===================================================
+    
+T traces     
+
+===================================================
+0
+===================================================
+19997
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) (key filter: ([dba.px_ord].id<= ?:? ))
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id from [dba.px_ord] [dba.px_ord] where ([dba.px_ord].id<= ?:? ) order by ?, ?)
+
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?)
+
+  TABLE SCAN (z)
+
+  rewritten query: (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b))
+
+  HASH JOIN (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (y)
+
+  rewritten query: select /*+ ORDERED USE_HASH(y) */ x.a, x.c, y.id from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id from [dba.px_ord] [dba.px_ord] where ([dba.px_ord].id<= ?:? ) order by ?, ?) x (a, c, id), (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) where y.g=x.id div ?
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          (parallel workers: ?)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?)
+
+  TABLE SCAN (z)
+
+  rewritten query: (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b))
+
+  SORT (distinct)
+    TABLE SCAN (y)
+
+  rewritten query: (select distinct y.c, y.id, y.a from (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) order by ?)
+
+  TABLE SCAN (d)
+
+  rewritten query: select d.a, d.c, d.id from (select distinct y.c, y.id, y.a from (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) order by ?) d (c, id, a)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                SUBQUERY (uncorrelated)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+10
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?)
+
+  TABLE SCAN (z)
+
+  rewritten query: (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b))
+
+  SORT (group by)
+    TABLE SCAN (y)
+
+  rewritten query: (select sum(y.a), y.c, count(*) from (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) group by y.c)
+
+  TABLE SCAN (g)
+
+  rewritten query: select g.s, g.c, g.n from (select sum(y.a) as [s], y.c, count(*) as [n] from (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) group by y.c) g (s, c, n)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                SUBQUERY (uncorrelated)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?)
+
+  TABLE SCAN (z)
+
+  rewritten query: (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b))
+
+  SORT (order by)
+    TABLE SCAN (y)
+
+  rewritten query: (select /*+ NO_MERGE */ y.a, y.c, y.id from (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) order by ?)
+
+  TABLE SCAN (w)
+
+  rewritten query: select w.a, w.c, w.id from (select /*+ NO_MERGE */ y.a, y.c, y.id from (select /*+ NO_MERGE */ z.a, z.c, z.id, z.g, z.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].c, [dba.px_ord].id, [dba.px_ord].id div ? as [g], [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?) z (a, c, id, g, b)) y (a, c, id, g, b) order by ?) w (a, c, id)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                SUBQUERY (uncorrelated)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0
