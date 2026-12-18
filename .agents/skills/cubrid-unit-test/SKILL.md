@@ -129,9 +129,9 @@ The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST
 - A file a test keeps in the repository (a golden file, a fixture's data) is checked with `git status --short --ignored <dir>` before its commit: the engine's `.gitignore` ignores `*.out` among others, and an ignored file passes in the author's worktree and is missing in every other one. (P27)
 - OOS needs an assert-enabled mode for its environments (`ServerEnv` checks the boot with `assert`): run the OOS
   items on `optdebug`; a release unit build runs the other modules. (P2)
-- Before judging a failure as yours, run the same items on the develop worktree's unit build: three develop items
-  fail on 2026-12-10 (`test_packing`, `test_oos_reference_errors` InlineReferencesUseZeroHeapAllocations,
-  `test_radix_sort`). (P7)
+- Before judging a failure as yours, run the same items on the develop worktree's unit build: four develop items
+  fail (`test_packing`, `test_oos_reference_errors` InlineReferencesUseZeroHeapAllocations and `test_radix_sort`
+  since 2026-12-10, `test_oos_vacuum_server` RejectsShortFieldBeforeAnotherAttribute since c1d6e687bf). (P7)
 - A change to a file that the server, SA and CS libraries all compile (`src/base/*`) is compiled for all three
   before the commit (`cmake --build <tree> --target sa/CMakeFiles/cubridsa.dir/__/src/base/<f>.o` and the `cs/`
   one): a test target builds only the library it links. (P8)

@@ -60,12 +60,17 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 ## Build and run
 
 ### P7 — develop's own failures first
-- Rule: Before judging a failure as yours, run the same items on the develop worktree's unit build: three develop items
+- Rule: Before judging a failure as yours, run the same items on the develop worktree's unit build: four develop items
 - Applies at: SKILL.md Build and run
 - Case (2026-12-10, develop c5d82b8d42, `UNIT_TESTS=ON` optdebug, 116 items, 281 s at -j8): `test_packing`
   aborts with `free(): invalid pointer`, `test_oos_reference_errors` fails
   `InlineReferencesUseZeroHeapAllocations` (17 allocations, expected 0), `test_radix_sort` aborts on
   `db_make_numeric`'s digits assertion. gha-ci does not run unit tests, so nothing keeps develop green.
+- Case (2026-12-19, develop a26e778570, OOS-only optdebug unit tree): `test_oos_vacuum_server` fails
+  `HeapRecdesGetOosRefsRejectsShortFieldBeforeAnotherAttribute` (`:361`, -1 for the expected
+  `ER_HEAP_OOS_BAD_INLINE_HEADER` -1396, then SIGTRAP): c1d6e687bf (CBRD-26929) moved the slot walk onto
+  `heap_oos_parse_inline_stub`, which returns `ER_FAILED`. The #662 lane first called it develop's own from a run on
+  the fold head, which proves nothing about develop.
 
 ### P8 — a base file is compiled for every library
 - Rule: A change to a file that the server, SA and CS libraries all compile (`src/base/*`) is compiled for all three
