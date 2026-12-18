@@ -8,10 +8,10 @@
 EXTENDS PeekReprFetch, Apalache
 
 CInit ==
-  /\ N = 3 /\ ReprSet = {"L", "A"} /\ Paths = {"row", "batch", "index"}
+  /\ N = 3 /\ ReprSet = {"L", "A"} /\ Paths = {"row", "batch"}
   /\ InCall = "producer" /\ RowCheck = "frame_lsa" /\ BatchFix = "hit" /\ EvalCheck = FALSE
   /\ EvalReads \in BOOLEAN /\ PlanFilter = TRUE /\ Cacheable \in BOOLEAN /\ LastCached \in BOOLEAN
-  /\ NeedsVec \in BOOLEAN /\ FI \in {"none", "miss"} /\ IndexFix = "reget" /\ LockReread = FALSE
+  /\ NeedsVec \in BOOLEAN /\ FI \in {"none", "miss"}
   /\ Faults \in BOOLEAN /\ Decache = FALSE /\ MaxEnv \in Nat /\ Mutant = "none"
 
 IndInit ==
@@ -21,6 +21,6 @@ IndInit ==
   /\ pc = Gen(1) /\ r = Gen(1) /\ j = Gen(1) /\ coll = Gen(1) /\ rowStart = Gen(1) /\ sel = Gen(3)
   /\ ptr = Gen(3) /\ ref = Gen(1) /\ mode = Gen(1) /\ vptr = Gen(2) /\ vecp = Gen(1) /\ rd = Gen(1)
   /\ emitted = Gen(3) /\ chunkEmitted = Gen(1) /\ stale = Gen(1) /\ copies = Gen(1) /\ fetches = Gen(1)
-  /\ badRestart = Gen(1) /\ fbAfterEmit = Gen(1) /\ ifilt = Gen(3) /\ regets = Gen(1) /\ aborted = Gen(1)
+  /\ badRestart = Gen(1) /\ fbAfterEmit = Gen(1) /\ aborted = Gen(1)
   /\ IndInv
 =============================================================================
