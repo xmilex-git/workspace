@@ -343,9 +343,12 @@ def jira_events(prev, now, baseline, events):
                 cid = int(c["id"])
                 created = datetime.strptime(c["created"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=KST)
                 is_new = cid > prev_max[k] if k in prev_max else created >= since - timedelta(minutes=5)
-                if is_new and c["author"].get("name") != me:
+                # mentions are read over the whole body: a long comment names its addressee after the cut (P16)
+                mentions = sorted(set(re.findall(r"\[~([^\]]+)\]", c.get("body") or "")))
+                if is_new and c["author"].get("name") != me and not (k not in keys and mentions and me not in mentions):
                     events.append({"type": "jira_comment", "route": k.lower(), "issue": k, "summary": i["fields"]["summary"],
-                                   "author": c["author"].get("name"), "created": c["created"], "body": (c.get("body") or "")[:BODY_MAX * 2],
+                                   "author": c["author"].get("name"), "created": c["created"], "mentions": mentions,
+                                   "body": (c.get("body") or "")[:BODY_MAX * 2],
                                    "url": f"https://jira.cubrid.org/browse/{k}?focusedCommentId={cid}"})
                 maxid[k] = max(maxid.get(k, 0), cid)
     return {"me": me, "assigned": sorted(keys), "assigned_status": status, "since": now.strftime("%Y/%m/%d %H:%M"), "comment_max": maxid}
