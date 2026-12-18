@@ -738,3 +738,17 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-18):** TC #5134, #5145, #5146, #5165 and engine #9212 each got the author's fixes for another
   reviewer after my approval. Asked whether to look again, the user: "다시요청받을때만 보되, 우리가 승인한 범위에서
   동작이 크게바뀐 경우에만 한정적,보수적으로 증분리뷰(최대한 안하지만 critical 한거만 리뷰하는느낌)".
+
+## A per-query structure is always made, from the freed ones; an abort is seen at the interrupt poll
+
+- **Rule:** a control structure every query needs (a query memory context, its account) is created for every
+  query, taken from a per-thread list of freed ones without initializing it again (only the fields that must
+  change are written; a registration it carries stays while it waits on the list), instead of a lazy path that
+  creates it only when needed. A flag that stops a query (a memory hard-limit abort) is checked where the engine
+  already polls interrupts (the page fix and scan loops), never on the allocation path. Recommend by this when a
+  hot-path cost comes from per-query setup.
+- **Case (2026-12-18):** CBRD-28848 perf-server A/B, OLTP-C +1.78% and ALLOC +3.28%; the session's fixes were a
+  lazy query context and an inlined abort counter. The user: "질의중단여부는 우리는 fix에서 생각하기로했는데 alloc이랑
+  먼상관임? 질의 메모리 관리구조는 항상 만들고, 재사용하면 되자나, 초기화해서쓰는게아니라 걍 free한거 갖다쓰면되자나".
+  The code already checked the abort only in `logtb_is_interrupted_tdes` (the ALLOC benchmark polls it often);
+  the lazy context was reverted for reuse of freed contexts with their account registration kept.
