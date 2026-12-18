@@ -1,6 +1,6 @@
 --------------------------- MODULE PeekReprFetch ---------------------------
-(* A fixed heap scan reads rows it peeked in the page it holds (CBRD-29127,
-   develop 260f0ef2c6).
+(* A scan reads rows it peeked in the heap page it holds (CBRD-29127, develop
+   260f0ef2c6).
 
    heap_attrinfo_read_dbvalues reads a record's representation id, fetches
    that representation when its attribute cache holds neither it nor the
@@ -9,60 +9,75 @@
    the class record (heap_classrepr_get_from_record -> heap_get_class_record),
    whose pgbuf_ordered_fix may let go of the heap page this thread holds and
    fix it again (page_was_unfixed): meanwhile another session may change the
-   page (its LSA moves, records move: Modify) and the buffer pool may load it
-   into another frame (Move).  A pointer peeked before the let-go reads valid
-   bytes only when the page is in the same frame with the same LSA.
+   page (its LSA moves, records move: EnvModify) and the buffer pool may load it
+   into another frame (EnvMove).  A pointer peeked before the let-go reads
+   valid bytes only when the page is back in the same frame with the same LSA.
 
-   One page of N rows, one scanning thread, read by either path:
+   One page of N rows, one scanning thread, read by one path:
      "row"    scan_next_heap_scan_rows (and px_scan_slot_iterator.cpp
               next_qualified_slot_with_peek, the same steps): peek a row,
               filter it with the predicate cache, read the rest cache, emit;
-              restart the row as a COPY when its page changed.
+              restart the row as a COPY when its page changed or moved.
      "batch"  the chain path (qexec_batch_scan_chain, the px worker's batch
               loop): learn representations with nothing collected, collect
               the page's rows (all peeked), evaluate the filter (row kids read
               the predicate cache), then the projection reads both caches per
               selected row (scan_batch_row_values) and emits it; a chunk
               handed back goes to the row path.
+     "index"  a fixed index scan's heap step (scan_next_index_lookup_heap, and
+              px_scan_index_leaf_slot_walker.cpp lookup_heap_row ->
+              finish_heap_row, the same steps): get the row's visible version
+              (PEEK), filter it, optionally lock and re-read it (SELECT ... FOR
+              UPDATE), read the rest cache, emit.
 
-   Open decisions are constants:
-     InCall    where the read itself is protected: "none" (develop),
-               "producer" (heap_attrinfo_read_dbvalues copies a peeked record
-               before the fetch and reads the copy), "caller" (the scan copies
-               the row into its scan cache area before a read that fetches,
-               as PR 9307 does for the statistics scans)
-     RowCheck  the row path's test after a read: "lsa" (develop,
-               PGBUF_IS_PAGE_CHANGED), "frame_lsa" (frame or LSA changed),
-               "flag" (page_was_unfixed)
-     BatchFix  "none" (develop), "hit" (a representation the plan learned
-               stays pinned in the class representation cache and one the
-               cache cannot keep is not learned, so the batch's fetches never
-               miss), "resume" (after each read: a let-go hands the rows from
-               the current one to the row path), "whole" (the same from the
-               chunk's first row)
-     EvalCheck the batch filter's row-kid loop stops at a let-go
-     FI        "none" (the code: a let-go needs a miss), "miss" (fault
-               injection 900001 moved to the miss: every miss lets go),
-               "recache" (900001 as PR 9307 places it: every fetch through
-               heap_attrinfo_recache lets go, a cache hit too)
+   Settled (round 1, 2026-12-18): the producer copies a peeked record before
+   a fetch (InCall "producer"); the row path redoes a row when its page's
+   frame or LSA changed (RowCheck "frame_lsa"); the batch's fetches never
+   miss (BatchFix "hit": the plan pins every representation it learned until
+   the execution ends, refuses one the cache cannot keep, and every plan
+   filters by representation); fault injection at the miss (FI "miss").  The
+   other values of these constants are the develop code and the options
+   struck in round 1, kept as mutants.
+
+   Open (round 2): IndexFix, how the index path redoes a row: "none"
+   (develop), "reget" (get the row again as a COPY and read the predicate
+   values from it again, scan_reread_locked_pred_values; the filter is not
+   evaluated again), "restart" (get it again as a COPY and evaluate the filter
+   again), "precopy" (copy the row before its first read when either cache
+   would fetch).
 *)
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS N, ReprSet, Paths, InCall, RowCheck, BatchFix, EvalCheck,
-          EvalReads, PlanFilter, Cacheable, NeedsVec, FI, MaxEnv, Mutant
+          EvalReads, PlanFilter, Cacheable, LastCached, NeedsVec, FI,
+          IndexFix, LockReread, Faults, Decache, MaxEnv, Mutant
 
 ASSUME Assm ==
   /\ N \in Nat /\ N >= 1
   /\ "L" \in ReprSet
-  /\ Paths \subseteq {"row", "batch"} /\ Paths # {}
+  /\ Paths \subseteq {"row", "batch", "index"} /\ Paths # {}
   /\ InCall \in {"none", "producer", "caller"}
   /\ RowCheck \in {"lsa", "frame_lsa", "flag"}
   /\ BatchFix \in {"none", "hit", "resume", "whole"}
   /\ EvalCheck \in BOOLEAN /\ EvalReads \in BOOLEAN /\ PlanFilter \in BOOLEAN
-  /\ Cacheable \in BOOLEAN /\ NeedsVec \in BOOLEAN
+  /\ Cacheable \in BOOLEAN /\ LastCached \in BOOLEAN /\ NeedsVec \in BOOLEAN
   /\ FI \in {"none", "miss", "recache"}
+  /\ IndexFix \in {"none", "reget", "restart", "precopy"}
+  /\ LockReread \in BOOLEAN /\ Faults \in BOOLEAN /\ Decache \in BOOLEAN
   /\ MaxEnv \in Nat
-  /\ Mutant \in {"none", "copy_always"}
+  /\ Mutant \in {"none", "copy_always", "no_pins", "keep_pins_on_error", "decache"}
+
+ASSUME EnvNoDecacheUnderClassLock == ~Decache \/ Mutant = "decache"
+
+\* Environment assumption (round 1 Q3, EnvNoDecacheUnderClassLock): while the scan holds its class lock, the
+\* class's entry in the representation cache is not decached.  heap_classrepr_decache
+\* is called only from tx_transient_class_registry::decache_heap_repr, at the end of
+\* a transaction (log_cleanup_modified_class_list) or system operation
+\* (log_sysop_abort) that changed the class record; such a change holds SCH_M on the
+\* class, which the scan's IS/S class lock excludes.  The model never removes a
+\* representation from ccache except by EnvEvict, the replacement of an entry no
+\* one pins; EnvDecache, enabled only in mutant-decache, shows the assumption is
+\* load-bearing.
 
 Rows == 1..N
 Caches == {"pred", "rest"}
@@ -71,77 +86,86 @@ COPY == [k |-> "copy", f |-> 0, l |-> 0]    \* the scan cache area
 PCOPY == [k |-> "pcopy", f |-> 0, l |-> 0]  \* the producer's copy in the attribute cache
 
 VARIABLES
-  path,       \* "row" | "batch": the scan's path (a choice of the plan)
+  path,       \* "row" | "batch" | "index": the scan's path (a choice of the plan)
   repr,       \* [Rows -> ReprSet]: each row's representation (fixed)
   qual,       \* [Rows -> BOOLEAN]: whether the filter keeps the row (fixed)
   frame,      \* the buffer frame the page is in
   lsa,        \* the page's LSA
   fixed,      \* the scanning thread holds the page
   flag,       \* page_was_unfixed of the scan cache's watcher
+  envLeft,    \* environment budget (EnvModify, EnvMove)
   ccache,     \* the representations the class representation cache holds
   acache,     \* [Caches -> ReprSet]: each attribute cache's read representation
   plan,       \* the representations the batch plan decodes
   learnStop,  \* the plan refused a representation: the walk stops before it
+  pins,       \* the representations the batch plan holds cache references to
   pc,         \* the scanning thread's step
-  r,          \* row path: the current row
+  r,          \* row and index paths: the current row
   j,          \* batch: the current row of the chunk
   coll,       \* batch: rows 1..coll are in the chunk
   rowStart,   \* batch: the first row after the chunk
   sel,        \* batch: the selected rows of the chunk
   ptr,        \* [Rows -> pointer]: where each row's record is read from
-  ref,        \* row path: the frame and LSA when the row was peeked
-  mode,       \* row path: "PEEK" | "COPY" (is_peeking)
+  ref,        \* row and index paths: the frame and LSA when the row was peeked
+  mode,       \* row and index paths: "PEEK" | "COPY"
   vptr,       \* [Caches -> pointer]: where each cache's values point
   vecp,       \* batch: where the plan's pointed vectors point
   rd,         \* the read in progress: cache, row, source, return step
-  envLeft,    \* environment budget (Modify, Move)
   emitted,    \* ghost: [Rows -> Nat] times each row went out
   chunkEmitted, \* ghost: a row of the chunk went out
   stale,      \* ghost: a read through a pointer whose bytes were gone
-  copies,     \* ghost: record copies made for a fetch
+  copies,     \* ghost: record copies made for a read
   fetches,    \* ghost: representation fetches
-  badRestart, \* ghost: a row restarted though its page neither changed nor moved
-  fbAfterEmit \* ghost: a chunk was handed back after part of it went out
+  badRestart, \* ghost: a row was redone though its page neither changed nor moved
+  fbAfterEmit, \* ghost: a chunk was handed back after part of it went out
+  ifilt,      \* ghost: [Rows -> Nat] the index path's filter evaluations per row
+  regets,     \* ghost: the index path got a row again
+  aborted     \* ghost: the scan ended on an error or an interrupt
 
-vars == <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, pc, r, j, coll,
-          rowStart, sel, ptr, ref, mode, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies,
-          fetches, badRestart, fbAfterEmit>>
+pageVars == <<frame, lsa, fixed, flag, envLeft>>
+cacheVars == <<ccache, acache, plan, learnStop, pins>>
+scanVars == <<pc, r, j, coll, rowStart, sel, ptr, ref, mode, vptr, vecp, rd>>
+ghostVars == <<emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+vars == <<path, repr, qual, pageVars, cacheVars, scanVars, ghostVars>>
 
 PagePtr == [k |-> "page", f |-> frame, l |-> lsa]
 Valid(p) == p.k # "page" \/ (p.f = frame /\ p.l = lsa)
 Needs(c, i) == repr[i] # "L" /\ repr[i] # acache[c]
 Load(R) == IF Cacheable THEN ccache \cup {R} ELSE ccache
+Moved == lsa # ref.l \/ frame # ref.f
 Changed == CASE RowCheck = "lsa" -> lsa # ref.l
-             [] RowCheck = "frame_lsa" -> lsa # ref.l \/ frame # ref.f
+             [] RowCheck = "frame_lsa" -> Moved
              [] RowCheck = "flag" -> flag
 
 Min(S) == CHOOSE x \in S : \A y \in S : x <= y
 
 TypeOK ==
-  /\ path \in {"row", "batch"}
-  /\ fixed \in BOOLEAN /\ flag \in BOOLEAN /\ stale \in BOOLEAN
-  /\ ccache \subseteq ReprSet /\ plan \subseteq ReprSet
+  /\ path \in {"row", "batch", "index"}
+  /\ fixed \in BOOLEAN /\ flag \in BOOLEAN /\ stale \in BOOLEAN /\ aborted \in BOOLEAN
+  /\ ccache \subseteq ReprSet /\ plan \subseteq ReprSet /\ pins \subseteq ReprSet
   /\ acache \in [Caches -> ReprSet]
   /\ r \in Rows /\ j \in Rows /\ coll \in 0..N /\ rowStart \in 1..(N + 1)
   /\ mode \in {"PEEK", "COPY"}
-  /\ emitted \in [Rows -> Nat]
-  /\ copies \in Nat /\ fetches \in Nat /\ envLeft \in 0..MaxEnv
+  /\ emitted \in [Rows -> Nat] /\ ifilt \in [Rows -> Nat]
+  /\ copies \in Nat /\ fetches \in Nat /\ regets \in Nat /\ envLeft \in 0..MaxEnv
 
 -----------------------------------------------------------------------------
 (* The read: heap_attrinfo_read_dbvalues (heap_file.c) on cache c, row i.  The
-   caller's copy ("caller") is taken in the step that starts the read. *)
+   caller's copy (option "caller", struck) is taken in the step that starts the
+   read. *)
 
 StartRead(c, i, ret) ==
   LET copyNow == InCall = "caller" /\ Needs(c, i) /\ ptr[i].k = "page"
       src == IF copyNow THEN COPY ELSE ptr[i]
-  \* dead-ok: counted per call site: BEval's call is unreached where EvalReads is FALSE (opt-resume-fi-recache-c1c2)
+  \* dead-ok: counted per call site: ILock2's call needs LockReread (lock-reread cfg); IRp2's and IRr2's need the rest read to let go, only when the cache cannot keep the representation (full-cache cfg)
   IN /\ rd' = [c |-> c, i |-> i, src |-> src, ret |-> ret]
      /\ ptr' = IF copyNow THEN [ptr EXCEPT ![i] = COPY] ELSE ptr
      /\ copies' = IF copyNow THEN copies + 1 ELSE copies
      /\ stale' = (stale \/ (copyNow /\ ~Valid(ptr[i])))
      /\ pc' = "rd_hdr"
 
-\* OR_GET_MVCC_REPID (recdes->data), then the recache decision
+\* OR_GET_MVCC_REPID (recdes->data), then the recache decision; option
+\* "producer": a peeked record (area_size < 0) is copied before the fetch
 RdHdr ==
   /\ pc = "rd_hdr"
   /\ LET R == repr[rd.i]
@@ -153,48 +177,41 @@ RdHdr ==
         /\ fetches' = IF fetch THEN fetches + 1 ELSE fetches
         /\ acache' = IF R = "L" THEN [acache EXCEPT ![rd.c] = "L"] ELSE acache
         /\ pc' = IF fetch THEN "rd_fetch" ELSE "rd_val"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, plan, learnStop, r, j, coll, rowStart,
-                 sel, ptr, ref, mode, vptr, vecp, envLeft, emitted, chunkEmitted, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, ccache, plan, learnStop, pins, r, j, coll, rowStart, sel, ptr, ref,
+                 mode, vptr, vecp, emitted, chunkEmitted, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
-\* heap_classrepr_get: a hit, or a miss whose class record fix got its latch at once
+\* heap_classrepr_get: a hit, or a miss whose conditional class-page fix got its latch at once
 RdFetchHeld ==
   /\ pc = "rd_fetch"
   /\ LET R == repr[rd.i] IN
        /\ FI # "recache"
        /\ ~(FI = "miss" /\ R \notin ccache)
-       \* dead-ok: FI recache lets every fetch through heap_attrinfo_recache go (opt-resume-fi-recache-c1c2)
        /\ acache' = [acache EXCEPT ![rd.c] = R]
        /\ ccache' = Load(R)
   /\ pc' = "rd_val"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, plan, learnStop, r, j, coll, rowStart, sel, ptr,
-                 ref, mode, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, plan, learnStop, pins, r, j, coll, rowStart, sel, ptr, ref, mode,
+                 vptr, vecp, rd, ghostVars>>
 
 \* a miss whose ordered fix of the class record page lets go of the heap page
 RdFetchLetGo ==
   /\ pc = "rd_fetch"
   /\ FI = "recache" \/ repr[rd.i] \notin ccache
-  \* dead-ok: unreached in develop-batch-common, the finding it records: a column plan whose cache keeps its representations never misses in a read
   /\ fixed' = FALSE
   /\ pc' = "rd_wait"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, flag, ccache, acache, plan, learnStop, r, j, coll, rowStart,
-                 sel, ptr, ref, mode, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches,
-                 badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, frame, lsa, flag, envLeft, cacheVars, r, j, coll, rowStart, sel, ptr, ref,
+                 mode, vptr, vecp, rd, ghostVars>>
 
 \* the ordered fix fixes the heap page again (page_was_unfixed)
 RdRefix ==
   /\ pc = "rd_wait"
   /\ LET R == repr[rd.i] IN
-       \* dead-ok: RdRefix is unreached in develop-batch-common, the finding it records (see RdFetchLetGo)
        /\ acache' = [acache EXCEPT ![rd.c] = R]
        /\ ccache' = Load(R)
   /\ fixed' = TRUE
   /\ flag' = TRUE
   /\ pc' = "rd_val"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, plan, learnStop, r, j, coll, rowStart, sel, ptr, ref, mode,
-                 vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, frame, lsa, envLeft, plan, learnStop, pins, r, j, coll, rowStart, sel, ptr,
+                 ref, mode, vptr, vecp, rd, ghostVars>>
 
 \* heap_attrinfo_read_dbvalues_with_oos_prefetch: the values, from the source
 RdVal ==
@@ -202,85 +219,119 @@ RdVal ==
   /\ stale' = (stale \/ ~Valid(rd.src))
   /\ vptr' = [vptr EXCEPT ![rd.c] = rd.src]
   /\ pc' = rd.ret
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, r, j, coll,
-                 rowStart, sel, ptr, ref, mode, vecp, rd, envLeft, emitted, chunkEmitted, copies, fetches,
-                 badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, mode, vecp, rd,
+                 emitted, chunkEmitted, copies, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+\* an error the read raises (header underflow, an OOS read, the fetch, the
+\* ordered fix's re-fix) or an interrupt (a query cancel, a session kill): the
+\* scan ends and qexec_clear_xasl cleans it
+Abort ==
+  /\ Faults
+  /\ pc \in {"rd_hdr", "rd_fetch", "rd_wait", "rd_val"}
+  /\ pc' = "cleanup"
+  /\ aborted' = TRUE
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, mode, vptr, vecp,
+                 rd, emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit, ifilt, regets>>
+
+\* qexec_clear_access_spec_list -> scan_batch_keep_free -> expr_batch_plan_free:
+\* the plan's representation references go back (option "hit")
+Cleanup ==
+  /\ pc = "cleanup"
+  /\ pins' = IF Mutant = "keep_pins_on_error" /\ aborted THEN pins ELSE {}
+  /\ pc' = "ended"
+  /\ UNCHANGED <<path, repr, qual, pageVars, ccache, acache, plan, learnStop, r, j, coll, rowStart, sel, ptr, ref,
+                 mode, vptr, vecp, rd, ghostVars>>
 
 -----------------------------------------------------------------------------
-(* The environment while the page is let go *)
+(* The environment *)
 
 EnvModify ==   \* another session changes the page: records move (spage compaction)
   /\ ~fixed /\ envLeft > 0
   /\ lsa' = lsa + 1 /\ envLeft' = envLeft - 1
-  /\ UNCHANGED <<path, repr, qual, frame, fixed, flag, ccache, acache, plan, learnStop, pc, r, j, coll,
-                 rowStart, sel, ptr, ref, mode, vptr, vecp, rd, emitted, chunkEmitted, stale, copies,
-                 fetches, badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, frame, fixed, flag, cacheVars, scanVars, ghostVars>>
 
 EnvMove ==     \* the unfixed page is replaced and read again into another frame
   /\ ~fixed /\ envLeft > 0
   /\ frame' = frame + 1 /\ envLeft' = envLeft - 1
-  /\ UNCHANGED <<path, repr, qual, lsa, fixed, flag, ccache, acache, plan, learnStop, pc, r, j, coll,
-                 rowStart, sel, ptr, ref, mode, vptr, vecp, rd, emitted, chunkEmitted, stale, copies,
-                 fetches, badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, lsa, fixed, flag, cacheVars, scanVars, ghostVars>>
+
+\* the class's cache entry is reused for another class: only when nothing pins
+\* it (heap_classrepr_entry_alloc takes an entry with fcnt 0).  The attribute
+\* caches pin it through last_classrepr when that one is cached (LastCached) and
+\* through a read_classrepr other than the last one; the batch plan through pins.
+\* Enabled for the batch only: the row and index paths never fetch a
+\* representation twice without an attribute cache holding it in between.
+EnvEvict ==
+  /\ path = "batch" /\ ~LastCached /\ pins = {}
+  /\ \A c \in Caches : acache[c] = "L"
+  /\ ccache # {"L"}
+  /\ pc \notin {"cleanup", "ended"}
+  \* dead-ok: EnvEvict needs an entry no one pins: unreached under the plan's pins (it fires in mutant-no-pins and mutant-develop-batch-evict)
+  /\ ccache' = {"L"}
+  /\ UNCHANGED <<path, repr, qual, pageVars, acache, plan, learnStop, pins, scanVars, ghostVars>>
+
+\* the class's entry leaves the hash chain although pinned (force_decache): excluded
+\* by EnvNoDecacheUnderClassLock, enabled only in mutant-decache
+EnvDecache ==
+  /\ Decache /\ path = "batch"
+  /\ ccache # {"L"}
+  /\ pc \notin {"cleanup", "ended"}
+  \* dead-ok: EnvDecache is excluded by EnvNoDecacheUnderClassLock in every pass cfg (mutant-decache fires it)
+  /\ ccache' = {"L"}
+  /\ UNCHANGED <<path, repr, qual, pageVars, acache, plan, learnStop, pins, scanVars, ghostVars>>
 
 -----------------------------------------------------------------------------
 (* The row path: scan_next_heap_scan_rows *)
 
 RowFrom(i) ==   \* the row path takes the page from row i (scan_batch_page_rowmode)
-  \* dead-ok: counted per call site: BCollect's and AfterChunk's calls need a refused representation (full-cache cfg), BEvChk's needs EvalCheck and ProjCheck's needs BatchFix resume|whole (mutant-opt-resume-*, mutant-opt-whole)
+  \* dead-ok: counted per call site: BCollect's and AfterChunk's calls need a refused representation (full-cache cfg); BEvChk's and ProjCheck's belong to struck options (mutant-opt-resume-*, mutant-opt-whole)
   /\ r' = i /\ mode' = "PEEK" /\ pc' = "r_peek"
 
-Restart ==      \* is_peeking = COPY; goto restart_scan_oid
-  \* dead-ok: Restart's body counted per call site: RChk2's call needs the rest read to let go, a miss right after the predicate read of the same row loaded that representation, so only when the cache cannot keep it (full-cache cfg); in develop-batch-common no read lets go
+Restart(to) ==  \* is_peeking = COPY; goto restart_scan_oid
+  \* dead-ok: Restart's body counted per call site: RChk2's call needs the rest read to let go, a miss right after the predicate read of the same row loaded that representation, so only when the cache cannot keep it (full-cache cfg); the index path's calls belong to option "restart"
   /\ mode' = "COPY"
-  /\ badRestart' = (badRestart \/ (lsa = ref.l /\ frame = ref.f))
-  /\ pc' = "r_peek"
+  /\ badRestart' = (badRestart \/ ~Moved)
+  /\ pc' = to
 
-RPeek ==        \* heap_next (PEEK | COPY); LSA_COPY (&ref_lsa, ...)
+RPeek ==        \* heap_next (PEEK | COPY); LSA_COPY (&ref_lsa, ...) and the frame
   /\ pc = "r_peek"
   /\ ptr' = [ptr EXCEPT ![r] = IF mode = "PEEK" THEN PagePtr ELSE COPY]
   /\ ref' = [f |-> frame, l |-> lsa]
   /\ flag' = IF RowCheck = "flag" THEN FALSE ELSE flag
   /\ vptr' = [c \in Caches |-> NONE]
   /\ pc' = "r_pred"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, ccache, acache, plan, learnStop, r, j, coll, rowStart,
-                 sel, mode, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, envLeft, cacheVars, r, j, coll, rowStart, sel, mode, vecp,
+                 rd, ghostVars>>
 
 RPred ==        \* eval_data_filter: the predicate cache's read
   /\ pc = "r_pred"
   /\ StartRead("pred", r, "r_chk1")
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, r, j, coll,
-                 rowStart, sel, ref, mode, vptr, vecp, envLeft, emitted, chunkEmitted, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
 RChk1 ==        \* the filter's verdict, then the check after eval_data_filter
   /\ pc = "r_chk1"
   /\ IF mode = "PEEK" /\ Changed
-       \* dead-ok: no read lets go in develop-batch-common, so its row path never restarts
-       THEN Restart /\ UNCHANGED r
+       THEN Restart("r_peek")
        ELSE /\ pc' = IF qual[r] THEN "r_rest" ELSE "r_next"
-            /\ UNCHANGED <<mode, badRestart, r>>
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, j, coll, rowStart,
-                 sel, ptr, ref, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches,
-                 fbAfterEmit>>
+            /\ UNCHANGED <<mode, badRestart>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, vptr, vecp, rd,
+                 emitted, chunkEmitted, stale, copies, fetches, fbAfterEmit, ifilt, regets, aborted>>
 
 RRest ==        \* heap_attrinfo_read_dbvalues on the rest cache
   /\ pc = "r_rest"
   /\ StartRead("rest", r, "r_chk2")
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, r, j, coll,
-                 rowStart, sel, ref, mode, vptr, vecp, envLeft, emitted, chunkEmitted, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
 RChk2 ==
   /\ pc = "r_chk2"
   /\ IF mode = "PEEK" /\ Changed
        \* dead-ok: see Restart: the rest read lets go only when the cache cannot keep the representation (full-cache cfg)
-       THEN Restart /\ UNCHANGED r
-       ELSE pc' = "r_out" /\ UNCHANGED <<mode, badRestart, r>>
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, j, coll, rowStart,
-                 sel, ptr, ref, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches,
-                 fbAfterEmit>>
+       THEN Restart("r_peek")
+       ELSE pc' = "r_out" /\ UNCHANGED <<mode, badRestart>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, vptr, vecp, rd,
+                 emitted, chunkEmitted, stale, copies, fetches, fbAfterEmit, ifilt, regets, aborted>>
 
 ROut ==         \* fetch_val_list (PEEK) and the tuple: both caches' values
   /\ pc = "r_out"
@@ -288,16 +339,132 @@ ROut ==         \* fetch_val_list (PEEK) and the tuple: both caches' values
   /\ emitted' = [emitted EXCEPT ![r] = @ + 1]
   /\ mode' = "PEEK"
   /\ pc' = "r_next"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, r, j, coll,
-                 rowStart, sel, ptr, ref, vptr, vecp, rd, envLeft, chunkEmitted, copies, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, vptr, vecp, rd,
+                 chunkEmitted, copies, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
 RNext ==
   /\ pc = "r_next"
-  /\ IF r = N THEN pc' = "done" /\ UNCHANGED r ELSE r' = r + 1 /\ pc' = "r_peek"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, j, coll, rowStart,
-                 sel, ptr, ref, mode, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches,
-                 badRestart, fbAfterEmit>>
+  /\ IF r = N THEN pc' = "cleanup" /\ UNCHANGED r ELSE r' = r + 1 /\ pc' = "r_peek"
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, j, coll, rowStart, sel, ptr, ref, mode, vptr, vecp, rd,
+                 ghostVars>>
+
+-----------------------------------------------------------------------------
+(* The index path: scan_next_index_lookup_heap, finish_heap_row *)
+
+IPeek ==        \* heap_get_visible_version (PEEK | COPY): the scan cache holds the record's page
+  /\ pc = "i_peek"
+  /\ LET pre == IndexFix = "precopy" /\ mode = "PEEK" /\ (Needs("pred", r) \/ Needs("rest", r)) IN
+       /\ ptr' = [ptr EXCEPT ![r] = IF mode = "COPY" \/ pre THEN COPY ELSE PagePtr]
+       /\ copies' = IF pre THEN copies + 1 ELSE copies
+  /\ ref' = [f |-> frame, l |-> lsa]
+  /\ vptr' = [c \in Caches |-> NONE]
+  /\ pc' = "i_pred"
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, mode, vecp, rd, emitted,
+                 chunkEmitted, stale, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+IPred ==        \* eval_data_filter: the predicate cache's read
+  /\ pc = "i_pred"
+  /\ StartRead("pred", r, "i_filt")
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+IFilt ==        \* the filter's verdict (update_logical_result)
+  /\ pc = "i_filt"
+  /\ ifilt' = [ifilt EXCEPT ![r] = @ + 1]
+  /\ pc' = IF ~qual[r] THEN "i_next" ELSE IF LockReread THEN "i_lock" ELSE "i_chk1"
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, mode, vptr, vecp,
+                 rd, emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit, regets, aborted>>
+
+ILock ==        \* locator_lock_and_get_object_with_evaluation: the row again (PEEK)
+  /\ pc = "i_lock"
+  \* dead-ok: ILock needs LockReread (lock-reread cfg)
+  /\ ptr' = [ptr EXCEPT ![r] = IF mode = "COPY" THEN COPY ELSE PagePtr]
+  /\ ref' = [f |-> frame, l |-> lsa]
+  /\ pc' = "i_lock2"
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, mode, vptr, vecp, rd,
+                 ghostVars>>
+
+ILock2 ==       \* scan_reread_locked_pred_values
+  /\ pc = "i_lock2"
+  /\ StartRead("pred", r, "i_chk1")
+  \* dead-ok: ILock2 needs LockReread (lock-reread cfg)
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+\* the redo after a read: "reget" gets the row again as a COPY and goes to `then`
+\* (the predicate values read again first); "restart" starts the row again
+IRedo(then) ==
+  IF ptr[r].k = "page" /\ Moved
+    THEN IF IndexFix = "reget"
+           \* dead-ok: counted per call site: IChk2's reget needs the rest read to let go, a miss right after the predicate read of the same row loaded that representation: only when the cache cannot keep it (full-cache cfg)
+           THEN /\ ptr' = [ptr EXCEPT ![r] = COPY] /\ regets' = regets + 1 /\ pc' = then
+                /\ UNCHANGED <<mode, badRestart>>
+           ELSE IF IndexFix = "restart"
+                  \* dead-ok: option restart only (mutant-opt-index-restart)
+                  THEN Restart("i_peek") /\ UNCHANGED <<ptr, regets>>
+                  ELSE FALSE
+    ELSE FALSE
+
+IChk1 ==        \* before the rest read
+  /\ pc = "i_chk1"
+  /\ \/ IRedo("i_rp1")
+     \/ /\ ~(ptr[r].k = "page" /\ Moved /\ IndexFix \in {"reget", "restart"})
+        /\ pc' = "i_rest"
+        /\ UNCHANGED <<ptr, mode, badRestart, regets>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, vptr, vecp, rd, emitted,
+                 chunkEmitted, stale, copies, fetches, fbAfterEmit, ifilt, aborted>>
+
+IRp1 ==         \* the predicate values again, from the COPY
+  /\ pc = "i_rp1"
+  /\ StartRead("pred", r, "i_rest")
+  \* dead-ok: IRp1 is unreached in lock-reread: the lock path gets the row again after the predicate read, and its re-read of the predicate values hits the cache
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+IRest ==        \* heap_attrinfo_read_dbvalues on the rest cache
+  /\ pc = "i_rest"
+  /\ StartRead("rest", r, "i_chk2")
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+IChk2 ==        \* after the rest read: the predicate values may point into the page
+  /\ pc = "i_chk2"
+  /\ \/ IRedo("i_rp2")
+     \/ /\ ~(ptr[r].k = "page" /\ Moved /\ IndexFix \in {"reget", "restart"})
+        /\ pc' = "i_out"
+        /\ UNCHANGED <<ptr, mode, badRestart, regets>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, vptr, vecp, rd, emitted,
+                 chunkEmitted, stale, copies, fetches, fbAfterEmit, ifilt, aborted>>
+
+IRp2 ==         \* both caches again, from the COPY
+  /\ pc = "i_rp2"
+  /\ StartRead("pred", r, "i_rr2")
+  \* dead-ok: IRp2 needs the rest read to let go (full-cache cfg)
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+IRr2 ==
+  /\ pc = "i_rr2"
+  /\ StartRead("rest", r, "i_out")
+  \* dead-ok: IRr2 needs the rest read to let go (full-cache cfg)
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+IOut ==         \* fetch_val_list (PEEK) and the tuple
+  /\ pc = "i_out"
+  /\ stale' = (stale \/ ~Valid(vptr["pred"]) \/ ~Valid(vptr["rest"]))
+  /\ emitted' = [emitted EXCEPT ![r] = @ + 1]
+  /\ mode' = "PEEK"
+  /\ pc' = "i_next"
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ptr, ref, vptr, vecp, rd,
+                 chunkEmitted, copies, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
+
+INext ==        \* the next OID from the index; mode back to the scan's
+  /\ pc = "i_next"
+  /\ IF r = N THEN pc' = "cleanup" /\ UNCHANGED r ELSE r' = r + 1 /\ pc' = "i_peek"
+  /\ mode' = "PEEK"
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, j, coll, rowStart, sel, ptr, ref, vptr, vecp, rd,
+                 ghostVars>>
 
 -----------------------------------------------------------------------------
 (* The batch chain path *)
@@ -305,32 +472,32 @@ RNext ==
 FirstUnknown == Min({k \in Rows : repr[k] \notin plan})
 LearnDone == ~PlanFilter \/ learnStop \/ \A k \in Rows : repr[k] \in plan
 Accept(R, cc) == ~(BatchFix = "hit" /\ R \notin cc)
+Pinning == BatchFix = "hit" /\ Mutant # "no_pins"
 
 LearnDecide(R, cc) ==
-  \* dead-ok: counted per call site: BLearnHeld's call is unreached under FI miss (fi-miss cfg), where every learn is a miss that lets go
+  \* dead-ok: LearnDecide's body counted per call site: BLearnHeld's call is unreached under FI miss (fi-miss cfg)
   /\ plan' = IF Accept(R, cc) THEN plan \cup {R} ELSE plan
   /\ learnStop' = ~Accept(R, cc)
+  /\ pins' = IF Accept(R, cc) /\ Pinning THEN pins \cup {R} ELSE pins
 
 \* scan_batch_collect_chunk -> expr_batch_plan_learn_repr -> heap_classrepr_get, nothing collected
 BLearnHeld ==
   /\ pc = "b_learn" /\ ~LearnDone
   /\ LET R == repr[FirstUnknown] IN
+       \* dead-ok: BLearnHeld is unreached under FI miss (fi-miss cfg): the plan learns only a representation no read loaded yet, a miss that lets go
        /\ ~(FI = "miss" /\ R \notin ccache)
        \* dead-ok: BLearnHeld is unreached under FI miss (fi-miss cfg)
        /\ ccache' = Load(R)
        /\ LearnDecide(R, Load(R))
   \* dead-ok: BLearnHeld is unreached under FI miss (fi-miss cfg)
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, acache, pc, r, j, coll, rowStart, sel, ptr, ref,
-                 mode, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, acache, scanVars, ghostVars>>
 
 BLearnLetGo ==
   /\ pc = "b_learn" /\ ~LearnDone
   /\ repr[FirstUnknown] \notin ccache
   /\ fixed' = FALSE /\ pc' = "b_lwait"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, flag, ccache, acache, plan, learnStop, r, j, coll, rowStart,
-                 sel, ptr, ref, mode, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches,
-                 badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, frame, lsa, flag, envLeft, cacheVars, r, j, coll, rowStart, sel, ptr, ref,
+                 mode, vptr, vecp, rd, ghostVars>>
 
 BLearnRefix ==
   /\ pc = "b_lwait"
@@ -338,8 +505,8 @@ BLearnRefix ==
        /\ ccache' = Load(R)
        /\ LearnDecide(R, Load(R))
   /\ fixed' = TRUE /\ flag' = TRUE /\ pc' = "b_learn"
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, acache, r, j, coll, rowStart, sel, ptr, ref, mode, vptr, vecp,
-                 rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, frame, lsa, envLeft, acache, r, j, coll, rowStart, sel, ptr, ref, mode, vptr,
+                 vecp, rd, ghostVars>>
 
 \* heap_page_collect_visible: the rows up to the first representation the plan does not decode
 BCollect ==
@@ -354,8 +521,7 @@ BCollect ==
             THEN RowFrom(1) /\ UNCHANGED j
             ELSE /\ j' = 1 /\ pc' = IF EvalReads THEN "b_eval" ELSE "b_post"
                  /\ UNCHANGED <<r, mode>>
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, sel, ref, vptr, rd,
-                 envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, sel, ref, vptr, rd, ghostVars>>
 
 Fallback(i) ==  \* EXPR_BATCH_FALLBACK: the row path from row i
   /\ RowFrom(i)
@@ -363,25 +529,23 @@ Fallback(i) ==  \* EXPR_BATCH_FALLBACK: the row path from row i
   /\ fbAfterEmit' = (fbAfterEmit \/ chunkEmitted)
 
 AfterChunk ==   \* the rest of the page after the chunk
-  IF rowStart <= N THEN RowFrom(rowStart) ELSE pc' = "done" /\ UNCHANGED <<r, mode>>
+  IF rowStart <= N THEN RowFrom(rowStart) ELSE pc' = "cleanup" /\ UNCHANGED <<r, mode>>
 
 BEval ==        \* eb_run_chunk: a row kid's predicate cache read (heap_attrinfo_read_dbvalues_lazy)
   /\ pc = "b_eval"
   /\ StartRead("pred", j, "b_evchk")
-  \* dead-ok: BEval is unreached where EvalReads is FALSE (opt-resume-fi-recache-c1c2)
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, r, j, coll,
-                 rowStart, sel, ref, mode, vptr, vecp, envLeft, emitted, chunkEmitted, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
 BEvChk ==
   /\ pc = "b_evchk"
   /\ IF EvalCheck /\ flag
-       \* dead-ok: EvalCheck belongs to the resume option (mutant-opt-resume-* cfgs)
+       \* dead-ok: EvalCheck belongs to the struck option resume (mutant-opt-resume-* cfgs)
        THEN Fallback(1) /\ UNCHANGED j
        ELSE IF j = coll THEN pc' = "b_post" /\ UNCHANGED <<j, r, mode, fbAfterEmit>>
             ELSE j' = j + 1 /\ pc' = "b_eval" /\ UNCHANGED <<r, mode, fbAfterEmit>>
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, coll, rowStart, sel,
-                 ptr, ref, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, coll, rowStart, sel, ptr, ref, vptr, vecp, rd, emitted,
+                 chunkEmitted, stale, copies, fetches, badRestart, ifilt, regets, aborted>>
 
 BPost ==        \* expr_batch_run: page_was_unfixed hands the chunk back; else the selection
   /\ pc = "b_post"
@@ -392,34 +556,33 @@ BPost ==        \* expr_batch_run: page_was_unfixed hands the chunk back; else t
               /\ IF s = {} THEN AfterChunk /\ UNCHANGED j
                  ELSE j' = Min(s) /\ pc' = "b_proj" /\ UNCHANGED <<r, mode>>
               /\ UNCHANGED fbAfterEmit
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, coll, rowStart, ptr,
-                 ref, vptr, vecp, rd, envLeft, emitted, chunkEmitted, stale, copies, fetches, badRestart>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, coll, rowStart, ptr, ref, vptr, vecp, rd, emitted,
+                 chunkEmitted, stale, copies, fetches, badRestart, ifilt, regets, aborted>>
 
 ProjCheck(next) ==
   IF BatchFix \in {"resume", "whole"} /\ flag
     THEN Fallback(IF BatchFix = "resume" THEN j ELSE 1)
-         \* dead-ok: BatchFix resume|whole only (mutant-opt-resume-*, mutant-opt-whole)
+         \* dead-ok: BatchFix resume|whole only, struck options (mutant-opt-resume-*, mutant-opt-whole)
          /\ UNCHANGED <<rd, ptr, copies, stale>>
     ELSE next /\ UNCHANGED <<r, mode, fbAfterEmit>>
 
 BProj ==        \* scan_batch_row_values: the predicate cache's lazy read
   /\ pc = "b_proj"
   /\ StartRead("pred", j, "b_pchk1")
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, r, j, coll,
-                 rowStart, sel, ref, mode, vptr, vecp, envLeft, emitted, chunkEmitted, fetches, badRestart,
-                 fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, rowStart, sel, ref, mode, vptr, vecp,
+                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
 BPChk1 ==       \* then the rest cache's read
   /\ pc = "b_pchk1"
   /\ ProjCheck(StartRead("rest", j, "b_pchk2"))
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, j, coll, rowStart,
-                 sel, ref, vptr, vecp, envLeft, emitted, chunkEmitted, fetches, badRestart>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, j, coll, rowStart, sel, ref, vptr, vecp, emitted,
+                 chunkEmitted, fetches, badRestart, ifilt, regets, aborted>>
 
 BPChk2 ==
   /\ pc = "b_pchk2"
   /\ ProjCheck(pc' = "b_emit" /\ UNCHANGED <<rd, ptr, copies, stale>>)
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, j, coll, rowStart,
-                 sel, ref, vptr, vecp, envLeft, emitted, chunkEmitted, fetches, badRestart>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, j, coll, rowStart, sel, ref, vptr, vecp, emitted,
+                 chunkEmitted, fetches, badRestart, ifilt, regets, aborted>>
 
 BEmit ==        \* expr_batch_proj_row and st->emit: the values and the pointed vectors
   /\ pc = "b_emit"
@@ -429,8 +592,8 @@ BEmit ==        \* expr_batch_proj_row and st->emit: the values and the pointed 
   /\ LET rest == {k \in sel : k > j} IN
        IF rest = {} THEN AfterChunk /\ UNCHANGED j
        ELSE j' = Min(rest) /\ pc' = "b_proj" /\ UNCHANGED <<r, mode>>
-  /\ UNCHANGED <<path, repr, qual, frame, lsa, fixed, flag, ccache, acache, plan, learnStop, coll, rowStart,
-                 sel, ptr, ref, vptr, vecp, rd, envLeft, copies, fetches, badRestart, fbAfterEmit>>
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, coll, rowStart, sel, ptr, ref, vptr, vecp, rd, copies,
+                 fetches, badRestart, fbAfterEmit, ifilt, regets, aborted>>
 
 -----------------------------------------------------------------------------
 
@@ -438,33 +601,34 @@ Init ==
   /\ path \in Paths
   /\ repr \in [Rows -> ReprSet]
   /\ qual \in [Rows -> BOOLEAN]
-  /\ frame = 0 /\ lsa = 0 /\ fixed = TRUE /\ flag = FALSE
+  /\ frame = 0 /\ lsa = 0 /\ fixed = TRUE /\ flag = FALSE /\ envLeft = MaxEnv
   /\ ccache = {"L"}
   /\ acache = [c \in Caches |-> "L"]
-  /\ plan = {"L"} /\ learnStop = FALSE
-  /\ pc = IF path = "row" THEN "r_peek" ELSE "b_learn"
+  /\ plan = {"L"} /\ learnStop = FALSE /\ pins = {}
+  /\ pc = CASE path = "row" -> "r_peek" [] path = "batch" -> "b_learn" [] path = "index" -> "i_peek"
   /\ r = 1 /\ j = 1 /\ coll = 0 /\ rowStart = 1 /\ sel = {}
   /\ ptr = [k \in Rows |-> NONE]
   /\ ref = [f |-> 0, l |-> 0]
   /\ mode = "PEEK"
   /\ vptr = [c \in Caches |-> NONE]
   /\ vecp = NONE
-  /\ rd = [c |-> "pred", i |-> 1, src |-> NONE, ret |-> "done"]
-  /\ envLeft = MaxEnv
-  /\ emitted = [k \in Rows |-> 0]
+  /\ rd = [c |-> "pred", i |-> 1, src |-> NONE, ret |-> "cleanup"]
+  /\ emitted = [k \in Rows |-> 0] /\ ifilt = [k \in Rows |-> 0]
   /\ chunkEmitted = FALSE /\ stale = FALSE
-  /\ copies = 0 /\ fetches = 0
-  /\ badRestart = FALSE /\ fbAfterEmit = FALSE
+  /\ copies = 0 /\ fetches = 0 /\ regets = 0
+  /\ badRestart = FALSE /\ fbAfterEmit = FALSE /\ aborted = FALSE
 
-Done == pc = "done" /\ UNCHANGED vars
+Ended == pc = "ended" /\ UNCHANGED vars
 
 Next ==
-  \/ RdHdr \/ RdFetchHeld \/ RdFetchLetGo \/ RdRefix \/ RdVal
-  \/ EnvModify \/ EnvMove
+  \/ RdHdr \/ RdFetchHeld \/ RdFetchLetGo \/ RdRefix \/ RdVal \/ Abort \/ Cleanup
+  \/ EnvModify \/ EnvMove \/ EnvEvict \/ EnvDecache
   \/ RPeek \/ RPred \/ RChk1 \/ RRest \/ RChk2 \/ ROut \/ RNext
+  \/ IPeek \/ IPred \/ IFilt \/ ILock \/ ILock2 \/ IChk1 \/ IRp1 \/ IRest \/ IChk2 \/ IRp2 \/ IRr2 \/ IOut
+  \/ INext
   \/ BLearnHeld \/ BLearnLetGo \/ BLearnRefix \/ BCollect
   \/ BEval \/ BEvChk \/ BPost \/ BProj \/ BPChk1 \/ BPChk2 \/ BEmit
-  \/ Done
+  \/ Ended
 
 Spec == Init /\ [][Next]_vars
 
@@ -473,14 +637,19 @@ Spec == Init /\ [][Next]_vars
 
 NoStaleRead == ~stale                                       \* C1
 ExactlyOnce ==                                              \* C2
-  pc = "done" => \A k \in Rows : emitted[k] = IF qual[k] THEN 1 ELSE 0
-CopyOnlyOnFetch == pc # "rd_hdr" => copies <= fetches     \* C3 (the caller's copy precedes the decision by one step)
+  pc = "ended" /\ ~aborted => \A k \in Rows : emitted[k] = IF qual[k] THEN 1 ELSE 0
+CopyOnlyOnFetch == pc # "rd_hdr" => copies <= fetches       \* C3 (the caller's copy precedes the decision by one step)
 NoNeedlessRestart == ~badRestart                            \* C4
+IndexFilterOnce == \A k \in Rows : ifilt[k] <= 1            \* C4, the index path (round 2)
 FallbackLeavesNothing == ~fbAfterEmit                       \* C5
+PinsReleased == pc = "ended" => pins = {}                   \* C6
 
 \* witnesses
 NotLetGoChangedEmitted ==
-  ~(pc = "done" /\ (lsa > 0 \/ frame > 0) /\ \E k \in Rows : emitted[k] = 1)
+  ~(pc = "ended" /\ (lsa > 0 \/ frame > 0) /\ \E k \in Rows : emitted[k] = 1)
 NotRestarted == ~(mode = "COPY")
 NotRejected == ~learnStop
+NotRegot == regets = 0
+NotAbortedWithPins == ~(pc = "cleanup" /\ aborted /\ pins # {})
+NotEvicted == ~(path = "batch" /\ pc = "b_proj" /\ \E k \in Rows : repr[k] # "L" /\ repr[k] \notin ccache)
 =============================================================================
