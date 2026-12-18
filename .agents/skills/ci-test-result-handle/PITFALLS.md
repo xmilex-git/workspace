@@ -148,3 +148,9 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Applies at: Temporary exclusion, step 4
 - Case (2026-12-17, #9327): the orchestrator read the TEMP commits 0004ccae1 (committer 21:46:37 KST) and c72b599d4 (23:24:58 KST) as pushed after the `/run all` comments 7806390112 (12:46:37Z) and 7809048799 (14:24:46Z). This host's clock ran 31 s ahead of GitHub's (`date -u` 14:31:10Z against the GitHub API `Date` 14:30:39 GMT). Each push had been followed by `git ls-remote` printing the TEMP sha before the comment, and the `[checkout] cubrid-testcases-private-ex @ tc/pr-9327` lines of runs 50056198189 and 50075205235 named 0004ccae1 and c72b599d4.
 - Source: the orchestrator's order check, to the CBRD-29057 work session
+
+### P22 — a TC Merge Gate block right after a push was a stale mergeability read
+- Rule: A block whose TC PRs read `MERGEABLE` now (`gh pr list -R CUBRID/<tc-repo> --head tc/pr-<N> --json mergeable`) while every `tc/pr-<N>` is 0 behind TC develop is the gate reading GitHub's mergeability before it caught up with a push: only the failed gate job is run again (`gh run rerun <id> --failed`), with no sync and no new `/run`.
+- Applies at: 1. Read the run, step 5
+- Case (2026-12-19, PR 7837): ws-662 force-pushed `c7de8a070a` and fast-forwarded private-ex `tc/pr-7837` (which had conflicted with TC develop before) to a TC-develop-0-behind `a94815909`; the gate run 50348085422 ran at 17:20:10Z, seconds after the push, and blocked on private-ex #4040 "conflicts with develop". Minutes later both #3398 and #4040 read `MERGEABLE`; the failed job alone (attempt 2, job 155321774050) passed in 12 s. P20's sync and `/run all` would have restarted a whole-suite run for nothing.
+- Source: the orchestrator's check of the notifier line
