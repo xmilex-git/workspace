@@ -149,6 +149,8 @@ Every decision you settle yourself and every answer the user gives is written as
 
 A JIRA issue assigned to someone else stays as it is until that assignee confirms the work: its assignee, status, body and attachments are not changed, and nothing past the engine PR and its TC PRs goes ahead — those two may be opened beforehand, but the JIRA changes and the merge wait for the assignee's confirmation, and the orchestrator never answers such a request with yes on its own. The assignee confirms by assigning the issue to the user, and nothing is asked of them (no comment, no mention): a session whose work waits only for that is closed as in P6, and the notifier's `새 배정` or `미확정 배정` line for the issue, routed to its session or to a new one that reads the open PR, is the go-ahead for the JIRA changes and the merge (P9's analysis-only rule is for an issue with no work yet). (P12)
 
+A step a session may start only at a later hour (the perf servers' 13:00 window, the end of another's reservation) is woken by the orchestrator: the session ends its turn and nothing else wakes it, so the orchestrator sets a one-shot `CronCreate` at that hour whose prompt sends the wake line down by `hc send`, and writes the hour into `orchestrate-pending.md`, since a cron job dies with this session and Start and resume step 6 sets it again from there. (P53)
+
 ## Merge
 
 On `[<route>] 머지 준비 완료`, check it: `gh pr checks <N> -R CUBRID/cubrid --required` shows the gha-ci checks

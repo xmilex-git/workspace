@@ -316,3 +316,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Routing a notification (`승인 뒤 변경`), cubrid-orchestrate-notify P15
 - Case (2026-12-18): five PRs I had approved (TC #5134, #5145, #5146, #5165, engine #9212) got the author's fixes for other reviewers' findings; the notifier sent each as `증분 리뷰 요청` and the orchestrator had to read each thread to see none asked me. The user: "다시요청받을때만 보되, 우리가 승인한 범위에서 동작이 크게바뀐 경우에만 한정적,보수적으로 증분리뷰(최대한 안하지만 critical 한거만 리뷰하는느낌)". #9212 (f0f8b4cd25 → 3a98295600, Hamkua's q1–q3: the ordered-list marking now reaches the join's other tables and hash build inputs) changes the logic I approved and got the critical-only review; the four TC PRs got nothing.
 - Source: the user, to the orchestrator session
+
+### P53 — a session told to measure after 13:00 slept until 19:23
+- Rule: A step a session may start only at a later hour (the perf servers' 13:00 window, the end of another's reservation) is woken by the orchestrator: the session ends its turn and nothing else wakes it, so the orchestrator sets a one-shot `CronCreate` at that hour whose prompt sends the wake line down by `hc send`, and writes the hour into `orchestrate-pending.md`, since a cron job dies with this session and Start and resume step 6 sets it again from there.
+- Applies at: Answering a work session
+- Case (2026-12-18): cbrd-28848 (agy) reported CI green at 07:47 KST and was told to run the perf server A/B "after 13:00"; it ended its turn as its skill says and nobody woke it. A TC Merge Gate line reached it at 19:23, by then both perf nodes were reserved until 21:30, and the A/B slipped to a 25-minute gap before 22:00 or the next day. The orchestrator then set a one-shot cron for 21:31.
+- Source: the orchestrator session's own miss
