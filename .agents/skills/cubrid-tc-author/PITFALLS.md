@@ -16,6 +16,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Rule: When the fix removes or renames something a TC reads (a trace line or token, a plan line, a statistic, a parameter, a hint), every tree of both TC repos is grepped for it — sql and medium of cubrid-testcases, shell, shell_heavy and shell_perf of private-ex — and every hit is changed or removed on the bot branch with its verdict named, because required CI runs no shell_heavy or shell_perf case and a stale one fails first in QA's daily run.
 - Applies at: Step 1 — ground
 - Case (2026-12-07, CBRD-28345): private-ex #5313 updated 14 shell cases that grepped the removed `HASHJOIN (` / `PROBE (` / `SPLIT (` lines, but its grep stopped at `shell`; `shell_perf/_40_guava/cbrd_25717_split_scaling` read `SPLIT (time:` and `HASHJOIN (... parallel workers`, went NOK with all 4 verdicts empty in QA's shell_perf daily from 11.5.0.3235-9fddbdc, and QA removed it in private-ex #5535 (approved, review 6217936743).
+- Case (2026-12-18, CBRD-29127): the fix moved fault injection 900001 from every representation reload to a representation cache miss; a grep of private-ex for the code found `shell/_06_issues/_26_2h/cbrd_29097`, whose cases 3 and 4 read the old representation before their hold, and the develop copy of that TC went NOK on the fix build ("held: no, it ended before the growth"); `355b3a762` on tc/pr-9349 restarts the server before each hold (OK on pre, fix and develop). A fault injection code whose trigger the fix moves is one of the things a TC reads.
 
 ## Judging (Step 2)
 
