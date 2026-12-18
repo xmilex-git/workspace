@@ -322,3 +322,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Answering a work session
 - Case (2026-12-18): cbrd-28848 (agy) reported CI green at 07:47 KST and was told to run the perf server A/B "after 13:00"; it ended its turn as its skill says and nobody woke it. A TC Merge Gate line reached it at 19:23, by then both perf nodes were reserved until 21:30, and the A/B slipped to a 25-minute gap before 22:00 or the next day. The orchestrator then set a one-shot cron for 21:31.
 - Source: the orchestrator session's own miss
+
+### P54 — two directions on a CI triage went past an ADR and a ctp-run rule
+- Rule: A direction the orchestrator sends down on its own judgment (not a relayed answer of the user) is first read against the rule that governs that step — the ADR that may already decide a spec question (`rg` the ADRs for the case's SQL or error), the skill of the run it asks for (`ctp-run` for which CTP may run locally) — and names that rule in the line; a direction that would go past a rule is not sent.
+- Applies at: Answering a work session
+- Case (2026-12-19): on PR 7837 `/run all` #2 (run 50366898171) the orchestrator told ws-662 (a) to fix the engine if `cbrd_27430_nesting_depth` Case 1 (depth 16384, `-1453` session memory hard limit) ran on develop, and (b) to rerun all 336 failed shell cases locally after the crash fix. ADR 0084 line 106 had already accepted (a) as a #662 spec change (orchestrator 2026-12-15 "Q1 예"), and ctp-run P2 allows one local shell run of only the dirs that crashed (user 12-14 "shell test는 이 환경에서 하지말고 저기 올려서 run all"). ws-662 measured develop, found the ADR line and flagged the P2 difference; both directions were taken back.
+- Source: the orchestrator session's own miss
