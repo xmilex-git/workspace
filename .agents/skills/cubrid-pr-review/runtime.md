@@ -57,6 +57,7 @@ When verifying an engine PR with BASE-vs-HEAD differential queries (representati
 - **`SHOW TRACE` returning `NULL`**: `SHOW TRACE` returns `NULL` in multi-statement `csql -c "..."` and in SA mode (`csql -S`). Run `SET TRACE ON; <query>; SHOW TRACE;` via `csql -i <file>` against a CS server.
 - **`USING INDEX` with `GROUP BY`**: CUBRID requires `WHERE ... GROUP BY ... USING INDEX idx(...) ORDER BY ...`; placing `USING INDEX` before `GROUP BY` is a syntax error.
 - **Server-only / non-dynamic parameters**: parameters such as `index_scan_key_buffer_pages` and `parallel_scan_page_threshold` fail `SET SYSTEM PARAMETERS`. Set them in `cubrid.conf` of an install copy and restart via `cubrid-server-ctl.sh`.
+- **A row's OID or a heap's sector order**: csql prints an object column as its class name (`dba.t`) in every output mode, never the OID. Read the order a heap scan takes its sectors from the file tables: `cubrid diagdb -d 1 -o <file> <db>` (SA) lists the heap's partial and full table entries in table order.
 - **MVCC `REPEATABLE READ` in `csql`**: `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;` has no cross-statement effect under default auto-commit (each `SELECT` runs in a new transaction). Pass `--no-auto-commit` to `csql`.
 
 ## 4. Record and clean up
