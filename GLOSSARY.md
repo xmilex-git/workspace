@@ -2028,3 +2028,9 @@ _Avoid_: 디스크 읽기(남의 읽기를 기다린 miss는 읽기가 아니다
 **데이터 페이지 디스크 읽기 (data page disk read)**:
 버퍼에 없는 데이터 페이지를 한 스레드가 맡아 버퍼로 읽어 들이는 한 번의 읽기다. 같은 페이지를 기다린 다른 스레드의 버퍼 miss는 읽기가 아니다. statdump의 `Num_data_page_ioreads`와 trace의 `ioread`가 이것을 센다.
 _Avoid_: 버퍼 miss(기다린 경우를 포함하는 다른 사건), 페이지 miss
+
+### 파일 표의 순서 (PR #9274 리뷰 2026-12-18)
+
+**파일 표 (file table: partial table, full table)**:
+파일이 가진 섹터를 적는 두 표로, 첫 구성요소는 파일 헤더 페이지 안에 있고 넘치면 ftab 페이지를 하나씩 이어 붙인다. partial table은 덜 찬 섹터를 VSID와 페이지 비트로, full table은 꽉 찬 섹터를 VSID로 적고, 섹터는 마지막 페이지가 할당될 때 full table로, 한 페이지가 반납될 때 partial table로 옮겨 간다. 새 항목은 빈자리가 있는 첫 구성요소 안에만 VSID 순으로 끼워 넣으므로 표는 구성요소 하나 안에서만 VSID 순이다. 늘기만 한 heap은 full -> partial 순으로 읽으면 VSID 순이고, 첫 구성요소가 찬 뒤 다른 파일이 돌려준 낮은 섹터를 받은 heap은 구성요소마다 한 구간씩 오름차순이다(`cubrid diagdb -d 1`로 보인다, CBRD-28753).
+_Avoid_: 섹터 목록(페이지 비트맵과 헷갈림), 섹터 표 전체가 VSID 순(구성요소 하나 안에서만 그렇다)
