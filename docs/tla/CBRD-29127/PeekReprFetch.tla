@@ -30,23 +30,73 @@
               (PEEK), filter it, optionally lock and re-read it (SELECT ... FOR
               UPDATE), read the rest cache, emit.
 
-   Settled (round 1, 2026-12-18): the producer copies a peeked record before
-   a fetch (InCall "producer"); the row path redoes a row when its page's
-   frame or LSA changed (RowCheck "frame_lsa"); the batch's fetches never
-   miss (BatchFix "hit": the plan pins every representation it learned until
-   the execution ends, refuses one the cache cannot keep, and every plan
-   filters by representation); fault injection at the miss (FI "miss").  The
-   other values of these constants are the develop code and the options
-   struck in round 1, kept as mutants.
-
-   Open (round 2): IndexFix, how the index path redoes a row: "none"
-   (develop), "reget" (get the row again as a COPY and read the predicate
-   values from it again, scan_reread_locked_pred_values; the filter is not
-   evaluated again), "restart" (get it again as a COPY and evaluate the filter
-   again), "precopy" (copy the row before its first read when either cache
-   would fetch).
+   Settled (rounds 1-2, 2026-12-18): the producer copies a peeked record
+   before a fetch (InCall "producer"); the row path redoes a row when its
+   page's frame or LSA changed (RowCheck "frame_lsa"); the batch's fetches
+   never miss (BatchFix "hit": the plan pins every representation it learned
+   until the execution ends, refuses one the cache cannot keep, and every
+   plan filters by representation); fault injection at the miss (FI "miss");
+   the index path gets a row again as a COPY when its page's frame or LSA
+   changed and reads the predicate values from it, without evaluating the
+   filter again (IndexFix "reget").  The other values of these constants are
+   the develop code and the options struck in the rounds, kept as mutants.
 *)
 EXTENDS Naturals, FiniteSets
+
+\* apalache-type: N Int
+\* apalache-type: ReprSet Set(Str)
+\* apalache-type: Paths Set(Str)
+\* apalache-type: InCall Str
+\* apalache-type: RowCheck Str
+\* apalache-type: BatchFix Str
+\* apalache-type: EvalCheck Bool
+\* apalache-type: EvalReads Bool
+\* apalache-type: PlanFilter Bool
+\* apalache-type: Cacheable Bool
+\* apalache-type: LastCached Bool
+\* apalache-type: NeedsVec Bool
+\* apalache-type: FI Str
+\* apalache-type: IndexFix Str
+\* apalache-type: LockReread Bool
+\* apalache-type: Faults Bool
+\* apalache-type: Decache Bool
+\* apalache-type: MaxEnv Int
+\* apalache-type: Mutant Str
+\* apalache-type: path Str
+\* apalache-type: repr Int -> Str
+\* apalache-type: qual Int -> Bool
+\* apalache-type: frame Int
+\* apalache-type: lsa Int
+\* apalache-type: fixed Bool
+\* apalache-type: flag Bool
+\* apalache-type: envLeft Int
+\* apalache-type: ccache Set(Str)
+\* apalache-type: acache Str -> Str
+\* apalache-type: plan Set(Str)
+\* apalache-type: learnStop Bool
+\* apalache-type: pins Set(Str)
+\* apalache-type: pc Str
+\* apalache-type: r Int
+\* apalache-type: j Int
+\* apalache-type: coll Int
+\* apalache-type: rowStart Int
+\* apalache-type: sel Set(Int)
+\* apalache-type: ptr Int -> { k: Str, f: Int, l: Int }
+\* apalache-type: ref { f: Int, l: Int }
+\* apalache-type: mode Str
+\* apalache-type: vptr Str -> { k: Str, f: Int, l: Int }
+\* apalache-type: vecp { k: Str, f: Int, l: Int }
+\* apalache-type: rd { c: Str, i: Int, src: { k: Str, f: Int, l: Int }, ret: Str }
+\* apalache-type: emitted Int -> Int
+\* apalache-type: chunkEmitted Bool
+\* apalache-type: stale Bool
+\* apalache-type: copies Int
+\* apalache-type: fetches Int
+\* apalache-type: badRestart Bool
+\* apalache-type: fbAfterEmit Bool
+\* apalache-type: ifilt Int -> Int
+\* apalache-type: regets Int
+\* apalache-type: aborted Bool
 
 CONSTANTS N, ReprSet, Paths, InCall, RowCheck, BatchFix, EvalCheck,
           EvalReads, PlanFilter, Cacheable, LastCached, NeedsVec, FI,
@@ -85,8 +135,7 @@ NONE == [k |-> "none", f |-> 0, l |-> 0]
 COPY == [k |-> "copy", f |-> 0, l |-> 0]    \* the scan cache area
 PCOPY == [k |-> "pcopy", f |-> 0, l |-> 0]  \* the producer's copy in the attribute cache
 
-VARIABLES
-  path,       \* "row" | "batch" | "index": the scan's path (a choice of the plan)
+VARIABLES path,       \* "row" | "batch" | "index": the scan's path (a choice of the plan)
   repr,       \* [Rows -> ReprSet]: each row's representation (fixed)
   qual,       \* [Rows -> BOOLEAN]: whether the filter keeps the row (fixed)
   frame,      \* the buffer frame the page is in
@@ -129,6 +178,7 @@ ghostVars == <<emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfte
 vars == <<path, repr, qual, pageVars, cacheVars, scanVars, ghostVars>>
 
 PagePtr == [k |-> "page", f |-> frame, l |-> lsa]
+\* @type: ({ k: Str, f: Int, l: Int }) => Bool;
 Valid(p) == p.k # "page" \/ (p.f = frame /\ p.l = lsa)
 Needs(c, i) == repr[i] # "L" /\ repr[i] # acache[c]
 Load(R) == IF Cacheable THEN ccache \cup {R} ELSE ccache
@@ -394,16 +444,13 @@ ILock2 ==       \* scan_reread_locked_pred_values
 \* the redo after a read: "reget" gets the row again as a COPY and goes to `then`
 \* (the predicate values read again first); "restart" starts the row again
 IRedo(then) ==
-  IF ptr[r].k = "page" /\ Moved
-    THEN IF IndexFix = "reget"
-           \* dead-ok: counted per call site: IChk2's reget needs the rest read to let go, a miss right after the predicate read of the same row loaded that representation: only when the cache cannot keep it (full-cache cfg)
-           THEN /\ ptr' = [ptr EXCEPT ![r] = COPY] /\ regets' = regets + 1 /\ pc' = then
-                /\ UNCHANGED <<mode, badRestart>>
-           ELSE IF IndexFix = "restart"
-                  \* dead-ok: option restart only (mutant-opt-index-restart)
-                  THEN Restart("i_peek") /\ UNCHANGED <<ptr, regets>>
-                  ELSE FALSE
-    ELSE FALSE
+  \/ /\ IndexFix = "reget" /\ ptr[r].k = "page" /\ Moved
+     \* dead-ok: counted per call site: IChk2's reget needs the rest read to let go, a miss right after the predicate read of the same row loaded that representation: only when the cache cannot keep it (full-cache cfg)
+     /\ ptr' = [ptr EXCEPT ![r] = COPY] /\ regets' = regets + 1 /\ pc' = then
+     /\ UNCHANGED <<mode, badRestart>>
+  \/ /\ IndexFix = "restart" /\ ptr[r].k = "page" /\ Moved
+     \* dead-ok: option restart only (mutant-opt-index-restart)
+     /\ Restart("i_peek") /\ UNCHANGED <<ptr, regets>>
 
 IChk1 ==        \* before the rest read
   /\ pc = "i_chk1"
@@ -551,7 +598,7 @@ BPost ==        \* expr_batch_run: page_was_unfixed hands the chunk back; else t
   /\ pc = "b_post"
   /\ IF flag
        THEN Fallback(1) /\ UNCHANGED <<j, sel>>
-       ELSE LET s == {k \in 1..coll : qual[k]} IN
+       ELSE LET s == {k \in Rows : k <= coll /\ qual[k]} IN
               /\ sel' = s
               /\ IF s = {} THEN AfterChunk /\ UNCHANGED j
                  ELSE j' = Min(s) /\ pc' = "b_proj" /\ UNCHANGED <<r, mode>>
@@ -643,6 +690,150 @@ NoNeedlessRestart == ~badRestart                            \* C4
 IndexFilterOnce == \A k \in Rows : ifilt[k] <= 1            \* C4, the index path (round 2)
 FallbackLeavesNothing == ~fbAfterEmit                       \* C5
 PinsReleased == pc = "ended" => pins = {}                   \* C6
+
+-----------------------------------------------------------------------------
+(* The inductive invariant of the settled design (InCall producer, RowCheck
+   frame_lsa, BatchFix hit, PlanFilter, IndexFix reget, LockReread off,
+   Decache off, Mutant none; PeekReprFetchInd.tla fixes them).  Where is the
+   step a read returns to: the step of the path while a read is in progress. *)
+
+ReadPcs == {"rd_hdr", "rd_fetch", "rd_wait", "rd_val"}
+RowPcs == {"r_peek", "r_pred", "r_chk1", "r_rest", "r_chk2", "r_out", "r_next"}
+IdxPcs == {"i_peek", "i_pred", "i_filt", "i_lock", "i_lock2", "i_chk1", "i_rp1", "i_rest", "i_chk2", "i_rp2",
+           "i_rr2", "i_out", "i_next"}
+BatPcs == {"b_learn", "b_lwait", "b_eval", "b_evchk", "b_post", "b_proj", "b_pchk1", "b_pchk2", "b_emit"}
+BatChunkPcs == {"b_eval", "b_evchk", "b_post", "b_proj", "b_pchk1", "b_pchk2", "b_emit"}
+BatProjPcs == {"b_proj", "b_pchk1", "b_pchk2", "b_emit"}
+EndPcs == {"cleanup", "ended"}
+RowRets == {"r_chk1", "r_chk2"}
+IdxRets == {"i_filt", "i_chk1", "i_rest", "i_chk2", "i_rr2", "i_out"}
+BatRets == {"b_evchk", "b_pchk1", "b_pchk2"}
+Where == IF pc \in ReadPcs THEN rd.ret ELSE pc
+Q(k) == IF qual[k] THEN 1 ELSE 0
+\* @type: ({ k: Str, f: Int, l: Int }) => Bool;
+PtrOK(p) == p.k \in {"none", "copy", "pcopy", "page"} /\ p.f >= 0 /\ p.l >= 0
+\* @type: ({ k: Str, f: Int, l: Int }) => Bool;
+AtRef(p) == p.k = "page" /\ p.f = ref.f /\ p.l = ref.l
+
+ITypeCtl ==
+  /\ path \in Paths
+  /\ pc \in ReadPcs \cup RowPcs \cup IdxPcs \cup BatPcs \cup EndPcs
+  /\ rd.ret \in RowRets \cup IdxRets \cup BatRets \cup {"cleanup", "i_rest"}
+  /\ rd.c \in Caches /\ rd.i \in Rows
+  /\ mode \in {"PEEK", "COPY"}
+ITypeData ==
+  /\ DOMAIN repr = Rows /\ \A k \in Rows : repr[k] \in ReprSet
+  /\ DOMAIN qual = Rows
+  /\ DOMAIN acache = Caches /\ \A c \in Caches : acache[c] \in ReprSet
+  /\ ccache \subseteq ReprSet /\ plan \subseteq ReprSet /\ pins \subseteq ReprSet
+  /\ 1 <= r /\ r <= N /\ 1 <= j /\ j <= N /\ 0 <= coll /\ coll <= N /\ 1 <= rowStart /\ rowStart <= N + 1
+  /\ sel \subseteq Rows
+  /\ DOMAIN emitted = Rows /\ \A k \in Rows : emitted[k] >= 0
+  /\ DOMAIN ifilt = Rows /\ \A k \in Rows : ifilt[k] >= 0
+  /\ copies >= 0 /\ fetches >= 0 /\ regets >= 0
+ITypePtr ==
+  /\ DOMAIN ptr = Rows /\ \A k \in Rows : PtrOK(ptr[k])
+  /\ DOMAIN vptr = Caches /\ \A c \in Caches : PtrOK(vptr[c])
+  /\ PtrOK(vecp) /\ PtrOK(rd.src)
+  /\ ref.f >= 0 /\ ref.l >= 0
+IEnv == frame >= 0 /\ lsa >= 0 /\ envLeft >= 0 /\ frame + lsa + envLeft = MaxEnv
+IFixed ==
+  /\ pc \in {"rd_wait", "b_lwait"} => ~fixed
+  /\ pc \notin {"rd_wait", "b_lwait", "cleanup", "ended"} => fixed
+IPathPc ==
+  /\ path = "row" => Where \in RowPcs \cup EndPcs
+  /\ path = "index" => Where \in IdxPcs \cup EndPcs
+  /\ path = "batch" => Where \in BatPcs \cup RowPcs \cup EndPcs
+  /\ Where \notin {"i_lock", "i_lock2"}
+  /\ path = "index" => mode = "PEEK"
+IReadSrc ==
+  /\ pc \in {"rd_hdr", "rd_val"} => Valid(rd.src)
+  /\ pc \in {"rd_fetch", "rd_wait"} => rd.src.k # "page"
+  /\ pc \in ReadPcs => rd.src.k # "none" /\ rd.ret # "cleanup"
+IReadCache ==
+  /\ pc \in ReadPcs /\ rd.ret \in {"r_chk1", "i_filt", "i_rest", "i_rr2", "b_evchk", "b_pchk1"} => rd.c = "pred"
+  /\ pc \in ReadPcs /\ rd.ret \in {"r_chk2", "i_chk2", "i_out", "b_pchk2"} => rd.c = "rest"
+IRowRead ==
+  /\ pc \in ReadPcs /\ rd.ret \in RowRets \cup IdxRets \cup {"i_rest"} =>
+       /\ rd.i = r
+       /\ (rd.src.k = "page" => AtRef(rd.src) /\ mode = "PEEK" /\ AtRef(ptr[r]))
+  /\ pc \in ReadPcs /\ rd.ret \in {"i_rest", "i_rr2", "i_out"} => ptr[r] = COPY /\ rd.src = COPY
+IBatRead ==
+  pc \in ReadPcs /\ rd.ret \in BatRets =>
+    /\ rd.i = j
+    /\ pc # "rd_wait"
+    /\ (rd.src.k = "page" => rd.src = PagePtr)
+IRowPtr ==
+  /\ Where \in {"r_pred", "r_chk1", "r_rest", "r_chk2", "r_out"} =>
+       /\ (mode = "PEEK" => AtRef(ptr[r]))
+       /\ (mode = "COPY" => ptr[r] = COPY)
+       /\ \A c \in Caches : vptr[c].k = "page" => mode = "PEEK" /\ AtRef(vptr[c])
+  /\ pc \in {"r_pred", "r_rest", "r_out"} /\ mode = "PEEK" => ~Moved
+  /\ Where \in {"r_rest", "r_chk2", "r_out"} => qual[r]
+IIdxPtr ==
+  /\ Where \in {"i_pred", "i_filt", "i_chk1", "i_rp1", "i_rest", "i_chk2", "i_rp2", "i_rr2", "i_out"} =>
+       /\ (ptr[r] = COPY \/ AtRef(ptr[r]))
+       /\ \A c \in Caches : vptr[c].k = "page" => AtRef(vptr[c])
+  /\ Where \in {"i_rp1", "i_rp2", "i_rr2"} => ptr[r] = COPY
+  /\ Where \in {"i_pred", "i_filt", "i_chk1"} => AtRef(ptr[r])
+  /\ pc \in {"i_pred", "i_rest", "i_out"} => (ptr[r].k = "page" => ~Moved)
+  /\ (pc \in {"i_rest", "i_chk2", "i_out"} \/ (pc \in ReadPcs /\ rd.ret = "i_chk2")) =>
+       (ptr[r] = COPY => vptr["pred"].k # "page")
+  /\ pc \in {"i_chk2", "i_out"} => (ptr[r] = COPY => vptr["rest"].k # "page")
+  /\ (pc = "i_rr2" \/ (pc \in ReadPcs /\ rd.ret = "i_out")) => vptr["pred"].k # "page"
+  /\ Where \in {"i_chk1", "i_rp1", "i_rest", "i_chk2", "i_rp2", "i_rr2", "i_out"} => qual[r]
+IBatch ==
+  /\ path # "batch" => plan = {"L"} /\ pins = {} /\ ~chunkEmitted
+  /\ pc # "ended" => plan = {"L"} \cup pins
+  /\ "L" \in ccache /\ pins \subseteq ccache
+  /\ Where \in BatChunkPcs =>
+       /\ 1 <= coll /\ j <= coll /\ rowStart = coll + 1
+       /\ \A k \in Rows : k <= coll => repr[k] \in plan /\ ptr[k] = PagePtr
+       /\ vecp = PagePtr
+       /\ \A c \in Caches : vptr[c].k = "page" => vptr[c] = PagePtr
+  /\ Where \in BatProjPcs => sel = {k \in Rows : k <= coll /\ qual[k]} /\ j \in sel
+  /\ Where \in {"b_learn", "b_lwait"} => \A c \in Caches : vptr[c].k # "page"
+  /\ pc = "b_lwait" => ~learnStop /\ \E k \in Rows : repr[k] \notin plan
+IEmit ==
+  /\ Where \in RowPcs \cup IdxPcs =>
+       /\ \A k \in Rows : k < r => emitted[k] = Q(k)
+       /\ \A k \in Rows : k > r => emitted[k] = 0
+       /\ emitted[r] = IF Where \in {"r_next", "i_next"} THEN Q(r) ELSE 0
+  /\ Where \in BatPcs \ BatProjPcs => \A k \in Rows : emitted[k] = 0
+  /\ Where \in BatProjPcs => \A k \in Rows : emitted[k] = IF k \in sel /\ k < j THEN 1 ELSE 0
+  /\ pc \in EndPcs /\ ~aborted => \A k \in Rows : emitted[k] = Q(k)
+  /\ chunkEmitted => Where \notin BatPcs \ BatProjPcs
+IFilter ==
+  /\ path # "index" => \A k \in Rows : ifilt[k] = 0
+  /\ Where \in IdxPcs =>
+       /\ \A k \in Rows : k < r => ifilt[k] <= 1
+       /\ \A k \in Rows : k > r => ifilt[k] = 0
+       /\ ifilt[r] = IF Where \in {"i_peek", "i_pred", "i_filt"} /\ pc # "i_next" THEN 0 ELSE 1
+  /\ \A k \in Rows : ifilt[k] <= 1
+IClaims ==
+  /\ NoStaleRead
+  /\ ~badRestart
+  /\ ~fbAfterEmit
+  /\ copies <= fetches
+  /\ (pc = "ended" => pins = {})
+
+IndInv ==
+  /\ ITypeCtl
+  /\ ITypeData
+  /\ ITypePtr
+  /\ IEnv
+  /\ IFixed
+  /\ IPathPc
+  /\ IReadSrc
+  /\ IReadCache
+  /\ IRowRead
+  /\ IBatRead
+  /\ IRowPtr
+  /\ IIdxPtr
+  /\ IBatch
+  /\ IEmit
+  /\ IFilter
+  /\ IClaims
 
 \* witnesses
 NotLetGoChangedEmitted ==

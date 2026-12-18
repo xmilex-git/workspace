@@ -12,9 +12,9 @@ trace-exempt: design rounds before the fix exists; the implementation's trace va
 | C1 | No read of a row's record or values goes through a pointer into the heap page after this thread let the page go, unless the page is back in the same frame with the same LSA (no stale read; no crash on a moved record). | CBRD-29127 Description and Actual Result (`heap_classrepr_get_from_cache` assert on a moved record); `page_buffer.c:13404-13409` (pgbuf_ordered_fix Note2: "caller is responsible to check this flag"); `expr_batch.h:97-101` (a chunk whose page was let go is handed back) |
 | C2 | The heap scan (row path, batch) and the fixed index scan's heap step return each row the filter keeps exactly once and no other row, whatever let-go, page change, frame move, fallback, restart or re-get happens. | CBRD-29127 Expected Result ("SELECT가 6행을 반환한다"); `docs/tla/CBRD-27361-page-batch-walk` C1; widened to the index path by round 1 Q5/Q6 (2026-12-18) |
 | C3 | A record is copied for its read only when that read fetches a representation (no per-row copy). | design (cpp-perf-rules ALLOC-01, MEM: the copy is paid per representation switch, not per row); PR 9307 body ("나머지 행은 지금처럼 PEEK로 읽는다") |
-| C4 | The row path redoes a row (and evaluates its filter again) only when its page changed or moved while it was let go; the index path gets a row again only then, and evaluates each row's filter once, as develop does (the lock path's own re-evaluation aside). | develop behavior: `scan_manager.c:6396,6601` and `px_scan_slot_iterator.cpp:137,159` restart only on `PGBUF_IS_PAGE_CHANGED`; `scan_next_index_lookup_heap` evaluates the filter once; widened to the index path by round 1 Q6; the index wording is put to the user in round 2 (Q8) |
+| C4 | The row path redoes a row (and evaluates its filter again) only when its page changed or moved while it was let go; the index path gets a row again only then, and evaluates each row's filter once, as develop does (the lock path's own re-evaluation aside). | develop behavior: `scan_manager.c:6396,6601` and `px_scan_slot_iterator.cpp:137,159` restart only on `PGBUF_IS_PAGE_CHANGED`; `scan_next_index_lookup_heap` evaluates the filter once; widened to the index path by round 1 Q6; the index wording confirmed in round 2 Q8 (2026-12-18) |
 | C5 | A chunk handed back to the row path (EXPR_BATCH_FALLBACK) leaves nothing of the chunk anywhere: no row of it went out before. | `expr_batch.h:270-273` ("a FALLBACK from any node leaves nothing of the chunk anywhere") |
-| C6 | The representation cache references the batch plan holds are all released when the execution ends, on a normal end, an error, an interrupt and a session kill alike. | orchestrator round 1 answer Q3 (2026-12-18): the condition of option `hit` |
+| C6 | The representation cache references the batch plan holds are all released when the execution ends, on a normal end, an error, an interrupt and a session kill alike. | orchestrator round 1 answer Q3 (2026-12-18): the condition of option `hit`; wording confirmed in round 2 Q9; runtime check: optdebug CS, the class's cache entry `fcnt` back to 0 after each path |
 
 ## Decisions
 
@@ -24,7 +24,7 @@ trace-exempt: design rounds before the fix exists; the implementation's trace va
 | `RowCheck` | `frame_lsa`: the row path and the px slot iterator redo a row when the watcher's frame pointer or the page LSA changed since the peek | 1 (Q2) | `lsa` (develop; `mutant-opt-producer-lsa`), `flag` (`mutant-opt-producer-flag`) |
 | `BatchFix`, `PlanFilter` | `hit`, TRUE: the plan keeps a reference to every representation it learns until `expr_batch_plan_free`, refuses one the cache does not keep (`idx_incache < 0`), and every plan filters the walk by representation | 1 (Q3) | `resume` (`mutant-opt-resume-*`), `whole` (`mutant-opt-whole`), `none` (develop) |
 | `FI` | `miss`: an own fault injection, number 900002 (PR 9307's 900001 is merged into it at rebase if 9307 lands first), at the two miss branches of `heap_classrepr_get_from_cache` that read the class record with no class page held | 1 (Q4) | `recache` (PR 9307's placement; fires on a hit: `mutant-opt-hit-fi-recache`) |
-| `IndexFix` | open: `reget` recommended | 2 (Q7) | `restart` (`mutant-opt-index-restart`), `precopy` (`mutant-opt-index-precopy`), `none` (develop; `mutant-develop-index`) |
+| `IndexFix` | `reget`: the index path (`scan_next_index_lookup_heap`, px `finish_heap_row`) checks the frame and LSA after the predicate read and after the rest read; on a change it gets the row again as a COPY and reads the predicate values from it (`scan_reread_locked_pred_values`), without evaluating the filter again | 2 (Q7) | `restart` (`mutant-opt-index-restart`), `precopy` (`mutant-opt-index-precopy`), `none` (develop; `mutant-develop-index`) |
 
 ## Refinement map (model -> code)
 
@@ -75,6 +75,7 @@ trace-exempt: design rounds before the fix exists; the implementation's trace va
 | `IndexFilterOnce` | invariant | C4 (index path) |
 | `FallbackLeavesNothing` | invariant | C5 |
 | `PinsReleased` | invariant (at `ended`) | C6 |
+| `IndInv` | inductive invariant (`PeekReprFetchInd.apalache-indinv`, Apalache over every `MaxEnv`, both values of `EvalReads`, `Cacheable`, `LastCached`, `NeedsVec`, `Faults`, `FI` none/miss); its conjunct `IClaims` holds C1, C3-C6 and `IEmit`/`IFilter` C2 and C4's index part; in the main cfg's INVARIANTS | C1-C6 |
 
 ## Fault model and environment assumptions
 
@@ -154,4 +155,17 @@ N = 3 rows, ReprSet = {L, A}, MaxEnv = 2 (Modify or Move); scale N = 4, ReprSet 
 ## Result
 
 Round 1 (2026-12-18): run `.git_ignored_dir/scratch/tla/CBRD-29127-20261218-142101-3932968` (commit a1e63df4), 22 TLC cfgs as expected.
-Round 2 (2026-12-18), intermediate mode: run `.git_ignored_dir/scratch/tla/CBRD-29127-20261218-143756-4025509` (mutants and witnesses from cache of `-143643-4022020`): 6 pass cfgs, 20 mutants, 5 witnesses as expected; `scale-4-3reprs` 3 416 804 states depth 81 in `-143400-4015643` before its uncovered-ok lines; the one FAIL is completeness (no inductive cfg yet).
+Round 2 (2026-12-18): run `.git_ignored_dir/scratch/tla/CBRD-29127-20261218-143756-4025509` (commit fdd3d7d3).
+
+Design verified 2026-12-18: `tools/tla/tla-check --final docs/tla/CBRD-29127/` → `RESULT: OK`, run `.git_ignored_dir/scratch/tla/CBRD-29127-20261218-145246-4164324`:
+
+| cfg | result |
+|---|---|
+| `PeekReprFetch` (main, IndInv in INVARIANTS) | pass, 78 384 states / 61 168 distinct, depth 58 |
+| `fi-miss`, `full-cache`, `last-cached`, `lock-reread` | pass, 69 924 / 172 512 / 78 384 / 81 408 states |
+| `scale-4-3reprs` | pass, 3 416 804 states / 2 621 114 distinct, depth 81, 48 s |
+| `PeekReprFetchInd.apalache-indinv` | pass, Apalache 88 s (MaxEnv over every natural; EvalReads, Cacheable, LastCached, NeedsVec, Faults both values; FI none and miss) |
+| 20 mutants | each violates its expected property |
+| 5 witnesses | each reached |
+
+Spec sha256 (from the run's summary): `PeekReprFetch.tla` 0b68d040…, `PeekReprFetchInd.tla` f4f39f87…, `PeekReprFetch.cfg` d64d2889…. TLAPS 요청 없음. Trace validation: exempt until the fix exists (the line at the top); the implementation's instrumented run replaces it before landing.
