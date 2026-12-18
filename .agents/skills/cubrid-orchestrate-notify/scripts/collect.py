@@ -176,16 +176,20 @@ def items_of(pr):
     return out
 
 
-def answers_other(ikind, body, extra, items, me, pr_author):
-    """The PR author's reply in another reviewer's thread, or a comment quoting another reviewer, that never names me (P14)."""
-    if f"@{me}" in (body or ""):
+def answers_other(ikind, body, extra, items, me, pr_author, i_approved):
+    """The PR author's answer to another reviewer that never names me (P14): a reply in their thread, a comment quoting
+    them, or, once my latest decision approved, a comment naming them."""
+    body = body or ""
+    if me in body:
         return False
     if ikind == "thread":
         return extra.get("reply_to") not in (None, me, pr_author)
-    quoted = [l.lstrip("> ").strip() for l in (body or "").splitlines() if l.startswith(">")]
+    others = {a["login"]: b or "" for _, _, a, _, b, _ in items if a and a.get("login") not in (me, pr_author)}
+    quoted = [l.lstrip("> ").strip() for l in body.splitlines() if l.startswith(">")]
     quoted = [q for q in quoted if len(q) >= 20]
-    others = [b or "" for _, _, a, _, b, _ in items if a and a.get("login") not in (me, pr_author)]
-    return bool(quoted) and any(quoted[0] in b for b in others)
+    if quoted and any(quoted[0] in b for b in others.values()):
+        return True
+    return i_approved and any(login in body for login in others)
 
 
 def ci_of(pr):
@@ -213,10 +217,10 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
     base = {"route": route_of(pr["title"], repo, num), "pr": f"{repo}#{num}", "url": pr["url"], "title": pr["title"], "kind": kind}
     items = items_of(pr)
     my_reviews = [r for r in pr["reviews"]["nodes"] if r["author"] and r["author"]["login"] == me]
+    decided = [r for r in my_reviews if r["state"] in ("APPROVED", "CHANGES_REQUESTED")]
+    i_approved = bool(decided) and decided[-1]["state"] == "APPROVED"  # nothing of mine is open with the author (P14)
     if kind == "review":  # my latest decision approves the current head: an author's report asks nothing (P9)
-        decided = [r for r in my_reviews if r["state"] in ("APPROVED", "CHANGES_REQUESTED")]
-        base["approved_at_head"] = bool(decided) and decided[-1]["state"] == "APPROVED" \
-            and (decided[-1]["commit"] or {}).get("oid") == pr["headRefOid"]
+        base["approved_at_head"] = i_approved and (decided[-1]["commit"] or {}).get("oid") == pr["headRefOid"]
     requested = any((n["requestedReviewer"] or {}).get("login") == me for n in pr["reviewRequests"]["nodes"])
     rec = {"kind": kind, "head": pr["headRefOid"], "seen": sorted(i[0] for i in items), "requested": requested,
            "ci_sig": prev.get("ci_sig"), "updated": pr["updatedAt"], "gate_sig": prev.get("gate_sig")}
@@ -272,7 +276,7 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
         if ikind == "review" and extra["state"] == "COMMENTED" and not (body or "").strip():
             continue  # the envelope of inline replies: they arrive as thread events
         if kind == "review" and author["login"] == (pr.get("author") or {}).get("login") \
-                and answers_other(ikind, body, extra, items, me, author["login"]):
+                and answers_other(ikind, body, extra, items, me, author["login"], i_approved):
             continue  # the author answers another reviewer's round; mine starts when the author asks me (P14)
         events.append({**base, "type": ikind, "author": author["login"], "created": created,
                        "by_pr_author": author["login"] == (pr.get("author") or {}).get("login"),  # P3
