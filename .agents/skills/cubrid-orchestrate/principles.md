@@ -776,3 +776,12 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-20):** PR 9330 option C asked whether the call abort keeps -4 (reuse) or gets a new code like
   ORA-04036. The user: "OOM 쪽 에러코드 우리도 있을걸?" — develop has -3 "Out of virtual memory: unable to
   allocate %1$zu memory bytes."
+
+## The fold's companion PRs wait for PR 7837 to leave draft
+
+- **Rule:** what map #618 owes outside the engine repository (the APIS issue, the CUBRID/cubrid-jdbc,
+  cubrid-cci and cubrid-manager-server PRs) is opened only when PR 7837 leaves draft; until then it stays on the
+  fork branches, kept current with each repository's develop. A session reaching that step records it as waiting
+  for 7837's ready, not done, and asks nothing.
+- **Case (2026-12-20):** after `/run all` #9 of #662, ws-662 asked to open the APIS issue and three PRs (options:
+  now as draft, now ready, hold). The user: "PR 7837이 draft를 벗어날 때까지 보류".
