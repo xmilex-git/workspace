@@ -752,3 +752,15 @@ is applied, and its provisional status is carried into what it decides.
   먼상관임? 질의 메모리 관리구조는 항상 만들고, 재사용하면 되자나, 초기화해서쓰는게아니라 걍 free한거 갖다쓰면되자나".
   The code already checked the abort only in `logtb_is_interrupted_tdes` (the ALLOC benchmark polls it often);
   the lazy context was reverted for reuse of freed contexts with their account registration kept.
+
+## A gap in the user's Oracle-modelled runtime-memory spec is settled by Oracle's actual mechanism
+
+- **Rule:** when a defect in CBRD-28848's runtime memory (the user's own design, modelled on the commercial
+  engine's private memory areas) needs a spec choice, the option that does what that engine actually does goes
+  first as the recommendation, after its mechanism is studied exactly (observed on Oracle Free; internals only in
+  private notes under `.git_ignored_dir/oracle-rea/`), rather than a narrower guard or a new refusal of our own.
+  The question still goes to the user (that ticket's spec rounds are theirs).
+- **Case (2026-12-20):** the self-review of PR 9330 found Stage 2 aborting unrelated queries while an idle
+  session's variables held the excess. Offered A (guard only), B (refuse the unaccounted allocation, recommended)
+  and C (the PGA_AGGREGATE_LIMIT way: abort the top untunable consumer's call, then terminate its session), the
+  user: "C로 가되 정확히 구현 어캐되어있는지 잘 보고 구현해".
