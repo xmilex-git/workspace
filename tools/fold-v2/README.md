@@ -1,7 +1,7 @@
 # fold-v2 — non-unit helpers of the CAS fold re-port (CBRD-27430, map #618)
 
-All functional, memory-check and TLA+ path verification of the CAS fold re-port lives in the
-engine fork's GoogleTest suites (`unit_tests/fold/` and `unit_tests/tla_paths/`, run through
+All functional and memory-check verification of the CAS fold re-port lives in the
+engine fork's GoogleTest suite (`unit_tests/fold/`, run through
 `just unit-build` / `just unit-test` / `just unit-select` per `.agents/skills/cubrid-unit-test/SKILL.md`).
 After a pre-landing rebase, run `WORKSPACE=<wt> just gate-plan <old-base> <new-base>` to decide
 what to rerun vs reuse; for TLA+ specs, run `tools/tla/tla-check <dir>` during iteration

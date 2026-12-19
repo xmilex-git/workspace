@@ -28,8 +28,7 @@ Every model of code that exists is tied to it by trace validation: an instrument
   stop the server and release the port after. Stop the server before rebuilding its install (a server
   on a rebuilt install leaves a master the wrapper cannot stop). Trace instrumentation and recording
   scripts live in the scratch run directory and are thrown away with the worktree — never committed
-  under `tools/fold-v2/harness/` (#739); in map #618, repeatable checks live in `unit_tests/fold` and
-  `unit_tests/tla_paths`.
+  under `tools/fold-v2/harness/` (#739); in map #618, repeatable checks live in `unit_tests/fold`.
 
 ## 2. Record runs that cover the map
 

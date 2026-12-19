@@ -79,31 +79,33 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `libcubridsa`, and failed for `libcubridcs` (`pthread_mutex_unlock` not declared: CS mode does not include
   `pthread.h` through the same headers); the test target alone never compiled the CS object.
 
-## TLA+ paths
+## Scope and TLA+ paths (path tests retired 2026-12-20)
 
-### P9 — unit and path tests only in the CAS fold program
-- Rule: Unit tests and TLA+ path tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`, `unit_tests/tla_paths`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test, no path test, no unit-test framework in its PR. A spec written while reviewing another author's PR gets no path tests and no suggestion of them (`cubrid-pr-review`).
-- Applies at: SKILL.md TLA+ spec to unit test
+### P9 — unit tests only in the CAS fold program; no TLA+ path tests
+- Rule: Unit tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test and no unit-test framework in its PR. No change carries TLA+ path tests: a verified TLA+ model stays in `docs/tla/<key>/` with its TLC, Apalache and trace-validation results (`cubrid-tla`), and the path-test records in older MAP.md files are history.
+- Applies at: SKILL.md intro
 - Case (2026-12-10, #698 §6): the user, "남의 PR에는 하지마": the rule applies to our implementation and to
   `grill-with-tla` designs; `cubrid-tla` and `cubrid-pr-review` carry the exception.
 - Case (2026-12-10, CBRD-28805): a CBRD improvement was told to port the path-test framework into its public PR and write 14 path items; the user: "그 cas fold 같이 큰 일이 아니면 tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
+- Case (2026-12-20, PR 7837): the fold's engine PR carried `unit_tests/tla_paths` at 1,354 files and +1,531,585 lines; the user: "PR 7837 << 이거 왜 tla path 까지 테스트로 올라가있냐? 무슨 200만줄을 추가해? 다지워. 필요한 테스트만 남겨". ws-662 removed `unit_tests/tla_paths` from the engine; here `TLA-PATHS.md`, `tools/tla/mutant-paths`, `tools/tla/tla2path` and the path-only rules (P10–P16, P23–P25, P28, P32, P35, P37, P38, P41, P44, P48, P50, P54) were retired, and TLA+ verification itself (TLC, Apalache, mutants and witnesses on the spec, trace validation, `docs/tla`) stays.
+- Source: the user, through the orchestrator (session tla-paths-retire)
 
 ### P10 — a mutant item counts only when its mutant build fails it
-- Rule: A mutant item that passes on its own mutant build proves nothing; its patch or its driver step is fixed before the item counts.
+- Retired rule (path tests retired, user 2026-12-20): A mutant item that passes on its own mutant build proves nothing; its patch or its driver step is fixed before the item counts.
 - Applies at: TLA-PATHS.md Which paths
 - Case (2026-12-10, CBRD-27430-slot): 21 of 23 items passed on the original code at once, the mutant items among
   them; `tools/tla/mutant-paths` then showed `give_unchecked` and `intr_no_pass` surviving: their items passed on
   the mutant builds too, because the code left those paths for another reason before the defect's step.
 
 ### P11 — a step site holds no lock another actor needs
-- Rule: A site never parks a thread that holds a lock another actor's next step needs.
+- Retired rule (path tests retired, user 2026-12-20): A site never parks a thread that holds a lock another actor's next step needs.
 - Applies at: TLA-PATHS.md The engine side
 - Case (2026-12-10, pilot design): the model lets an interrupt reach a waiter between the give and the waiter's
   return (`Interrupt` with `rs = "resumed"`); a site after `pthread_cond_wait` that parked the waiter with its entry
   lock held would block that interrupt forever. `UNIT_TEST_STEP_UNLOCKED` parks it with the lock released.
 
 ### P12 — an unfollowable witness is a finding about the model or the code
-- Rule: A witness path the code cannot follow is a finding about the model or the code: compare the step with MAP.md.
+- Retired rule (path tests retired, user 2026-12-20): A witness path the code cannot follow is a finding about the model or the code: compare the step with MAP.md.
 - Applies at: TLA-PATHS.md When the code cannot follow a path
 - Case (2026-12-10, CBRD-27430-slot): `witness-requeued` stopped at step 7: the model let the releasing session start
   its next request before its own wake of the popped waiter, which the code's releaser (the same thread) finishes
@@ -112,28 +114,28 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   slot never happens in the code; the model's guard is a user decision.
 
 ### P13 — the test scheduler counts parks
-- Rule: The scheduler waits for the actor's next park by its park count, never for "not parked, then parked": an actor
+- Retired rule (path tests retired, user 2026-12-20): The scheduler waits for the actor's next park by its park count, never for "not parked, then parked": an actor
   can leave and park again before the test's thread wakes.
 - Applies at: TLA-PATHS.md The driver
 - Case (2026-12-10, pilot): the first `advance` waited for `!parked` then `parked`; the session parked at
   `enter.done` again before the main thread woke and the test hung at its first step.
 
 ### P14 — a tool script is not edited while it runs
-- Rule: `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
+- Retired rule (path tests retired, user 2026-12-20; `unit-select` is Python): `tools/tla/mutant-paths` and `tools/unit-select/unit-select` are not edited while a run of them is in flight:
   bash reads a running script from its open file.
 - Applies at: TLA-PATHS.md Files
 - Case (2026-12-10): `-V` was added to `tools/tla/mutant-paths` in place during the slot run; the lines after the
   loop were read at shifted offsets (cubrid-tla P18 is the same lesson for `tla-check`).
 
 ### P15 — a path constraint is shown to bite
-- Rule: A path-generation `ACTION_CONSTRAINT` is shown to bite before its paths are used: the regenerated path no longer contains the step it excludes; the conjunction bullets of a multi-line constraint start at one column, since a `/\` one column off parses into another formula without an error.
+- Retired rule (path tests retired, user 2026-12-20): A path-generation `ACTION_CONSTRAINT` is shown to bite before its paths are used: the regenerated path no longer contains the step it excludes; the conjunction bullets of a multi-line constraint start at one column, since a `/\` one column off parses into another formula without an error.
 - Applies at: TLA-PATHS.md When the code cannot follow a path
 - Case (2026-12-10, CBRD-27430-slot): `Followable` got a second conjunct with its `/\` one column left of the first;
   TLC accepted the module, `witness-requeued` passed, and its new path let the releasing session enter while its
   poke was in flight; the path test hung at that step until the item's 30 s TIMEOUT.
 
 ### P16 — paths come from full-state logs
-- Rule: `tools/tla/tla2path` reads full-state TLC logs only: a cfg that runs with `\* tlc: -difftrace` (every trace-validation witness) is run again without that line from a copy of the spec directory under `.git_ignored_dir/scratch/`, since `-difftrace` leaves changed variables out of some states.
+- Retired rule (path tests retired, user 2026-12-20): `tools/tla/tla2path` reads full-state TLC logs only: a cfg that runs with `\* tlc: -difftrace` (every trace-validation witness) is run again without that line from a copy of the spec directory under `.git_ignored_dir/scratch/`, since `-difftrace` leaves changed variables out of some states.
 - Applies at: TLA-PATHS.md Files
 - Case (2026-12-10, CBRD-27430-slot): the `-difftrace` log of `SlotLendTrace.witness-trace-sleep` printed a Shrink
   state with `stall = 1`, `total = 2` and no `avail` line, so the path kept `avail = 3` from the state before; the
@@ -189,7 +191,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   its call sites it selects 37 of 99 items.
 
 ### P23 — a masked mutant leaves the model
-- Rule: A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, on the session's judgment reported with its evidence, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12).
+- Retired rule (path tests retired, user 2026-12-20): A mutant that survives because the code's other path does the same work (the defect is masked, not reached) is removed from the model with the claim only it showed, on the session's judgment reported with its evidence, and MAP.md records the redundant branch; a mutant that survives because the model allows a step the code cannot take is fixed in the model's guard (P12).
 - Applies at: TLA-PATHS.md Which paths
 - Case (2026-12-10, CBRD-27430-slot, #698 round 2): `intr_no_pass` (an interrupted waiter does not pass on the free
   slot a release left for it) survived its path test, and once `Interrupt` reached only a suspended waiter (the
@@ -200,7 +202,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   instead. Its sibling `witness-handed-then-interrupted` was unreachable (P12).
 
 ### P24 — an action constraint does not keep the last step out
-- Rule: A step the path tests cannot drive (an error of the code's own files) is turned off by a constant of the spec in the witness and mutant cfgs, never by an `ACTION_CONSTRAINT`, when it can be the last step of a counterexample: TLC checks the invariant on a successor the action constraint refuses, so the excluded step still ends the path.
+- Retired rule (path tests retired, user 2026-12-20): A step the path tests cannot drive (an error of the code's own files) is turned off by a constant of the spec in the witness and mutant cfgs, never by an `ACTION_CONSTRAINT`, when it can be the last step of a counterexample: TLC checks the invariant on a successor the action constraint refuses, so the excluded step still ends the path.
 - Applies at: TLA-PATHS.md When the code cannot follow a path
 - Case (2026-12-10, CBRD-27430-U3 `RecvStop`, #702): `ACTION_CONSTRAINT Followable` with
   `Followable == ~(rpc = "wait" /\ rpc' = "ended")` was added to the witness cfgs to keep `RecvErrors` out of the
@@ -211,7 +213,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   it excludes is never the last one of its witnesses.
 
 ### P25 — no call stack dump in an in-process path test
-- Rule: A path test that boots the server in-process turns the call stack dump of errors off after the boot (`call_stack_dump_on_error`, `call_stack_dump_activation_list`): a notification or error of the driven thread dumps its stack through addr2line, which takes seconds on a loaded host and outlasts the driver's wait for the next step.
+- Retired rule (path tests retired, user 2026-12-20): A path test that boots the server in-process turns the call stack dump of errors off after the boot (`call_stack_dump_on_error`, `call_stack_dump_activation_list`): a notification or error of the driven thread dumps its stack through addr2line, which takes seconds on a loaded host and outlasts the driver's wait for the next step.
 - Applies at: TLA-PATHS.md The driver
 - Case (2026-12-10, #702, `test_recv_stop_paths`): with the host's load at 200 to 300, 17 of 34 path items timed
   out at `RecvWrites`; gdb showed the receiver's thread in `er_set` → `er_dump_call_stack` →
@@ -241,7 +243,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `rg` did not list a golden file that was on disk. `golden/.gitignore` with `!*.out` keeps them.
 
 ### P28 — a mutant build that aborts leaves a core
-- Rule: A path-test session checks `/data/core` after every `tools/tla/mutant-paths` run and deletes the cores whose executable (`file <core>`, `execfn`) is a test binary of its own unit build: a mutant item that ends in an abort or a segmentation fault leaves one of about 3 GB per run.
+- Retired rule (path tests retired, user 2026-12-20): A path-test session checks `/data/core` after every `tools/tla/mutant-paths` run and deletes the cores whose executable (`file <core>`, `execfn`) is a test binary of its own unit build: a mutant item that ends in an abort or a segmentation fault leaves one of about 3 GB per run.
 - Applies at: SKILL.md TLA+ spec to unit test
 - Case (2026-12-11, #703): the mutant runs of five specs left 100 cores of `test_fold_boundary_paths`, `test_csc_sessions_paths`,
   `test_fold_oom_paths` and the stream drivers in `/data/core` (195 GB apparent in the first 68), found by an `ls` hours
@@ -256,7 +258,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   and `db.h` both declare `db_get_connect_status`, and the test repeated a declaration `session.h` has.
 
 ### P30 — a `|` in a ctest argument breaks the recipe
-- Rule: Arguments of `just unit-test` carry no `|` and no parentheses: both labels of a whole run are `-L '^[ft][ol][la]d?$'` (fold and tla), and a run whose log has no `tests passed` line ran nothing.
+- Rule: Arguments of `just unit-test` carry no `|` and no parentheses (a whole fold run is `-L fold`), and a run whose log has no `tests passed` line ran nothing.
 - Applies at: SKILL.md Build and run
 - Case (2026-12-11, #703): `just unit-test optdebug -L 'fold|tla'` ended in `tla: command not found` (exit 127) after
   a build of several minutes; the script around it went on, restored its probe patch and reported no failed item.
@@ -264,13 +266,13 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 
 ### P31 — a library's std::string is not assigned in the test binary
 - Rule: A struct of libcubrid with `std::string` members (`BOOT_CLIENT_CREDENTIAL`) is filled inside the library, through a bridge that takes `const char *`: assigned in the test binary, the member is freed with the binary's own empty-string storage and glibc aborts with `free(): invalid pointer`.
-- Applies at: SKILL.md Write a case
+- Applies at: SKILL.md Build and run
 - Case (2026-12-11, #703): the stream path driver set `credential.db_name` before `boot_resume_client ()` and aborted
   in `std::string::assign`; `bridge_ux_resume_client (client_type, db_name, db_user, program_name)` in
   `cas_execute.c` builds the credential in the library.
 
 ### P32 — a unit tree configured outside the recipe runs nothing
-- Rule: A unit tree is configured again only through `just unit-build`, never by a bare `cmake <tree>`: the tla fixture items take `CUBRID` and `CUBRID_DATABASES` from the environment of the configure, so a configure from another shell points their database setup at another install; and a `tools/tla/mutant-paths` line counts only when the item ran (`NOTRUN` is a failure).
+- Retired rule (path tests retired, user 2026-12-20; P40 carries the configure rule): A unit tree is configured again only through `just unit-build`, never by a bare `cmake <tree>`: the tla fixture items take `CUBRID` and `CUBRID_DATABASES` from the environment of the configure, so a configure from another shell points their database setup at another install; and a `tools/tla/mutant-paths` line counts only when the item ran (`NOTRUN` is a failure).
 - Applies at: SKILL.md TLA+ spec to unit test
 - Case (2026-12-11, #705): a new path file needs a configure before ctest lists its item. `cmake build_unit_optdebug`
   from the session's shell baked `CUBRID=/home/cubrid/CUBRID` into `tla_remote_setup_db`, the setup failed, every
@@ -281,21 +283,21 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 
 ### P33 — a kill by user or by name reaches other sessions' servers
 - Rule: A process a test left behind is killed only as a descendant of the test's own pid (`ps --ppid <pid>`, the pid a `run_in_background` or `$!` gave), never by `pkill -u`, `pkill -x <name>` or a name pattern: every session of this user runs `cub_server`, `cub_pl` and `cub_master` under the same names, so a kill by user or name reaches their processes. It is the class of the CTP teardown incident (root `AGENTS.md`, CTP execution rule: `pkill cub` over `ps -u $USER`).
-- Applies at: SKILL.md Running
+- Applies at: SKILL.md Build and run
 - Case (2026-12-11, #705): a loop that reran one path under a time limit cleaned up after each run with
   `pkill -KILL -u cubrid -x cub_pl`, about five times; it killed whatever `cub_pl` other sessions had at that
   moment (ws-704, cbrd-28841 were told the time). The loop now kills `ps -o pid= --ppid <test pid>` only.
 
 ### P34 — two runs on one unit tree fail each other
 - Rule: Before a unit run on a tree, no other run of the same tree or port slot is alive (`ps -u $USER -o pid,etime,args`, the tree's path): a selective run left in the background reruns on binaries rebuilt under it, and each fold binary's slot sweep kills the other's servers and namespace holders, so both report failures that are not the code's.
-- Applies at: SKILL.md Running
+- Applies at: SKILL.md Build and run
 - Case (2026-12-11, #705): a `just unit-select` started before a context break was still running after 54 minutes
   on `build_unit_optdebug`, which had been rebuilt three times since. A run of the 13 `test_fold_remote_admission`
   items failed at once (`createdb` status 137, `nsenter: cannot open /proc/<holder>/ns/net`): the other run's slot
   sweep had killed them. Stopped, the same 13 passed.
 
 ### P35 — a driver that leaks its transaction passes only with the double write buffer off
-- Rule: An in-process path driver ends a connection (rollback, `boot_unregister_client`) by whether the connection began, never by the error of its last request: a transaction left active at `xboot_shutdown_server` is aborted through `css_push_external_task`, which with no worker pool runs on the main thread and leaves the main entry `TS_FREE`, and only the checkpoint's double write buffer wait then asserts (`thread_prepare_suspension`). A unit install's conf is the engine's own `conf/cubrid.conf` (double write buffer on), which `just unit-build` installs and every incremental install keeps, so one commit gives one result; a value a test needs is appended in the recipe with a one-line reason, never the campaign conf, whose `double_write_buffer_size=0` hid this leak. (P35)
+- Retired rule (path tests retired, user 2026-12-20; `just unit-build` copies the engine's conf): An in-process path driver ends a connection (rollback, `boot_unregister_client`) by whether the connection began, never by the error of its last request: a transaction left active at `xboot_shutdown_server` is aborted through `css_push_external_task`, which with no worker pool runs on the main thread and leaves the main entry `TS_FREE`, and only the checkpoint's double write buffer wait then asserts (`thread_prepare_suspension`). A unit install's conf is the engine's own `conf/cubrid.conf` (double write buffer on), which `just unit-build` installs and every incremental install keeps, so one commit gives one result; a value a test needs is appended in the recipe with a one-line reason, never the campaign conf, whose `double_write_buffer_size=0` hid this leak. (P35)
 - Applies at: SKILL.md TLA+ spec to unit test
 - Case (2026-12-11, #703 reopened): fork `b9cac9668d` landed with 733/733 on a unit install holding the campaign
   conf; ws-704 and ws-705 ran the same items on installs whose conf was the engine template (DWB on) and 10
@@ -318,7 +320,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: the user, to the orchestrator session
 
 ### P37 — a mutant build that was not built
-- Rule: A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert, and names the build log by spec directory and mutant (`mutant-<spec dir>.<Mutant>.build.log`), since mutants of one name live in several directories. (P37)
+- Retired rule (path tests retired, user 2026-12-20): A `tools/tla/mutant-paths` line counts only from a run whose build log shows the patched file compiled: ninja 1.8 here compares mtimes in whole seconds, so a patch applied (or reverted) in the second its object was built leaves the previous binary, and the item proves the previous mutant, or none; the tool now touches the patched files a second later after every apply and revert, and names the build log by spec directory and mutant (`mutant-<spec dir>.<Mutant>.build.log`), since mutants of one name live in several directories. (P37)
 - Applies at: TLA-PATHS.md Files
 - Case (2026-12-12, #708): ninja 1.8.2 on this host. In two `mutant-paths` runs over the five cub_master mutants of
   HaGroupImpl, a different mutant each time "SURVIVED" (no_restart and quit_as_ended, then no_restart and
@@ -333,7 +335,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   compiled; the log now carries the spec directory, and U1 was run again.
 
 ### P38 — another spec's landing broke an earlier spec's mutant patch
-- Rule: Every `tools/tla/mutant-paths` run also checks that every other spec directory's `mutants/*.patch` still applies at the head (a `STALE` line each, `RESULT: FAILED`): a landing that changes a file an earlier spec's patch touches leaves that patch unappliable, and nobody runs that spec again; the landing that broke a patch regenerates it at its head (apply the patch without the conflicting hunk, `git diff`) before it lands. (P38)
+- Retired rule (path tests retired, user 2026-12-20): Every `tools/tla/mutant-paths` run also checks that every other spec directory's `mutants/*.patch` still applies at the head (a `STALE` line each, `RESULT: FAILED`): a landing that changes a file an earlier spec's patch touches leaves that patch unappliable, and nobody runs that spec again; the landing that broke a patch regenerates it at its head (apply the patch without the conflicting hunk, `git diff`) before it lands. (P38)
 - Applies at: TLA-PATHS.md Files
 - Case (2026-12-12, #711): ReqEnd's `no_boundary.patch` and `no_end_wake.patch` (fork `81cd088a9f`) added
   `#include "fault_injection.h"` to `network_interface_cl.c`; FoldBoundary's path tests (`35c632bb63`, the next commit
@@ -366,7 +368,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: the orchestrator session, on the #711 report
 
 ### P40 — a bare cmake rewrote the items' install
-- Rule: A unit tree is configured only through `just unit-build` (and `just unit-select` / `unit-map`, which call it): never a bare `cmake .` or `cmake -S/-B` in `build_unit_<mode>`. The recipe's environment (`CUBRID`, `CUBRID_DATABASES` and `PATH` of the unit install, the fold ports) is written into every ctest item when cmake runs, and every recipe that builds the tree (`unit-build`, `unit-select`) exports the same one; a bare cmake writes the shell's `CUBRID` instead, and the items' fixtures run another install's `cubrid` or none. After a CMakeLists change, rerun `just unit-build` (it reconfigures), or build one target with `ninja <target>` when the CMakeLists did not change. A `ninja` that `mutant-paths` (or any other command outside the recipe) runs re-runs cmake when a CMakeLists changed since the last configure, with that command's environment: no CMakeLists is edited while such a run is alive. (P40)
+- Rule: A unit tree is configured only through `just unit-build` (and `just unit-select` / `unit-map`, which call it): never a bare `cmake .` or `cmake -S/-B` in `build_unit_<mode>`. The recipe's environment (`CUBRID`, `CUBRID_DATABASES` and `PATH` of the unit install, the fold ports) is written into every ctest item when cmake runs, and every recipe that builds the tree (`unit-build`, `unit-select`) exports the same one; a bare cmake writes the shell's `CUBRID` instead, and the items' fixtures run another install's `cubrid` or none. After a CMakeLists change, rerun `just unit-build` (it reconfigures), or build one target with `ninja <target>` when the CMakeLists did not change. A `ninja` that a command outside the recipe runs re-runs cmake when a CMakeLists changed since the last configure, with that command's environment: no CMakeLists is edited while such a run is alive. (P40)
 - Applies at: SKILL.md Build and run
 - Case (2026-12-13, #706): after adding a test target to `unit_tests/tla_paths/CMakeLists.txt`, `cmake .` in
   `build_unit_optdebug` (to register its items) rewrote every item's `CUBRID` to `/home/cubrid/CUBRID`. The next run's
@@ -385,7 +387,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `unit-select` now exports `CUBRID`, `CUBRID_DATABASES` and `PATH` as `unit-build` does.
 
 ### P41 — a hang that would not come back
-- Rule: A path test that hangs only now and then (an `_mc` item at its 60 s TIMEOUT in a loaded `-j 8` run, never alone) is diagnosed from the stacks every path test prints when it still runs after `MODEL_PATH_STACKS_AFTER` seconds (45; `unit_tests/common/model_path.hpp` has gdb print all its threads' backtraces into the item's output, which `just unit-test` shows on failure), not by rerunning it until it hangs again; `MODEL_PATH_STACKS_AFTER=1` shows the dump on any item. (P41)
+- Retired rule (path tests retired, user 2026-12-20): A path test that hangs only now and then (an `_mc` item at its 60 s TIMEOUT in a loaded `-j 8` run, never alone) is diagnosed from the stacks every path test prints when it still runs after `MODEL_PATH_STACKS_AFTER` seconds (45; `unit_tests/common/model_path.hpp` has gdb print all its threads' backtraces into the item's output, which `just unit-test` shows on failure), not by rerunning it until it hangs again; `MODEL_PATH_STACKS_AFTER=1` shows the dump on any item. (P41)
 - Applies at: TLA-PATHS.md Files
 - Case (2026-12-13, #711/#710): `_mc` items of `test_ha_group_paths` (ApplyOwnerTrace failover-n2 in ws-705's release
   run, two CopyLogFdTrace items in ws-706's, ApplySlots witness-waited and HaGroupImpl witness-escalated once in
@@ -406,7 +408,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: the orchestrator session, #710 reopened
 
 ### P42 — every lane's path items shared one socket directory
-- Rule: An item that makes a socket named by its database (the PL server's `sp_<db>.sock`, the adoption socket `CUBRID_adopt_<db>` of the broker's dial and of csql's wire, cub_master's `CUBRID<port>`) gets a `CUBRID_TMP` of its own lane: `$CUBRID/tmp` of the unit install for the path items (`tla_path_items`), the fold root's `tmp` for the fold items (`fold_test_env.hpp`); the user's `CUBRID_TMP` is one directory for every lane, whose items use the same database names. (P42)
+- Rule: An item that makes a socket named by its database (the PL server's `sp_<db>.sock`, the adoption socket `CUBRID_adopt_<db>` of the broker's dial and of csql's wire, cub_master's `CUBRID<port>`) gets a `CUBRID_TMP` of its own lane, the fold root's `tmp` (`fold_test_env.hpp`): the user's `CUBRID_TMP` is one directory for every lane, whose items use the same database names. (P42)
 - Applies at: Build and run
 - Case (2026-12-13, #711/#710): the tla path items inherited `CUBRID_TMP=/home/cubrid/CUBRID/var/CUBRID_SOCK` from the
   user's profile, so ws-705's, ws-706's and ws-711's suites made `sp_hapathsdb.sock`, `CUBRID_adopt_remotepathsdb`
@@ -419,8 +421,8 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-711, #710 reopened
 
 ### P43 — a rebased head gated on the previous binaries
-- Rule: A rebase onto another lane's landing is proven only by a `just unit-build` whose exit code is 0 at the rebased head, checked before any item or `tools/tla/mutant-paths` line is read: a failed configure or link leaves the previous binaries and the previous item list, so ctest passes the old count and every mutant of a module the old tree has no item for prints `NOITEM` while the run still ends `RESULT: OK`. Two causes break that build without a textual conflict: a conflict at the end of a CMakeLists both sides appended to, where git keeps the shared closing line (`endforeach()`) once (diff the resolved file against the landed side: only your own lines may differ), and a signature your series changes that the landed tests declare with an `extern` of their own (a link error only; `rg -n '<function> \('` over `unit_tests` before the build). (P43)
-- Applies at: Build and run; TLA+ spec to unit test
+- Rule: A rebase onto another lane's landing is proven only by a `just unit-build` whose exit code is 0 at the rebased head, checked before any item is read: a failed configure or link leaves the previous binaries and the previous item list, so ctest passes the old count. Two causes break that build without a textual conflict: a conflict at the end of a CMakeLists both sides appended to, where git keeps the shared closing line (`endforeach()`) once (diff the resolved file against the landed side: only your own lines may differ), and a signature your series changes that the landed tests declare with an `extern` of their own (a link error only; `rg -n '<function> \('` over `unit_tests` before the build). (P43)
+- Applies at: SKILL.md Build and run
 - Case (2026-12-13, #712): ws712 (5 commits) rebased onto #706's landing (22 commits, `d40e9f6915`). Both had
   appended a block at the end of `unit_tests/tla_paths/CMakeLists.txt`; the conflict resolution kept both blocks
   but the DomainCache loop's `endforeach()` had been the shared last line, so configure failed ("Flow control
@@ -436,7 +438,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-712, ws-744
 
 ### P44 — a stopped run left the path databases behind
-- Rule: A unit run stopped before its end (`TaskStop`, Ctrl-C) leaves the `tla_paths` databases whose cleanup items never ran, some without the receipt their setup writes after `createdb`: the next run's `*_setup_db` items refuse them ("this fixture did not create it") and every item of those modules is `Not Run`. Before the next run, `cubrid deletedb <db>` each leftover with `CUBRID_DATABASES=<unit install>/databases/tla/<db>` and remove a half-made data directory by its literal path; a run whose `*_setup_db` items failed is never read as the change's result. (P44)
+- Retired rule (path tests retired, user 2026-12-20): A unit run stopped before its end (`TaskStop`, Ctrl-C) leaves the `tla_paths` databases whose cleanup items never ran, some without the receipt their setup writes after `createdb`: the next run's `*_setup_db` items refuse them ("this fixture did not create it") and every item of those modules is `Not Run`. Before the next run, `cubrid deletedb <db>` each leftover with `CUBRID_DATABASES=<unit install>/databases/tla/<db>` and remove a half-made data directory by its literal path; a run whose `*_setup_db` items failed is never read as the change's result. (P44)
 - Applies at: Build and run
 - Case (2026-12-13, #713): ws-713 stopped its first fold+tla run (it had started on binaries older than the commit)
   with `TaskStop`. The next full run on the committed head failed `tla_so/sb/a5/a6/a7/u1/u2_setup_db` in 0.02 s
@@ -471,7 +473,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-715
 
 ### P47 — a unit tree with no modules
-- Rule: A fold lane builds its unit tree with the modules it runs (`just unit-build <mode> "FOLD TLA_PATHS"`): no modules means `-DUNIT_TESTS=ON`, which also builds develop's own unit tests, and on 2026-12-13 `unit_tests/string_buffer/src/test_string_buffer.cpp:127` stopped it under `-Werror=format-security`; the cache keeps `UNIT_TESTS=ON`, so a tree configured that way is removed by its literal path before the modules' build. (P47)
+- Rule: A fold lane builds its unit tree with the modules it runs (`just unit-build <mode> FOLD`): no modules means `-DUNIT_TESTS=ON`, which also builds develop's own unit tests, and on 2026-12-13 `unit_tests/string_buffer/src/test_string_buffer.cpp:127` stopped it under `-Werror=format-security`; the cache keeps `UNIT_TESTS=ON`, so a tree configured that way is removed by its literal path before the modules' build. (P47)
 - Applies at: Build and run
 - Case (2026-12-13, #715): ws-715's first `just unit-build optdebug` with no modules failed at
   `test_string_buffer.cpp:127:26: error: format not a string literal and no format arguments
@@ -480,7 +482,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-715
 
 ### P48 — a mutant run under another build
-- Rule: A `tools/tla/mutant-paths` run patches the engine worktree's source: no other build of that worktree (the other mode's `just unit-build`, a gate build) runs while it is in flight, and a build that overlapped one is run again through `just unit-build` after it, whose incremental pass recompiles the files the tool touched on its revert; a run stopped before its end leaves its current mutant applied, which `git apply -R` of that `mutants/<Mutant>.patch` removes before anything else builds or runs. (P48)
+- Retired rule (path tests retired, user 2026-12-20): A `tools/tla/mutant-paths` run patches the engine worktree's source: no other build of that worktree (the other mode's `just unit-build`, a gate build) runs while it is in flight, and a build that overlapped one is run again through `just unit-build` after it, whose incremental pass recompiles the files the tool touched on its revert; a run stopped before its end leaves its current mutant applied, which `git apply -R` of that `mutants/<Mutant>.patch` removes before anything else builds or runs. (P48)
 - Applies at: TLA+ spec to unit test
 - Case (2026-12-14, #720): ws-720 started `tools/tla/mutant-paths` (B3) on `build_unit_optdebug` and
   `just unit-build release` of the same worktree together; the release build ended with rc 0 while the tool had
@@ -503,7 +505,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-722
 
 ### P50 — a long worktree name broke every tla path test at Init
-- Rule: A path test whose servers or stubs make an adoption socket takes its `CUBRID_TMP` from `tla_tmp::set_cubrid_tmp` (`unit_tests/tla_paths/tla_tmp.hpp`: `$HOME/fu/tla/<hash of its CUBRID_DATABASES>`, `-<pid>` added when its items run side by side with no `RESOURCE_LOCK`) and ends with `tla_tmp::remove`, never a directory under the unit install: the install's path grows with the worktree's name, and past the 108 bytes of `sun_path` `cubconn::adoption::start` fails before `socket ()` and every item diverges at step 1 (Init). On a fork base before `07240c2f7c` a worktree name longer than 15 characters still hits this, and a run whose tla items all diverge at Init is read as this, never as the change. (P50)
+- Retired rule (path tests retired, user 2026-12-20): A path test whose servers or stubs make an adoption socket takes its `CUBRID_TMP` from `tla_tmp::set_cubrid_tmp` (`unit_tests/tla_paths/tla_tmp.hpp`: `$HOME/fu/tla/<hash of its CUBRID_DATABASES>`, `-<pid>` added when its items run side by side with no `RESOURCE_LOCK`) and ends with `tla_tmp::remove`, never a directory under the unit install: the install's path grows with the worktree's name, and past the 108 bytes of `sun_path` `cubconn::adoption::start` fails before `socket ()` and every item diverges at step 1 (Init). On a fork base before `07240c2f7c` a worktree name longer than 15 characters still hits this, and a run whose tla items all diverge at Init is read as this, never as the change. (P50)
 - Applies at: Build and run
 - Case (2026-12-15, #733): ws-676 built fork `799d70c342` in a worktree `cas-fold-v2-676-base` to rerun #732 on the
   base. 186 of 2114 items failed; every `tla_*` one of the master-adopt binary (MasterAdopt, RemoteChannel,
@@ -532,7 +534,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-735
 
 ### P52 — ctest sorts labels
-- Rule: A label is read by its role, never by its place in the list: ctest sorts an item's `LABELS`, so `tla;CBRD-27430-A3` comes back as `CBRD-27430-A3;tla` and `fold;test_fold_ha` as `fold;test_fold_ha`; `unit-select` takes as an item's bundle the label fewest items carry.
+- Rule: A label is read by its role, never by its place in the list: ctest sorts an item's `LABELS` alphabetically, so an item's bundle label can come before or after its module label; `unit-select` takes as an item's bundle the label fewest items carry.
 - Applies at: Selective run
 - Case (2026-12-15, #735): the first sample took an item's last label as its bundle; every tla item's last label was
   `tla`, and the tree of `819da9d09a` showed 46 bundles; read as the label fewest items carry, the tree of
@@ -559,7 +561,7 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-742, ws-745
 
 ### P54 — a wire read after its request returned
-- Rule: A path test reads an engine object through a bridge only while the object lives: an object local to a request (`fn_csql_request`'s `csql_tool_wire wire`) is gone once its actor parks at `cmd.done`, so the driver reads the state it ended with (a destructor under `CUBRID_UNIT_TEST_ENABLED` keeps it on its thread, read through `inject`), never the pointer it took at the start; a `_mc` item that alone diverges on such a read is read as this first.
+- Retired rule (path tests retired, user 2026-12-20): A path test reads an engine object through a bridge only while the object lives: an object local to a request (`fn_csql_request`'s `csql_tool_wire wire`) is gone once its actor parks at `cmd.done`, so the driver reads the state it ended with (a destructor under `CUBRID_UNIT_TEST_ENABLED` keeps it on its thread, read through `inject`), never the pointer it took at the start; a `_mc` item that alone diverges on such a read is read as this first.
 - Applies at: TLA+ spec to unit test (drivers)
 - Case (2026-12-16, #743): `tla_ToolFiles.witness-torn-send_mc` and `tla_ToolFilesTrace.witness-trace-{killed,sendstop}_mc`
   diverged at every run with `mtx: code held, model free` (5/5 at `085838f56f`); `MODEL_PATH_TRACE=2` showed S at

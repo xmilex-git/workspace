@@ -31,9 +31,9 @@ unmapped N`):
 
 | Case | Changed | Selected |
 |---|---|---|
-| test | a compiled file under `unit_tests/` (test source, test header, `common/model_path`) | the items whose binary compiles or includes it (`compile_commands.json`, `ninja -t deps` of the unit tree) |
+| test | a compiled file under `unit_tests/` (test source, test header, `fold/fold_test_env.hpp`) | the items whose binary compiles or includes it (`compile_commands.json`, `ninja -t deps` of the unit tree) |
 | cmake | a hunk of `unit_tests/<module>/CMakeLists.txt` | the items whose `add_test` call chain (ctest's backtrace) passes through the changed statement or the innermost block around it (`function`, `foreach`, `if`), or whose binary or name the hunk names; a hunk that reaches none: the module's items |
-| data | any other file under `unit_tests/` (a `.path`, a spec, a mutant patch, a golden file, a fixture script, a java client) | the items whose command (or whose fixture's command) names it; else the items of the label a directory of its path names (the spec directory); else the items whose binary's sources or CMake statements name it (`golden/util_load/` → `util_load`, `java/KeepConnection.java` → `KeepConnection`); else the module's items |
+| data | any other file under `unit_tests/` (a golden file, a fixture script, a java client) | the items whose command (or whose fixture's command) names it; else the items of the label a directory of its path names; else the items whose binary's sources or CMake statements name it (`golden/util_load/` → `util_load`, `java/KeepConnection.java` → `KeepConnection`); else the module's items |
 | coverage | a function of an engine source | the items that executed a line of it, or a line the change removed |
 | coverage | a function with no counts of its own (inlined) | the items that executed one of its call sites (P22) |
 | coverage | a macro, type or static variable of a `.c`/`.cpp` file | every item that executed the file |
@@ -48,7 +48,7 @@ unmapped N`):
 The recipe builds and installs the unit tree incrementally before it selects (the ctest list, the labels and the build
 graph are the tree's), then runs the selected items (`just unit-test <mode> -R <regex>`), or the whole suite on exit 3.
 - A list of items handed to ctest is `-I 0,0,0,<test numbers>` of the tree's own `ctest -N` order (the last line `unit-select` prints), never a `-R` alternation of names: ctest compiles `-R` into a cmsys regular expression of at most 32 KB, and about 800 item names overflow it. (P51)
-- A label is read by its role, never by its place in the list: ctest sorts an item's `LABELS`, so `tla;CBRD-27430-A3` comes back as `CBRD-27430-A3;tla` and `fold;test_fold_ha` as `fold;test_fold_ha`; `unit-select` takes as an item's bundle the label fewest items carry. (P52)
+- A label is read by its role, never by its place in the list: ctest sorts an item's `LABELS` alphabetically, so an item's bundle label can come before or after its module label; `unit-select` takes as an item's bundle the label fewest items carry. (P52)
 - A selected run shows only that the items which execute the changed code passed; a defect no assertion observes passes the selected run and the whole suite alike, so a fix still needs its own test failing before the fix (Proof of a fix). (P21)
 
 - A changed function with no line counts of its own is looked up through its call sites before it is called uncovered: an inlined static function keeps no counts under `-O2` (gcov 8) while the line that calls it does, so the items that executed a call site (code-index `callers`, up to three levels) are its items. (P22)

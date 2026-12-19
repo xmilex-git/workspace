@@ -314,16 +314,20 @@ is applied, and its provisional status is carried into what it decides.
   `cubrid-tla` / `grill-with-tla` rule) widened. The orchestrator then had #697 wait for #698's skill and slot
   pilot (blocked-by); the user: "아니 이번에 같이 만들라고." → the block was removed and both write code at once.
 
-## Unit and path tests only in the CAS fold program
+## Unit tests only in the CAS fold program; no TLA+ path tests anywhere
 
-- **Rule:** unit tests and TLA+ path tests are written only for a large program that already carries its own
-  unit-test suite (the CAS fold map #618). Any other change — a CBRD fix or improvement, even one grilled with
-  TLA+ — keeps its verified model, is verified by builds, smoke, CTP and the memory check, and ends with CTP
-  testcases (`cubrid-tc-author`); no unit test, path test or unit-test framework goes into its PR. This narrows
-  "a new test form is adopted everywhere in one pass" to the program that adopted it.
+- **Rule:** unit tests are written only for a large program that already carries its own unit-test suite (the CAS
+  fold map #618: `unit_tests/fold`). Any other change — a CBRD fix or improvement, even one grilled with TLA+ —
+  keeps its verified model, is verified by builds, smoke, CTP and the memory check, and ends with CTP testcases
+  (`cubrid-tc-author`); no unit test or unit-test framework goes into its PR. No change carries TLA+ path tests: a
+  verified model stays in `docs/tla/<key>/` (cubrid-unit-test P9). This narrows "a new test form is adopted
+  everywhere in one pass" to the program that adopted it.
 - **Case (2026-12-10):** the orchestrator answered CBRD-28805's question (port the path-test framework into the
   public PR, or defer) with "port it now" by the one-pass principle. The user: "그 cas fold 같이 큰 일이 아니면
   tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
+- **Case (2026-12-20):** PR 7837 carried `unit_tests/tla_paths` at 1,354 files and +1,531,585 lines. The user:
+  "PR 7837 << 이거 왜 tla path 까지 테스트로 올라가있냐? 무슨 200만줄을 추가해? 다지워. 필요한 테스트만 남겨" — the
+  path tests were retired in the fold program too.
 
 ## A form my fix missed reopens my issue
 
@@ -352,7 +356,7 @@ is applied, and its provisional status is carried into what it decides.
   executor owns and deletes every child executor and clears the pointers) or B (also delete in the CTE_PROC clear
   branch); #8556 had blocked one path and missed this one. The user: A, "이거로 가".
 
-## A mutant masked by other code leaves the model
+## A mutant masked by other code leaves the model (superseded 2026-12-20)
 
 - **Rule:** a path-test mutant that survives because other code already does the same work (a second guard, a
   layer that rebuilds the same result) is removed from the TLA+ model; the claim stays as an invariant of the
@@ -363,8 +367,10 @@ is applied, and its provisional status is carried into what it decides.
   manager refuses a wait of an aborted group (lock_manager.c:2881, CBRD-26793) besides the fold boundary's
   rollback. The user: "모델에서 뺀다". Applied by the same rule to stream `commit_in_upload` (three refusal
   layers) and `drop_unilat_code` (CAS builds the reply code from the thread error).
+- **Case (2026-12-20):** superseded with the TLA+ path tests the user retired (cubrid-unit-test P9); a model
+  mutant that survives TLC because a second protection holds follows cubrid-tla P74.
 
-## A path-test situation is built by fault injection before any planted-build probe
+## A path-test situation is built by fault injection before any planted-build probe (superseded 2026-12-20)
 
 - **Rule:** a step or mutant whose situation other threads, timing or an error would normally bring (a deadlock
   victim, a server error inside a callback) is driven deterministically through the path test's own fault
@@ -375,6 +381,9 @@ is applied, and its provisional status is carried into what it decides.
   The orchestrator had allowed "a planted build once" if the victim could not be made deterministic; the user:
   "fault-injection 방식이나 unit test 로 그 상황 구현할수있지않아?". ws-704 already drives it by injecting
   `ER_DB_NO_MODIFICATIONS` at the callback query's `query.out` site.
+- **Case (2026-12-20):** superseded with the TLA+ path tests the user retired (cubrid-unit-test P9); a fold unit
+  test builds such a situation by the order of cubrid-unit-test "Timing-dependent cases" (a hook, an environment
+  parameter or fault injection id, a crash in a forked child) before any planted build.
 
 ## My issue with a fix PR its reporter already opened: review it and hand the issue over
 

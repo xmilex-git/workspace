@@ -121,10 +121,6 @@ def main():
 
     overlap = sorted(set(incoming) & set(mine))
     overlap_engine = [f for f in overlap if classify_path(f) in ("engine_src", "build_cfg")]
-    overlap_tla = [
-        f for f in overlap
-        if f.startswith("unit_tests/tla_paths/") and f != "unit_tests/tla_paths/CMakeLists.txt"
-    ]
     mine_has_engine = bool(mine_cat["engine_src"] or mine_cat["build_cfg"])
     inc_has_engine = bool(inc_cat["engine_src"] or inc_cat["build_cfg"])
 
@@ -200,10 +196,7 @@ def main():
             "`just unit-select %s optdebug` (and `release` if required) — tests lane diff %s..%s against new base (NOT a full suite unless unit-select exits 3)"
             % (new_base, new_base, head)
         )
-        if overlap_tla or overlap_engine:
-            rerun.append("`tools/tla/mutant-paths` for overlapping engine/tla_paths modules")
-        else:
-            reuse.append("`tla-check` and unrelated `mutant-paths` — 0 engine/tla_paths overlap (tla-check cache verifies)")
+        reuse.append("`tla-check` results — evidence: the specs live in the tooling repo (per-cfg cache confirms)")
 
     print("=== GATE PLAN (rebase %s -> %s, head %s) ===" % (old_base, new_base, head))
     print(

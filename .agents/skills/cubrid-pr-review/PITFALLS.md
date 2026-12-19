@@ -374,7 +374,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: this review
 
 ### P54 — no path tests from a review's model
-- Rule: A model built in a review gets no path tests (cubrid-unit-test), and neither the report nor a review comment suggests them: path tests come with our own changes only.
+- Retired rule (path tests retired, user 2026-12-20, cubrid-unit-test P9): A model built in a review gets no path tests (cubrid-unit-test), and neither the report nor a review comment suggests them: path tests come with our own changes only.
 - Applies at: SKILL.md Step 3d
 - Case (2026-12-10, #698 §6): asked whether a spec made in a PR review also gets unit tests, the user: "남의 PR에는
   하지마" — nothing is made and nothing is suggested to the author.

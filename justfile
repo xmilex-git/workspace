@@ -298,7 +298,7 @@ ctest mode="debug":
 # Unit tests — the cubrid-unit-test skill. Any UNIT_TEST* option compiles CUBRID_UNIT_TEST_ENABLED hooks into every
 # engine library, so they live in a build tree and install of their own (never build_preset_<mode>):
 #   build tree <WORKSPACE>/build_unit_<mode>, install ~/<mode>/CUBRID-<worktree>-unit (+ databases/ inside it).
-#   just unit-build [mode] [MODULES]   configure + build + install; MODULES "OOS TLA_PATHS" -> -DUNIT_TEST_OOS=ON ...,
+#   just unit-build [mode] [MODULES]   configure + build + install; MODULES "OOS FOLD" -> -DUNIT_TEST_OOS=ON ...,
 #                                      (and UNIT_TESTS=OFF); empty -> a new tree gets -DUNIT_TESTS=ON (every module), an
 #                                      existing tree keeps its modules. mode: optdebug | release | coverage
 #                                      (coverage: optdebug with --coverage, the tree the selection map is made from)
@@ -929,7 +929,7 @@ hygiene-check:
         git -C "$root" ls-files --others --exclude-standard -- tools/fold-v2/harness
     } | /usr/bin/grep -v '^$' | sort -u || true)
     if [ -n "$harness" ]; then
-        echo "[WARN] files under retired tools/fold-v2/harness/ (add unit_tests/fold or unit_tests/tla_paths items instead, #739):"
+        echo "[WARN] files under retired tools/fold-v2/harness/ (add unit_tests/fold items instead, #739):"
         printf '%s\n' "$harness" | head -n 30
         rc=1
     else

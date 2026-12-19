@@ -288,7 +288,7 @@ Incidents behind this skill's rules (ADR 0033).
 - Case (2026-12-16, amended): five fold issues were filed in one day (#741–#745), three of them test-side defects found by other lanes; the user: "머 이슈가 계속 추가되냐..?", then agreed to "테스트 쪽 작은 결함은 찾은 세션이 자기 티켓 안에서 같이 고치고, 새 이슈는 #662를 실제로 막는 것만 낸다" with "fold좀 빨리 끝내줘".
 
 ### P48 — fold lanes kept writing harness scripts after the user moved fold checks to unit tests
-- Rule: Every fold (map #618) handoff block says that checks are `unit_tests/fold` or `unit_tests/tla_paths` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removed the harness and `just hygiene-check` refuses new files there.
+- Rule: Every fold (map #618) handoff block says that checks are `unit_tests/fold` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removed the harness and `just hygiene-check` refuses new files there.
 - Applies at: Handoff step 5
 - Case (2026-12-16): `tools/fold-v2/harness/` still held 74 entries after #697 had closed, and on 12-15/16 ws-680 (r680 smoke and trace), ws-731 (r731 probes), ws-689 (r689 ends.sh) and ws-684 (fp684 paths) added more; the orchestrator then opened #739 to put a per-run `CUBRID_TMP` into 101 harness scripts. The user: "하네스랑 유닛테스트랑 왜 두개가 공존해? 유닛 테스트만 남기라고 했을텐데?" #739 was turned into removing the harness.
 - Source: the user, to the orchestrator session

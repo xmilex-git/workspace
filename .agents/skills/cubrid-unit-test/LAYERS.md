@@ -1,7 +1,7 @@
 # Layers, fixtures and timing — what to copy
 
-Read at develop `c5d82b8d42` (`unit_tests/oos`) and fork `cas-fold-v2` (`unit_tests/fold`, `unit_tests/tla_paths`,
-local branches of #697 and #698 until they land). The benchmark behind this file:
+Read at develop `c5d82b8d42` (`unit_tests/oos`) and fork `cas-fold-v2` (`unit_tests/fold`, local branch of #697
+until it landed). The benchmark behind this file:
 `docs/research/unit-tests-oos-benchmark-2026-12-10.md`.
 
 ## Environments
@@ -13,7 +13,6 @@ local branches of #697 and #698 until they land). The benchmark behind this file
 | `SqlServerEnv` | `oos/sql/test_oos_sql_common.hpp` | the SA client with SQL (`db_execute`) | every `sql/` binary, `RUN_SERIAL TRUE` |
 | none, forked child | `oos/test_oos_server_crash_recovery.cpp`, `oos/sql/test_oos_sql_crash_recovery.cpp` | each child boots its own database; the parent kills and restarts | owns an isolated database |
 | `fold_test_env.hpp` | `fold/fold_test_env.hpp` (fork) | the installed `cubrid` programs on a CUBRID root of its own per binary | conf, var, log, tmp and databases real, the rest symlinks into the install; ports from the item's slot |
-| `model_path.hpp` | `common/model_path.hpp` (fork) | nothing: engine objects built in-process, actor threads | the TLA+ path tests (`TLA-PATHS.md`) |
 
 ## Fixtures: OOS against fold
 
@@ -41,13 +40,12 @@ OOS's environments but keeps its databases in a root of its own when it changes 
   stack dumps in the logs.
 - fold: `fold_binary (<name> [CCI])` and `fold_item (<item> <binary> <timeout> <filter>)` which also registers
   `<item>_mc` and assigns the port slot round-robin.
-- tla_paths: `tla_path_items (<binary> <spec dir>)`.
 
 ## Timing patterns (code)
 
 - Hold an interleaving point: a function-pointer hook in the engine (`static std::atomic<void (*) (THREAD_ENTRY *)>
   oos_Test_reclaim_postpone_hook`, set by `oos_test_set_reclaim_postpone_hook ()`), the test's hook waits on a
-  condition variable until the test releases it; or `UNIT_TEST_STEP` sites with `model_path::scheduler`.
+  condition variable until the test releases it.
 - Parameters by environment: `ENVIRONMENT "CUBRID_PAGE_LATCH_TIMEOUT_IN_MSECS=2000;CUBRID_FAULT_INJECTION_IDS=800000;CUBRID_VACUUM_WORKER_COUNT=1"`
   (`test_oos_real_vacuum_latch_timeout`). Fault injection works only in debug and optdebug (`FI_TEST` is compiled
   out under `NDEBUG`).
