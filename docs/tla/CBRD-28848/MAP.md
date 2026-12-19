@@ -18,6 +18,8 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | C10 | safety | `C10_ShardOwnershipExclusive`: Each `query_ctx` shard has at most one active owner thread at a time (`Threads ∪ {"detached", "none"}`), live owners must be attached, `AdoptShard` transitions exclusively from `"detached"` (no double-adopt or use-after-transfer), and `shardRemote[s] <= shardLive[s]`. | CBRD-28848 Q12=A/(a), Q12-3=1 (confirmed) |
 | C11 | safety | `C11_CacheNoAba`: Per-heap `last_qctx`/`last_shard` cache is tagged with a monotonically increasing unique `qctx->gen` (`lastCtxGen[t] <= ctxGen`), so recycling a parked `spare_qctx` at the same address never lets an undetached parallel worker bypass the `inline_shard` CAS (`inlineUsed`) or dereference a freed heap shard; residual `inlineStaleOwner` is cleared when parked. | CBRD-28848 `d0bc4b3f8b` (`cbrd_27594.sql` fix) |
 | C12 | safety | `C6_AbortOnlyBound`: Hard-limit Stage 2 never selects an account with `bound_threads == 0` (e.g. an idle open cursor whose execution RPC unbound its thread heap), and skips `bound_threads == 0` before checking `abort_req != 0` so a late-unbound account carrying a stale `abort_req` never stalls Stage 2 via `already_aborting`. | CBRD-28848 PR #9330 review `6424760390` (`hornetmj`) |
+| C13 | safety | `C7_BoundFresh`: `global_bound` reflects non-workarea untunable growth/shrink even below `runtime_memory_limit`, and pending aborts cancel whenever active consumption (`gUntunable + gTunable`) drops at or below `HardLimit` (even if idle `gFreeable > 0`); concurrent `PullShrink` on a shared workarea subtracts `deltaG` from `gGranted` once. | CBRD-28848 PR #9330 Greptile review `6421528699` (`4986165099`, `4986165103`, `4986165105`) |
+| C14 | safety | `C8_OptionCSessionLimit`: Session-level persistent untunable memory (session variables, holdable temp files) is accounted per session (`sess_hold`) so Stage 2 targets large idle holders rather than small running bystanders; ineligible sessions (`LOG_SYSTEM_TRAN_INDEX`, non-normal client types) are never aborted or killed; grace escalates to session kill which frees all session memory before returning to `idle`. | CBRD-28848 Option C decision (`ade47bccc8`) |
 
 ## Refinement map (Design — pre-implementation)
 
@@ -30,6 +32,8 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `MonitorRequestReclaim` / `ThreadDrainFreeable(t)` | hard-limit Stage 1 flag / thread self-drain | atomic flag only (no cross-thread heap deref) |
 | `MonitorAbortLargest` / `MonitorCancelAbort` | hard-limit Stage 2 victim selection / cancellation (`runtime_memory.c`) | atomic `ref_and_bound` (`SEQ_CST`) skip before `abort_req` check + atomic abort flag on largest bound untunable query |
 | `ParkCursor(t)` / `CloseCursor(t)` | `xqmgr_execute_query` RPC unbind with open cursor (`query_manager.c:2011`) / `qmgr_free_query_entry` (`query_manager.c:438`) | execution RPC unbinds thread heap (`bound_threads` `1->0`) while `qctx` untunable bytes remain in `acc` until cursor close |
+| `HoldSessionMem(t)` / `DropSessionHold(t)` | `session_get_or_create_rtmem_account` (`session.c`, `query_manager.c`) | persistent session account (`RTMEM_ACC_FLAG_SESSION`) accumulates session variables and holdable temp files across idle periods |
+| `MonitorEscalateKill(t)` / `CompleteSessionKill(t)` | `rtmem_stage2_enforce` -> `session_kill_for_rtmem_limit` / `session_control` 1s `force_destroy` sweep (`session.c`) | 30s monotonic grace escalates to `killtran` (`LOGTB_SLAM_NO_WAIT`) + `force_destroy` teardown freeing session account and variables |
 | `WorkerAttach(w)` / `WorkerAlloc(w)` / `WorkerReturnToPool(w)` | parallel worker task bracket (`px_worker_manager_global.cpp`) | worker-owned task subheap + atomic coordinator `query_account` |
 | `CreateAndAttach` / `ParallelWorkerAttach` / `AttachForFetch` | `QMGR_QUERY_ENTRY` `query_ctx` attach (`query_manager.c`, `px_scan`) | atomic refcount + per-thread shard open |
 | `ShardLocalAlloc` / `ShardLocalFree` | `rtmem_qctx_alloc` / `rtmem_free` (`owner_tid == self_tid`) | thread-exclusive shard freelist (0 locks, 0 atomics) |
@@ -67,6 +71,13 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `RuntimeMemManager.mutant-abort-unbound.cfg` | C12 | Allows Stage 2 to pick an unbound open-cursor account (`refcount > 0`, `bound_threads == 0`) as victim (pre-fix PR #9330 `cc7751cbd7`) |
 | `RuntimeMemManager.mutant-stall-on-unbound-abort.cfg` | C12 | Checks `abort_req != 0` before skipping `bound_threads == 0`, stalling Stage 2 when a victim unbinds right after `abort_req` is set |
 | `RuntimeMemManager.witness-cursor-bypass.cfg` | `MonitorAbortLargest` (bypass) | Proves Stage 2 skips an idle open cursor holding `>=` untunable bytes and aborts the running query |
+| `RuntimeMemManager.mutant-concurrent-shrink-double-sub.cfg` | C1, C2 | Models pre-fix non-atomic `workmem_area_check_grant` shrink double-subtracting `deltaG` from `gGranted` |
+| `RuntimeMemManager.mutant-no-cancel-on-confirm.cfg` | C4, C13 | Models pre-fix `rtmem_heap_is_aborted_slow` confirming `abort_req` without re-checking `active <= HardLimit` |
+| `RuntimeMemManager.mutant-stale-bound-on-untunable.cfg` | C13 | Models pre-fix `AllocUntunable` skipping `gBound` recompute below `HardLimit` |
+| `RuntimeMemManager.mutant-abort-bystander.cfg` | C14 | Models pre-Option-C bug ignoring idle `sess_hold` and aborting small running bystander (`untunable < MinVictim`) |
+| `RuntimeMemManager.mutant-kill-ineligible.cfg` | C14 | Allows Stage 2 to select an ineligible (system/non-normal) session |
+| `RuntimeMemManager.mutant-no-session-cleanup.cfg` | C3 | Leaves `untunable[t]` unfreed when `CompleteSessionKill` marks session `idle` |
+| `RuntimeMemManager.witness-session-kill.cfg` | `MonitorEscalateKill` | Proves idle session holder exceeding `HardLimit` escalates from `grace` to `killed` |
 | `ParallelRuntimeMem.mutant-omit-worker.cfg` | C5 | Omits worker allocations from coordinator's combined `qParallelTotal` |
 | `ParallelRuntimeMem.mutant-orphan-worker.cfg` | C6 | Lets coordinator finish while a parallel worker is still busy |
 | `ParallelRuntimeMem.mutant-leak-pool.cfg` | C7 | Skips trimming worker's `wFreeable` down to `WorkerIdleCap` on pool return |
@@ -99,14 +110,15 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 
 ## Result
 
-- Date: 2026-12-20 (`--final --workers 8` full check, updated after packing `ref_and_bound` and skipping `bound_threads == 0` before `abort_req != 0` in `8c1218dae4`)
-- Verdict: **`RESULT: OK` (`43/43` cfgs passed)** (TLAPS 요청 없음):
-  - Run ID: `CBRD-28848-20261220-015653-3169599` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261220-015653-3169599`, full `--final`, 0 failed; cached hits from `CBRD-28848-20261220-011931-3026481` and `CBRD-28848-20261220-012149-3074079`)
+- Date: 2026-12-20 (`--final --workers 8` full check after Option C session-level limit, `VIEW StateView` projection over witness-only history flags in `RuntimeMemManager.cfg`/`scale-1.cfg`, and `ade47bccc8`)
+- Verdict: **`RESULT: OK` (`50/50` cfgs passed)** (TLAPS 요청 없음):
+  - Run ID: `CBRD-28848-20261220-065323-4186551` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261220-065323-4186551`, full `--final`, 0 failed; `ParallelRuntimeMem` and `QueryCtxHandoff` cached hits from `CBRD-28848-20261220-053735-3813881`)
 - Spec SHA-256:
-  - `RuntimeMemManager.tla`: `432065208d081d3c578a40c685f7f9cc368fb0b18467c295b46b08046cbe7adc`
+  - `RuntimeMemManager.tla`: `7e37349c3eea1d7ea9e9748f5daa4bcdff7091a93275a8322f9561da57bff134`
   - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
   - `QueryCtxHandoff.tla`: `c2b152c27ebefd7b86610433aa944bb60df67e12dffbdf6362e131679bd2e202`
 - Summary per module:
-  - `RuntimeMemManager` (17/17 PASS): main PASS (`3,793,571/573,194`, depth 52, 73s), `scale-1` PASS (`176,782,579/19,095,285`, depth 50, 1,372s), **9/9 mutants killed** (incl. `mutant-abort-parked` → `C3_IdleClean` depth 8, `mutant-abort-unbound` → `C6_AbortOnlyBound` depth 7, `mutant-stall-on-unbound-abort` → `C6_AbortOnlyBound` depth 9), **5/5 witnesses reached** (incl. `witness-cursor-bypass` depth 8), **`apalache-indinv` PASS (25s)**.
-  - `ParallelRuntimeMem` (8/8 PASS): main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 6s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (11s)**.
-  - `QueryCtxHandoff` (18/18 PASS): main PASS (`6,068,469/778,485`, depth 23, 67s), `scale-1` PASS (`12,179,165/1,492,615`, depth 27, 155s), **9/9 mutants killed** (incl. `mutant-park-account-with-ext` → `C8_RefcountNoUaf` depth 5, `mutant-last-qctx-aba` → `C8_RefcountNoUaf` depth 8, `mutant-inline-shard-aba` → `C10_ShardOwnershipExclusive` depth 8), **6/6 witnesses reached** (incl. `witness-spare-recycle` depth 6), **`apalache-indinv` PASS (19s)**.
+  - `RuntimeMemManager` (24/24 PASS): main PASS (`771,893/106,388`, depth 45, 12s, `VIEW StateView`), `scale-1` PASS (`61,860,207/6,068,842`, depth 48, 498s, `Ineligible={"t3"}`, `VIEW StateView`), **15/15 mutants killed** (incl. `mutant-abort-bystander` → `C8_OptionCSessionLimit` depth 7, `mutant-kill-ineligible` → `C8_OptionCSessionLimit` depth 6, `mutant-no-session-cleanup` → `C3_IdleClean` depth 7, `mutant-concurrent-shrink-double-sub` → `C1_AccountingExact` depth 7, `mutant-no-cancel-on-confirm` → `C4_ReclaimBeforeAbort` depth 9, `mutant-stale-bound-on-untunable` → `C7_BoundFresh` depth 6), **6/6 witnesses reached** (incl. `witness-cursor-bypass` depth 9, `witness-session-kill` depth 6), **`apalache-indinv` PASS (25s)**.
+  - `ParallelRuntimeMem` (8/8 PASS): main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (5s)**.
+  - `QueryCtxHandoff` (18/18 PASS): main PASS (`6,068,469/778,485`, depth 23, 44s), `scale-1` PASS (`12,179,165/1,492,615`, depth 25, 72s), **9/9 mutants killed**, **6/6 witnesses reached**, **`apalache-indinv` PASS (10s)**.
+- Note on `StateView`: `RuntimeMemManager.cfg` and `RuntimeMemManager.scale-1.cfg` use `VIEW StateView` to project out the 6 pure witness-only history booleans (`shrankOnce`, `abortedOnce`, `reclaimedOnce`, `policyToggledOnce`, `cursorBypassedOnce`, `sessionKilledOnce`); no safety invariant or transition guard reads them. All `witness-*.cfg` and `apalache-indinv.cfg` omit `VIEW StateView`.

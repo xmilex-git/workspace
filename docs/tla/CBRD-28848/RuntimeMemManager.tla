@@ -8,6 +8,7 @@ EXTENDS Integers, FiniteSets, TLC
 \* - Two-stage HardLimit (runtime_memory_limit) enforcement: Stage 1 freeable reclaim -> Stage 2 abort largest untunable
 
 CONSTANTS Threads,
+          Ineligible,
           SoftTarget,
           HardLimit,
           RetainCap,
@@ -17,6 +18,7 @@ CONSTANTS Threads,
           Mutant
 
 \* apalache-type: Threads Set(Str)
+\* apalache-type: Ineligible Set(Str)
 \* apalache-type: SoftTarget Int
 \* apalache-type: HardLimit Int
 \* apalache-type: RetainCap Int
@@ -34,6 +36,7 @@ VARIABLES phase,
           freeable,
           reclaimReq,
           abortReq,
+          killState,
           accParked,
           pendingAborts,
           gUntunable,
@@ -43,13 +46,17 @@ VARIABLES phase,
           gActiveAuto,
           gBound,
           badAbortWithFreeable,
+          badAbortAfterRelief,
           shrankOnce,
           abortedOnce,
           reclaimedOnce,
           policyToggledOnce,
           badAbortUnbound,
           badStallOnUnbound,
-          cursorBypassedOnce
+          cursorBypassedOnce,
+          badAbortBystander,
+          badKillIneligible,
+          sessionKilledOnce
 
 \* apalache-type: phase Str -> Str
 \* apalache-type: policy Str
@@ -60,6 +67,7 @@ VARIABLES phase,
 \* apalache-type: freeable Str -> Int
 \* apalache-type: reclaimReq Str -> Bool
 \* apalache-type: abortReq Str -> Bool
+\* apalache-type: killState Str -> Str
 \* apalache-type: accParked Str -> Bool
 \* apalache-type: pendingAborts Int
 \* apalache-type: gUntunable Int
@@ -69,6 +77,7 @@ VARIABLES phase,
 \* apalache-type: gActiveAuto Int
 \* apalache-type: gBound Int
 \* apalache-type: badAbortWithFreeable Bool
+\* apalache-type: badAbortAfterRelief Bool
 \* apalache-type: shrankOnce Bool
 \* apalache-type: abortedOnce Bool
 \* apalache-type: reclaimedOnce Bool
@@ -76,12 +85,24 @@ VARIABLES phase,
 \* apalache-type: badAbortUnbound Bool
 \* apalache-type: badStallOnUnbound Bool
 \* apalache-type: cursorBypassedOnce Bool
+\* apalache-type: badAbortBystander Bool
+\* apalache-type: badKillIneligible Bool
+\* apalache-type: sessionKilledOnce Bool
 
 vars == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
-          accParked, pendingAborts,
+          killState, accParked, pendingAborts,
           gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-          badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-          badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+          badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+          badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+          badAbortBystander, badKillIneligible, sessionKilledOnce>>
+
+StateView == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+               killState, accParked, pendingAborts,
+               gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+               badAbortWithFreeable, badAbortAfterRelief, badAbortUnbound, badStallOnUnbound,
+               badAbortBystander, badKillIneligible>>
+
+MinVictim == 2
 
 \* @type: (Str -> Int) => Int;
 SumThreads(f) ==
@@ -119,6 +140,7 @@ Init ==
   /\ freeable = [t \in Threads |-> 0]
   /\ reclaimReq = [t \in Threads |-> FALSE]
   /\ abortReq = [t \in Threads |-> FALSE]
+  /\ killState = [t \in Threads |-> "none"]
   /\ accParked = [t \in Threads |-> FALSE]
   /\ pendingAborts = 0
   /\ gUntunable = 0
@@ -128,6 +150,7 @@ Init ==
   /\ gActiveAuto = 0
   /\ gBound = Min2(OpMax, SoftTarget)
   /\ badAbortWithFreeable = FALSE
+  /\ badAbortAfterRelief = FALSE
   /\ shrankOnce = FALSE
   /\ abortedOnce = FALSE
   /\ reclaimedOnce = FALSE
@@ -135,41 +158,94 @@ Init ==
   /\ badAbortUnbound = FALSE
   /\ badStallOnUnbound = FALSE
   /\ cursorBypassedOnce = FALSE
+  /\ badAbortBystander = FALSE
+  /\ badKillIneligible = FALSE
+  /\ sessionKilledOnce = FALSE
 
 TogglePolicy ==
   /\ policy' = IF policy = "auto" THEN "manual" ELSE "auto"
   /\ policyToggledOnce' = TRUE
   /\ UNCHANGED <<phase, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
-                 accParked, pendingAborts,
+                 killState, accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 StartQuery(t) ==
   /\ phase[t] = "idle"
   /\ ~abortReq[t]
+  /\ killState[t] = "none"
   /\ phase' = [phase EXCEPT ![t] = "running"]
   /\ accParked' = [accParked EXCEPT ![t] = FALSE]
   /\ UNCHANGED <<policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
-                 pendingAborts,
+                 killState, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
+
+\* Idle session acquires persistent session-level untunable memory (session variables / holdable temp files).
+HoldSessionMem(t) ==
+  /\ phase[t] = "idle"
+  /\ ~abortReq[t]
+  /\ killState[t] = "none"
+  /\ LET newGU == gUntunable + MaxUntunable
+     IN /\ phase' = [phase EXCEPT ![t] = "sess_hold"]
+        /\ untunable' = [untunable EXCEPT ![t] = MaxUntunable]
+        /\ accParked' = [accParked EXCEPT ![t] = FALSE]
+        /\ gUntunable' = newGU
+        /\ gBound' = IF Mutant = "stale_bound_on_untunable" THEN gBound ELSE ComputeBound(newGU, NumActive)
+        /\ UNCHANGED <<policy, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                       killState, pendingAborts,
+                       gTunable, gFreeable, gGranted, gActiveAuto,
+                       badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
+
+\* Idle session releases its session-level untunable memory before being killed.
+DropSessionHold(t) ==
+  /\ phase[t] = "sess_hold"
+  /\ killState[t] # "killed"
+  /\ LET freed == untunable[t]
+         rawFreeable == freeable[t] + freed
+         underPressure == reclaimReq[t] \/ (ReportedTotal > HardLimit)
+         kept == IF Mutant = "no_trim_on_end"
+                 THEN rawFreeable
+                 ELSE IF underPressure THEN 0 ELSE Min2(RetainCap, rawFreeable)
+         newGU == gUntunable - freed
+         newGF == gFreeable - freeable[t] + kept
+     IN /\ phase' = [phase EXCEPT ![t] = "idle"]
+        /\ untunable' = [untunable EXCEPT ![t] = 0]
+        /\ freeable' = [freeable EXCEPT ![t] = kept]
+        /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
+        /\ killState' = [killState EXCEPT ![t] = "none"]
+        /\ gUntunable' = newGU
+        /\ gFreeable' = newGF
+        /\ gBound' = ComputeBound(newGU, NumActive)
+        /\ UNCHANGED <<policy, tunable, grant, countedInAuto, abortReq,
+                       accParked, pendingAborts,
+                       gTunable, gGranted, gActiveAuto,
+                       badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 \* Execution RPC ended while a cursor stays open: thread heap unbinds, qctx/membuf untunable bytes stay in acc.
 \* Allowed even if abortReq[t] = TRUE to model the late-unbind race right after Stage 2 sets abort_req.
 ParkCursor(t) ==
   /\ phase[t] = "running"
+  /\ killState[t] # "killed"
   /\ tunable[t] = 0
   /\ grant[t] = 0
   /\ ~countedInAuto[t]
   /\ untunable[t] > 0
   /\ phase' = [phase EXCEPT ![t] = "cursor_open"]
   /\ UNCHANGED <<policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
-                 accParked, pendingAborts,
+                 killState, accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 \* Client closes the open cursor: frees untunable bytes, trims freeable, clears abortReq, optionally parks acc.
 CloseCursor(t) ==
@@ -187,6 +263,7 @@ CloseCursor(t) ==
         /\ freeable' = [freeable EXCEPT ![t] = kept]
         /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
         /\ abortReq' = [abortReq EXCEPT ![t] = FALSE]
+        /\ killState' = [killState EXCEPT ![t] = "none"]
         /\ accParked' = [accParked EXCEPT ![t] = ~underPressure]
         /\ pendingAborts' = IF abortReq[t] THEN pendingAborts - 1 ELSE pendingAborts
         /\ gUntunable' = newGU
@@ -194,8 +271,9 @@ CloseCursor(t) ==
         /\ gBound' = ComputeBound(newGU, NumActive)
         /\ UNCHANGED <<policy, tunable, grant, countedInAuto,
                        gTunable, gGranted, gActiveAuto,
-                       badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                       badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 \* rtmem_heap_drop_spare_caches unlinks and frees a parked account while the thread is idle.
 DropParked(t) ==
@@ -203,10 +281,11 @@ DropParked(t) ==
   /\ accParked[t]
   /\ accParked' = [accParked EXCEPT ![t] = FALSE]
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
-                 pendingAborts,
+                 killState, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 AllocUntunable(t) ==
   /\ phase[t] = "running"
@@ -221,12 +300,13 @@ AllocUntunable(t) ==
         /\ freeable' = [freeable EXCEPT ![t] = newFree]
         /\ gUntunable' = newGU
         /\ gFreeable' = newGF
-        /\ gBound' = ComputeBound(newGU, NumActive)
+        /\ gBound' = IF Mutant = "stale_bound_on_untunable" THEN gBound ELSE ComputeBound(newGU, NumActive)
         /\ UNCHANGED <<phase, policy, tunable, grant, countedInAuto, reclaimReq, abortReq,
-                       accParked, pendingAborts,
-                       gTunable, gGranted, gActiveAuto, badAbortWithFreeable,
+                       killState, accParked, pendingAborts,
+                       gTunable, gGranted, gActiveAuto, badAbortWithFreeable, badAbortAfterRelief,
                        shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 AcquireWorkarea(t) ==
   /\ phase[t] = "running"
@@ -250,10 +330,11 @@ AcquireWorkarea(t) ==
              /\ gActiveAuto' = gActiveAuto + 1
              /\ gBound' = b
   /\ UNCHANGED <<phase, policy, untunable, tunable, freeable, reclaimReq, abortReq,
-                 accParked, pendingAborts,
+                 killState, accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 GrowTunable(t) ==
   /\ phase[t] = "running"
@@ -267,10 +348,11 @@ GrowTunable(t) ==
         /\ gTunable' = gTunable + inc
         /\ gFreeable' = gFreeable - usePool
         /\ UNCHANGED <<phase, policy, untunable, grant, countedInAuto, reclaimReq, abortReq,
-                       accParked, pendingAborts,
+                       killState, accParked, pendingAborts,
                        gUntunable, gGranted, gActiveAuto, gBound,
-                       badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                       badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 PullShrink(t) ==
   /\ phase[t] = "running"
@@ -282,20 +364,22 @@ PullShrink(t) ==
          newT == Min2(tunable[t], newG)
          spilled == tunable[t] - newT
          deltaG == grant[t] - newG
+         doubleSub == IF Mutant = "concurrent_shrink_double_sub" THEN deltaG ELSE 0
          underPressure == reclaimReq[t] \/ (ReportedTotal > HardLimit)
          rawFree == freeable[t] + spilled
          kept == IF underPressure THEN 0 ELSE Min2(RetainCap, rawFree)
      IN /\ grant' = [grant EXCEPT ![t] = newG]
         /\ tunable' = [tunable EXCEPT ![t] = newT]
         /\ freeable' = [freeable EXCEPT ![t] = kept]
-        /\ gGranted' = gGranted - deltaG
+        /\ gGranted' = gGranted - deltaG - doubleSub
         /\ gTunable' = gTunable - spilled
         /\ gFreeable' = gFreeable - freeable[t] + kept
         /\ shrankOnce' = TRUE
         /\ UNCHANGED <<phase, policy, untunable, countedInAuto, reclaimReq, abortReq,
-                       accParked, pendingAborts,
-                       gUntunable, gActiveAuto, gBound, badAbortWithFreeable, abortedOnce, reclaimedOnce, policyToggledOnce,
-                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                       killState, accParked, pendingAborts,
+                       gUntunable, gActiveAuto, gBound, badAbortWithFreeable, badAbortAfterRelief, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 MonitorRequestReclaim ==
   /\ ReportedTotal > HardLimit
@@ -303,10 +387,11 @@ MonitorRequestReclaim ==
   /\ \E t \in Threads : freeable[t] > 0 /\ ~reclaimReq[t]
   /\ reclaimReq' = [t \in Threads |-> IF freeable[t] > 0 THEN TRUE ELSE reclaimReq[t]]
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, abortReq,
-                 accParked, pendingAborts,
+                 killState, accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                 badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 ThreadDrainFreeable(t) ==
   /\ reclaimReq[t]
@@ -316,32 +401,112 @@ ThreadDrainFreeable(t) ==
         /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
         /\ reclaimedOnce' = TRUE
         /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, abortReq,
-                       accParked, pendingAborts,
+                       killState, accParked, pendingAborts,
                        gUntunable, gTunable, gGranted, gActiveAuto, gBound,
-                       badAbortWithFreeable, shrankOnce, abortedOnce, policyToggledOnce,
-                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                       badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 MonitorCancelAbort ==
-  /\ ReportedTotal <= HardLimit
-  /\ pendingAborts > 0
+  /\ gUntunable + gTunable <= HardLimit
+  /\ (pendingAborts > 0 \/ \E t \in Threads : killState[t] = "grace")
   /\ abortReq' = [t \in Threads |-> FALSE]
+  /\ killState' = [t \in Threads |-> IF killState[t] = "grace" THEN "none" ELSE killState[t]]
   /\ pendingAborts' = 0
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
                  accParked,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
+
+ConfirmAbort(t) ==
+  /\ phase[t] = "running"
+  /\ abortReq[t]
+  /\ IF Mutant = "no_cancel_on_confirm"
+     \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-cancel-on-confirm.cfg
+     THEN TRUE
+     ELSE gUntunable + gTunable > HardLimit
+  /\ badAbortAfterRelief' = (badAbortAfterRelief \/ (gUntunable + gTunable <= HardLimit))
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 killState, accParked, pendingAborts,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
                  badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, sessionKilledOnce>>
+
+MonitorEscalateKill(t) ==
+  /\ gUntunable + gTunable > HardLimit
+  /\ killState[t] = "grace"
+  /\ killState' = [killState EXCEPT ![t] = "killed"]
+  /\ sessionKilledOnce' = TRUE
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 accParked, pendingAborts,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible>>
+
+CompleteSessionKill(t) ==
+  /\ killState[t] = "killed"
+  /\ IF Mutant = "no_session_cleanup"
+     \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-session-cleanup.cfg
+     THEN /\ phase' = [phase EXCEPT ![t] = "idle"]
+          /\ killState' = [killState EXCEPT ![t] = "none"]
+          /\ UNCHANGED <<policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                         accParked, pendingAborts,
+                         gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                         badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                         badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                         badAbortBystander, badKillIneligible, sessionKilledOnce>>
+     ELSE LET newG == IF countedInAuto[t] THEN Max2(0, gGranted - grant[t]) ELSE gGranted
+              newAct == IF countedInAuto[t] THEN Max2(0, gActiveAuto - 1) ELSE gActiveAuto
+              newGU == gUntunable - untunable[t]
+              newGT == gTunable - tunable[t]
+              newGF == gFreeable - freeable[t]
+              nRem == IF countedInAuto[t] THEN NumActive - 1 ELSE NumActive
+          IN /\ phase' = [phase EXCEPT ![t] = "idle"]
+             /\ untunable' = [untunable EXCEPT ![t] = 0]
+             /\ tunable' = [tunable EXCEPT ![t] = 0]
+             /\ grant' = [grant EXCEPT ![t] = 0]
+             /\ countedInAuto' = [countedInAuto EXCEPT ![t] = FALSE]
+             /\ freeable' = [freeable EXCEPT ![t] = 0]
+             /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
+             /\ abortReq' = [abortReq EXCEPT ![t] = FALSE]
+             /\ killState' = [killState EXCEPT ![t] = "none"]
+             /\ accParked' = [accParked EXCEPT ![t] = FALSE]
+             /\ pendingAborts' = IF abortReq[t] THEN pendingAborts - 1 ELSE pendingAborts
+             /\ gUntunable' = newGU
+             /\ gTunable' = newGT
+             /\ gFreeable' = newGF
+             /\ gGranted' = newG
+             /\ gActiveAuto' = newAct
+             /\ gBound' = ComputeBound(newGU, nRem)
+             /\ UNCHANGED <<policy, badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                            badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                            badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 MonitorAbortLargest ==
   /\ ReportedTotal > HardLimit
   /\ IF Mutant = "skip_reclaim_before_abort" THEN TRUE ELSE (gUntunable + gTunable > HardLimit)
   /\ LET boundAborting == \E o \in Threads : phase[o] = "running" /\ abortReq[o]
          unboundAborting == \E o \in Threads : phase[o] = "cursor_open" /\ abortReq[o]
-         alreadyAborting ==
-           IF Mutant = "abort_unbound_cursor" \/ Mutant = "stall_on_unbound_abort"
-           \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-abort-unbound.cfg and mutant-stall-on-unbound-abort.cfg
-           THEN boundAborting \/ unboundAborting
-           ELSE boundAborting
+         inFlight == SumThreads([o \in Threads |-> IF killState[o] = "killed" THEN untunable[o] + tunable[o] ELSE 0])
+         graceCovered == SumThreads([o \in Threads |-> IF killState[o] = "grace" /\ o \notin Ineligible THEN untunable[o] + tunable[o] ELSE 0])
+         remExcess == (gUntunable + gTunable - HardLimit) - inFlight
+         eligibleBoundSum == SumThreads([o \in Threads |-> IF o \notin Ineligible /\ phase[o] = "running" /\ killState[o] # "killed" THEN untunable[o] + tunable[o] ELSE 0])
+         largeCand == {o \in Threads :
+                         /\ (Mutant = "kill_ineligible" \/ o \notin Ineligible)
+                         /\ phase[o] # "idle"
+                         /\ ~accParked[o]
+                         /\ killState[o] = "none"
+                         /\ untunable[o] >= MinVictim}
+         smallCand == {o \in Threads :
+                         /\ (Mutant = "kill_ineligible" \/ o \notin Ineligible)
+                         /\ phase[o] = "running"
+                         /\ ~accParked[o]
+                         /\ killState[o] = "none"
+                         /\ (untunable[o] + tunable[o]) > 0}
      IN IF Mutant = "stall_on_unbound_abort"
            /\ ~boundAborting
            /\ unboundAborting
@@ -349,37 +514,91 @@ MonitorAbortLargest ==
         \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-stall-on-unbound-abort.cfg
         THEN /\ badStallOnUnbound' = TRUE
              /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
-                            abortReq, accParked, pendingAborts,
+                            abortReq, killState, accParked, pendingAborts,
                             gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                            badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                            badAbortUnbound, cursorBypassedOnce>>
-        ELSE /\ ~alreadyAborting
-             /\ \E t \in Threads :
-                  /\ IF Mutant = "abort_parked_account"
-                     \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-abort-parked.cfg
-                     THEN (phase[t] = "running" \/ accParked[t]) /\ ~abortReq[t]
-                     ELSE IF Mutant = "abort_unbound_cursor"
-                          \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-abort-unbound.cfg
-                          THEN /\ phase[t] \in {"running", "cursor_open"}
-                               /\ ~accParked[t]
-                               /\ ~abortReq[t]
-                               /\ untunable[t] > 0
-                               /\ \A o \in Threads : (phase[o] \in {"running", "cursor_open"} /\ ~abortReq[o]) => untunable[t] >= untunable[o]
-                          ELSE /\ phase[t] = "running"
-                               /\ ~accParked[t]
-                               /\ ~abortReq[t]
-                               /\ untunable[t] > 0
-                               /\ \A o \in Threads : (phase[o] = "running" /\ ~abortReq[o]) => untunable[t] >= untunable[o]
-                  /\ abortReq' = [abortReq EXCEPT ![t] = TRUE]
-                  /\ pendingAborts' = pendingAborts + 1
-                  /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
-                  /\ badAbortUnbound' = (badAbortUnbound \/ (phase[t] = "cursor_open"))
-                  /\ cursorBypassedOnce' = (cursorBypassedOnce \/ (phase[t] = "running" /\ \E c \in Threads : phase[c] = "cursor_open" /\ untunable[c] >= untunable[t]))
-                  /\ abortedOnce' = TRUE
-             /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
-                            accParked,
-                            gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                            shrankOnce, reclaimedOnce, policyToggledOnce, badStallOnUnbound>>
+                            badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                            badAbortUnbound, cursorBypassedOnce,
+                            badAbortBystander, badKillIneligible, sessionKilledOnce>>
+        ELSE IF Mutant \in {"abort_parked_account", "abort_unbound_cursor", "skip_reclaim_before_abort", "stall_on_unbound_abort"}
+             \* dead-ok: mutant-only branch tested by the legacy single-victim mutant cfgs
+             THEN /\ ~(IF Mutant = "abort_unbound_cursor" \/ Mutant = "stall_on_unbound_abort" THEN (boundAborting \/ unboundAborting) ELSE boundAborting)
+                  /\ \E t \in Threads :
+                       /\ IF Mutant = "abort_parked_account"
+                          THEN (phase[t] = "running" \/ accParked[t]) /\ ~abortReq[t]
+                          ELSE IF Mutant = "abort_unbound_cursor"
+                               THEN /\ phase[t] \in {"running", "cursor_open"}
+                                    /\ ~accParked[t]
+                                    /\ ~abortReq[t]
+                                    /\ untunable[t] > 0
+                                    /\ \A o \in Threads : (phase[o] \in {"running", "cursor_open"} /\ ~abortReq[o]) => untunable[t] >= untunable[o]
+                               ELSE /\ phase[t] = "running"
+                                    /\ ~accParked[t]
+                                    /\ ~abortReq[t]
+                                    /\ untunable[t] > 0
+                                    /\ \A o \in Threads : (phase[o] = "running" /\ ~abortReq[o]) => untunable[t] >= untunable[o]
+                       \* dead-ok: mutant-only branch tested by legacy single-victim mutant cfgs
+                       /\ abortReq' = [abortReq EXCEPT ![t] = TRUE]
+                       /\ pendingAborts' = pendingAborts + 1
+                       /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
+                       /\ badAbortUnbound' = (badAbortUnbound \/ (phase[t] = "cursor_open"))
+                       /\ abortedOnce' = TRUE
+                  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
+                                 killState, accParked,
+                                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                                 badAbortAfterRelief, shrankOnce, reclaimedOnce, policyToggledOnce, badStallOnUnbound,
+                                 cursorBypassedOnce, badAbortBystander, badKillIneligible, sessionKilledOnce>>
+             ELSE IF Mutant = "abort_bystander"
+                  \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-abort-bystander.cfg
+                  THEN /\ remExcess > graceCovered
+                       /\ \E h \in Threads : phase[h] = "sess_hold" /\ h \notin Ineligible /\ untunable[h] >= MinVictim
+                       /\ \E t \in Threads :
+                            /\ phase[t] = "running"
+                            /\ ~accParked[t]
+                            /\ ~abortReq[t]
+                            /\ untunable[t] > 0
+                            /\ untunable[t] < MinVictim
+                            \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-abort-bystander.cfg
+                            /\ abortReq' = [abortReq EXCEPT ![t] = TRUE]
+                            /\ pendingAborts' = pendingAborts + 1
+                            /\ badAbortBystander' = TRUE
+                            /\ abortedOnce' = TRUE
+                       /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
+                                      killState, accParked,
+                                      gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                                      badAbortWithFreeable, badAbortAfterRelief, shrankOnce, reclaimedOnce, policyToggledOnce,
+                                      badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                                      badKillIneligible, sessionKilledOnce>>
+                  ELSE /\ remExcess > graceCovered
+                       /\ \/ /\ largeCand # {}
+                             /\ \E t \in largeCand :
+                                  /\ \A o \in largeCand :
+                                       (untunable[t] > untunable[o]
+                                        \/ (untunable[t] = untunable[o] /\ untunable[t] + tunable[t] >= untunable[o] + tunable[o]))
+                                  /\ killState' = [killState EXCEPT ![t] = "grace"]
+                                  /\ abortReq' = IF phase[t] = "running" /\ ~abortReq[t] THEN [abortReq EXCEPT ![t] = TRUE] ELSE abortReq
+                                  /\ pendingAborts' = IF phase[t] = "running" /\ ~abortReq[t] THEN pendingAborts + 1 ELSE pendingAborts
+                                  /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
+                                  /\ badKillIneligible' = (badKillIneligible \/ (t \in Ineligible))
+                                  /\ cursorBypassedOnce' = (cursorBypassedOnce \/ (phase[t] = "running" /\ \E c \in Threads : phase[c] = "cursor_open" /\ untunable[c] >= untunable[t]))
+                                  /\ abortedOnce' = (abortedOnce \/ (phase[t] = "running"))
+                          \/ /\ largeCand = {}
+                             /\ eligibleBoundSum >= remExcess
+                             /\ \E t \in smallCand :
+                                  /\ \A o \in smallCand :
+                                       (untunable[t] > untunable[o]
+                                        \/ (untunable[t] = untunable[o] /\ untunable[t] + tunable[t] >= untunable[o] + tunable[o]))
+                                  /\ killState' = [killState EXCEPT ![t] = "grace"]
+                                  /\ abortReq' = IF ~abortReq[t] THEN [abortReq EXCEPT ![t] = TRUE] ELSE abortReq
+                                  /\ pendingAborts' = IF ~abortReq[t] THEN pendingAborts + 1 ELSE pendingAborts
+                                  /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
+                                  /\ badKillIneligible' = (badKillIneligible \/ (t \in Ineligible))
+                                  /\ cursorBypassedOnce' = (cursorBypassedOnce \/ (\E c \in Threads : phase[c] = "cursor_open" /\ untunable[c] >= untunable[t]))
+                                  /\ abortedOnce' = TRUE
+                       /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
+                                      accParked,
+                                      gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                                      badAbortAfterRelief, shrankOnce, reclaimedOnce, policyToggledOnce,
+                                      badAbortUnbound, badStallOnUnbound, badAbortBystander, sessionKilledOnce>>
 
 FinishQuery(t) ==
   /\ phase[t] = "running"
@@ -406,6 +625,7 @@ FinishQuery(t) ==
         /\ freeable' = [freeable EXCEPT ![t] = kept]
         /\ reclaimReq' = [reclaimReq EXCEPT ![t] = FALSE]
         /\ abortReq' = [abortReq EXCEPT ![t] = FALSE]
+        /\ killState' = [killState EXCEPT ![t] = "none"]
         /\ accParked' = [accParked EXCEPT ![t] = ~underPressure]
         /\ pendingAborts' = IF abortReq[t] THEN pendingAborts - 1 ELSE pendingAborts
         /\ gUntunable' = newGU
@@ -414,12 +634,15 @@ FinishQuery(t) ==
         /\ gGranted' = newG
         /\ gActiveAuto' = newAct
         /\ gBound' = ComputeBound(newGU, nRem)
-        /\ UNCHANGED <<policy, badAbortWithFreeable, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
-                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce>>
+        /\ UNCHANGED <<policy, badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, sessionKilledOnce>>
 
 Next ==
   \/ \E t \in Threads :
        \/ StartQuery(t)
+       \/ HoldSessionMem(t)
+       \/ DropSessionHold(t)
        \/ ParkCursor(t)
        \/ CloseCursor(t)
        \/ DropParked(t)
@@ -428,6 +651,9 @@ Next ==
        \/ GrowTunable(t)
        \/ PullShrink(t)
        \/ ThreadDrainFreeable(t)
+       \/ ConfirmAbort(t)
+       \/ MonitorEscalateKill(t)
+       \/ CompleteSessionKill(t)
        \/ FinishQuery(t)
   \/ TogglePolicy
   \/ MonitorRequestReclaim
@@ -437,7 +663,7 @@ Next ==
 Spec == Init /\ [][Next]_vars
 
 TypeOK ==
-  /\ phase \in [Threads -> {"idle", "running", "cursor_open"}]
+  /\ phase \in [Threads -> {"idle", "running", "cursor_open", "sess_hold"}]
   /\ policy \in {"auto", "manual"}
   /\ untunable \in [Threads -> Int]
   /\ \A t \in Threads : untunable[t] >= 0 /\ untunable[t] <= MaxUntunable
@@ -450,6 +676,7 @@ TypeOK ==
   /\ \A t \in Threads : freeable[t] >= 0 /\ freeable[t] <= RetainCap + MaxUntunable + OpMax
   /\ reclaimReq \in [Threads -> BOOLEAN]
   /\ abortReq \in [Threads -> BOOLEAN]
+  /\ killState \in [Threads -> {"none", "grace", "killed"}]
   /\ accParked \in [Threads -> BOOLEAN]
   /\ pendingAborts \in 0..Cardinality(Threads)
   /\ gUntunable \in 0..(Cardinality(Threads) * MaxUntunable)
@@ -459,6 +686,7 @@ TypeOK ==
   /\ gActiveAuto \in 0..Cardinality(Threads)
   /\ gBound \in Floor..OpMax
   /\ badAbortWithFreeable \in BOOLEAN
+  /\ badAbortAfterRelief \in BOOLEAN
   /\ shrankOnce \in BOOLEAN
   /\ abortedOnce \in BOOLEAN
   /\ reclaimedOnce \in BOOLEAN
@@ -466,6 +694,9 @@ TypeOK ==
   /\ badAbortUnbound \in BOOLEAN
   /\ badStallOnUnbound \in BOOLEAN
   /\ cursorBypassedOnce \in BOOLEAN
+  /\ badAbortBystander \in BOOLEAN
+  /\ badKillIneligible \in BOOLEAN
+  /\ sessionKilledOnce \in BOOLEAN
 
 C1_AccountingExact ==
   /\ gUntunable = SumThreads(untunable)
@@ -498,13 +729,22 @@ C3_IdleClean ==
           /\ ~abortReq[t])
   /\ ((\A t \in Threads : phase[t] = "idle") => (gActiveAuto = 0 /\ gGranted = 0))
 
-C4_ReclaimBeforeAbort == ~badAbortWithFreeable
+C4_ReclaimBeforeAbort == ~badAbortWithFreeable /\ ~badAbortAfterRelief
 
 C5_PendingAbortsAndParked ==
   /\ pendingAborts = SumThreads([t \in Threads |-> IF abortReq[t] THEN 1 ELSE 0])
   /\ \A t \in Threads : accParked[t] => (phase[t] = "idle" /\ untunable[t] = 0 /\ tunable[t] = 0 /\ ~abortReq[t])
 
 C6_AbortOnlyBound == ~badAbortUnbound /\ ~badStallOnUnbound
+
+C7_BoundFresh == gBound = ComputeBound(gUntunable, NumActive)
+
+C8_OptionCSessionLimit ==
+  /\ ~badAbortBystander
+  /\ ~badKillIneligible
+  /\ \A t \in Threads : (phase[t] = "idle" => killState[t] = "none")
+  /\ \A t \in Threads : (phase[t] = "sess_hold" => untunable[t] > 0 /\ tunable[t] = 0 /\ grant[t] = 0 /\ ~countedInAuto[t] /\ ~accParked[t] /\ ~abortReq[t])
+  /\ \A t \in Threads : (t \in Ineligible => killState[t] = "none" /\ ~abortReq[t])
 
 CursorWellFormed ==
   \A t \in Threads :
@@ -524,6 +764,8 @@ IndInv ==
   /\ C4_ReclaimBeforeAbort
   /\ C5_PendingAbortsAndParked
   /\ C6_AbortOnlyBound
+  /\ C7_BoundFresh
+  /\ C8_OptionCSessionLimit
   /\ CursorWellFormed
 
 NotShrank == ~shrankOnce
@@ -531,11 +773,13 @@ NotReclaimed == ~reclaimedOnce
 NotAborted == ~abortedOnce
 NotPolicyToggled == ~policyToggledOnce
 NotCursorBypassed == ~cursorBypassedOnce
+NotSessionKilled == ~sessionKilledOnce
 
 ThreadSym == Permutations(Threads)
 
 CInit ==
   /\ Threads = {"t1", "t2"}
+  /\ Ineligible \in SUBSET Threads
   /\ Mutant = "none"
   /\ Floor \in 1..2
   /\ OpMax \in 2..5
