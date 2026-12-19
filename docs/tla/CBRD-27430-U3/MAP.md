@@ -270,6 +270,8 @@ gate's smoke (`hand-copylogdb`, `hand-applylogdb` lines), not in a trace.
 
 ## Path tests — RecvStop
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 Fork `unit_tests/tla_paths/` (branch `wip/702-unit` over ws-697's `unit_tests`, handed to
 [#697](https://github.com/xmilex-git/workspace/issues/697)): `test_recv_stop_paths.cpp` with one item per cfg of
 `RecvStop` and `RecvStopTrace` that has a path (3 mutants, 6 witnesses, 5 recorded runs, 2 rejects; each also as

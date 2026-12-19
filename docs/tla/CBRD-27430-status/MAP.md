@@ -169,6 +169,8 @@ apart.
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_status_rows_paths.cpp` of the engine fork drives the code along the paths of `StatusRows`
 and `StatusRowsTrace` (cubrid-unit-test `TLA-PATHS.md`; [#706](https://github.com/xmilex-git/workspace/issues/706)); the
 path files are `unit_tests/tla_paths/CBRD-27430-status/*.path`. The server is booted in-process on the test's database

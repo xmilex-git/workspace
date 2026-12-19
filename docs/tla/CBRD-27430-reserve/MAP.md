@@ -219,6 +219,8 @@ the regenerated B1a, B5, remote patches.
 
 ## Path tests (cubrid-unit-test)
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_dba_reserve_paths.cpp`, one item per witness, mutant, trace-witness and reject cfg
 (22 path files in `unit_tests/tla_paths/CBRD-27430-reserve/`, each with its `_mc` twin: 44 items), mutant patches
 in `mutants/` (one per `Mutant` value, 11). The test's thread takes every action in the path's order (each is one

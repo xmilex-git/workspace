@@ -175,6 +175,8 @@ range over `0..MaxW`, a finite set only for a fixed bound, P59), MaxGen free, 2 
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/CBRD-27430-I12/` (fork branch `fold-680`): one path per witness and mutant cfg
 (`tools/tla/tla2path`), driven by `ha_notice_driver` in `unit_tests/tla_paths/test_master_adopt_paths.cpp` (the
 server of the test process, the broker of `broker_direct.cpp`, c1 an AUTO session, c2 an ON one); `tla_HaNotice.*`

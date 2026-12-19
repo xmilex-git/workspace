@@ -295,6 +295,8 @@ pool), throughput.
 
 ## Path tests (#698, cubrid-unit-test)
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 The paths TLC finds are driven through the code in the fork's `unit_tests/tla_paths/CBRD-27430-slot/`
 (`test_slot_lend_paths.cpp`, local branch `ws698-slot-unit` until #697 lands it): one ctest item per witness, mutant,
 trace-witness and reject cfg and per liveness cfg through `witness-finished-*`, each with an `_mc` twin. The engine

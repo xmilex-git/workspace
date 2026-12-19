@@ -166,6 +166,8 @@ A's HANDOFF logged as B's). Not reached by a run: `RecvGo`'s refusal (every serv
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_dispatch_paths.cpp` (engine), items `tla_Dispatch*` from
 `unit_tests/tla_paths/CBRD-27430-isolation/*.path`: one per witness and mutant cfg, `witness-finished-live` for the
 liveness cfg (`NotFinished`: every connection answered), the four recorded runs and the two rejects. The broker's code

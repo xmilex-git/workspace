@@ -162,6 +162,8 @@ logged: the model's end leaves `st` as it was and no claim reads `st` after the 
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/CBRD-27430-readahead/`: one item per mutant, witness, trace witness and reject cfg, in `test_master_adopt_paths` (`read_ahead_driver`): the broker of `broker_direct.cpp` (AUTO),
 the server booted in-process, a loopback driver whose bytes the test writes as `SendReq` gives them; the session
 thread parks at `drv.sess.top`, `adopt.auto.idle`, `cas.read.ahead`, `cas.read.poll`, `cas.read.read`,

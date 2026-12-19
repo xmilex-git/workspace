@@ -173,6 +173,8 @@ and release (`91075f7ed2c6`).
 
 ## Path tests (cubrid-unit-test)
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_cdc_session_paths.cpp`, one item per witness, mutant, trace-witness and reject cfg (16 path
 files in `unit_tests/tla_paths/CBRD-27430-cdc/`, each with its `_mc` twin: 30 items; `witness-end-by-id-ends-owner`
 has no item: it is a behavior of the mutant `end_by_id`, develop's START, which the code does not have), mutant patches

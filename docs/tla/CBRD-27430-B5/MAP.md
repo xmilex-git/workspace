@@ -186,6 +186,8 @@ Rejected traces (`expect: pass` on `TraceNotDone` — TLC rejects the trace befo
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 Engine fork, `unit_tests/tla_paths/` (cubrid-unit-test `TLA-PATHS.md`; [#706](https://github.com/xmilex-git/workspace/issues/706)).
 The path files are `CBRD-27430-B5/<cfg>.path`, the planted defects `CBRD-27430-B5/mutants/<Mutant>.patch`.
 

@@ -348,6 +348,8 @@ the yield; `witness-lost-request` reaches it in the model). Two databases are no
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_master_adopt_paths.cpp` of the engine fork drives the code along the paths of
 `AutoSessionPaths` and the recorded runs (cubrid-unit-test `TLA-PATHS.md`; [#705](https://github.com/xmilex-git/workspace/issues/705));
 the path files are `unit_tests/tla_paths/CBRD-27430-B1b/*.path`, the driver `auto_session_driver`. The binary is the

@@ -199,6 +199,8 @@ The process state a session boot or a folded session's client half wrote before 
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_csc_params_paths.cpp` of the engine fork drives the code along the paths of this directory
 (cubrid-unit-test `TLA-PATHS.md`, map ticket [#704](https://github.com/xmilex-git/workspace/issues/704)); the path
 files are `unit_tests/tla_paths/CBRD-27430-A5/*.path`. The life of the sessions is driven by the A4 driver

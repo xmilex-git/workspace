@@ -51,5 +51,6 @@ Models commit `82aaed7353` (`src/broker/query_replace.c`) and the `NewestGenNotS
 - 3 witnesses reached (`witness-shared-demote`, `witness-older-gen-stale`, `witness-admin-reenable`).
 - Trace validation: `QrSharedTraceData.tla` recorded from `query_replace.c` via `test_qr_shared_paths --record`; `witness-trace-shared-strike` (10/10) accepted, `reject-dropped-release` (8/8) refused.
 - Defect found and fixed in `82aaed7353`: delayed older-generation `qr_shared_acquire` marked newer `shm_ctime` entry stale (`NewestGenNotStale`). Fixed via `has_newer` in `src/broker/query_replace.c`.
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
 - Unit path tests: `tla_QrShared*` 16/16 PASS (`+ _mc`).
 - Spec sha256: `QrShared.tla` `43181b4e0368...`, `QrSharedTrace.tla` `18f1e6313267...`, `QrSharedTraceData.tla` `2af4893f010e...`.

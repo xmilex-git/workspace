@@ -233,6 +233,8 @@ registry).
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_logwr_stop_paths.cpp` (fork), one item per witness and mutant cfg (`tla_LogwrStop.*`,
 `_mc` twins); `mutants/<Mutant>.patch` per Mutant value. The receiver's session is a real adoption session (a
 LOG_COPIER `DIRECT_CONNECT` and its `CAS_CSQL_SUB_LOGWR` request); the test is its peer. N is a driver's request on a

@@ -213,6 +213,8 @@ reclaims right after the reply that took the session over (`request_loop`), befo
 when `broker_changer` lowers `APPL_SERVER_MAX_SIZE` under an idle session (the new limit reaches `cas_session_cfg`
 with the next copy of the configuration), which is the case `drop_context`'s `cas_server_memory_over_soft ()` serves.
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 Path tests (fork `unit_tests/tla_paths/test_memory_paths.cpp`, `CBRD-27430-I8/*.path`, `mutants/*.patch`): the server
 is booted in-process and each model session is served by session threads that run `cas_process_request` on the
 requests the test writes (PREPARE for `BeginStmt`, END_TRAN for `BeginRel`); a unit of the model is 256 MB counted in

@@ -196,6 +196,8 @@ The frontier is empty after these answers; the orchestrator confirmed the shared
 
 The implementation (fork `cas-fold-v2`, the commit of `## Path tests (2026-12-12, #707)
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_tool_files_paths.cpp` of the engine fork drives the code along the paths of `ToolFiles`
 and `ToolFilesTrace` (cubrid-unit-test `TLA-PATHS.md`; `test_tool_paths_paths.cpp` has `ToolPaths`). The server is
 booted in-process on a database of the test's own (`tfpathsdb`). The session thread boots the in-process client of a

@@ -222,6 +222,8 @@ save/restore works on them unchanged.
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_csc_sessions_paths.cpp` of the engine fork drives the code along the paths of this
 directory (cubrid-unit-test `TLA-PATHS.md`, map ticket [#703](https://github.com/xmilex-git/workspace/issues/703));
 the path files are `unit_tests/tla_paths/CBRD-27430-A4/*.path`. The server is booted in-process on a database of the

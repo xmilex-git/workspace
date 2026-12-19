@@ -43,5 +43,6 @@ trace-exempt: single-session detach/retire predicate (`is_tran_2pc_prepared ()`,
 - 2 mutants rejected by TLC and 2/2 killed by `tools/tla/mutant-paths` (`ignore_2pc_detach`, `ignore_2pc_retire`; `RESULT: OK`).
 - 2 witnesses reached (`witness-2pc-close-preserved`, `witness-xa-close-preserved`).
 - `trace-exempt`: single-session predicate (`is_tran_2pc_prepared ()`).
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
 - Unit path tests: `tla_Detach2PC*` 8/8 PASS (`+ _mc`).
 - Spec sha256: `Detach2PC.tla` `7f1ce8d4e570...`.

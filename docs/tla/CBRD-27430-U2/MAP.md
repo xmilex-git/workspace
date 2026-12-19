@@ -9,6 +9,9 @@ class and lends its run to N extractor threads and one writer thread, which it s
 `unld_server_thread` array) and the class structure of the session's workspace. Engine: fork `cas-fold-v2`, the U2
 commit (sha in `## Path tests
 
+
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_unload_lend_paths.cpp` of the engine fork drives the code along the paths of this
 directory (cubrid-unit-test `TLA-PATHS.md`); the path files are `unit_tests/tla_paths/CBRD-27430-U2/*.path`, the
 mutant patches `mutants/<Mutant>.patch`. The server is booted in-process on a database of the test's own

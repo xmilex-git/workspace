@@ -215,6 +215,8 @@ Actions no recorded run reaches:
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 The fork's `unit_tests/tla_paths/CBRD-27430-fp684/` holds one path per witness, mutant, trace witness and reject cfg
 (31 paths, 62 ctest items with the `_mc` variants), driven by `unit_tests/tla_paths/test_class_lock_fp_paths.cpp`
 on an in-process server (database `lfppathsdb`): t1, t2, ... are actor threads with transactions in the order of

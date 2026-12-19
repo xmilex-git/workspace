@@ -182,6 +182,8 @@ model, and the places that keep the claim together are named):
 
 ## Path tests
 
+> Note (2026-12-20): `unit_tests/tla_paths/` and its TLA-only engine hooks were removed from engine PR #7837 (`aa763905c4`); kept here as historical verification record.
+
 `unit_tests/tla_paths/test_stream_ownership_paths.cpp` and `test_stream_boundary_paths.cpp` of the engine fork drive
 the code along the paths of this directory (cubrid-unit-test `TLA-PATHS.md`, map ticket
 [#703](https://github.com/xmilex-git/workspace/issues/703)); the path files are
