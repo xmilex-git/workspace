@@ -764,3 +764,15 @@ is applied, and its provisional status is carried into what it decides.
   session's variables held the excess. Offered A (guard only), B (refuse the unaccounted allocation, recommended)
   and C (the PGA_AGGREGATE_LIMIT way: abort the top untunable consumer's call, then terminate its session), the
   user: "C로 가되 정확히 구현 어캐되어있는지 잘 보고 구현해".
+- **Case (2026-12-20, round 2):** the termination grace after the call abort (Oracle Free: about 33 s). The user:
+  "30초가 코드 안에 적혀있는걸 디컴파일로 확인한다면 30초" — a measured number is taken only once the engine's
+  code shows it; the private decompile notes are the proof, the public text cites the measurement.
+
+## An abort for a resource limit reports the engine's existing error for that resource
+
+- **Rule:** when the engine stops a call because a resource limit is exceeded, the call gets CUBRID's existing
+  error for that resource (memory: `ER_OUT_OF_VIRTUAL_MEMORY` -3), not the generic interrupt (-4) and not a new
+  error code. Recommend by this; a new catalog entry is offered only when no existing code names the cause.
+- **Case (2026-12-20):** PR 9330 option C asked whether the call abort keeps -4 (reuse) or gets a new code like
+  ORA-04036. The user: "OOM 쪽 에러코드 우리도 있을걸?" — develop has -3 "Out of virtual memory: unable to
+  allocate %1$zu memory bytes."
