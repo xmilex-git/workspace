@@ -261,3 +261,14 @@ Not covered by the model: the row's counters (C4 of `docs/tla/CBRD-27430-B2`), s
 - Spec refinement: replaced `mLive' = totalWork - retiredBeforeM` with `liveWork` (work of sessions in `{"live", "published"}`) so a session retiring after `MStart` is not double-counted against `shmTotal`.
 - Unit path tests: `tla_MonitorTotals*` 10/10 PASS (`+ _mc`); `tla_StatusRows*` regression PASS.
 - Spec sha256: `MonitorTotals.tla` `4b92e131436b...`.
+
+### `FnStatusProbe` (`cbrd_23633`, C7–C9)
+
+2026-12-19, `tools/tla/tla-check --only 'FnStatusProbe*' docs/tla/CBRD-27430-status`: **`RESULT: PARTIAL (0 failed)`**, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-status-20261219-195348-1997123`.
+
+- `FnStatusProbe.cfg`: 234/119 states, depth 16 (1 s). `FnStatusProbe.scale-2.cfg`: 48091/12189 states, depth 30 (2 s).
+- Implementation mapping: `fnStatus` is `session_binding::fn_status` (`std::atomic<std::int32_t>`), stored lock-free (`memory_order_release`) by the owning session thread in `registry_set_fn_status` (avoiding global `registry_mutex` contention and `StatusRowsTrace` deadlock behind `RBegin`) and read (`memory_order_acquire`) in `handle_status` under `registry_mutex`.
+- 2 mutants rejected by TLC (`no_fn_status_update` by `NotStuckBusy`, `stuck_done` by `PublishedTruth`).
+- 2 witnesses reached (`witness-full-cycle`, `witness-exited-idle`).
+- Spec sha256: `FnStatusProbe.tla` `fe12d02d90825152e88d38defa1e8a5f6997d9ae55d5c6361fb532c3fe192dc1`. TLAPS 요청 없음.

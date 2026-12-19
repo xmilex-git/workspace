@@ -1,0 +1,18 @@
+a=SLockHint p=1
+a=SAuCheck p=1
+a=SAuSnap1 p=1
+a=SAuSnap2 p=1
+a=SAuCompute p=1 ok=1
+a=SCommit p=1
+a=SLockHint p=1
+a=RUpdate p=0
+a=RCommitMvcc p=0
+a=RCommitEpoch p=0
+a=SAuCheck p=1 ok=1
+a=SCommit p=1
+a=SLockHint p=1
+a=SAuCheck p=1
+a=SAuSnap1 p=1
+a=SAuSnap2 p=1
+a=SAuCompute p=1 ok=0
+a=SCommit p=1

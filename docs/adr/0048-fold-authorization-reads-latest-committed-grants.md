@@ -1,6 +1,7 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-08
+superseded_by: 0101-fold-revoke-follows-develop-auth-epoch.md
 ---
 
 # 폴드 서버의 권한 검사는 최신 커밋 grant를 읽는다

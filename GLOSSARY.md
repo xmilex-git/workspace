@@ -405,8 +405,8 @@ PR 7837이 담는 폴드(컴파일러·CAS 프로토콜 처리의 서버 편입 
 _Avoid_: 2.17배를 폴드 효과로 서술, 독립 최적화를 폴드 필요성의 근거로 서술, 폴드 단독 수치의 생략
 
 **최신 커밋 권한 읽기 (committed authorization read)**:
-폴드 서버(SERVER_MODE)의 권한 캐시 갱신(`authenticate_cache::update`)이 사용자의 그룹과 grant를 트랜잭션 스냅샷이 아니라 최신 커밋 버전(`LC_FETCH_COMMITTED_VERSION`, 락·스냅샷 없음)으로 읽는 규칙(ADR 0048). REVOKE 커밋 전에 시작한 REPEATABLE READ 트랜잭션도 커밋 뒤의 컴파일에서 거부되고, 커밋된 GRANT도 진행 중 트랜잭션의 다음 컴파일부터 보인다. 클래스 메타데이터가 이미 최신 커밋(락) 기준인 것과 같다. CS/SA는 바뀌지 않는다.
-_Avoid_: "스냅샷 일관 권한"(폴드의 규칙이 아님), REVOKE가 grantee 트랜잭션을 기다리게 하는 S 락 읽기(기각)
+(폐기, ADR 0101로 대체) ADR 0048에서 폴드 서버(SERVER_MODE)의 권한 캐시 갱신(`authenticate_cache::update`)이 사용자의 그룹과 grant를 `LC_FETCH_COMMITTED_VERSION`으로 읽고 `au_revoke_class`가 `sm_touch_class`로 클래스를 touch하던 규칙이다. develop의 `CBRD-28724`(auth epoch, #9038)와 `CBRD-28482`(statement cache, #8811)가 같은 목적을 맡고 열린 읽기 트랜잭션 중 `REVOKE`를 막지 않으므로, 폴드는 ADR 0101에서 ADR 0048과 locator H2/H3 두 줄을 모두 되돌려 develop과 같은 스냅샷·`snapshot_auth_epoch` 규칙을 따른다.
+_Avoid_: ADR 0048을 현재 폴드 규칙으로 서술, 폴드 `REVOKE`가 `SCH_M_LOCK`을 잡는다는 서술
 
 **native METHOD 거절 (native method refusal)**:
 폴드 서버(SERVER_MODE)가 클래스의 사용자 정의 native C METHOD를 `sm_dynamic_link_class`에서 METHOD 파일을 적재하기 전에 `ER_SM_DYNAMIC_LINK_PROBLEMS`(-237)로 거절하는 규칙(ADR 0049). 내장(static) 메서드와 Java·PL/CSQL 루틴은 해당 없다. CS/SA는 바뀌지 않는다.

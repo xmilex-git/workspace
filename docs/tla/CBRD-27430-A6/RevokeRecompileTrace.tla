@@ -1,10 +1,9 @@
 ------------------------- MODULE RevokeRecompileTrace -------------------------
-(* Trace validation: is a run of the instrumented A6 build a behavior of RevokeRecompile? The revoker's events
-   (p = 0) are its actions on the traced class; a grantee's events (p = its session) are its steps on that class,
-   with the outcome the spec must reproduce: SAu ok (passed the check), SIns new (inserted, not found), SELook
-   found, SECheck run. Not logged, so free to happen in between: a transaction or statement start, the next
-   statement of a transaction (SBegin, SStmt, SNext) and the checks of other classes (SAuOther, SSkipOther); the
-   grantee's statements on other classes are not modeled. Accepted iff TLC reaches i = Len(TraceLog). *)
+(* Trace validation: is a recorded run of the reverted A6 build a behavior of
+   RevokeRecompile? Logged events carry action a, process p (0 = revoker,
+   1 = grantee), and ok (-1 = fell through to snapshot/compute, 0 = refused,
+   1 = granted). Unlogged session boundary actions (SBegin, SStmt, SSkipOther,
+   SNext) are free in Hidden. Accepted iff TLC reaches i = Len(TraceLog). *)
 EXTENDS RevokeRecompile, RevokeRecompileTraceData, Sequences
 
 CONSTANT TraceLog
@@ -18,22 +17,25 @@ Logged ==
   /\ i < Len(TraceLog)
   /\ i' = i + 1
   /\ \/ Ev.a = "RUpdate" /\ RUpdate
-     \/ Ev.a = "RTouch" /\ RTouch
-     \/ Ev.a = "RCommit" /\ RCommit
-     \/ Ev.a = "RCleanup" /\ RCleanup
-     \/ Ev.a = "RUnlock" /\ RUnlock
-     \/ Ev.a = "SPLock" /\ SPLock(P)
-     \/ Ev.a = "SAu" /\ SAu(P) /\ ((pc'[P] = "ins") <=> (Ev.ok = 1))
-     \/ Ev.a = "SIns" /\ SIns(P) /\ ((live = 0) <=> (Ev.new = 1))
-     \/ Ev.a = "SELook" /\ SELook(P) /\ ((pc'[P] = "elock") <=> (Ev.found = 1))
-     \/ Ev.a = "SELock" /\ SELock(P)
-     \/ Ev.a = "SECheck" /\ SECheck(P) /\ ((pc'[P] = "end") <=> (Ev.run = 1))
+     \/ Ev.a = "RCommitMvcc" /\ RCommitMvcc
+     \/ Ev.a = "RCommitEpoch" /\ RCommitEpoch
+     \/ Ev.a = "RAbort" /\ RAbort
+     \/ Ev.a = "SOtherSnap1" /\ SOtherSnap1(P)
+     \/ Ev.a = "SOtherSnap2" /\ SOtherSnap2(P)
+     \/ Ev.a = "SLockHint" /\ SLockHint(P)
+     \/ Ev.a = "SAuCheck" /\ SAuCheck(P)
+          /\ IF Ev.ok = -1 THEN pc'[P] \in {"ausnap1", "aucomp"}
+             ELSE IF Ev.ok = 1 THEN pc'[P] = "end" /\ auc'[P] = "grant"
+             ELSE pc'[P] = "end" /\ auc'[P] = "revoked"
+     \/ Ev.a = "SAuSnap1" /\ SAuSnap1(P)
+     \/ Ev.a = "SAuSnap2" /\ SAuSnap2(P)
+     \/ Ev.a = "SAuCompute" /\ SAuCompute(P)
+          /\ ((auc'[P] = "grant") <=> (Ev.ok = 1))
      \/ Ev.a = "SCommit" /\ SCommit(P)
-     \/ Ev.a = "DRevoke" /\ DRevoke
-     \/ Ev.a = "DFree" /\ DFree
+     \/ Ev.a = "SAbort" /\ SAbort(P)
 Hidden ==
   /\ UNCHANGED i
-  /\ \E s \in Sess : SBegin(s) \/ SStmt(s) \/ SAuOther(s) \/ SSkipOther(s) \/ SNext(s)
+  /\ \E s \in Sess : SBegin(s) \/ SStmt(s) \/ SSkipOther(s) \/ SNext(s)
 TSpec == TInit /\ [][Logged \/ Hidden]_TVars
 
 TraceNotDone == i < Len(TraceLog)

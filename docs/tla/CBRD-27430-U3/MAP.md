@@ -603,3 +603,11 @@ implementation spec that refines it, and recorded runs of the instrumented build
   the peer server's side of the receiver's session (`xlogwr_get_log_pages` and the log flush thread, unchanged;
   its session form belongs to [the remote adoption ticket](https://github.com/xmilex-git/workspace/issues/682));
   H1, which is [its own issue](https://github.com/xmilex-git/workspace/issues/691).
+- `HaLocalGroup` (`cbrd_27749-1`, 2026-12-19): non-HA local thread groups (`ha_mode=off`) in single-threaded
+  `cub_master` (`hb_Local_groups`). `tools/tla/tla-check --final --only 'HaLocalGroup*' docs/tla/CBRD-27430-U3`:
+  **`RESULT: PARTIAL (0 failed)`**, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-U3-20261219-195423-1999277`.
+  `HaLocalGroup.cfg`: 335/148 states, depth 17 (1 s); `HaLocalGroup.scale-2.cfg`: 9669/2720 states, depth 22 (1 s);
+  3 mutants rejected (`keep_on_ended` by `TruthfulRegistered`, `no_cleanup_on_gone` by `CleanAfterServerGone`,
+  `overwrite_dereg` by `NoDeregResurrected`); 3 witnesses reached (`witness-full-cycle`, `witness-server-gone`,
+  `witness-stop-before-started`). `HaLocalGroup.tla` sha256
+  `26bebd782d52c50bc71391b4d1d48319199037ec3b3ee52d564d23ffdb9a9075`. TLAPS 요청 없음.

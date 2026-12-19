@@ -1,347 +1,411 @@
 --------------------------- MODULE RevokeRecompile ---------------------------
-(* CBRD-27430 A6: a REVOKE touches the class so that other sessions' prepared
-   statements recompile, and the recompile checks the authorization again.
+(* CBRD-27430 A6 (CBRD-28724 auth epoch + CBRD-28482 stmt cache):
+   In the folded server, au_revoke_class updates the grantee's authorization
+   instance and calls logtb_mark_auth_modified (no sm_touch_class, no SCH_M
+   on table t). At commit, log_publish_commit calls logtb_complete_mvcc and
+   then logtb_move_auth_epoch_on_commit.
 
-   au_revoke_class (authenticate_grant.cpp) updates the grantee's
-   authorization instance (obj_inst_lock X, an MVCC update), then
-   sm_touch_class: dbt_edit/finish of the class under SCH_M, whose flush
-   (locator_update_force) removes the class's XASL cache entries. The commit
-   (log_commit_local) makes the update visible (logtb_complete_mvcc), removes
-   the entries again (log_cleanup_modified_class) and releases the locks
-   (lock_unlock_all), in that order.
-
-   A grantee session compiles a statement on the class: SCH_S on the class
-   (pt_class_pre_fetch / au_fetch_class, held to the end of the transaction),
-   then check_authorization, whose Au_cache bits for the class are computed
-   once per transaction by authenticate_cache::update from the grantee's
-   groups and grants. The plan goes into the XASL cache and the session keeps
-   the handle. A kept handle runs again without a compile:
-   xcache_find_xasl_id_for_execute finds the entry, locks the class (IS) and
-   checks the entry was not removed meanwhile; a removed entry is
-   ER_QPROC_INVALID_XASLNODE and the session compiles again.
-
-   authenticate_cache::update reads the groups and grants at their latest
-   committed version (LC_FETCH_COMMITTED_VERSION, no lock, no snapshot;
-   SERVER_MODE). Before A6 it read them through the transaction's snapshot
-   (mutant "snapshot-auth").
-
-   One class t, one grantee user, one REVOKE. Sessions 1..NS are the
-   grantee's; the revoker is a DBA session. A separate dropper process drops
-   another class that has an index and a grant (sm_delete_class_mop).
+   Each grantee session keeps its Au_cache entries across commits together
+   with kept_epoch (authenticate_cache.cpp), and keeps compiled statements in
+   its per-session stmt_cache keyed by auth_version (db_stmt_cache.cpp).
+   On a new transaction's first statement (or after reset_version moves),
+   still_holds calls lock_classes -> locator_find_lockhint_class_oids, which
+   sets tm_Tran_auth_epoch from logtb_get_auth_epoch_of_view (snapshot's
+   snapshot_auth_epoch if valid, else current logtb_Auth_epoch). check_kept
+   then retains Au_cache only when kept_epoch /= 0 /\ kept_epoch = tranEpoch.
 
    Constants:
      NS        grantee sessions
-     MaxStmt   statements per grantee session (a commit or rollback ends a
-               transaction, the next statement starts one)
+     MaxStmt   statements per grantee session
      AllowRR   whether a transaction may run under REPEATABLE READ
-     Mutant    "none" | "snapshot-auth" | "committed-locks" | "cached-lock"
-               | "no-touch" | "touch-no-lock" | "no-recheck"
-               | "drop-free-first" *)
+     Mutant    "none" | "epoch-before-mvcc" | "build-before-epoch-read"
+               | "current-epoch-not-snapshot" | "no-epoch-move"
+               | "no-version-bump" | "no-lockhint-epoch" *)
 EXTENDS Naturals
 
-CONSTANTS NS, MaxStmt, AllowRR, Mutant
+CONSTANTS NS, MaxStmt, AllowRR, Mutant, TrackWitness
 
 \* apalache-type: NS Int
 \* apalache-type: MaxStmt Int
 \* apalache-type: AllowRR Bool
 \* apalache-type: Mutant Str
+\* apalache-type: TrackWitness Bool
 \* apalache-type: rev Str
+\* apalache-type: mvccVisible Bool
+\* apalache-type: authEpoch Int
 \* apalache-type: pc Int -> Str
 \* apalache-type: iso Int -> Str
 \* apalache-type: sLock Int -> Bool
-\* apalache-type: auS Int -> Bool
-\* apalache-type: wsAuth Int -> Str
+\* apalache-type: pendingSnapEpoch Int -> Int
 \* apalache-type: snap Int -> Str
+\* apalache-type: snapEpoch Int -> Int
+\* apalache-type: tranEpoch Int -> Int
 \* apalache-type: auc Int -> Str
+\* apalache-type: keptEpoch Int -> Int
+\* apalache-type: checkPending Int -> Bool
+\* apalache-type: hadCached Int -> Bool
+\* apalache-type: resetVer Int -> Int
+\* apalache-type: hasKept Int -> Bool
+\* apalache-type: keptVer Int -> Int
 \* apalache-type: tranAfter Int -> Bool
-\* apalache-type: tid Int -> Int
 \* apalache-type: stmts Int -> Int
-\* apalache-type: handle Int -> Int
-\* apalache-type: xdel Int -> Bool
-\* apalache-type: xpost Int -> Bool
-\* apalache-type: nextId Int
-\* apalache-type: live Int
-\* apalache-type: dropPc Str
+\* apalache-type: sawSameTxOk Int -> Bool
+\* apalache-type: sawH1Compile Int -> Bool
 \* apalache-type: bad Bool
-\* apalache-type: badDel Bool
-\* apalache-type: dropCrash Bool
+\* apalache-type: badRecompute Bool
+\* apalache-type: wRevokeOpen Bool
+\* apalache-type: wSameThenRef Bool
+\* apalache-type: wH1Ref Bool
+\* apalache-type: wKeptReused Bool
 
 Sess == 1..NS
-MaxId == NS * MaxStmt * 2 + 3
-Ids == 1..MaxId
 
 ASSUME Assm ==
   /\ NS \in Nat \ {0} /\ MaxStmt \in Nat \ {0}
   /\ AllowRR \in BOOLEAN
-  /\ Mutant \in {"none", "snapshot-auth", "committed-locks", "cached-lock", "no-touch", "touch-no-lock",
-                "no-recheck", "drop-free-first"}
+  /\ Mutant \in {"none", "epoch-before-mvcc", "build-before-epoch-read",
+                 "current-epoch-not-snapshot", "no-epoch-move",
+                 "no-version-bump", "no-lockhint-epoch"}
+  /\ TrackWitness \in BOOLEAN
 
-VARIABLES rev, \* the revoker: idle, updated, locked, committed, cleaned, done, aborted
-  pc,         \* a grantee session's step
-  iso,        \* its transaction's isolation
-  sLock,      \* it holds SCH_S / IS on t (to the end of its transaction)
-  auS,        \* it holds S on its authorization instance (mutant "committed-locks")
-  wsAuth,     \* the grants its workspace holds as locked, so never fetches again (mutant "cached-lock")
-  snap,       \* its MVCC snapshot: none, or the grant state it sees
-  auc,        \* its Au_cache bits for t: none (invalid), grant, revoked
-  tranAfter,  \* its transaction began after the REVOKE committed (ghost)
-  tid,        \* its transaction number (ghost)
-  stmts,      \* statements it started
-  handle,     \* its prepared handle: an XASL cache entry id, 0 = none
-  xdel,       \* entry id -> marked deleted (XCACHE_ENTRY_MARK_DELETED)
-  xpost,      \* entry id -> inserted after the touch (ghost)
-  nextId,     \* next entry id
-  live,       \* the entry the statement's sha1 finds, 0 = none
-  dropPc,     \* the dropper
-  bad,        \* ghost: a plan ran in a grantee transaction that began after the REVOKE committed
-  badDel,     \* ghost: a removed entry ran
-  dropCrash   \* ghost: the DROP's touch met freed disk structures
+VARIABLES rev,            \* idle, updated, mvcc, epoched, done, aborted
+  mvccVisible,            \* TRUE once logtb_complete_mvcc made the REVOKE visible
+  authEpoch,              \* global logtb_Auth_epoch: 1 before commit, 2 after
+  pc,                     \* per-session control point
+  iso,                    \* RC or RR
+  sLock,                  \* holds SCH_S/IS on t (does NOT block revoker)
+  pendingSnapEpoch,       \* snapshot_auth_epoch read before build_mvcc_info
+  snap,                   \* none, grant, revoked
+  snapEpoch,              \* snapshot_auth_epoch paired with snap
+  tranEpoch,              \* client tm_Tran_auth_epoch from lockhint reply
+  auc,                    \* Au_cache bits for t: none, grant, revoked
+  keptEpoch,              \* Au_cache.kept_epoch (0, 1, 2)
+  checkPending,           \* Au_cache.check_pending
+  hadCached,              \* TRUE once session computed Au_cache and has not aborted
+  resetVer,               \* Au_cache.reset_version
+  hasKept,                \* stmt_cache holds a kept compilation for t
+  keptVer,                \* privilege_record.auth_version
+  tranAfter,              \* ghost: tx began after rev = "done"
+  stmts,                  \* statements started by session
+  sawSameTxOk,            \* ghost: pre-REVOKE tx succeeded after rev = "done"
+  sawH1Compile,           \* ghost: RR tx with grant snapshot compiled after rev = "done"
+  bad,                    \* ghost: post-REVOKE tx ran or compiled grant plan on t
+  badRecompute,           \* ghost: redundant Au_cache recompute with no REVOKE
+  wRevokeOpen,            \* ghost: witness revoke finished while grantee held sLock
+  wSameThenRef,           \* ghost: witness same tx succeeded then next tx refused
+  wH1Ref,                 \* ghost: witness RR compiled after revoke then next tx refused
+  wKeptReused             \* ghost: witness tx reused kept Au_cache and stmt_cache
 
-vars == <<rev, pc, iso, sLock, auS, wsAuth, snap, auc, tranAfter, tid, stmts, handle, xdel, xpost, nextId, live,
-          dropPc, bad, badDel, dropCrash>>
+vars == <<rev, mvccVisible, authEpoch, pc, iso, sLock, pendingSnapEpoch, snap,
+          snapEpoch, tranEpoch, auc, keptEpoch, checkPending, hadCached,
+          resetVer, hasKept, keptVer, tranAfter, stmts, sawSameTxOk,
+          sawH1Compile, bad, badRecompute, wRevokeOpen, wSameThenRef,
+          wH1Ref, wKeptReused>>
 
-Committed == rev \in {"committed", "cleaned", "done"}
-\* the latest committed grant state, which a snapshot built now also sees
-View == IF Committed THEN "revoked" ELSE "grant"
-\* the revoker holds SCH_M on t
-SM == rev \in {"locked", "committed", "cleaned"} /\ Mutant /= "touch-no-lock"
-Touches == Mutant /= "no-touch"
-
-RemoveAll == /\ xdel' = [i \in Ids |-> IF i < nextId THEN TRUE ELSE xdel[i]]
-             /\ live' = 0
+\* @type: <<Int -> Str, Int -> Str, Int -> Bool, Int -> Int, Int -> Str, Int -> Int, Int -> Int, Int -> Str, Int -> Int, Int -> Bool, Int -> Bool, Int -> Int, Int -> Bool, Int -> Int, Int -> Bool, Int -> Int, Int -> Bool, Int -> Bool>>;
+SessVars == <<pc, iso, sLock, pendingSnapEpoch, snap, snapEpoch, tranEpoch,
+              auc, keptEpoch, checkPending, hadCached, resetVer, hasKept,
+              keptVer, tranAfter, stmts, sawSameTxOk, sawH1Compile>>
 
 Init ==
   /\ rev = "idle"
+  /\ mvccVisible = FALSE
+  /\ authEpoch = 1
   /\ pc = [s \in Sess |-> "idle"]
   /\ iso = [s \in Sess |-> "RC"]
   /\ sLock = [s \in Sess |-> FALSE]
-  /\ auS = [s \in Sess |-> FALSE]
-  /\ wsAuth = [s \in Sess |-> "none"]
+  /\ pendingSnapEpoch = [s \in Sess |-> 0]
   /\ snap = [s \in Sess |-> "none"]
+  /\ snapEpoch = [s \in Sess |-> 0]
+  /\ tranEpoch = [s \in Sess |-> 0]
   /\ auc = [s \in Sess |-> "none"]
+  /\ keptEpoch = [s \in Sess |-> 0]
+  /\ checkPending = [s \in Sess |-> TRUE]
+  /\ hadCached = [s \in Sess |-> FALSE]
+  /\ resetVer = [s \in Sess |-> 0]
+  /\ hasKept = [s \in Sess |-> FALSE]
+  /\ keptVer = [s \in Sess |-> 0]
   /\ tranAfter = [s \in Sess |-> FALSE]
-  /\ tid = [s \in Sess |-> 0]
   /\ stmts = [s \in Sess |-> 0]
-  /\ handle = [s \in Sess |-> 0]
-  /\ xdel = [i \in Ids |-> FALSE]
-  /\ xpost = [i \in Ids |-> FALSE]
-  /\ nextId = 1
-  /\ live = 0
-  /\ dropPc = "start"
-  /\ bad = FALSE /\ badDel = FALSE /\ dropCrash = FALSE
-
-AuVars == <<auS, wsAuth, snap, auc>>
-SessVars == <<pc, iso, sLock, AuVars, tranAfter, tid, stmts, handle>>
-XVars == <<xdel, xpost, nextId, live>>
-\* @type: <<Bool, Bool, Bool>>;
-Ghosts == <<bad, badDel, dropCrash>>
+  /\ sawSameTxOk = [s \in Sess |-> FALSE]
+  /\ sawH1Compile = [s \in Sess |-> FALSE]
+  /\ bad = FALSE
+  /\ badRecompute = FALSE
+  /\ wRevokeOpen = FALSE
+  /\ wSameThenRef = FALSE
+  /\ wH1Ref = FALSE
+  /\ wKeptReused = FALSE
 
 (* ---------------- the revoker ---------------- *)
 
-\* au_revoke_class: au_fetch_instance (auth, AU_FETCH_UPDATE) and obj_inst_lock (auth, 1) take X on the
-\* grantee's authorization instance; set_put_element / drop_grant_entry, delete_auth
+\* au_revoke_class -> heap_update_logical -> logtb_mark_auth_modified (no SCH_M touch)
 RUpdate ==
   /\ rev = "idle"
-  /\ \A s \in Sess : ~auS[s]
   /\ rev' = "updated"
-  /\ UNCHANGED <<SessVars, XVars, dropPc, Ghosts>>
+  /\ UNCHANGED <<mvccVisible, authEpoch, SessVars, bad, badRecompute,
+                 wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* sm_touch_class: SCH_M on t (dbt_edit_class), flush (locator_update_force -> xcache_remove_by_oid)
-RTouch ==
-  /\ rev = "updated" /\ Touches
-  /\ Mutant = "touch-no-lock" \/ \A s \in Sess : ~sLock[s]
-  /\ rev' = "locked"
-  /\ RemoveAll
-  /\ UNCHANGED <<SessVars, xpost, nextId, dropPc, Ghosts>>
+\* log_publish_commit: logtb_complete_mvcc makes the REVOKE visible to new snapshots
+RCommitMvcc ==
+  /\ rev = IF Mutant = "epoch-before-mvcc" THEN "epoched" ELSE "updated"
+  /\ rev' = IF Mutant = "epoch-before-mvcc" THEN "done" ELSE "mvcc"
+  /\ mvccVisible' = TRUE
+  \* dead-ok: witness-only ghost
+  /\ wRevokeOpen' = IF TrackWitness THEN (wRevokeOpen \/ (rev' = "done" /\ (\E s \in Sess : sLock[s]))) ELSE wRevokeOpen
+  /\ UNCHANGED <<authEpoch, SessVars, bad, badRecompute, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* log_commit_local: logtb_complete_mvcc (the update becomes visible)
-RCommit ==
-  /\ rev = IF Touches THEN "locked" ELSE "updated"
-  /\ rev' = "committed"
-  /\ UNCHANGED <<SessVars, XVars, dropPc, Ghosts>>
+\* log_publish_commit: logtb_move_auth_epoch_on_commit moves logtb_Auth_epoch
+RCommitEpoch ==
+  /\ rev = IF Mutant = "epoch-before-mvcc" THEN "updated" ELSE "mvcc"
+  /\ rev' = IF Mutant = "epoch-before-mvcc" THEN "epoched" ELSE "done"
+  /\ authEpoch' = IF Mutant = "no-epoch-move" THEN authEpoch ELSE 2
+  \* dead-ok: witness-only ghost
+  /\ wRevokeOpen' = IF TrackWitness THEN (wRevokeOpen \/ (rev' = "done" /\ (\E s \in Sess : sLock[s]))) ELSE wRevokeOpen
+  /\ UNCHANGED <<mvccVisible, SessVars, bad, badRecompute, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* log_cleanup_modified_class -> xcache_remove_by_oid
-RCleanup ==
-  /\ rev = "committed"
-  /\ rev' = "cleaned"
-  \* dead-ok: mutant-only branch (`no-touch`)
-  /\ IF Touches THEN RemoveAll ELSE UNCHANGED <<xdel, live>>
-  /\ UNCHANGED <<SessVars, xpost, nextId, dropPc, Ghosts>>
-
-\* lock_unlock_all
-RUnlock ==
-  /\ rev = "cleaned"
-  /\ rev' = "done"
-  /\ UNCHANGED <<SessVars, XVars, dropPc, Ghosts>>
-
-\* the REVOKE fails (SCH_M lock timeout, deadlock victim, an error of the touch) and rolls back:
-\* log_abort_local removes the entries of a touched class
+\* REVOKE rolls back: neither mvccVisible nor authEpoch changes
 RAbort ==
-  /\ rev \in {"updated", "locked"}
+  /\ rev = "updated"
   /\ rev' = "aborted"
-  /\ IF rev = "locked" THEN RemoveAll ELSE UNCHANGED <<xdel, live>>
-  /\ UNCHANGED <<SessVars, xpost, nextId, dropPc, Ghosts>>
+  /\ UNCHANGED <<mvccVisible, authEpoch, SessVars, bad, badRecompute,
+                 wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
 (* ---------------- a grantee session ---------------- *)
 
-\* the grant state an authorization read returns now
-GrantRead(s) ==
-  IF Mutant = "snapshot-auth" THEN (IF snap[s] /= "none" THEN snap[s] ELSE View)
-  ELSE IF Mutant = "cached-lock" /\ wsAuth[s] /= "none" THEN wsAuth[s]
-  ELSE View
-
-\* the read's side effects: the snapshot it builds, the lock it takes, the copy it caches as locked
-ReadEffects(s) ==
-  /\ snap' = [snap EXCEPT ![s] = IF Mutant = "snapshot-auth" /\ @ = "none" THEN View ELSE @]
-  /\ auS' = [auS EXCEPT ![s] = @ \/ Mutant = "committed-locks"]
-  /\ wsAuth' = [wsAuth EXCEPT ![s] = IF Mutant = "cached-lock" /\ @ = "none" THEN View ELSE @]
-
-\* the first statement of a transaction starts it
 SBegin(s) ==
   /\ pc[s] = "idle" /\ stmts[s] < MaxStmt
   /\ pc' = [pc EXCEPT ![s] = "stmt"]
-  /\ tranAfter' = [tranAfter EXCEPT ![s] = Committed]
-  /\ tid' = [tid EXCEPT ![s] = @ + 1]
+  /\ tranAfter' = [tranAfter EXCEPT ![s] = (rev = "done")]
   /\ \E i \in (IF AllowRR THEN {"RC", "RR"} ELSE {"RC"}) : iso' = [iso EXCEPT ![s] = i]
-  /\ UNCHANGED <<rev, sLock, AuVars, stmts, handle, XVars, dropPc, Ghosts>>
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, sLock, pendingSnapEpoch, snap,
+                 snapEpoch, tranEpoch, auc, keptEpoch, checkPending, hadCached,
+                 resetVer, hasKept, keptVer, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* a statement starts (RC: db_invalidate_mvcc_snapshot_before_statement); a new prepare or a kept handle
+\* Statement start: RC invalidates snapshot. Fast-path skips lockhint/check if
+\* stmt_cache holds a kept compilation matching current reset_version.
 SStmt(s) ==
   /\ pc[s] = "stmt" /\ stmts[s] < MaxStmt
   /\ stmts' = [stmts EXCEPT ![s] = @ + 1]
   /\ snap' = [snap EXCEPT ![s] = IF iso[s] = "RC" THEN "none" ELSE @]
-  /\ \/ /\ pc' = [pc EXCEPT ![s] = "pre"]
-        /\ handle' = [handle EXCEPT ![s] = 0]
-     \/ /\ handle[s] /= 0
-        /\ pc' = [pc EXCEPT ![s] = "elook"]
-        /\ UNCHANGED handle
-  /\ UNCHANGED <<rev, iso, sLock, auS, wsAuth, auc, tranAfter, tid, XVars, dropPc, Ghosts>>
+  /\ snapEpoch' = [snapEpoch EXCEPT ![s] = IF iso[s] = "RC" THEN 0 ELSE @]
+  /\ \/ /\ hasKept[s] /\ keptVer[s] = resetVer[s]
+        /\ pc' = [pc EXCEPT ![s] = "end"]
+        /\ bad' = (bad \/ tranAfter[s])
+        \* dead-ok: witness-only ghost
+        /\ sawSameTxOk' = IF TrackWitness THEN [sawSameTxOk EXCEPT ![s] = @ \/ (~tranAfter[s] /\ rev = "done")] ELSE sawSameTxOk
+        /\ UNCHANGED <<pendingSnapEpoch, sawH1Compile>>
+     \/ /\ ~(hasKept[s] /\ keptVer[s] = resetVer[s])
+        /\ pc' = [pc EXCEPT ![s] = "pre"]
+        /\ UNCHANGED <<bad, sawSameTxOk, pendingSnapEpoch, sawH1Compile>>
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, tranEpoch, auc,
+                 keptEpoch, checkPending, hadCached, resetVer, hasKept, keptVer,
+                 tranAfter, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* the authorization check of another class before t's class lock (in the same statement under RC through a
-\* view or synonym resolved after pt_class_pre_fetch, or an earlier statement of an RR transaction): it reads
-\* the grants, and builds the snapshot when the read goes through it
-SAuOther(s) ==
-  /\ pc[s] = "pre"
-  /\ ReadEffects(s)
-  /\ pc' = [pc EXCEPT ![s] = "plock"]
-  /\ UNCHANGED <<rev, iso, sLock, auc, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
-
+\* Earlier statement (RR) or another class in the same statement builds a snapshot before lockhint
 SSkipOther(s) ==
   /\ pc[s] = "pre"
-  /\ pc' = [pc EXCEPT ![s] = "plock"]
-  /\ UNCHANGED <<rev, iso, sLock, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
+  /\ pc' = [pc EXCEPT ![s] = "lockhint"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, pendingSnapEpoch, snap,
+                 snapEpoch, tranEpoch, auc, keptEpoch, checkPending, hadCached,
+                 resetVer, hasKept, keptVer, tranAfter, stmts, sawSameTxOk,
+                 sawH1Compile, bad, badRecompute, wRevokeOpen, wSameThenRef,
+                 wH1Ref, wKeptReused>>
 
-\* pt_class_pre_fetch / au_fetch_class: SCH_S on t (waits while the revoker holds SCH_M)
-SPLock(s) ==
-  /\ pc[s] = "plock"
-  /\ sLock[s] \/ ~SM
+SOtherSnap1(s) ==
+  /\ pc[s] = "pre" /\ snap[s] = "none"
+  /\ IF Mutant = "build-before-epoch-read"
+     \* dead-ok: mutant-only branch (build-before-epoch-read)
+     THEN /\ snap' = [snap EXCEPT ![s] = IF mvccVisible THEN "revoked" ELSE "grant"]
+          /\ UNCHANGED pendingSnapEpoch
+     ELSE /\ pendingSnapEpoch' = [pendingSnapEpoch EXCEPT ![s] = authEpoch]
+          /\ UNCHANGED snap
+  /\ pc' = [pc EXCEPT ![s] = "osnap2"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, snapEpoch, tranEpoch,
+                 auc, keptEpoch, checkPending, hadCached, resetVer, hasKept,
+                 keptVer, tranAfter, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
+
+SOtherSnap2(s) ==
+  /\ pc[s] = "osnap2"
+  /\ IF Mutant = "build-before-epoch-read"
+     \* dead-ok: mutant-only branch (build-before-epoch-read)
+     THEN /\ snapEpoch' = [snapEpoch EXCEPT ![s] = authEpoch]
+          /\ UNCHANGED <<snap, pendingSnapEpoch>>
+     ELSE /\ snap' = [snap EXCEPT ![s] = IF mvccVisible THEN "revoked" ELSE "grant"]
+          /\ snapEpoch' = [snapEpoch EXCEPT ![s] = pendingSnapEpoch[s]]
+          /\ UNCHANGED pendingSnapEpoch
+  /\ pc' = [pc EXCEPT ![s] = "lockhint"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, tranEpoch, auc,
+                 keptEpoch, checkPending, hadCached, resetVer, hasKept, keptVer,
+                 tranAfter, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
+
+\* locator_find_lockhint_class_oids: acquires SCH_S/IS (never waits on revoker)
+\* and stores logtb_get_auth_epoch_of_view in tm_Tran_auth_epoch
+SLockHint(s) ==
+  /\ pc[s] = "lockhint"
   /\ sLock' = [sLock EXCEPT ![s] = TRUE]
-  /\ pc' = [pc EXCEPT ![s] = "au"]
-  /\ UNCHANGED <<rev, iso, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
+  /\ tranEpoch' = [tranEpoch EXCEPT ![s] =
+       IF Mutant = "no-lockhint-epoch" THEN 0
+       ELSE IF Mutant = "current-epoch-not-snapshot" THEN authEpoch
+       ELSE IF snap[s] /= "none" THEN snapEpoch[s] ELSE authEpoch]
+  /\ pc' = [pc EXCEPT ![s] = "aucheck"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, pendingSnapEpoch, snap,
+                 snapEpoch, auc, keptEpoch, checkPending, hadCached, resetVer,
+                 hasKept, keptVer, tranAfter, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* check_authorization: the Au_cache bits, else authenticate_cache::update reads the groups and grants
-SAu(s) ==
-  /\ pc[s] = "au"
-  /\ IF auc[s] /= "none"
-     THEN UNCHANGED AuVars
-     ELSE /\ ReadEffects(s)
-          /\ auc' = [auc EXCEPT ![s] = GrantRead(s)]
-  /\ LET view == IF auc[s] /= "none" THEN auc[s] ELSE GrantRead(s) IN
-     IF view = "revoked"
-     THEN /\ pc' = [pc EXCEPT ![s] = "end"]      \* ER_PT_SEMANTIC (not authorized)
-          /\ handle' = [handle EXCEPT ![s] = 0]
-     ELSE /\ pc' = [pc EXCEPT ![s] = "ins"]
-          /\ UNCHANGED handle
-  /\ UNCHANGED <<rev, iso, sLock, tranAfter, tid, stmts, XVars, dropPc, Ghosts>>
+\* authenticate_cache::check_kept + cache lookup
+SAuCheck(s) ==
+  /\ pc[s] = "aucheck"
+  /\ LET invalidating == checkPending[s] /\ ~(keptEpoch[s] /= 0 /\ keptEpoch[s] = tranEpoch[s])
+         effAuc == IF invalidating THEN "none" ELSE auc[s]
+         newKeptEpoch == IF invalidating THEN tranEpoch[s] ELSE keptEpoch[s]
+         reusedOk == checkPending[s] /\ hadCached[s] /\ ~invalidating /\ effAuc = "grant" /\ rev = "idle"
+         recompNoRev == invalidating /\ hadCached[s] /\ rev \in {"idle", "updated", "aborted"}
+     IN
+     /\ checkPending' = [checkPending EXCEPT ![s] = FALSE]
+     /\ keptEpoch' = [keptEpoch EXCEPT ![s] = newKeptEpoch]
+     /\ auc' = [auc EXCEPT ![s] = effAuc]
+     /\ IF effAuc = "grant"
+        THEN /\ pc' = [pc EXCEPT ![s] = "end"]
+             /\ hasKept' = [hasKept EXCEPT ![s] = TRUE]
+             /\ keptVer' = [keptVer EXCEPT ![s] = resetVer[s]]
+             /\ bad' = (bad \/ tranAfter[s])
+             /\ badRecompute' = badRecompute
+             \* dead-ok: witness-only ghost
+             /\ sawSameTxOk' = IF TrackWitness THEN [sawSameTxOk EXCEPT ![s] = @ \/ (~tranAfter[s] /\ rev = "done")] ELSE sawSameTxOk
+             /\ wSameThenRef' = wSameThenRef
+             /\ wH1Ref' = wH1Ref
+             \* dead-ok: witness-only ghost
+             /\ wKeptReused' = IF TrackWitness THEN (wKeptReused \/ reusedOk) ELSE wKeptReused
+        ELSE IF effAuc = "revoked"
+        THEN /\ pc' = [pc EXCEPT ![s] = "end"]
+             /\ hasKept' = [hasKept EXCEPT ![s] = FALSE]
+             /\ UNCHANGED <<keptVer, bad, badRecompute, sawSameTxOk, wKeptReused>>
+             \* dead-ok: witness-only ghost
+             /\ wSameThenRef' = IF TrackWitness THEN (wSameThenRef \/ (tranAfter[s] /\ sawSameTxOk[s])) ELSE wSameThenRef
+             \* dead-ok: witness-only ghost
+             /\ wH1Ref' = IF TrackWitness THEN (wH1Ref \/ (tranAfter[s] /\ sawH1Compile[s])) ELSE wH1Ref
+        ELSE /\ pc' = [pc EXCEPT ![s] = IF snap[s] /= "none" THEN "aucomp" ELSE "ausnap1"]
+             /\ badRecompute' = (badRecompute \/ recompNoRev)
+             /\ UNCHANGED <<hasKept, keptVer, bad, sawSameTxOk, wSameThenRef, wH1Ref, wKeptReused>>
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, pendingSnapEpoch, snap,
+                 snapEpoch, tranEpoch, hadCached, resetVer, tranAfter, stmts,
+                 sawH1Compile, wRevokeOpen>>
 
-\* xcache_insert: the sha1 finds a live entry, or a new one is inserted
-SIns(s) ==
-  /\ pc[s] = "ins"
-  /\ IF live /= 0
-     THEN /\ handle' = [handle EXCEPT ![s] = live]
-          /\ UNCHANGED XVars
-     ELSE /\ nextId <= MaxId
-          /\ handle' = [handle EXCEPT ![s] = nextId]
-          /\ xdel' = [xdel EXCEPT ![nextId] = FALSE]
-          /\ xpost' = [xpost EXCEPT ![nextId] = rev \in {"locked", "committed", "cleaned", "done"}]
-          /\ live' = nextId
-          /\ nextId' = nextId + 1
-  /\ pc' = [pc EXCEPT ![s] = "elook"]
-  /\ UNCHANGED <<rev, iso, sLock, AuVars, tranAfter, tid, stmts, dropPc, Ghosts>>
+\* logtb_get_mvcc_snapshot (2 steps: read authEpoch, then build MVCC snapshot)
+SAuSnap1(s) ==
+  /\ pc[s] = "ausnap1"
+  /\ IF Mutant = "build-before-epoch-read"
+     \* dead-ok: mutant-only branch (build-before-epoch-read)
+     THEN /\ snap' = [snap EXCEPT ![s] = IF mvccVisible THEN "revoked" ELSE "grant"]
+          /\ UNCHANGED pendingSnapEpoch
+     ELSE /\ pendingSnapEpoch' = [pendingSnapEpoch EXCEPT ![s] = authEpoch]
+          /\ UNCHANGED snap
+  /\ pc' = [pc EXCEPT ![s] = "ausnap2"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, snapEpoch, tranEpoch,
+                 auc, keptEpoch, checkPending, hadCached, resetVer, hasKept,
+                 keptVer, tranAfter, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* xcache_find_xasl_id_for_execute: the entry by xasl_id (sha1 + time_stored); gone or removed -> recompile
-SELook(s) ==
-  /\ pc[s] = "elook"
-  /\ pc' = [pc EXCEPT ![s] = IF handle[s] = 0 \/ xdel[handle[s]] THEN "pre" ELSE "elock"]
-  /\ UNCHANGED <<rev, iso, sLock, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
+SAuSnap2(s) ==
+  /\ pc[s] = "ausnap2"
+  /\ IF Mutant = "build-before-epoch-read"
+     \* dead-ok: mutant-only branch (build-before-epoch-read)
+     THEN /\ snapEpoch' = [snapEpoch EXCEPT ![s] = authEpoch]
+          /\ UNCHANGED <<snap, pendingSnapEpoch>>
+     ELSE /\ snap' = [snap EXCEPT ![s] = IF mvccVisible THEN "revoked" ELSE "grant"]
+          /\ snapEpoch' = [snapEpoch EXCEPT ![s] = pendingSnapEpoch[s]]
+          /\ UNCHANGED pendingSnapEpoch
+  /\ pc' = [pc EXCEPT ![s] = "aucomp"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, tranEpoch, auc,
+                 keptEpoch, checkPending, hadCached, resetVer, hasKept, keptVer,
+                 tranAfter, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
 
-\* lock_object on every related class (IS on t; waits while the revoker holds SCH_M)
-SELock(s) ==
-  /\ pc[s] = "elock"
-  /\ sLock[s] \/ ~SM
-  /\ sLock' = [sLock EXCEPT ![s] = TRUE]
-  /\ pc' = [pc EXCEPT ![s] = "echeck"]
-  /\ UNCHANGED <<rev, iso, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
-
-\* after the locks: XCACHE_ENTRY_MARK_DELETED -> recompile; else the plan runs
-SECheck(s) ==
-  /\ pc[s] = "echeck"
-  /\ IF xdel[handle[s]] /\ Mutant /= "no-recheck"
-     THEN /\ pc' = [pc EXCEPT ![s] = "pre"]
-          /\ UNCHANGED Ghosts
-     ELSE /\ pc' = [pc EXCEPT ![s] = "end"]
+\* au_compute_privilege: reads groups/grants through the transaction's MVCC snapshot
+SAuCompute(s) ==
+  /\ pc[s] = "aucomp"
+  /\ auc' = [auc EXCEPT ![s] = snap[s]]
+  /\ hadCached' = [hadCached EXCEPT ![s] = TRUE]
+  /\ IF snap[s] = "grant"
+     THEN /\ hasKept' = [hasKept EXCEPT ![s] = TRUE]
+          /\ keptVer' = [keptVer EXCEPT ![s] = resetVer[s]]
           /\ bad' = (bad \/ tranAfter[s])
-          /\ badDel' = (badDel \/ xdel[handle[s]])
-          /\ UNCHANGED dropCrash
-  /\ UNCHANGED <<rev, iso, sLock, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc>>
+          \* dead-ok: witness-only ghost
+          /\ sawSameTxOk' = IF TrackWitness THEN [sawSameTxOk EXCEPT ![s] = @ \/ (~tranAfter[s] /\ rev = "done")] ELSE sawSameTxOk
+          \* dead-ok: witness-only ghost
+          /\ sawH1Compile' = IF TrackWitness THEN [sawH1Compile EXCEPT ![s] = @ \/ (iso[s] = "RR" /\ ~tranAfter[s] /\ rev = "done")] ELSE sawH1Compile
+          /\ UNCHANGED <<wSameThenRef, wH1Ref>>
+     ELSE /\ hasKept' = [hasKept EXCEPT ![s] = FALSE]
+          /\ UNCHANGED <<keptVer, bad, sawSameTxOk, sawH1Compile>>
+          \* dead-ok: witness-only ghost
+          /\ wSameThenRef' = IF TrackWitness THEN (wSameThenRef \/ (tranAfter[s] /\ sawSameTxOk[s])) ELSE wSameThenRef
+          \* dead-ok: witness-only ghost
+          /\ wH1Ref' = IF TrackWitness THEN (wH1Ref \/ (tranAfter[s] /\ sawH1Compile[s])) ELSE wH1Ref
+  /\ pc' = [pc EXCEPT ![s] = "end"]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, pendingSnapEpoch, snap,
+                 snapEpoch, tranEpoch, keptEpoch, checkPending, resetVer,
+                 tranAfter, stmts, badRecompute, wRevokeOpen, wKeptReused>>
 
-\* the statement ended (ran, or the compile was refused); the next one runs in the same transaction
 SNext(s) ==
   /\ pc[s] = "end" /\ stmts[s] < MaxStmt
   /\ pc' = [pc EXCEPT ![s] = "stmt"]
-  /\ UNCHANGED <<rev, iso, sLock, AuVars, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, sLock, pendingSnapEpoch, snap,
+                 snapEpoch, tranEpoch, auc, keptEpoch, checkPending, hadCached,
+                 resetVer, hasKept, keptVer, tranAfter, stmts, sawSameTxOk,
+                 sawH1Compile, bad, badRecompute, wRevokeOpen, wSameThenRef,
+                 wH1Ref, wKeptReused>>
 
-\* commit, or rollback after a lock timeout / deadlock while waiting: locks released (the workspace's locks
-\* too), snapshot dropped, Au_cache reset (the workspace's transaction callback; no mutant, MAP.md Mutants)
-EndTran(s) ==
+\* tran_commit: keep_for_next_transaction keeps auc and keptEpoch, bumps reset_version
+SCommit(s) ==
+  /\ pc[s] = "end"
   /\ pc' = [pc EXCEPT ![s] = "idle"]
   /\ sLock' = [sLock EXCEPT ![s] = FALSE]
-  /\ auS' = [auS EXCEPT ![s] = FALSE]
-  /\ wsAuth' = [wsAuth EXCEPT ![s] = "none"]
+  /\ pendingSnapEpoch' = [pendingSnapEpoch EXCEPT ![s] = 0]
   /\ snap' = [snap EXCEPT ![s] = "none"]
+  /\ snapEpoch' = [snapEpoch EXCEPT ![s] = 0]
+  /\ tranEpoch' = [tranEpoch EXCEPT ![s] = 0]
+  /\ checkPending' = [checkPending EXCEPT ![s] = TRUE]
+  /\ resetVer' = [resetVer EXCEPT ![s] =
+       IF Mutant = "no-version-bump" \/ @ = MaxStmt THEN @ ELSE @ + 1]
+  /\ tranAfter' = [tranAfter EXCEPT ![s] = FALSE]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, auc, keptEpoch, hadCached,
+                 hasKept, keptVer, stmts, sawSameTxOk, sawH1Compile,
+                 bad, badRecompute, wRevokeOpen, wSameThenRef, wH1Ref, wKeptReused>>
+
+\* tran_abort: au_reset_authorization_caches clears auc and keptEpoch
+SAbort(s) ==
+  /\ pc[s] \in {"pre", "osnap2", "lockhint", "aucheck", "ausnap1", "ausnap2", "aucomp"}
+  /\ pc' = [pc EXCEPT ![s] = "idle"]
+  /\ sLock' = [sLock EXCEPT ![s] = FALSE]
+  /\ pendingSnapEpoch' = [pendingSnapEpoch EXCEPT ![s] = 0]
+  /\ snap' = [snap EXCEPT ![s] = "none"]
+  /\ snapEpoch' = [snapEpoch EXCEPT ![s] = 0]
+  /\ tranEpoch' = [tranEpoch EXCEPT ![s] = 0]
   /\ auc' = [auc EXCEPT ![s] = "none"]
-  /\ UNCHANGED <<rev, iso, tranAfter, tid, stmts, handle, XVars, dropPc, Ghosts>>
-
-SCommit(s) == pc[s] = "end" /\ EndTran(s)
-SAbort(s) == pc[s] \in {"plock", "elock"} /\ EndTran(s)
-
-(* ---------------- the dropper (another class with an index and a grant) ---------------- *)
-
-\* sm_delete_class_mop: au_object_revoke_all_privileges (each au_revoke_class touches the class, which
-\* rebuilds the representation through transfer_disk_structures), then transfer_disk_structures (NULL)
-\* frees the indexes; a touch after the free meets con->index_btid already NULL (deallocate_index)
-DRevoke ==
-  /\ dropPc = IF Mutant = "drop-free-first" THEN "freed" ELSE "start"
-  /\ dropPc' = IF Mutant = "drop-free-first" THEN "done" ELSE "revoked"
-  /\ dropCrash' = (Mutant = "drop-free-first")
-  /\ UNCHANGED <<rev, SessVars, XVars, bad, badDel>>
-
-DFree ==
-  /\ dropPc = IF Mutant = "drop-free-first" THEN "start" ELSE "revoked"
-  /\ dropPc' = IF Mutant = "drop-free-first" THEN "freed" ELSE "done"
-  /\ UNCHANGED <<rev, SessVars, XVars, Ghosts>>
+  /\ keptEpoch' = [keptEpoch EXCEPT ![s] = 0]
+  /\ checkPending' = [checkPending EXCEPT ![s] = TRUE]
+  /\ hadCached' = [hadCached EXCEPT ![s] = FALSE]
+  /\ resetVer' = [resetVer EXCEPT ![s] = IF @ = MaxStmt THEN @ ELSE @ + 1]
+  /\ tranAfter' = [tranAfter EXCEPT ![s] = FALSE]
+  /\ UNCHANGED <<rev, mvccVisible, authEpoch, iso, hasKept, keptVer, stmts,
+                 sawSameTxOk, sawH1Compile, bad, badRecompute, wRevokeOpen,
+                 wSameThenRef, wH1Ref, wKeptReused>>
 
 Done ==
-  /\ rev \in {"done", "aborted"} /\ dropPc = "done"
+  /\ rev \in {"done", "aborted"}
   /\ \A s \in Sess : pc[s] = "idle" /\ stmts[s] = MaxStmt
   /\ UNCHANGED vars
 
 Next ==
-  \/ RUpdate \/ RTouch \/ RCommit \/ RCleanup \/ RUnlock \/ RAbort
-  \/ \E s \in Sess : \/ SBegin(s) \/ SStmt(s) \/ SAuOther(s) \/ SSkipOther(s) \/ SPLock(s) \/ SAu(s)
-                     \/ SIns(s) \/ SELook(s) \/ SELock(s) \/ SECheck(s) \/ SNext(s) \/ SCommit(s)
-                     \/ SAbort(s)
-  \/ DRevoke \/ DFree
+  \/ RUpdate \/ RCommitMvcc \/ RCommitEpoch \/ RAbort
+  \/ \E s \in Sess : \/ SBegin(s) \/ SStmt(s) \/ SSkipOther(s) \/ SOtherSnap1(s)
+                     \/ SOtherSnap2(s) \/ SLockHint(s) \/ SAuCheck(s)
+                     \/ SAuSnap1(s) \/ SAuSnap2(s) \/ SAuCompute(s)
+                     \/ SNext(s) \/ SCommit(s) \/ SAbort(s)
   \/ Done
 
 Spec == Init /\ [][Next]_vars
@@ -349,61 +413,89 @@ Spec == Init /\ [][Next]_vars
 (* ---------------- properties ---------------- *)
 
 TypeOK ==
-  /\ rev \in {"idle", "updated", "locked", "committed", "cleaned", "done", "aborted"}
-  /\ pc \in [Sess -> {"idle", "stmt", "pre", "plock", "au", "ins", "elook", "elock", "echeck", "end"}]
+  /\ rev \in {"idle", "updated", "mvcc", "epoched", "done", "aborted"}
+  /\ mvccVisible \in BOOLEAN
+  /\ authEpoch \in {1, 2}
+  /\ pc \in [Sess -> {"idle", "stmt", "pre", "osnap2", "lockhint", "aucheck",
+                      "ausnap1", "ausnap2", "aucomp", "end"}]
   /\ iso \in [Sess -> {"RC", "RR"}]
-  /\ sLock \in [Sess -> BOOLEAN] /\ auS \in [Sess -> BOOLEAN]
-  /\ wsAuth \in [Sess -> {"none", "grant", "revoked"}]
+  /\ sLock \in [Sess -> BOOLEAN]
+  /\ pendingSnapEpoch \in [Sess -> {0, 1, 2}]
   /\ snap \in [Sess -> {"none", "grant", "revoked"}]
+  /\ snapEpoch \in [Sess -> {0, 1, 2}]
+  /\ tranEpoch \in [Sess -> {0, 1, 2}]
   /\ auc \in [Sess -> {"none", "grant", "revoked"}]
+  /\ keptEpoch \in [Sess -> {0, 1, 2}]
+  /\ checkPending \in [Sess -> BOOLEAN]
+  /\ hadCached \in [Sess -> BOOLEAN]
+  /\ resetVer \in [Sess -> 0..MaxStmt]
+  /\ hasKept \in [Sess -> BOOLEAN]
+  /\ keptVer \in [Sess -> 0..MaxStmt]
   /\ tranAfter \in [Sess -> BOOLEAN]
-  /\ tid \in [Sess -> 0..MaxStmt] /\ stmts \in [Sess -> 0..MaxStmt]
-  /\ handle \in [Sess -> 0..MaxId]
-  /\ xdel \in [Ids -> BOOLEAN] /\ xpost \in [Ids -> BOOLEAN]
-  /\ nextId \in 1..(MaxId + 1) /\ live \in 0..MaxId
-  /\ dropPc \in {"start", "revoked", "freed", "done"}
-  /\ bad \in BOOLEAN /\ badDel \in BOOLEAN /\ dropCrash \in BOOLEAN
+  /\ stmts \in [Sess -> 0..MaxStmt]
+  /\ sawSameTxOk \in [Sess -> BOOLEAN]
+  /\ sawH1Compile \in [Sess -> BOOLEAN]
+  /\ bad \in BOOLEAN /\ badRecompute \in BOOLEAN
+  /\ wRevokeOpen \in BOOLEAN /\ wSameThenRef \in BOOLEAN
+  /\ wH1Ref \in BOOLEAN /\ wKeptReused \in BOOLEAN
 
-\* C1: a grantee transaction that began after the REVOKE committed runs no plan on t
 NoRevokedRun == ~bad
-\* C4: an execution that holds t's lock never runs an entry a schema change removed
-NoRemovedRun == ~badDel
-\* C3: the DROP's revoke never touches a class whose disk structures were freed
-NoDropCrash == ~dropCrash
-\* C5: reading the grants takes no lock, so a REVOKE never waits for a grantee transaction over them
-NoGranteeAuthLock == \A s \in Sess : ~auS[s]
+NoRedundantRecompute == ~badRecompute
 
-\* witnesses
-NotKeptRecompiled == ~(\E s \in Sess : pc[s] = "pre" /\ handle[s] /= 0 /\ xdel[handle[s]] /\ Committed)
-NotRefusedAfter == ~(\E s \in Sess : tranAfter[s] /\ pc[s] = "end" /\ auc[s] = "revoked")
-NotRefusedInOldTran == ~(\E s \in Sess : ~tranAfter[s] /\ Committed /\ pc[s] = "end" /\ auc[s] = "revoked"
-                                       /\ iso[s] = "RR")
+NotRevokeWhileOpen == ~wRevokeOpen
+NotSameTranThenRefused == ~wSameThenRef
+NotH1RRThenRefused == ~wH1Ref
+NotKeptReused == ~wKeptReused
 NotRevokeAborted == rev /= "aborted"
 
 (* ---------------- inductive invariant (Mutant "none") ---------------- *)
 
 IndInv ==
   /\ TypeOK
-  /\ ~bad /\ ~badDel /\ ~dropCrash
-  /\ \A s \in Sess : ~auS[s] /\ wsAuth[s] = "none" /\ snap[s] = "none"
-  /\ live /= 0 => live < nextId /\ ~xdel[live]
-  /\ \A i \in Ids : i >= nextId => ~xdel[i] /\ ~xpost[i]
-  /\ \A s \in Sess : handle[s] < nextId
-  /\ \A s \in Sess : pc[s] \in {"elook", "elock", "echeck"} => handle[s] /= 0
-  /\ \A s \in Sess : pc[s] = "idle" => ~sLock[s] /\ auc[s] = "none"
-  /\ \A s \in Sess : IF pc[s] = "stmt" THEN tid[s] <= stmts[s] + 1 ELSE tid[s] <= stmts[s]
-  /\ \A s \in Sess : auc[s] /= "none" => sLock[s]
-  /\ \A s \in Sess : pc[s] \in {"au", "ins", "echeck"} => sLock[s]
-  /\ dropPc /= "freed"
-  /\ \A s \in Sess : pc[s] = "ins" => auc[s] = "grant"
-  \* the revoker's SCH_M excludes every grantee's class lock
-  /\ SM => \A s \in Sess : ~sLock[s]
-  /\ rev \in {"locked", "committed", "cleaned"} => Mutant /= "touch-no-lock"
-  /\ rev \in {"idle", "updated"} => \A i \in Ids : ~xpost[i]
-  \* from the touch on, every entry is removed and no compile passes the check
-  /\ rev \in {"locked", "committed", "cleaned", "done"} => \A i \in Ids : i < nextId => xdel[i]
-  /\ rev \in {"locked", "committed", "cleaned", "done"} => \A s \in Sess : auc[s] /= "grant"
-  /\ \A s \in Sess : tranAfter[s] => Committed
-  /\ \A s \in Sess : pc[s] = "echeck" /\ ~xdel[handle[s]] => sLock[s] /\ ~SM
+  /\ ~bad /\ ~badRecompute
+  /\ rev /= "epoched"
+  /\ mvccVisible <=> rev \in {"mvcc", "done"}
+  /\ authEpoch = IF rev = "done" THEN 2 ELSE 1
+  /\ \A s \in Sess : pc[s] = "idle" =>
+       ~sLock[s] /\ snap[s] = "none" /\ snapEpoch[s] = 0 /\ pendingSnapEpoch[s] = 0
+       /\ tranEpoch[s] = 0 /\ checkPending[s] /\ ~tranAfter[s]
+  /\ \A s \in Sess : resetVer[s] <= stmts[s]
+  /\ \A s \in Sess : pc[s] \notin {"idle", "stmt"} => resetVer[s] < stmts[s]
+  /\ \A s \in Sess : keptVer[s] <= resetVer[s]
+  /\ \A s \in Sess : (pc[s] = "idle" /\ stmts[s] > 0) => keptVer[s] < resetVer[s]
+  /\ \A s \in Sess : (hasKept[s] /\ keptVer[s] = resetVer[s]) =>
+       pc[s] \in {"stmt", "end"} /\ ~checkPending[s] /\ auc[s] = "grant" /\ ~tranAfter[s]
+  /\ \A s \in Sess : ~checkPending[s] => keptEpoch[s] \in {1, 2}
+  /\ \A s \in Sess : (keptEpoch[s] /= 0 /\ rev \in {"idle", "updated", "aborted"}) => keptEpoch[s] = 1
+  /\ \A s \in Sess : pc[s] = "osnap2" => snap[s] = "none" /\ pendingSnapEpoch[s] \in {1, 2}
+  /\ \A s \in Sess : pc[s] = "ausnap1" => snap[s] = "none" /\ ~checkPending[s]
+  /\ \A s \in Sess : pc[s] = "ausnap2" => snap[s] = "none" /\ ~checkPending[s] /\ pendingSnapEpoch[s] \in {1, 2}
+  /\ \A s \in Sess : pc[s] = "aucomp" => snap[s] /= "none" /\ ~checkPending[s]
+  /\ \A s \in Sess : pc[s] = "aucheck" => tranEpoch[s] \in {1, 2}
+  /\ \A s \in Sess : (pc[s] = "osnap2" /\ tranAfter[s]) => pendingSnapEpoch[s] = 2
+  /\ \A s \in Sess : (pc[s] = "ausnap2" /\ tranAfter[s]) => pendingSnapEpoch[s] = 2
+  /\ \A s \in Sess : pendingSnapEpoch[s] = 2 => mvccVisible /\ rev = "done"
+  /\ \A s \in Sess : snap[s] = "grant" => snapEpoch[s] = 1
+  /\ \A s \in Sess : snap[s] = "revoked" => mvccVisible /\ snapEpoch[s] \in {1, 2}
+  /\ \A s \in Sess : snap[s] = "none" => snapEpoch[s] = 0
+  /\ \A s \in Sess : snapEpoch[s] = 2 => mvccVisible /\ rev = "done"
+  /\ \A s \in Sess : (snap[s] /= "none" /\ tranAfter[s]) => snap[s] = "revoked" /\ snapEpoch[s] = 2
+  /\ \A s \in Sess : tranEpoch[s] = 2 => mvccVisible /\ rev = "done"
+  /\ \A s \in Sess : keptEpoch[s] = 2 => mvccVisible /\ rev = "done"
+  /\ \A s \in Sess : (pc[s] = "aucheck" /\ tranAfter[s]) => tranEpoch[s] = 2
+  /\ \A s \in Sess : auc[s] = "grant" => keptEpoch[s] = 1 /\ (~tranAfter[s] \/ checkPending[s])
+  /\ \A s \in Sess : (auc[s] = "grant" /\ ~checkPending[s]) => ~tranAfter[s]
+  /\ \A s \in Sess : hadCached[s] => (auc[s] /= "none" \/ pc[s] \in {"ausnap1", "ausnap2", "aucomp"})
+  /\ \A s \in Sess : (hadCached[s] /\ rev \in {"idle", "updated", "aborted"}) => keptEpoch[s] = 1
+  /\ \A s \in Sess : (pc[s] = "aucheck" /\ rev \in {"idle", "updated", "aborted"}) => tranEpoch[s] = 1
+  /\ \A s \in Sess : (pc[s] = "aucheck" /\ snap[s] /= "none") => tranEpoch[s] = snapEpoch[s]
+  /\ \A s \in Sess : (~checkPending[s] /\ pc[s] \notin {"ausnap1", "ausnap2", "aucomp"}) => auc[s] /= "none"
+  /\ \A s \in Sess : (keptEpoch[s] /= 0 /\ pc[s] \notin {"ausnap1", "ausnap2", "aucomp"}) => auc[s] /= "none"
+  /\ \A s \in Sess : pc[s] \in {"ausnap1", "ausnap2", "aucomp"} =>
+       (keptEpoch[s] \in {1, 2}
+        /\ (rev \in {"idle", "updated", "aborted"} => keptEpoch[s] = 1)
+        /\ (snap[s] = "grant" => keptEpoch[s] = 1)
+        /\ (tranAfter[s] => keptEpoch[s] = 2))
+  /\ \A s \in Sess : tranAfter[s] => rev = "done" /\ mvccVisible /\ authEpoch = 2
 
 =============================================================================
