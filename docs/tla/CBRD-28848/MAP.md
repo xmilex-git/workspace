@@ -78,6 +78,12 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `RuntimeMemManager.mutant-kill-ineligible.cfg` | C14 | Allows Stage 2 to select an ineligible (system/non-normal) session |
 | `RuntimeMemManager.mutant-no-session-cleanup.cfg` | C3 | Leaves `untunable[t]` unfreed when `CompleteSessionKill` marks session `idle` |
 | `RuntimeMemManager.witness-session-kill.cfg` | `MonitorEscalateKill` | Proves idle session holder exceeding `HardLimit` escalates from `grace` to `killed` |
+| `RuntimeMemManager.mutant-fallback-small.cfg` | C14 | Allows small-session fallback (`<= 4 MiB`) when no large victim exists |
+| `RuntimeMemManager.mutant-interrupt-smaller.cfg` | C14 | Skips ineligible top holders before coverage calculation, exposing smaller eligible sessions |
+| `RuntimeMemManager.mutant-no-unmark-cancel.cfg` | C4 | Keeps marked session timers active when active memory drops back to or below `HardLimit` |
+| `RuntimeMemManager.witness-ineligible-shield.cfg` | `MonitorAbortLargest` (shield) | Proves an ineligible top holder covering the excess shields smaller normal sessions |
+| `RuntimeMemManager.witness-multi-victim.cfg` | `MonitorAbortLargest` (multi) | Proves discounted expected reclaim (`call + idle/8`) selects multiple victims when one does not cover excess |
+| `RuntimeMemManager.witness-unmark-cancel.cfg` | `MonitorCancelAbort` | Proves dropping back to or below `HardLimit` cancels marked sessions immediately |
 | `ParallelRuntimeMem.mutant-omit-worker.cfg` | C5 | Omits worker allocations from coordinator's combined `qParallelTotal` |
 | `ParallelRuntimeMem.mutant-orphan-worker.cfg` | C6 | Lets coordinator finish while a parallel worker is still busy |
 | `ParallelRuntimeMem.mutant-leak-pool.cfg` | C7 | Skips trimming worker's `wFreeable` down to `WorkerIdleCap` on pool return |
@@ -110,15 +116,15 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 
 ## Result
 
-- Date: 2026-12-20 (`--final --workers 8` full check after Option C session-level limit, `VIEW StateView` projection over witness-only history flags in `RuntimeMemManager.cfg`/`scale-1.cfg`, and `ade47bccc8`)
-- Verdict: **`RESULT: OK` (`50/50` cfgs passed)** (TLAPS 요청 없음):
-  - Run ID: `CBRD-28848-20261220-065323-4186551` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261220-065323-4186551`, full `--final`, 0 failed; `ParallelRuntimeMem` and `QueryCtxHandoff` cached hits from `CBRD-28848-20261220-053735-3813881`)
+- Date: 2026-12-20 (`--final --workers 8` full check after 4 MiB floor, ineligible top-holder shielding, `call + idle/8` multi-victim reclaim, 2s interrupt delay, and unmark cancellation in `b90e7f5360`)
+- Verdict: **`RESULT: OK` (`56/56` cfgs passed)** (TLAPS 요청 없음):
+  - Run ID: `CBRD-28848-20261220-075402-138020` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261220-075402-138020`, full `--final`, 0 failed; `ParallelRuntimeMem` and `QueryCtxHandoff` cached hits from `CBRD-28848-20261220-074347-119630`)
 - Spec SHA-256:
-  - `RuntimeMemManager.tla`: `7e37349c3eea1d7ea9e9748f5daa4bcdff7091a93275a8322f9561da57bff134`
+  - `RuntimeMemManager.tla`: `fc347442f54471967d69857d69de9d407455d6548c35e62070b13e813a93d495`
   - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
   - `QueryCtxHandoff.tla`: `c2b152c27ebefd7b86610433aa944bb60df67e12dffbdf6362e131679bd2e202`
 - Summary per module:
-  - `RuntimeMemManager` (24/24 PASS): main PASS (`771,893/106,388`, depth 45, 12s, `VIEW StateView`), `scale-1` PASS (`61,860,207/6,068,842`, depth 48, 498s, `Ineligible={"t3"}`, `VIEW StateView`), **15/15 mutants killed** (incl. `mutant-abort-bystander` → `C8_OptionCSessionLimit` depth 7, `mutant-kill-ineligible` → `C8_OptionCSessionLimit` depth 6, `mutant-no-session-cleanup` → `C3_IdleClean` depth 7, `mutant-concurrent-shrink-double-sub` → `C1_AccountingExact` depth 7, `mutant-no-cancel-on-confirm` → `C4_ReclaimBeforeAbort` depth 9, `mutant-stale-bound-on-untunable` → `C7_BoundFresh` depth 6), **6/6 witnesses reached** (incl. `witness-cursor-bypass` depth 9, `witness-session-kill` depth 6), **`apalache-indinv` PASS (25s)**.
-  - `ParallelRuntimeMem` (8/8 PASS): main PASS (`21,681/3,876`, depth 24, 2s), `scale-1` PASS (`177,603/24,876`, depth 27, 3s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (5s)**.
-  - `QueryCtxHandoff` (18/18 PASS): main PASS (`6,068,469/778,485`, depth 23, 44s), `scale-1` PASS (`12,179,165/1,492,615`, depth 25, 72s), **9/9 mutants killed**, **6/6 witnesses reached**, **`apalache-indinv` PASS (10s)**.
-- Note on `StateView`: `RuntimeMemManager.cfg` and `RuntimeMemManager.scale-1.cfg` use `VIEW StateView` to project out the 6 pure witness-only history booleans (`shrankOnce`, `abortedOnce`, `reclaimedOnce`, `policyToggledOnce`, `cursorBypassedOnce`, `sessionKilledOnce`); no safety invariant or transition guard reads them. All `witness-*.cfg` and `apalache-indinv.cfg` omit `VIEW StateView`.
+  - `RuntimeMemManager` (30/30 PASS): main PASS (`928,507/124,580`, depth 38, 13s, `VIEW StateView`), `scale-1` PASS (`33,808,717/3,344,932`, depth 40, 276s, `Ineligible={"t3"}`, `VIEW StateView`), **18/18 mutants killed** (incl. `mutant-fallback-small` → `C8_OptionCSessionLimit` depth 7, `mutant-interrupt-smaller` → `C8_OptionCSessionLimit` depth 8, `mutant-no-unmark-cancel` → `C4_ReclaimBeforeAbort` depth 9, `mutant-abort-bystander` → `C8_OptionCSessionLimit` depth 7, `mutant-kill-ineligible` → `C8_OptionCSessionLimit` depth 6, `mutant-no-session-cleanup` → `C3_IdleClean` depth 7, `mutant-concurrent-shrink-double-sub` → `C1_AccountingExact` depth 7, `mutant-no-cancel-on-confirm` → `C4_ReclaimBeforeAbort` depth 10, `mutant-stale-bound-on-untunable` → `C7_BoundFresh` depth 5), **9/9 witnesses reached** (incl. `witness-ineligible-shield` depth 7, `witness-multi-victim` depth 7, `witness-unmark-cancel` depth 9, `witness-cursor-bypass` depth 9, `witness-session-kill` depth 6), **`apalache-indinv` PASS (31s)**.
+  - `ParallelRuntimeMem` (8/8 PASS): main PASS (`21,681/3,876`, depth 24, 3s), `scale-1` PASS (`177,603/24,876`, depth 27, 5s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (12s)**.
+  - `QueryCtxHandoff` (18/18 PASS): main PASS (`6,068,469/778,485`, depth 25, 57s), `scale-1` PASS (`12,179,165/1,492,615`, depth 25, 68s), **9/9 mutants killed**, **6/6 witnesses reached**, **`apalache-indinv` PASS (20s)**.
+- Note on `StateView`: `RuntimeMemManager.cfg` and `RuntimeMemManager.scale-1.cfg` use `VIEW StateView` to project out the 9 pure witness-only history booleans (`shrankOnce`, `abortedOnce`, `reclaimedOnce`, `policyToggledOnce`, `cursorBypassedOnce`, `sessionKilledOnce`, `ineligibleShieldedOnce`, `multiVictimSelectedOnce`, `unmarkCancelledOnce`); no safety invariant or transition guard reads them. All `witness-*.cfg` and `apalache-indinv.cfg` omit `VIEW StateView`.
