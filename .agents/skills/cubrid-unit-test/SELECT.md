@@ -57,7 +57,7 @@ graph are the tree's), then runs the selected items (`just unit-test <mode> -R <
 
 ## When the whole suite runs
 
-At a ticket's last commit, at a map's final gate, on exit 3, when a map is made (`just unit-map` after
+At a ticket's last commit, once at the start of a map's final gate (not again for each fix round inside it, P59), on exit 3, when a map is made (`just unit-map` after
 `just unit-test`), and when a full run is the only evidence a reviewer will take. Otherwise the selected items are the
 unit-test evidence of a commit.
 

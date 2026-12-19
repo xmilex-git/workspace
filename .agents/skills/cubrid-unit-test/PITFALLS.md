@@ -615,3 +615,9 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   `reads_keys ()` before the keys and for "Enter transaction id" before VEOF passed 5/5 repeats of the item and its
   `_mc` twin at -j4 with two builds running.
 - Source: ws-746
+
+### P59 — the whole unit suite rerun for every fix round of the final gate
+- Rule: A fix round inside a map's final gate (a CI failure fixed, a review finding fixed) runs the selected items of its own commits (`just unit-select <last pushed head>`) and goes on to sync, push and `/run all`; the whole suite ran once when the gate started and is not run again per round.
+- Applies at: When the whole suite runs
+- Case (2026-12-20, #662): after `/run all` #8 went green, ws-662 committed two more fold fixes (`bf1922aa84`, `fe47f77128`), ran their targeted items (optdebug and release 97/97) and the memory check, and then started the whole fold+tla suite in both modes again, reading "at a map's final gate" as every commit of the gate. The user: "유닛테스트 왜 또 전체로 돌리고있냐; 빨리빨리진행안시켜?". The run was stopped and the lane went on to sync, push and `/run all`.
+- Source: orchestrator

@@ -162,8 +162,9 @@ label. The agent runs that one line and takes its result; no rule outside the to
 - After a pre-landing rebase (`<old-base>` → `<new-base>`), follow `WORKSPACE=<wt> just gate-plan <old-base> <new-base>` verbatim (rerun only what `[RERUN]` lists and paste `[REUSE + EVIDENCE]` into the landing report, #739/#740).
 - A develop merge into the fold runs `tools/fold-v2/statics-census.sh <pre-merge tree> <merge tree> <worktree> <develop ref>` on two optdebug trees and judges every line before landing: a NEW SHARED variable is safe only when nothing writes it after server boot or it is synchronized, a NEW TLS one ends each session as the thread began it or goes into `tls_Kept`, and an UNLISTED file goes into `test_fold_statics` SOURCES; develop's `CUB_THREAD_LOCAL` is empty, so a variable develop marks with it is a process variable in the fold until the merge makes it `thread_local` or the session's. (P55)
 - A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a ticket's last
-  commit, at a map's final gate, when the change touches a build file outside a `unit_tests` module (exit 3), and
-  when the map is rebuilt; otherwise the selected items are the unit-test evidence of the change.
+  commit, once at the start of a map's final gate, when the change touches a build file outside a `unit_tests` module (exit 3), and
+  when the map is rebuilt; otherwise the selected items are the unit-test evidence of the change. (P59)
+- Rule: A fix round inside a map's final gate (a CI failure fixed, a review finding fixed) runs the selected items of its own commits (`just unit-select <last pushed head>`) and goes on to sync, push and `/run all`; the whole suite ran once when the gate started and is not run again per round.
 - A changed function that no item executes, in a file some item executes, stops the selective run (exit 2): add a
   test that executes it in the same change, commit, measure that test's items with `just unit-map -R '<items>'` (a
   partial map of HEAD, laid over the full map) and select again; it is never covered by running everything. A changed
