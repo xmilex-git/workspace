@@ -20,6 +20,9 @@ One model, `StatusRows`: the published row's status part, the reader's scan, the
 | C1 | A BUSY row `cubrid broker status` shows has the text (function name, SQL) of the request whose start time it has, never the text of an earlier request. | safety | user decision 2026-12-10 (ticket body: "BUSY 이면 다음 줄 `SQL: ...`"); develop `broker_monitor.c` `appl_info_display` prints `log_msg` of the CAS's current request |
 | C2 | No session is in one listing twice. | safety | ticket body: one row per session, as a CAS row; `handle_session_status` comment (`adoption.cpp:1780`) |
 | C3 | A session that had a row from the start of a listing to its end is in the listing, unless a server did not answer. | safety | ticket acceptance ("세션 목록을 낸다"); `control_status` comment (`broker_direct.cpp:1253`: a server that does not answer leaves its sessions out) |
+| C4 | `TotalEqualsAppliedSum`: once no non-atomic update is in flight, `shm_appl->brd_num_*` equals the exact sum of applied `SESSION_END` totals. | safety | `15a554d7c8` `broker_direct.cpp` (`__atomic_add_fetch`) |
+| C5 | `AllEndedPreservedWhenIdle`: once all sessions retire and apply, `shm_appl->brd_num_*` equals the sum of all sessions' work. | safety | `15a554d7c8` `driver_session.cpp` `publish_stats` + `adoption.cpp` `SESSION_END` |
+| C6 | `MonitorNoUnderCountRetired`: monitor's `live + shm` total is never less than the work of sessions retired before the monitor started. | safety | `15a554d7c8` `broker_monitor.c` `set_monitor_items` |
 
 Not claimed: a session that starts or ends during a listing is in it or not (`adoption.cpp:1781`); the counters
 of a row are those of the last request boundary (C4 of `CBRD-27430-B2`, unchanged: `stats = row` is still one
@@ -100,6 +103,9 @@ Environment: no fairness is assumed (safety only).
 | `StatusRows.mutant-keep-text` | `registry_publish_request` sets the state and the start and leaves the text of the request before | `BusyOneRequest` | C1 |
 | `StatusRows.mutant-page-ge` | the page takes tokens `>= after_token` | `NoDuplicate` | C2 |
 | `StatusRows.mutant-no-sort` | the page is any 16 rows above `after_token`, not the smallest | `NoneMissed` | C3 |
+| `MonitorTotals.mutant-non-atomic-add` | splits `brd_num_*` add into unsynchronized read and write | `TotalEqualsAppliedSum` | C4 |
+| `MonitorTotals.mutant-no-retire-publish` | omits `publish_stats` at `retire:` before `SESSION_END` | `AllEndedPreservedWhenIdle` | C5 |
+| `MonitorTotals.mutant-read-before-barrier` | reads `brd_num_*` before `direct_status_rows` FIFO barrier | `MonitorNoUnderCountRetired` | C6 |
 
 ## Witnesses
 
@@ -242,3 +248,16 @@ Spec sha256:
 Trace runs: engine `d02e7f1a2b` + events, optdebug install `CUBRID-cas-fold-v2-679tla`, server port 1704.
 
 Not covered by the model: the row's counters (C4 of `docs/tla/CBRD-27430-B2`), several servers behind one broker (one listing per channel, in sequence), the monitor's printing.
+
+### `MonitorTotals` (`15a554d7c8`, C4–C6)
+
+2026-12-19, `tools/tla/tla-check --final docs/tla/CBRD-27430-status`: **`RESULT: OK`**, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-status-20261219-184028-1908926` (all `StatusRows*`/`StatusRowsPaths*`/`StatusRowsTrace*` cached).
+
+- `MonitorTotals.cfg`: 3813/1844 states, depth 14 (1 s). `MonitorTotals.scale-3.cfg`: 303086/113177 states, depth 22 (4 s).
+- `MonitorTotals.apalache-indinv`: PASS (5 s). TLAPS 요청 없음.
+- 3 mutants rejected by TLC and 3/3 killed by `tools/tla/mutant-paths` (`no_retire_publish`, `non_atomic_add`, `read_before_barrier`; `RESULT: OK`).
+- 2 witnesses reached (`witness-all-retired`, `witness-mixed-live-retired`).
+- Spec refinement: replaced `mLive' = totalWork - retiredBeforeM` with `liveWork` (work of sessions in `{"live", "published"}`) so a session retiring after `MStart` is not double-counted against `shmTotal`.
+- Unit path tests: `tla_MonitorTotals*` 10/10 PASS (`+ _mc`); `tla_StatusRows*` regression PASS.
+- Spec sha256: `MonitorTotals.tla` `4b92e131436b...`.

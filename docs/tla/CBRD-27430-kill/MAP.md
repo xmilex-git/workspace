@@ -28,6 +28,9 @@ statement that sleeps its whole time.
 | C1 | `KilledSeesInterrupt` | safety | When KILL TRANSACTION has returned, the driver's request the session was serving when its socket was shut has the transaction's interrupt before it, or has taken it, or has ended. | #687 item 8 and its resolution criterion ("KILL TRANSACTION ... develop CAS 와 같은 시간 안에 문장을 끝낸다"); develop `connection_worker.cpp` `handle_connection_close` → `net_server_wakeup_workers` |
 | C2 | `KilledNotAsleep` | safety | When KILL TRANSACTION has returned, that request is not suspended in SLEEP without a wake before it. | #687 items 7 and 8; `arithmetic.c` SLEEP ("a query cancel wakes this thread at once via logtb_set_tran_index_interrupt()") |
 | C3 | `NoAbortUnderRequest` | safety | The shutdown starts the abort of a transaction only on a count taken while its session thread was outside a request. | #687 item 3' (`log_manager.c` `log_abort_all_active_transaction`: "워커가 남은 트랜잭션은 abort 를 미룸") |
+| C4 | `NoRetrySlamAfterObservedReuse` | safety | Once `xlogtb_kill_tran_index` has signaled a transaction, if a `TR_TABLE_CS` snapshot observes a different occupant (different `client_id`, or different `trid` when `target_client_id < 0`), it never calls `logtb_slam_transaction` again and finishes with `killed`. | `b7ec9cc997` (`cbrd_27299`) |
+| C5 | `StopWhenSlotEmptyAfterSignal` | safety | Once `xlogtb_kill_tran_index` has signaled a transaction, if a snapshot observes an empty slot it finishes with `killed` rather than `not_found`. | `b7ec9cc997` `log_tran_table.c` |
+| C6 | `MismatchBeforeSignalErrors` | safety | Before signaling, a user/host/pid mismatch never calls `logtb_slam_transaction` and returns `ER_CSS_KILL_DOES_NOTMATCH`. | `b7ec9cc997` `log_tran_table.c` |
 
 Not claimed:
 
@@ -111,6 +114,9 @@ Environment assumptions: none. No liveness claim, so no fairness.
 | `mutant-wake-first` | the wake before the interrupt: the sleeper checks, finds none, and suspends between the two. The wake `net_server_wakeup_workers` sends to a counted thread (`ns`, `THREAD_SLEEP_FUNC_SUSPENDED` in its switch) would reach that sleeper too, so the mutant takes both away: C2 holds by either the order or the second wake | `KilledNotAsleep` (C2) |
 | `mutant-pool-only` | the count leaves session threads out (before the change) | `NoAbortUnderRequest` (C3) |
 | `mutant-pool-only-kill` | the same, with the gated kill | `KilledSeesInterrupt` (C1) |
+| `KillRetry.mutant-pid-only` | pre-fix `b7ec9cc997`: retry checks only user/host/pid, ignoring `client_id`/`trid` | `NoRetrySlamAfterObservedReuse` (C4) |
+| `KillRetry.mutant-no-signal-empty-ok` | returns `not_found` when slot is empty even after `signaled` | `StopWhenSlotEmptyAfterSignal` (C5) |
+| `KillRetry.mutant-mismatch-slams` | slams on initial user/host/pid mismatch instead of returning error | `MismatchBeforeSignalErrors` (C6) |
 
 ## Witnesses
 
@@ -191,3 +197,15 @@ Items: one per `witness-*` cfg (6), `mutant-*` cfg (6) and `witness-trace-*` cfg
   (handed to [폴드 하네스를 unit_tests/fold 로 옮긴다](https://github.com/xmilex-git/workspace/issues/697)).
 - sha256: `KillWake.tla` `4489f7d3798b…`, `KillWakeTrace.tla` `b944a16b0e36…`, `KillWakeTraceData.tla`
   `8191775e3600…`.
+
+### `KillRetry` (`b7ec9cc997`, C4–C6)
+
+2026-12-19, `tools/tla/tla-check --final docs/tla/CBRD-27430-kill`: **`RESULT: OK`**, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261219-182042-1890501` (all `KillWake*`/`KillWakeTrace*` cached).
+
+- `KillRetry.cfg`: 5307/2670 states, depth 11. `KillRetry.scale-3.cfg`: 23316/10734 states, depth 15.
+- `KillRetry.apalache-indinv`: PASS (4 s). TLAPS 요청 없음.
+- 3 mutants rejected by TLC and 3/3 killed by `tools/tla/mutant-paths` (`pid_only`, `no_signal_empty_ok`, `mismatch_slams`; `RESULT: OK`).
+- 4 witnesses reached (`witness-empty-after-signal`, `witness-mismatch`, `witness-reuse-stops`, `witness-same-client-retries`).
+- Unit path tests: `tla_KillRetry*` 14/14 PASS (`+ _mc`); `tla_KillWake*` regression PASS.
+- Spec sha256: `KillRetry.tla` `6fd487484a4e...`.
