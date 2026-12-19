@@ -32,7 +32,7 @@ CAS 폴드(CBRD-27430, PR 7837)는 드라이버와 csql의 경로만 서버로 �
 14. **도구 쪽 코드는 `libcubridsa` 안에 있다.** `cub_admin`은 옮긴 유틸리티의 CS 실행에서도 `libcubridsa`를 열고(`UTIL_FUNCTION_ARG.thin`), 그 안의 유틸리티 함수가 thin csql의 접속·요청 코드(`csql_wire.c`)로 서버에 붙는다. 새 라이브러리는 만들지 않았다. 결정 5의 작은 공용 라이브러리가 생기면(U4) 거기로 옮길지 그때 정한다.
 15. **요청은 thin csql의 요청 틀에 얹은 sub-command 하나다.** `CAS_FC_CSQL_REQUEST`의 `CAS_CSQL_SUB_UTILITY`가 유틸리티 이름, 정수 4개, 문자열 3개를 싣고, 서버의 `util_server_request ()`(`util_cs.c`를 서버 라이브러리에도 컴파일)가 그 세션의 스레드에서 유틸리티를 돌려 출력 파일·stdout·stderr·유틸리티 로그로 갈 텍스트를 청크로 돌려준다. 값의 뜻은 유틸리티마다 정한다. 주기적으로 찍는 유틸리티(`statdump -i`)는 한 요청 안에서 돌며 주기마다 부분 프레임을 보내고, 도구의 SIGINT는 thin csql의 취소로 그 요청을 끝낸다.
 16. **비밀번호 없이 DBA로 돌던 유틸리티는 접속 헤더의 표시로 그것을 말한다.** 도구가 `UTIL_CONNECT_TRUST_OS_USER`를 싣고 비밀번호를 비워 보내면, 서버는 그 연결이 로컬 직결(`SO_PEERCRED`가 자기 OS 사용자)이고 client type이 관리 유틸리티일 때만 비밀번호 검사를 끄고 DBA로 로그인시킨다. 비밀번호를 준 실행은 그 비밀번호를 검사하고, `killtran`의 kill은 표시 없이 가서 지금처럼 DBA 비밀번호를 요구한다. 소켓 파일의 권한(0700)이 다른 OS 사용자를 먼저 막는다.
-17. **`paramdump`의 client 구역은 서버 안 세션의 값이다.** 도구는 더 이상 DB client가 아니므로 자기 프로세스의 값을 찍지 않고, 서버가 그 세션의 client 파라미터를 찍는다. 옮기기 전과 6줄이 다르다: `error_log`·`call_stack_dump_activation_list`는 서버 프로세스의 값이 되고, `intl_number_lang`·`intl_date_lang`·`intl_collation`·`timezone`은 빈 값으로 나온다(fat client는 접속 때 DB의 언어와 서버 타임존을 자기 사본에 써 넣었고, 폴드 세션은 비워 두고 쓸 때 DB 기본값을 읽는다 — 동작하는 값은 같다).
+17. **`paramdump`의 client 구역은 서버 안 세션의 값이다.** 도구는 더 이상 DB client가 아니므로 자기 프로세스의 값을 찍지 않고, 서버가 그 세션의 client 파라미터를 찍는다. 옮기기 전과 5줄이 다르다: `error_log`는 서버 프로세스의 값이 되고, `intl_number_lang`·`intl_date_lang`·`intl_collation`·`timezone`은 빈 값으로 나온다(fat client는 접속 때 DB의 언어와 서버 타임존을 자기 사본에 써 넣었고, 폴드 세션은 비워 두고 쓸 때 DB 기본값을 읽는다 — 동작하는 값은 같다).
 
 ## U1에서 정한 것 (2026-12-07, [U1 서버 작업형 유틸리티](https://github.com/xmilex-git/workspace/issues/667))
 
@@ -184,7 +184,7 @@ develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작�
 ## 귀결
 
 - 설계안(2026-11-23) 18장의 "applylogdb와 관리 유틸리티의 접속 경로는 당분간 지금의 내부 인터페이스를 유지한다"와 어긋난다. [설계안 검토 티켓 #657](https://github.com/xmilex-git/workspace/issues/657)의 피드백으로 넘긴다.
-- 스펙 변화 목록(QA test.md·매뉴얼)에 들어가는 것: `db_*` CS 접속 단절, 다른 OS 계정의 유틸리티 실행 거절(결정 10), heartbeat status의 pid 칸과 HA 데몬 프로세스의 소멸(결정 12), `tranlist`·`lockdb`의 Process id 칸이 서버의 pid인 것(결정 83), `loaddb`가 출력하는 도구 자신의 파일 이름(`/dev/fd/N` 등)이 `/proc/<pid>/...`인 것(결정 84), `paramdump` client 구역의 6줄(결정 17).
+- 스펙 변화 목록(QA test.md·매뉴얼)에 들어가는 것: `db_*` CS 접속 단절, 다른 OS 계정의 유틸리티 실행 거절(결정 10), heartbeat status의 pid 칸과 HA 데몬 프로세스의 소멸(결정 12), `tranlist`·`lockdb`의 Process id 칸이 서버의 pid인 것(결정 83), `loaddb`가 출력하는 도구 자신의 파일 이름(`/dev/fd/N` 등)이 `/proc/<pid>/...`인 것(결정 84), `paramdump` client 구역의 5줄(결정 17), thin csql의 DDL audit 줄(`csql_<db>_ddl.log`)의 pid 칸이 서버의 pid인 것.
 - 스펙 변화 목록에 U3가 더하는 것: 서버가 내려가 있는 동안의 로그 수신 중단(결정 31), `ha_apply_max_mem_size`가 재는 대상(결정 32), 멈추지 않는 수신기·적용기를 중지하면 60초 뒤 서버가 재기동되는 것(결정 33).
 - 스펙 변화 목록에 원격 지정이 더하는 것: 원격 관리 명령·thin csql의 비밀번호가 SSL 없이는 평문으로 가는 것(결정 45), 접속 프레임 제한 시간(결정 46).
 - 스펙 변화 목록에 원격 파일 처리가 더하는 것: 원격 지정 `unloaddb`의 해시 파일이 명령을 실행한 호스트가 아니라 서버의 임시 영역에 생기는 것(결정 63).
@@ -194,3 +194,4 @@ develop의 `applylogdb`·`copylogdb`·`applyinfo`는 새 프로세스라 시작�
 - `applylogdb`를 서버 안으로 옮기는 U3이 가장 큰 조각이고 동시성에 닿는 변경이다(ADR 0082): 결정 11·12 위에서 TLA+ 모델로 시작한다.
 - 작성자의 추정(사용자의 이유가 아님): 폴드가 client 소스를 서버 라이브러리에도 넣어 같은 코드가 server·sa·cs로 세 번 컴파일되는 상태가 이 결정으로 두 번(server·sa)이 된다.
 - 결과(#662 최종 게이트, 2026-12-19, fork `cas-fold-v2` `52598c4200`): 브로커 세션의 오류가 서버 에러 로그로만 가서 CAS 에러 로그(`<ERROR_LOG_DIR>/<브로커>_<n>.err`)가 비어 있던 결함을 develop 동작으로 되돌렸다(스펙 변화가 아니다). `<n>`은 세션이 임대한 SQL 로그 번호(결정 83)라 살아 있는 세션끼리 겹치지 않고, 한 파일에 쓰는 세션이 하나뿐이어서 develop의 열기와 `error_log_size` 회전(`.bak`)이 그대로 적용된다. client 절반의 오류는 그 파일에만, 서버 요청 안의 오류는 서버 로그에 쓰고, 요청이 응답으로 돌려준 오류는 그 파일에도 쓴다(develop CAS는 응답에 실린 오류를 자기 로그에 다시 썼다). 파일은 세션의 첫 오류에서 연다(develop CAS는 첫 접속 때 빈 파일을 만든다). 확인: `cbrd_26218`의 -440 8건이 develop 답지와 같고, `bug_bts_13994` `err_log_dir`가 통과한다.
+- 결과(#662 CI #3, 2026-12-19, fork `cas-fold-v2` `a7f442d17d`): 결정 17의 `call_stack_dump_activation_list`는 이제 develop과 같다. 서버와 같이 쓰고 사용자가 바꿀 수 있으며 세션이 갖지 않는 파라미터는 client 구역에 client 프로세스가 파일에서 읽은 값(`sysprm_read_client_values`)을 보여, `SET SYSTEM PARAMETERS`나 csql `;set`으로 바뀐 서버 값은 server 구역에만 보인다(오케스트레이터 2026-12-19, 결정 75의 원칙). thin csql 세션은 DDL을 csql처럼 `csql_<db>_ddl.log`에 `pid|user|...` 형식으로 남기고, pid 칸은 서버의 pid다(결정 83과 같은 이유).
