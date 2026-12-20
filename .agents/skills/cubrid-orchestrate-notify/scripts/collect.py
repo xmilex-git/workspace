@@ -30,8 +30,6 @@ TC_GATE = "Check TC PRs"
 CONFLICT_PREFIX = "conflict with "
 # TC Pin's comment on a merged engine PR whose TC PR it could not merge (CUBRID/cubrid#9130).
 BOT_STOP_MARK = "<!-- tc-pin stopped "
-# Transition (ADR 0093): the TC gate blocks only on a real TC conflict once this PR (CUBRIDQA-1742) has merged; before
-# it the gate stays red until we merge the TC PRs. Delete with the skills' Transition sections: then always on.
 # JIRA status a triaged issue reaches; an issue becomes work only in it (P5).
 CONFIRMED = "Confirmed"
 # The skills' JIRA credential file (cubrid-jira-issue-write, jira-phase.sh), read when the environment has none (P13).
