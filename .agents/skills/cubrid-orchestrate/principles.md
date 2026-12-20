@@ -794,3 +794,13 @@ is applied, and its provisional status is carried into what it decides.
   for 7837's ready, not done, and asks nothing.
 - **Case (2026-12-20):** after `/run all` #9 of #662, ws-662 asked to open the APIS issue and three PRs (options:
   now as draft, now ready, hold). The user: "PR 7837이 draft를 벗어날 때까지 보류".
+
+## An agy session that runs out of quota moves to a Claude session
+
+- **Rule:** when an agy work session stops on its quota ("Individual quota reached"), its work moves at once to a
+  Claude work session of the same route that reads the agy session's state file and continues from it; the
+  orchestrator does not wait for the reset or switch the agy session's model. Other agy sessions that have no work
+  before the reset are left alone, and a line routed to one of them is held until the reset.
+- **Case (2026-12-20):** ws-658 (#658 harnesses, agy) hit its quota with H4/H5 and the TSan triage left, reset in
+  1h42m. Offered: wait for the reset (recommended), switch agy's model, or move to Claude. The user: "Claude 세션으로
+  옮김".
