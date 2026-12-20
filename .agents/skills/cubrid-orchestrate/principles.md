@@ -14,6 +14,15 @@ is applied, and its provisional status is carried into what it decides.
   -1180, recreate fails after a crash): `cubrid todo`. Workspace #691 (3+ HA nodes, a restarted applylogdb loses
   its applier-table slot, failover loses committed rows): the user. The user: "너무 좀 심한 오류인 경우엔
   cubrid-todo(CTO TRIAGE)로 넘기고, HA는 내가 이게 얼마나 심한건지 모르겠어서 일단 나로 올리고 나중에 보려고".
+- **Rule, our team's work goes to shparkcubrid:** a CBRD that is our team's work is assigned to `shparkcubrid`
+  before the two rules above are weighed. Our team's work means one of two things: an issue in the optimizer or the
+  query executor, or a regression of an issue that one of our seven team members carried out. The seven are not
+  recorded yet; when the origin issue's assignee is not plainly one of us, ask once and write the names here.
+- **Case (2026-12-21):** two develop defects that #658's harnesses found were filed on the user's direct request
+  (the 2026-12-14 bar below is unchanged; "이번 2건만"): JDBC REPEATABLE READ falls to the default isolation after
+  a lost connection, and a partition-scan assert aborts the server. The user named shpark as assignee: "우리팀일이면
+  shpark (우리팀 일이란, optimizer나 query executor 쪽의 이슈거나, 아니면 우리팀 7인 이 진행한 이슈에 대한
+  회귀라면 우리팀 일이라고 판단)".
 
 ## CAS fold keeps develop's behavior
 
