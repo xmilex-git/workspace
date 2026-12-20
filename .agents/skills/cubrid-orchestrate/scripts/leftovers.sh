@@ -23,7 +23,9 @@ for p in "$HOME/ctp-run-out/$(basename "$root")"/*/provenance.txt; do
   done
 done
 for n in "${nums[@]}"; do
-  for d in "$HOME"/optdebug/*"$n"* "$HOME"/release/*"$n"* "$HOME"/dev/cubrid-worktree/*"$n"* "$HOME"/dev/tc-worktree/*"$n"* \
+  # tsan installs, nix GC roots (.git_ignored_dir/<route>-nix) and port-claim confs are named by the route too (ws-658)
+  for d in "$HOME"/optdebug/*"$n"* "$HOME"/release/*"$n"* "$HOME"/tsan/*"$n"* "$HOME"/dev/cubrid-worktree/*"$n"* \
+    "$HOME"/dev/tc-worktree/*"$n"* "$root"/.git_ignored_dir/*"$n"* "$root"/.git_ignored_dir/conf/*"$n"*.conf \
     "$root"/.git_ignored_dir/scratch/*"$n"* "$root"/.git_ignored_dir/scratch/tc-author/*"$n"*; do
     named "$d" "$n" && echo "$d"
   done
