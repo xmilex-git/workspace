@@ -39,6 +39,7 @@ new move path; Q5 claims C1–C5, plus a mutant that drops the decrement of the 
 | C9 | `DbaNotBlocked` | safety | A DBA connection is never refused because waiting SSL logins hold every reserve seat. | #672 Q14 (3): the wait leaves a reserve seat for a DBA |
 | C10 | `KnownNormalOnly`, witness `NotReturned` | safety + witness | A connection its broker hands over again after its login went back (SESSION_RETURN) never enters the reserve: its next admission takes a normal seat only. | #672 D14 / Q14 (3): the returned cleartext non-DBA waits at its broker for a normal seat |
 | C11 | `DbaNotHeld` | safety | A new connection does not wait at its broker behind connections that wait for a normal seat only, so a DBA reaches a free reserve seat while non-DBA connections wait there. | #672 resolution condition "가득 찬 서버에 DBA 가 붙는다" (orchestrator 2026-12-14); found by `test_fold_dba_reserve_connects` on 2026-12-14, which the models of the seats (the broker's list, no DBA) and of the reserve (no broker list) each missed |
+| C12 | `Seats` (mutant `read_after_dealloc`), witness `NotReusedEntry` | safety + witness | `css_free_conn` reads `client_type` and `fold_seat` from locals saved before `css_dealloc_conn` returns the entry to the LIFO free list and unlocks `css_Rwlock_free_conn_anchor`, so concurrent reuse of that entry (`css_make_conn` setting `DB_CLIENT_TYPE_UNKNOWN` or a new seat) cannot leak or decrement the wrong seat. | #750 (ADR 0082); found by ws-658 seat probe on `aa763905c4` |
 
 Not claimed: which connection a normal seat given back moves over (seats are pools, as the admin rule's are), the
 order of the admin rule and the reserve in that move (the admin rule is first, `css_Conn_rules` order), and the
@@ -55,16 +56,21 @@ Shared state, all under `css_Conn_rule_lock` (`connection_sr.c`):
 | `cnt.a` | `css_Conn_rules[1].num_curr_conn` (admin rule, CR_NORMAL_FIRST) | same |
 | `cnt.rc` | `css_Conn_rules[CSS_CR_DBA_RESERVE_IDX].num_curr_conn` (CR_NORMAL_FIRST, admits no client type: `css_is_no_client`) | `css_increment_num_conn_fold`, `css_settle_fold_seat`, `css_decrement_num_conn_fold`, the CR_NORMAL_ONLY move |
 | `cnt.k` | `css_Dba_reserve_admitted` | the three fold functions |
-| `seat[x]` | the session's seat: `seat` local of `handle_handoff` / `handle_direct_connect`, then `session_params::seat`, then `conn->fold_seat` (`CSS_FOLD_SEAT_RULE` = normal or admin by client type, `_DBA_RESERVE` = res, `_NONE` after a cut) | single owner: the adoption thread until `session_start_release`, then the session thread |
-| `pc[x]` | where the session is: `adm` from the adoption to `registered = true` (`driver_session.cpp`), `in` after its `css_settle_fold_seat` | control state |
+| `seat[x]` | the session's seat: `seat` local of `handle_handoff` / `handle_direct_connect`, then `session_params::seat`, then `conn->fold_seat` (`CSS_FOLD_SEAT_RULE` = normal or admin by client type, `_DBA_RESERVE` = res, `_NONE` after a cut); in `css_free_conn`, the local copies `client_type` and `fold_seat` saved before `css_dealloc_conn` | single owner: the adoption thread until `session_start_release`, then the session thread |
+| `connSeat[x]` | the entry's `client_type`/`fold_seat` fields while `pc[x] = "freeing"`, after `css_dealloc_conn` returned it to the LIFO free list and unlocked `css_Rwlock_free_conn_anchor` | session thread on `Dealloc`/`KillDealloc`, then any `Admit` via `MayReuse` (simulating `css_make_conn` / `css_initialize_conn` / `driver_session_run`) |
+| `reusedEntry` | ghost boolean set when `FreeRel` sees `connSeat[x] # seat[x]` | `FreeRel` |
+| `pc[x]` | where the session is: `adm` from the adoption to `registered = true` (`driver_session.cpp`), `in` after its `css_settle_fold_seat`, `freeing` between `css_dealloc_conn` and `css_decrement_num_conn_fold` (when `ReuseWindow = TRUE`) | control state |
 
 | Action | Code | One step because |
 |---|---|---|
 | `Admit` (normal, res, admin, refused) | `adoption.cpp` `handle_handoff` → `css_increment_num_conn_fold` (`connection_sr.c`); `handle_direct_connect` the same | the whole decision is one `css_Conn_rule_lock` section; a refusal sends `HANDOFF_REJECT CLIENTS_EXCEEDED` after it, outside the lock, touching no counter |
 | `Login` (kept, moved, cut) | `driver_session.cpp` `driver_session_run` after `registered = true` → `css_settle_fold_seat (&conn->fold_seat, au_is_dba_group_member (Au_user))` | `is_dba` is the session's own state read before the call; the decision, the move and the cut's give-back are one `css_Conn_rule_lock` section (Q3); the -669 reply and the retire come after it |
 | `LoginFail` | an adoption undone after its seat: `adopt.clients_exceeded` choice, thread creation failure, a stop's refusal, a failed ACK (`adoption.cpp` `handle_handoff`), the stop's refusal of a direct connect (`handle_direct_connect`); `driver_session_run`'s missing thread entry and missing conn entry; a failed login, SSL handshake or health check (`goto retire` → `css_free_conn`) | each calls `css_decrement_num_conn_fold` with the seat the admission took: one `css_Conn_rule_lock` section |
-| `End` | `driver_session_run` `retire:` → `css_free_conn` → `css_decrement_num_conn_fold (conn->client_type, conn->fold_seat)` | one section; the conn flag is the session thread's own |
-| `Kill` | `KILL TRANSACTION` (`css_wake_session_of_tran`), the server's stop (`manager::stop` shuts the session's fd down), the client's process killed: the request loop ends, `retire:` as `End` | the same call as `End` |
+| `End` | `driver_session_run` `retire:` → `css_free_conn` → `css_decrement_num_conn_fold (client_type, fold_seat)` (atomic when `ReuseWindow = FALSE`) | one section on configs without entry reuse (`scale-2`, `ssl`) |
+| `Kill` | `KILL TRANSACTION` (`css_wake_session_of_tran`), the server's stop (`manager::stop` shuts the session's fd down), the client's process killed: the request loop ends, `retire:` as `End` (atomic when `ReuseWindow = FALSE`) | the same call as `End` |
+| `Dealloc` / `KillDealloc` | `css_free_conn` step 1 when `ReuseWindow = TRUE`: `css_dealloc_conn(conn)` returns the entry to the LIFO free list and unlocks `css_Rwlock_free_conn_anchor` | models the reuse window before `css_decrement_num_conn_fold` |
+| `MayReuse` (in `Admit`) | `css_make_conn` popping a freed entry (`css_initialize_conn` sets `DB_CLIENT_TYPE_UNKNOWN`, then `driver_session_run` writes the new seat) | runs inside `Admit` whenever a connection is in `"freeing"` and `ReuseWindow = TRUE` |
+| `FreeRel` | `css_free_conn` step 2 when `ReuseWindow = TRUE`: `css_decrement_num_conn_fold` reads `connSeat[x]` under `read_after_dealloc` (pre-fix) or `seat[x]` (fixed local snapshot) | one `css_Conn_rule_lock` section |
 | `DecN` (in `Rel`) | `css_decrement_num_conn_internal`, `CR_NORMAL_ONLY` case: the loop over `CR_NORMAL_FIRST` rules (admin first, then the reserve), else `num_curr_conn--` | called inside the caller's section |
 | `Rel` | `css_decrement_num_conn_fold`: `RULE` → `css_decrement_num_conn` by client type; `DBA_RESERVE` → `css_Dba_reserve_admitted--`, then a moved session gives its normal seat back (`DecN`) or the reserve seat (`num_curr_conn--`); `NONE` → nothing | one section |
 | `Held` (in `Admit`) | `broker_direct.cpp` `brd_dispatch_job`: a new connection (`!pj->waiting`) is parked behind its database's wait list only when a job there is not `normal_seat_only`; the returned ones (`seat_return`, `normal_seat_only`) are the model's `known` idle connections | the check and the park are one `waits_mutex` section |
@@ -89,7 +95,8 @@ their `css_free_conn` gives back what develop gave back.
 | crash / `kill -9` of the server | not applicable | the counters are process memory and die with it |
 | spurious wakeup | not applicable | no condition wait |
 | concurrent DML, vacuum, checkpoint, HA log apply, nested statement | not applicable | no page, version or snapshot read |
-| a seat given back while a login decides | yes | `End`/`Kill` of another connection between this connection's `Admit` and `Login` (the move of Q3 meets the move of `DecN`: `witness-moved`, `witness-dba-moved`) |
+| a seat given back while a login decides | yes | `End`/`Kill` (or `FreeRel`) of another connection between this connection's `Admit` and `Login` (the move of Q3 meets the move of `DecN`: `witness-moved`, `witness-dba-moved`) |
+| `css_free_conn` entry reused between `css_dealloc_conn` and `css_decrement_num_conn_fold` | yes (`ReuseWindow = TRUE` in `DbaReserve`, `scale-freeconn`, `apalache-indinv`, `mutant-read-after-dealloc`, `witness-reused-entry`, `DbaReserveTrace*`; `FALSE` in `scale-2`/`ssl` to keep state space bounded) | `Dealloc`/`KillDealloc`, `MayReuse`, `FreeRel` |
 
 ## Mutants
 
@@ -109,6 +116,7 @@ their `css_free_conn` gives back what develop gave back.
 | `mutant-wait-no-cap` | `wait_no_cap` | the SSL wait without its bound (`css_fold_seat_wait_begin` admits every SSL login) | violation `DbaNotBlocked` (C9) |
 | `mutant-returned-takes-reserve` | `returned_takes_reserve` | a returned connection's admission without `normal_only` | violation `KnownNormalOnly` (C10) |
 | `mutant-behind-returned` | `behind_returned` | `brd_dispatch_job` parks a new connection behind any waiting one, the returned ones too (the code before 2026-12-14) | violation `DbaNotHeld` (C11) |
+| `mutant-read-after-dealloc` | `read_after_dealloc` | `css_free_conn` reads `conn->client_type` and `conn->fold_seat` after `css_dealloc_conn` unlocked the free list (`FreeRel` reads `connSeat[x]` instead of `seat[x]`; pre-fix `aa763905c4`) | violation `Seats` (C12) |
 
 C8's count is checked by `WaitCap` itself and its bound by `wait_no_cap` through C9. C3, C5 and C6 are each a consequence the mutants above also break where they break `Seats`; no mutant targets
 them alone: C3's guard is the reserve's bound (`no_reserve_cap` turns a refusal into an admission, never the
@@ -127,6 +135,7 @@ other way), C5 is `Seats` with no seat held, and C6's alternative (cut without t
 | `witness-finished` | the run to its end: every client made its connections and none holds a seat |
 | `witness-waited` | an SSL login got a normal seat after a wait in its reserve seat |
 | `witness-returned` | C10: a returned connection admitted again, on a normal seat |
+| `witness-reused-entry` | C12: `FreeRel` runs after `MayReuse` overwrote the freed entry (`connSeat[x] # seat[x]`) |
 
 ## Dead expressions
 
@@ -138,14 +147,16 @@ other way), C5 is `Seats` with no seat held, and C6's alternative (cut without t
 | DbaReserve.tla:168, DbaReserve.tla:169, DbaReserve.tla:170 | `Login`'s branch of `mutant-login-any-move` only |
 | DbaReserve.tla:165, DbaReserve.tla:166, DbaReserve.tla:185, DbaReserve.tla:187, DbaReserve.tla:188, DbaReserve.tla:189, DbaReserve.tla:190, DbaReserve.tla:191, DbaReserve.tla:192, DbaReserve.tla:193, DbaReserve.tla:194 | the SSL wait (`Login`'s wait branch, `WaitEnd`) in `DbaReserve.cfg` (`SSL = {}`, `R` 1: no wait below R - 1 = 0): it fires in `DbaReserve.ssl.cfg` and `scale-2` (`SSL` {u3}, `R` 2) |
 | DbaReserve.tla:134 | the admin refusal (the admin seat taken and the normal seats full) in `scale-2`, which has one admin client: it fires in `DbaReserve.cfg` (two admins) |
+| `End` / `Kill` (`ReuseWindow = FALSE`) | disabled when `ReuseWindow = TRUE` (`DbaReserve`, `scale-freeconn`); replaced by `Dealloc`/`KillDealloc` + `FreeRel` |
+| `Dealloc` / `KillDealloc` / `FreeRel` (`ReuseWindow = TRUE`) | disabled when `ReuseWindow = FALSE` (`scale-2`, `ssl`); replaced by atomic `End`/`Kill` |
 
 ## Bounds
 
 `DbaReserve.cfg`: Users {u1, u2}, Dbas {d1}, Admins {t1, t2} (two, so the admin refusal is reached), `MaxN` 1,
-`R` 1, 2 connections per client, 1 kill. `scale-2`: Users {u1, u2, u3}, Dbas {d1}, Admins {t1}, `MaxN` 2, `R` 2.
-The trace cfgs: 11 users, 3 DBA users, 3 admin clients, `MaxN` 10, `R` 2, 6 connections each, no kill.
+`R` 1, 2 connections per client, 1 kill, `ReuseWindow` TRUE. `scale-2`: Users {u1, u2, u3}, Dbas {d1}, Admins {t1}, `MaxN` 2, `R` 2, `ReuseWindow` FALSE. `scale-freeconn`: Users {u1, u2}, Dbas {d1}, Admins {t1}, SSL {}, `MaxN` 1, `R` 2, 2 connections per client, 1 kill, `ReuseWindow` TRUE. `ssl`: `ReuseWindow` FALSE.
+The trace cfgs: 11 users, 3 DBA users, 3 admin clients, `MaxN` 10, `R` 2, 6 connections each, no kill, `ReuseWindow` TRUE (`DbaReserveTrace.tla` runs an unlogged `DeallocEv` before each `Rel` of an `"in"` connection).
 The inductive check (Apalache, `apalache-indinv`): the role sets of the main cfg, `MaxN` 1..3, `R` 0..3,
-`MaxRounds` 1..3, `MaxKill` 0..2.
+`MaxRounds` 1..3, `MaxKill` 0..2, `ReuseWindow` TRUE.
 
 ## Trace validation
 
@@ -178,6 +189,26 @@ as DIRECT_CONNECT; the fold items `test_fold_dba_reserve_*` drive it through a b
 `css_free_conn` call as `End`).
 
 ## Result
+
+2026-12-20, after adding `ReuseWindow`, `connSeat`, `reusedEntry`, `Dealloc`/`KillDealloc`/`FreeRel`/`MayReuse`,
+C12, `mutant-read-after-dealloc`, `witness-reused-entry`, and `DbaReserve.scale-freeconn.cfg` (#750, ADR 0082),
+`tools/tla/tla-check --final docs/tla/CBRD-27430-reserve`: `RESULT: OK`, run
+`.git_ignored_dir/scratch/tla/CBRD-27430-reserve-20261220-204534-314153` (34/34 PASS; `DbaReserve.apalache-indinv`
+by Apalache, 26 s). TLAPS 요청 없음. Engine: `cf750` branch `ws750` `36b3fcbbe6` (on `aa763905c4`).
+Spec sha256: `DbaReserve.tla` `21f5c3c4f38c…`, `DbaReserveTrace.tla` `61a1d84dcb4b…`, `DbaReserveTraceData.tla` `104ce0f4c76c…`.
+
+| cfg | Distinct / generated states | Depth |
+|---|---|---|
+| `DbaReserve` (`ReuseWindow = TRUE`) | 8,959,958 / 52,433,178 | 29 |
+| `scale-2` (`SSL = {u3}`, `ReuseWindow = FALSE`) | 3,016,725 / 20,911,624 | 26 |
+| `scale-freeconn` (`ReuseWindow = TRUE`) | 1,643,027 / 9,027,689 | 26 |
+| `ssl` (`ReuseWindow = FALSE`) | 1,074,811 / 6,631,553 | 26 |
+| `witness-finished` | 408,915 / 1,997,674 | 15 |
+| `witness-reused-entry` | 265 / 336 (violation `NotReusedEntry` at depth 6) | 6 |
+| `mutant-read-after-dealloc` | 299 / 375 (violation `Seats` at depth 6) | 6 |
+| `DbaReserveTrace.witness-trace-run1` (`ReuseWindow = TRUE`) | 1,002 / 1,429 | 84 |
+
+The runs below are the records before #750.
 
 2026-12-14, after the SSL wait in the reserve seat, `known` (normal_only), C8–C10 and then C11 (`DbaNotHeld`, the
 broker's park behind returned connections) were added (#672, Q14 = 3), `tools/tla/tla-check

@@ -43,21 +43,33 @@ LoginEv ==
           \/ Ev.out = "moved" /\ seat'[x] = "normal"
           \/ Ev.out = "cut" /\ pc'[x] = "idle"
 
+(* An unlogged Dealloc step runs immediately before a Rel event of an "in" connection so that FreeRel matches it. *)
+DeallocEv ==
+  /\ i < Len(TraceLog) /\ Ev.a = "Rel"
+  /\ \A w \in Conns : pc[w] # "freeing"
+  /\ LET roles == IF Ev.ct = "admin" THEN {Admins} ELSE {Users, Dbas}
+         f == IF Ev.seat = "res" THEN "res" ELSE IF Ev.ct = "admin" THEN "admin" ELSE "normal" IN
+     \E S \in roles :
+       /\ Holding(S, f, "in") # {}
+       /\ Dealloc(Pick(Holding(S, f, "in")))
+       /\ i' = i
+
 RelEv ==
   LET f == IF Ev.seat = "res" THEN "res" ELSE IF Ev.ct = "admin" THEN "admin" ELSE "normal"
       roles == IF Ev.ct = "admin" THEN {Admins} ELSE {Users, Dbas} IN
-  \E S \in roles, p \in {"adm", "in"} :
+  \E S \in roles, p \in {"adm", "freeing"} :
     /\ Holding(S, f, p) # {}
     /\ LET x == Pick(Holding(S, f, p)) IN
-         IF p = "adm" THEN LoginFail(x) ELSE End(x)
+         IF p = "adm" THEN LoginFail(x) ELSE FreeRel(x)
 
 Logged ==
-  /\ i < Len(TraceLog)
-  /\ i' = i + 1
-  /\ \/ Ev.a = "Admit" /\ AdmitEv
-     \/ Ev.a = "Login" /\ LoginEv
-     \/ Ev.a = "Rel" /\ RelEv
-  /\ After
+  \/ DeallocEv
+  \/ /\ i < Len(TraceLog)
+     /\ i' = i + 1
+     /\ \/ Ev.a = "Admit" /\ AdmitEv
+        \/ Ev.a = "Login" /\ LoginEv
+        \/ Ev.a = "Rel" /\ RelEv
+     /\ After
 
 TSpec == TInit /\ [][Logged]_TVars
 
