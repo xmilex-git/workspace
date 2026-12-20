@@ -79,6 +79,7 @@ The incidents behind every `(P<n>)` are in `PITFALLS.md`; a new lesson goes ther
 - Plan cache `Fix` and `Unfix` counts of `cubrid plandump` are compared only over runs whose `Inserts` delta is 0: `xcache_insert ()` starts a new entry fixed without counting the fix, so Fix lags Unfix by the inserts. (P40)
 - A smoke that needs out-of-row (OOS) values writes incompressible values, because `repeat ('x', N)` compresses and never goes out of row. (P41)
 - A leak is measured with `enable_memory_monitoring=yes` and `cubrid memmon -o <file> <db>` (malloc totals by file:line) around repeated runs, never by RSS, which misses untouched malloc pages, nor by a private-heap count, which misses malloc. (P42)
+- Before starting `cub_server` with `enable_memory_monitoring=yes`, `cd` into a scratch directory (never the workspace root), because `mmon_finalize ()` writes `finalize_dump.txt` into the server process's working directory on stop and trips `just hygiene-check`. (P45)
 
 ## Reporting a triage (Phase 5)
 

@@ -318,3 +318,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Instrumenting
 - Case (2026-09-29, PR 8009 review): a reviewer claimed worker scans leaked; release 616c704bd, 4 workers × 3 partitions, 100 runs showed 0 growth at scan_manager.c:1336 and page_buffer.c:857 in `cubrid memmon`, and gdb counted 60 opens and 60 closes.
 - Source: memory:xasl-clone-pool-shared-by-px-workers
+
+### P45 — enable_memory_monitoring=yes writes finalize_dump.txt in cub_server's cwd
+- Rule: Before starting `cub_server` with `enable_memory_monitoring=yes`, `cd` into a scratch directory (never the workspace root), because `mmon_finalize ()` writes `finalize_dump.txt` into the server process's working directory on stop and trips `just hygiene-check`.
+- Applies at: Instrumenting
+- Case (2026-12-20, workspace #750 / PR #7837): `run-mmon-smoke.sh` started `cubrid-server-ctl.sh start` from `/home/cubrid/dev/workspace`, leaving `finalize_dump.txt` at the repository root on `cubrid server stop` and failing `just hygiene-check`.
+- Source: workspace#750
