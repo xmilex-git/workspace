@@ -24,6 +24,12 @@ is applied, and its provisional status is carried into what it decides.
   a lost connection, and a partition-scan assert aborts the server. The user named shpark as assignee: "우리팀일이면
   shpark (우리팀 일이란, optimizer나 query executor 쪽의 이슈거나, 아니면 우리팀 7인 이 진행한 이슈에 대한
   회귀라면 우리팀 일이라고 판단)".
+- **Rule, already filed by someone else:** when the duplicate search finds the defect already filed in another
+  person's issue, the filing stops there: no new issue, no comment with our measurements, no fix PR. The session
+  cleans up and closes. Recommend this.
+- **Case (2026-12-21):** dev-rr-iso reproduced the JDBC REPEATABLE READ loss on develop and found it as APIS-1132
+  "현상 1" (assignee hwanyseo, Confirmed). It asked to post its measurements and the trade-off of two fixes as a
+  comment (recommended yes). The user: "댓글 없이 종료".
 
 ## CAS fold keeps develop's behavior
 
