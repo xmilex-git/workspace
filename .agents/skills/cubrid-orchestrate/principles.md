@@ -804,3 +804,11 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-20):** ws-658 (#658 harnesses, agy) hit its quota with H4/H5 and the TSan triage left, reset in
   1h42m. Offered: wait for the reset (recommended), switch agy's model, or move to Claude. The user: "Claude 세션으로
   옮김".
+
+## A PR of the user's that shparkcubrid was asked to review merges only after his review
+
+- **Rule:** when `shparkcubrid` is among the requested reviewers of the user's engine PR, the PR is not brought to
+  the user as mergeable until he has reviewed it, even when CI is green and another reviewer approved; the session
+  closes as waiting for approval (P6) and the notifier's review line reopens it.
+- **Case (2026-12-20):** PR 9330 (CBRD-28848): CI green at b90e7f5360, hornetmj APPROVED, TC PRs approved, perf A/B
+  passed; asked "PR 9330 머지할까요?", the user: "shpark 리뷰전에는 머지안한다".
