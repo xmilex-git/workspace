@@ -53,6 +53,15 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-09):** #693, a remote `loaddb` stopped (SIGSTOP) and `killtran`ed: develop prints the total line
   and "Server no longer responding." three times, the fold only the message once; both exit 3. Recommended to
   accept it as a #662 spec-change line; the user: "줄 출력하게 ㄱㄱ".
+- **Rule, a session cut by force:** when an operator cut a client's session by force (`killtran`, a dropped
+  connection) while the server lives, the error text, error code and exit code the client shows next match
+  develop only when the fix is cheap: inside the client's own error path, with a signal it already has. When it
+  needs a server change, a new protocol message or a new probe, it is not fixed and becomes a #662 spec-change line
+  (no data effect). A summary line the tool holds is still printed (the rule above). Other failure-path output
+  keeps develop's.
+- **Case (2026-12-20):** #750 D, a thin csql `killtran -f`ed mid-script: develop prints -224 on the next statement
+  and goes on (rc 0), the fold -111 twice and "Exiting ..." (rc 1). Sent as a fix; the user: "이거 이렇게
+  안고쳐도되긴하는데, 작업량 많으면 관둬", and asked for its reach: "세션이 강제로 끊긴 경우만".
 - **Rule, a wait develop spread over its CASes:** when matching develop's unbounded wait would make one stalled
   server hold a broker thread that every new connection of that broker shares, the fold bounds the wait by
   `connection_timeout` (`-1` keeps it unbounded) and records the difference as a #662 spec-change line; a
