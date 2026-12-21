@@ -328,8 +328,7 @@ finish
     session sets trace on and prints `show trace` after `show exec statistics all` (SHOW TRACE restarts the
     statistics), and the checks require 1 and 2 `HASH BUILD #N (..., method: memory)` lines (fix 1/2 with
     dirties still 0, pre 0).
-21. A loop whose statements must fail on every execution runs `csql -e` (`--error-continue`); without it
-    csql exits at the first error.
+21. In its default single-line mode csql runs each statement of a heredoc or an `-i` file on its own and goes on after a failed one (exit code 0); `-c` and `--no-single-line` stop at the first failed statement (exit code 1), and `-e` (`--error-continue`) makes `-c` go on after a failed execution but not after a syntax error, which runs none of a `-c` string. A loop whose statements must fail on every execution therefore runs a heredoc or `-i` file in the default mode, or `-c` with `-e`, and a check reads csql's errors from its stderr, where each starts a line with `ERROR: `.
 22. The b-tree user-page count the server checks is one more than `SHOW INDEX CAPACITY`'s
     `Num_total_page` for a non-empty index (3→4, 2→3); a page-count check asserts a range, not an
     exact value (CBRD-27100).

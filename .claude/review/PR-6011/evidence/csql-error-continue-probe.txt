@@ -1,0 +1,14 @@
+syn_stdin                    rc=0   stdout_markers=[S1_before S2_after ] stderr_ERROR_lines=1
+syn_stdin_nosingle           rc=1   stdout_markers=[] stderr_ERROR_lines=1
+syn_i                        rc=0   stdout_markers=[S1_before S2_after ] stderr_ERROR_lines=1
+syn_i_nosingle               rc=1   stdout_markers=[] stderr_ERROR_lines=1
+syn_i_e                      rc=0   stdout_markers=[S1_before S2_after ] stderr_ERROR_lines=1
+syn_c                        rc=1   stdout_markers=[] stderr_ERROR_lines=1
+syn_c_e                      rc=1   stdout_markers=[] stderr_ERROR_lines=1
+run_stdin                    rc=0   stdout_markers=[R1_before R2_after ] stderr_ERROR_lines=1
+run_stdin_nosingle           rc=1   stdout_markers=[R1_before ] stderr_ERROR_lines=1
+run_i                        rc=0   stdout_markers=[R1_before R2_after ] stderr_ERROR_lines=1
+run_i_nosingle               rc=1   stdout_markers=[R1_before ] stderr_ERROR_lines=1
+run_i_e                      rc=0   stdout_markers=[R1_before R2_after ] stderr_ERROR_lines=1
+run_c                        rc=1   stdout_markers=[R1_before ] stderr_ERROR_lines=1
+run_c_e                      rc=1   stdout_markers=[R1_before R2_after ] stderr_ERROR_lines=1
