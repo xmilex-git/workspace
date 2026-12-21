@@ -817,6 +817,11 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-20, round 2):** the termination grace after the call abort (Oracle Free: about 33 s). The user:
   "30초가 코드 안에 적혀있는걸 디컴파일로 확인한다면 30초" — a measured number is taken only once the engine's
   code shows it; the private decompile notes are the proof, the public text cites the measurement.
+- **Case (2026-12-21, round 3, shparkcubrid's review):** the parameter rules. Q1 off value: Oracle's explicit
+  `pga_aggregate_limit=0` = no limit, unset = automatic → chosen over shpark's `-1`. Q2 floors: offered target ≥ 10M
+  with limit ≥ 64M (recommended, so CI can still hit the hard limit) or Oracle as is; the user chose "Oracle 그대로
+  (limit≥2G)". Q3 limit below target: rejected like Oracle (recommended, chosen). Oracle's observed rule wins even
+  where it costs a TC its CI run; the TC then proves what it can and the rest is checked locally and said so.
 
 ## An abort for a resource limit reports the engine's existing error for that resource
 
