@@ -864,3 +864,22 @@ is applied, and its provisional status is carried into what it decides.
   closes as waiting for approval (P6) and the notifier's review line reopens it.
 - **Case (2026-12-20):** PR 9330 (CBRD-28848): CI green at b90e7f5360, hornetmj APPROVED, TC PRs approved, perf A/B
   passed; asked "PR 9330 머지할까요?", the user: "shpark 리뷰전에는 머지안한다".
+
+## An incremental review waits for the part the last round withheld approval on
+
+- **Rule:** when the author's answer to my review names the one item my last round withheld approval on (TCs, a
+  measurement) as still coming, and the engine head has not moved, no review session is opened: the round would end
+  unapproved again. The hold goes into `orchestrate-pending.md` with what ends it (the TC PRs carrying files, or the
+  author's next comment, which the notifier reports).
+- **Case (2026-12-21):** PR 9333 (CBRD-29150, soheejung-cs): round 1 COMMENT 6435958865 said "approve when the TCs
+  land"; the author's 7904215627 fixed the body at the same head 557e26c03b and said the TCs come after a SQLancer
+  campaign. Orchestrator's own decision.
+
+## A review that carries nothing to answer does not wake a session
+
+- **Rule:** an APPROVED review with an empty body and no inline comments, on a PR whose session is idle or closed,
+  is not sent down: it is recorded in `orchestrate-pending.md` and passed with the next line that does wake that
+  session (its CI result), so the session's merge-readiness check reads it then.
+- **Case (2026-12-21):** Hamkua approved TC private-ex #5970 and engine PR 9349 at 39650db5a3 with empty bodies
+  while cbrd-29127 sat idle on `CI 대기`; both were held and the session read them when `/ci-test-result-handle 9349`
+  went down. Orchestrator's own decision.
