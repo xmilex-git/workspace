@@ -37,6 +37,16 @@ is applied, and its provisional status is carried into what it decides.
   fixed the NULL shapes and the partition assert but not `c0 IN (e, c0 + ?)` with an ENUM element. Offered: comment
   on CBRD-29150 (recommended), a separate CBRD and PR, or report only. The user chose the comment.
 
+## A scope question on an optimizer cost issue is answered after seeing how Oracle handles it
+
+- **Rule:** when the assignee of an optimizer issue I reported proposes to narrow its completion condition or split
+  it because one cost setting cannot serve two workloads, the reply is not chosen at once: a session first analyzes
+  how Oracle handles the same trade-off (observed plans and statistics on Oracle Free, public documents), compares
+  what CUBRID has, and drafts the reply with a recommendation for the user to approve.
+- **Case (2026-12-21):** CBRD-28459 (shpark, 4781849): re-miss price ×4 fixes TPC-H Q9 but slows JOB 19c, and Q3/Q7
+  cold stay; he asked to adjust the completion condition or split the issue. Offered: split (recommended), adjust
+  only, keep open. The user: "이거 오라클에서는 어떤지 분석하는 세션 열어서 답장 준비하자".
+
 ## CAS fold keeps develop's behavior
 
 - **Rule:** in CAS fold work (map #618) admission, authentication, security and wire protocols stay as develop
