@@ -650,3 +650,12 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   validator rejects, counted 10 heap allocations in `xasl_plan_validate ()`, which allocates nothing; the other 39
   rejections counted 0. One `er_set` in `main` after `er_init` made it 0.
 - Source: cbrd-28930
+
+### P62 — a test of a check that another check also answered
+- Rule: A test of one check feeds an input that only that check refuses, proven by a mutant that removes that check alone: an input another check also refuses lets the mutant survive, and the test proves nothing about the check it names.
+- Applies at: Proof of a fix
+- Case (2026-12-22, CBRD-28931): `RowsetUnpack.LayoutThatDiffersIsRefused` fed a rowset (VARCHAR, INTEGER) a list
+  (INTEGER, VARCHAR). The mutant that dropped the type and FIXED-kind checks of `ru_bind_layout ()` survived, because
+  the SLICE-kind check refused the swap on its own. A rowset (BIGINT, VARCHAR) on the same list, the same kind with
+  another type, failed under the mutant and is the case the type check needs.
+- Source: cbrd-28931
