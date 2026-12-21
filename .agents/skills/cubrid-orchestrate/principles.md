@@ -917,3 +917,15 @@ is applied, and its provisional status is carried into what it decides.
   design.md graph (orchestrator): 28982 → 28930 → 28931 → 28932 → 28984 → 28962 → 28983 → 28963 → 28985. The EPIC's
   `unit_tests/exec` counts as a large program's own suite (cubrid-unit-test P9); its `unit_tests/tla_paths` stays
   retired.
+
+## A sub-task design older than an accepted ADR on the same mechanism follows the ADR
+
+- **Rule:** when a work session implements a design draft (an EPIC sub-task's design.md) that predates an
+  accepted ADR owning the same mechanism, the ADR wins: the session builds only what the ADR leaves to it, behind
+  an adapter when the ADR's code is not on its base yet, and does not merge the other ticket's unmerged PR into its
+  branch; the departure is written in the ticket's progress comment.
+- **Case (2026-12-22):** CBRD-28932 design.md (12-15) planned an independent server-wide work-memory pool to avoid
+  closed PR #9229's allocator coupling; ADR 0099 (12-17, CBRD-28848 = PR 9330) later split the allocator from the
+  work memory manager and gave it the server-wide pre-reservation, global bound and shrink. Orchestrator's own
+  decision: EXEC_MEM_MGR is the executor-side interface only, with existing per-operator parameters as ceilings on
+  the develop-based fork until CBRD-28848 lands.
