@@ -70,4 +70,4 @@ TC 파일 검토:
 | 수정 전 `f6cac31231` (11.5.0.2710, 로컬 install 하드링크 사본, sha256 `42ed5d2e...`, campaign conf + 위 고정값) | optdebug | `sql` head 2파일 + 16384행 사본 | head NOK 2/2 (답지 차이 32, 28줄), 짝 비교 DIFF: 기본 5, 7, 8, 13 / merge 1, 4, 6, 8, 9, 12, 13. 16384행: 기본 5, 7, 8, 9, 13 / merge 같음 |
 
 - 수정 전 빌드에서 merge Case 13 `EXECUTE`의 trace에 `Query Plan:` 줄이 없는 것은 그 빌드의 trace 형식 차이로, 행 판정과 무관하다. merge Case 8의 rewritten query 한 줄 차이는 PR 본문대로 CBRD-28221(#4484) 몫이다.
-- 증거: `.git_ignored_dir/scratch/pr5261/evidence/` (`.result`, 로그, `twins-summary.txt`). CI 실행은 이 PR에 없다 (TC 단독 PR, Greptile check만).
+- 실행 산출물(`.result`, 로그)은 리뷰 뒤 지웠고, 짝 비교 결과는 위 표에 남긴다. CI 실행은 이 PR에 없다 (TC 단독 PR, Greptile check만).
