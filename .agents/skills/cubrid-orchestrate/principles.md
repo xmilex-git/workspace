@@ -46,6 +46,12 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-21):** CBRD-28459 (shpark, 4781849): re-miss price ×4 fixes TPC-H Q9 but slows JOB 19c, and Q3/Q7
   cold stay; he asked to adjust the completion condition or split the issue. Offered: split (recommended), adjust
   only, keep open. The user: "이거 오라클에서는 어떤지 분석하는 세션 열어서 답장 준비하자".
+- **Rule, the reported symptom stays a completion condition:** when such an issue is split, the symptom I reported
+  (here SF10 12G Q3/Q7 cold) goes into the new issue's completion condition, even when the analysis shows the new
+  issue's first mechanism does not fix it; the new issue then has to cover that mechanism too. Recommend keeping it.
+- **Case (2026-12-21):** the Oracle analysis (clustering factor) recommended splitting CBRD-28459 and leaving Q3/Q7
+  12G cold out of the new issue until the clustering factor lands (recommended). The user posted the reply but chose
+  "완료 조건에 남김".
 
 ## CAS fold keeps develop's behavior
 
