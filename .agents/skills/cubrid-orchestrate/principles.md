@@ -891,3 +891,12 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-21):** Hamkua approved TC private-ex #5970 and engine PR 9349 at 39650db5a3 with empty bodies
   while cbrd-29127 sat idle on `CI 대기`; both were held and the session read them when `/ci-test-result-handle 9349`
   went down. Orchestrator's own decision.
+
+## A reply on my PR tags the reviewer it answers
+
+- **Rule:** every reply on the user's own PR opens with `@<login>` of the reviewer it answers, so the reviewer
+  learns the answer is there; a session reporting "no mentions" as a check is corrected. Untagged replies already
+  posted get one PR comment tagging each reviewer who has not reviewed since (edits notify nobody). Rule text:
+  cubrid-pr-review P68.
+- **Case (2026-12-21):** PR 9330 / 9349 replies went out untagged; the user: "리뷰 답변할때 리뷰한사람 태그해서
+  답변해야지 저렇게하면 누가아냐". Orchestrator tagged shparkcubrid on both (7906505458, 7906506043).

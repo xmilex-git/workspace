@@ -441,3 +441,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 3c (TC-only PR)
 - Case (2026-12-21, CUBRID/cubrid-testcases#5262 / CBRD-27674, work session cbrd-27674): the archive had no tarball for `d6ca98121^`, and the borrowed `~/optdebug/CUBRID-cbrd27593-pre` was deleted by its owner session between two commands. `a06e9f5af5` minus `set_flag (result, CANNOT_BUILDVALUE_OPT)` in `sibling_check` failed all 22 parallel queries of the file with -588 (`gather: buildvalue`), the two Case 9 equality forms included, which the pre-fix 2747 build could not judge because CBRD-27759 (fixed after the fix) stopped their compile; the twins, Case 8 and the Case 11 heap control matched the answer. Approve 6437019224.
 - Source: review session judgment
+
+### P68 — replies on the user's PR did not tag the reviewer
+- Rule: A reply on the user's own PR opens with `@<login>` of the reviewer whose comment it answers (the thread's first comment, or the review whose body it answers), so the reviewer is notified that the answer is there; a reply round that answers several reviewers tags each in their own threads. Replies already posted without the tag are not edited (an edited mention notifies nobody): one PR comment tags each reviewer who has not reviewed since, naming the head and how many threads were answered.
+- Applies at: Replying on your own PR
+- Case (2026-12-21, CUBRID/cubrid#9330 / CBRD-28848, agy cbrd-28848; CUBRID/cubrid#9349 / CBRD-29127): 15 replies on 9330 (5 to shparkcubrid, 8 to soheejung-cs, 2 to hornetmj) and 2 on 9349 (shparkcubrid) went out with no mention, the session reporting "@멘션 0건" as a virtue. The user: "리뷰 답변할때 리뷰한사람 태그해서 답변해야지 저렇게하면 누가아냐". soheejung-cs and hornetmj had re-reviewed; shparkcubrid had not, so the orchestrator posted 7906505458 (9330) and 7906506043 (9349) tagging him.
+- Source: the user, to the orchestrator session
