@@ -123,7 +123,7 @@ def main():
             nm = names[int(e["repid"])]
             if rd_slot is not None:
                 reprs[row[rd_slot]] = nm
-            emit("RdHdr", repr=nm, fetch=e["fetch"], pcopy=e["pcopy"])
+            emit("RdHdr", repr=nm, fetch=e["fetch"], hit=e.get("hit", "0"), pcopy=e["pcopy"])
         elif a == "RdFetchDone":
             if e["cache"] not in caches:
                 continue

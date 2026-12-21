@@ -1,54 +1,52 @@
 TLATRACE a=BCollect p=s n=4
 TLATRACE a=BPost p=s fb=0
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=1
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=2
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=3
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=4
 TLATRACE a=BCollect p=s n=0
 TLATRACE a=BLearnHeld p=s acc=0
 TLATRACE a=RPeek p=s row=5 mode=PEEK f=0 l=0
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=A fetch=1 pcopy=1
-TLATRACE a=RdFetchHeld p=s 
-TLATRACE a=RdVal p=s src=pcopy
+TLATRACE a=RdHdr p=s repr=A fetch=1 hit=1 pcopy=0
+TLATRACE a=RdVal p=s src=page
 TLATRACE a=RChk1 p=s restart=0
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=A fetch=1 pcopy=1
-TLATRACE a=RdFetchHeld p=s 
-TLATRACE a=RdVal p=s src=pcopy
+TLATRACE a=RdHdr p=s repr=A fetch=1 hit=1 pcopy=0
+TLATRACE a=RdVal p=s src=page
 TLATRACE a=RChk2 p=s restart=0
 TLATRACE a=ROut p=s 
 TLATRACE a=RPeek p=s row=6 mode=PEEK f=0 l=0
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=A fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=A fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RChk1 p=s restart=0
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=A fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=A fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RChk2 p=s restart=0
 TLATRACE a=ROut p=s 

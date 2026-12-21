@@ -34,7 +34,10 @@
      the page.
 
    Settled (rounds 1-2, 2026-12-18): the producer copies a peeked record
-   before a fetch (InCall "producer"); the row path redoes a row when its
+   before a fetch (InCall "producer"; since the review of 2026-12-21 only
+   before a fetch that misses the cache: a lookup that holds the
+   representation fixes it with no page fix, in one step, and copies nothing;
+   Mutant "copy_every_fetch" is the head before it); the row path redoes a row when its
    page's frame or LSA changed (RowCheck "frame_lsa"); the batch's fetches
    never miss (BatchFix "hit": the plan pins every representation it learned
    until the execution ends, refuses one the cache cannot keep, and every
@@ -94,7 +97,7 @@ EXTENDS Naturals, FiniteSets
 \* apalache-type: chunkEmitted Bool
 \* apalache-type: stale Bool
 \* apalache-type: copies Int
-\* apalache-type: fetches Int
+\* apalache-type: misses Int
 \* apalache-type: badRestart Bool
 \* apalache-type: fbAfterEmit Bool
 \* apalache-type: aborted Bool
@@ -116,7 +119,8 @@ ASSUME Assm ==
   /\ FI \in {"none", "miss", "recache"}
   /\ Faults \in BOOLEAN /\ Decache \in BOOLEAN
   /\ MaxEnv \in Nat
-  /\ Mutant \in {"none", "copy_always", "no_pins", "keep_pins_on_error", "decache"}
+  /\ Mutant \in {"none", "copy_always", "no_pins", "keep_pins_on_error", "decache", "copy_every_fetch",
+                  "unpinned_lookup"}
 
 ASSUME EnvNoDecacheUnderClassLock == ~Decache \/ Mutant = "decache"
 
@@ -166,7 +170,7 @@ VARIABLES path,       \* "row" | "batch": the scan's path (a choice of the plan)
   chunkEmitted, \* ghost: a row of the chunk went out
   stale,      \* ghost: a read through a pointer whose bytes were gone
   copies,     \* ghost: record copies made for a read
-  fetches,    \* ghost: representation fetches
+  misses,     \* ghost: reads whose lookup missed the class representation cache
   badRestart, \* ghost: a row was redone though its page neither changed nor moved
   fbAfterEmit, \* ghost: a chunk was handed back after part of it went out
   aborted     \* ghost: the scan ended on an error or an interrupt
@@ -174,7 +178,7 @@ VARIABLES path,       \* "row" | "batch": the scan's path (a choice of the plan)
 pageVars == <<frame, lsa, fixed, flag, envLeft>>
 cacheVars == <<ccache, acache, plan, learnStop, pins>>
 scanVars == <<pc, r, j, coll, cs, rowStart, sel, ptr, ref, mode, vptr, vecp, rd>>
-ghostVars == <<emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit, aborted>>
+ghostVars == <<emitted, chunkEmitted, stale, copies, misses, badRestart, fbAfterEmit, aborted>>
 vars == <<path, repr, qual, pageVars, cacheVars, scanVars, ghostVars>>
 
 PagePtr == [k |-> "page", f |-> frame, l |-> lsa]
@@ -197,7 +201,7 @@ TypeOK ==
   /\ r \in Rows /\ j \in Rows /\ coll \in 0..N /\ cs \in Rows /\ rowStart \in 1..(N + 1)
   /\ mode \in {"PEEK", "COPY"}
   /\ emitted \in [Rows -> Nat]
-  /\ copies \in Nat /\ fetches \in Nat /\ envLeft \in 0..MaxEnv
+  /\ copies \in Nat /\ misses \in Nat /\ envLeft \in 0..MaxEnv
 
 -----------------------------------------------------------------------------
 (* The read: heap_attrinfo_read_dbvalues (heap_file.c) on cache c, row i.  The
@@ -215,18 +219,26 @@ StartRead(c, i, ret) ==
      /\ pc' = "rd_hdr"
 
 \* OR_GET_MVCC_REPID (recdes->data), then the recache decision; option
-\* "producer": a peeked record (area_size < 0) is copied before the fetch
+\* "producer" (heap_attrinfo_recache_record): the cache's own lookup (heap_classrepr_get_from_cache, cached_only)
+\* fixes a representation the cache holds under its mutexes, with no page fix, in this step; on a miss a peeked
+\* record (area_size < 0) is copied before the fetch that reads the class record.  FI "recache" (900001 as PR 9307
+\* placed it) lets go at every fetch: every lookup is a miss.  Mutant "copy_every_fetch": the copy on a hit too
+\* (head 73655b60a3); "unpinned_lookup": the copy decided by a lookup that fixes nothing, the fetch a later step
 RdHdr ==
   /\ pc = "rd_hdr"
   /\ LET R == repr[rd.i]
          fetch == R # "L" /\ R # acache[rd.c]
-         pcopy == rd.src.k = "page" /\ ((InCall = "producer" /\ fetch) \/ Mutant = "copy_always")
+         miss == fetch /\ (R \notin ccache \/ FI = "recache")
+         hit == InCall = "producer" /\ rd.src.k = "page" /\ fetch /\ ~miss
+                /\ Mutant \notin {"copy_every_fetch", "unpinned_lookup"}
+         pcopy == rd.src.k = "page"
+                  /\ ((InCall = "producer" /\ (miss \/ (fetch /\ Mutant = "copy_every_fetch"))) \/ Mutant = "copy_always")
      IN /\ stale' = (stale \/ ~Valid(rd.src))
         /\ rd' = IF pcopy THEN [rd EXCEPT !.src = PCOPY] ELSE rd
         /\ copies' = IF pcopy THEN copies + 1 ELSE copies
-        /\ fetches' = IF fetch THEN fetches + 1 ELSE fetches
-        /\ acache' = IF R = "L" THEN [acache EXCEPT ![rd.c] = "L"] ELSE acache
-        /\ pc' = IF fetch THEN "rd_fetch" ELSE "rd_val"
+        /\ misses' = IF miss THEN misses + 1 ELSE misses
+        /\ acache' = IF R = "L" \/ hit THEN [acache EXCEPT ![rd.c] = R] ELSE acache
+        /\ pc' = IF fetch /\ ~hit THEN "rd_fetch" ELSE "rd_val"
   /\ UNCHANGED <<path, repr, qual, pageVars, ccache, plan, learnStop, pins, r, j, coll, cs, rowStart, sel, ptr, ref,
                  mode, vptr, vecp, emitted, chunkEmitted, badRestart, fbAfterEmit, aborted>>
 
@@ -270,7 +282,7 @@ RdVal ==
   /\ vptr' = [vptr EXCEPT ![rd.c] = rd.src]
   /\ pc' = rd.ret
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ptr, ref, mode, vecp, rd,
-                 emitted, chunkEmitted, copies, fetches, badRestart, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, copies, misses, badRestart, fbAfterEmit, aborted>>
 
 \* an error (a read's: header underflow, an OOS read, the fetch, the ordered fix's re-fix; a filter's or an output
 \* column's evaluation) or an interrupt (a query cancel, a session kill; the re-fix after a let-go raises it): the
@@ -281,7 +293,7 @@ Abort ==
   /\ pc' = "cleanup"
   /\ aborted' = TRUE
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ptr, ref, mode, vptr, vecp,
-                 rd, emitted, chunkEmitted, stale, copies, fetches, badRestart, fbAfterEmit>>
+                 rd, emitted, chunkEmitted, stale, copies, misses, badRestart, fbAfterEmit>>
 
 \* qexec_clear_access_spec_list -> scan_batch_keep_free -> expr_batch_plan_free:
 \* the plan's representation references go back (option "hit")
@@ -309,14 +321,15 @@ EnvMove ==     \* the unfixed page is replaced and read again into another frame
 \* it (heap_classrepr_entry_alloc takes an entry with fcnt 0).  The attribute
 \* caches pin it through last_classrepr when that one is cached (LastCached) and
 \* through a read_classrepr other than the last one; the batch plan through pins.
-\* Enabled for the batch only: the row path never fetches a
-\* representation twice without an attribute cache holding it in between.
+\* Both paths: a row path whose caches read the last representation again
+\* holds no other one, and its next fetch of it may miss (since 2026-12-21 the
+\* copy depends on the lookup's hit, so the reuse matters to the row path too).
 EnvEvict ==
-  /\ path = "batch" /\ ~LastCached /\ pins = {}
+  /\ ~LastCached /\ pins = {}
   /\ \A c \in Caches : acache[c] = "L"
   /\ ccache # {"L"}
   /\ pc \notin {"cleanup", "ended"}
-  \* dead-ok: EnvEvict needs an entry no one pins: unreached under the plan's pins (it fires in mutant-no-pins and mutant-develop-batch-evict)
+  \* dead-ok: EnvEvict needs an entry no one pins and a representation besides the last cached: unreached when the cache keeps none (full-cache cfg) or the attribute caches pin it (last-cached cfg)
   /\ ccache' = {"L"}
   /\ UNCHANGED <<path, repr, qual, pageVars, acache, plan, learnStop, pins, scanVars, ghostVars>>
 
@@ -357,7 +370,7 @@ RPred ==        \* eval_data_filter: the predicate cache's read
   /\ pc = "r_pred"
   /\ StartRead("pred", r, "r_chk1")
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ref, mode, vptr, vecp,
-                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, misses, badRestart, fbAfterEmit, aborted>>
 
 RChk1 ==        \* the filter's verdict, then the check after eval_data_filter
   /\ pc = "r_chk1"
@@ -366,13 +379,13 @@ RChk1 ==        \* the filter's verdict, then the check after eval_data_filter
        ELSE /\ pc' = IF qual[r] THEN "r_rest" ELSE "r_next"
             /\ UNCHANGED <<mode, badRestart>>
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ptr, ref, vptr, vecp, rd,
-                 emitted, chunkEmitted, stale, copies, fetches, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, stale, copies, misses, fbAfterEmit, aborted>>
 
 RRest ==        \* heap_attrinfo_read_dbvalues on the rest cache
   /\ pc = "r_rest"
   /\ StartRead("rest", r, "r_chk2")
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ref, mode, vptr, vecp,
-                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, misses, badRestart, fbAfterEmit, aborted>>
 
 RChk2 ==
   /\ pc = "r_chk2"
@@ -381,7 +394,7 @@ RChk2 ==
        THEN Restart("r_peek")
        ELSE pc' = "r_out" /\ UNCHANGED <<mode, badRestart>>
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ptr, ref, vptr, vecp, rd,
-                 emitted, chunkEmitted, stale, copies, fetches, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, stale, copies, misses, fbAfterEmit, aborted>>
 
 ROut ==         \* fetch_val_list (PEEK) and the tuple: both caches' values
   /\ pc = "r_out"
@@ -390,7 +403,7 @@ ROut ==         \* fetch_val_list (PEEK) and the tuple: both caches' values
   /\ mode' = "PEEK"
   /\ pc' = "r_next"
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ptr, ref, vptr, vecp, rd,
-                 chunkEmitted, copies, fetches, badRestart, fbAfterEmit, aborted>>
+                 chunkEmitted, copies, misses, badRestart, fbAfterEmit, aborted>>
 
 RNext ==
   /\ pc = "r_next"
@@ -427,7 +440,7 @@ BCollect ==
             /\ vecp' = PagePtr
             /\ chunkEmitted' = FALSE
             /\ j' = rowStart /\ pc' = IF EvalReads THEN "b_eval" ELSE "b_post"
-  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, sel, ref, mode, vptr, rd, emitted, stale, copies, fetches,
+  /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, sel, ref, mode, vptr, rd, emitted, stale, copies, misses,
                  badRestart, fbAfterEmit, aborted>>
 
 \* the representation learned: kept, the walk goes on through the record; or refused (option "hit": one the cache
@@ -484,7 +497,7 @@ BEval ==        \* eb_run_chunk: a row kid's predicate cache read (heap_attrinfo
   /\ pc = "b_eval"
   /\ StartRead("pred", j, "b_evchk")
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ref, mode, vptr, vecp,
-                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, misses, badRestart, fbAfterEmit, aborted>>
 
 BEvChk ==
   /\ pc = "b_evchk"
@@ -494,7 +507,7 @@ BEvChk ==
        ELSE IF j = coll THEN pc' = "b_post" /\ UNCHANGED <<j, r, mode, fbAfterEmit>>
             ELSE j' = j + 1 /\ pc' = "b_eval" /\ UNCHANGED <<r, mode, fbAfterEmit>>
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, coll, cs, rowStart, sel, ptr, ref, vptr, vecp, rd, emitted,
-                 chunkEmitted, stale, copies, fetches, badRestart, aborted>>
+                 chunkEmitted, stale, copies, misses, badRestart, aborted>>
 
 BPost ==        \* expr_batch_run: page_was_unfixed hands the chunk back; else the selection
   /\ pc = "b_post"
@@ -507,7 +520,7 @@ BPost ==        \* expr_batch_run: page_was_unfixed hands the chunk back; else t
                  ELSE j' = Min(s) /\ pc' = "b_proj" /\ UNCHANGED <<r, mode>>
               /\ UNCHANGED fbAfterEmit
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, coll, cs, rowStart, ptr, ref, vptr, vecp, rd, emitted,
-                 chunkEmitted, stale, copies, fetches, badRestart, aborted>>
+                 chunkEmitted, stale, copies, misses, badRestart, aborted>>
 
 ProjCheck(next) ==
   IF BatchFix \in {"resume", "whole"} /\ flag
@@ -525,21 +538,21 @@ BProj ==        \* scan_batch_row_values: the predicate cache's lazy read; none 
        \* dead-ok: every cfg but proj-vectors (ProjReads FALSE) projects through the caches
        ELSE pc' = "b_emit" /\ UNCHANGED <<rd, ptr, copies, stale>>
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, r, j, coll, cs, rowStart, sel, ref, mode, vptr, vecp,
-                 emitted, chunkEmitted, fetches, badRestart, fbAfterEmit, aborted>>
+                 emitted, chunkEmitted, misses, badRestart, fbAfterEmit, aborted>>
 
 BPChk1 ==       \* then the rest cache's read
   /\ pc = "b_pchk1"
   /\ ProjCheck(StartRead("rest", j, "b_pchk2"))
   \* dead-ok: BPChk1 is unreached when the projection reads nothing (proj-vectors cfg)
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, j, coll, cs, rowStart, sel, ref, vptr, vecp, emitted,
-                 chunkEmitted, fetches, badRestart, aborted>>
+                 chunkEmitted, misses, badRestart, aborted>>
 
 BPChk2 ==
   /\ pc = "b_pchk2"
   \* dead-ok: BPChk2 is unreached when the projection reads nothing (proj-vectors cfg)
   /\ ProjCheck(pc' = "b_emit" /\ UNCHANGED <<rd, ptr, copies, stale>>)
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, j, coll, cs, rowStart, sel, ref, vptr, vecp, emitted,
-                 chunkEmitted, fetches, badRestart, aborted>>
+                 chunkEmitted, misses, badRestart, aborted>>
 
 BEmit ==        \* expr_batch_proj_row and st->emit: the values and the pointed vectors
   /\ pc = "b_emit"
@@ -550,7 +563,7 @@ BEmit ==        \* expr_batch_proj_row and st->emit: the values and the pointed 
        IF rest = {} THEN AfterChunk /\ UNCHANGED j
        ELSE j' = Min(rest) /\ pc' = "b_proj" /\ UNCHANGED <<r, mode>>
   /\ UNCHANGED <<path, repr, qual, pageVars, cacheVars, coll, cs, rowStart, sel, ptr, ref, vptr, vecp, rd, copies,
-                 fetches, badRestart, fbAfterEmit, aborted>>
+                 misses, badRestart, fbAfterEmit, aborted>>
 
 -----------------------------------------------------------------------------
 
@@ -572,7 +585,7 @@ Init ==
   /\ rd = [c |-> "pred", i |-> 1, src |-> NONE, ret |-> "cleanup"]
   /\ emitted = [k \in Rows |-> 0]
   /\ chunkEmitted = FALSE /\ stale = FALSE
-  /\ copies = 0 /\ fetches = 0
+  /\ copies = 0 /\ misses = 0
   /\ badRestart = FALSE /\ fbAfterEmit = FALSE /\ aborted = FALSE
 
 Ended == pc = "ended" /\ UNCHANGED vars
@@ -593,7 +606,7 @@ Spec == Init /\ [][Next]_vars
 NoStaleRead == ~stale                                       \* C1
 ExactlyOnce ==                                              \* C2
   pc = "ended" /\ ~aborted => \A k \in Rows : emitted[k] = IF qual[k] THEN 1 ELSE 0
-CopyOnlyOnFetch == pc # "rd_hdr" => copies <= fetches       \* C3 (the caller's copy precedes the decision by one step)
+CopyOnlyOnMiss == pc # "rd_hdr" => copies <= misses       \* C3 (the caller's copy precedes the decision by one step)
 NoNeedlessRestart == ~badRestart                            \* C4
 FallbackLeavesNothing == ~fbAfterEmit                       \* C5
 PinsReleased == pc = "ended" => pins = {}                   \* C6
@@ -635,7 +648,7 @@ ITypeData ==
   /\ 1 <= rowStart /\ rowStart <= N + 1
   /\ sel \subseteq Rows
   /\ DOMAIN emitted = Rows /\ \A k \in Rows : emitted[k] >= 0
-  /\ copies >= 0 /\ fetches >= 0
+  /\ copies >= 0 /\ misses >= 0
 ITypePtr ==
   /\ DOMAIN ptr = Rows /\ \A k \in Rows : PtrOK(ptr[k])
   /\ DOMAIN vptr = Caches /\ \A c \in Caches : PtrOK(vptr[c])
@@ -700,7 +713,7 @@ IClaims ==
   /\ NoStaleRead
   /\ ~badRestart
   /\ ~fbAfterEmit
-  /\ copies <= fetches
+  /\ copies <= misses
   /\ (pc = "ended" => pins = {})
 
 IndInv ==

@@ -1,5 +1,5 @@
 ------------------------- MODULE PeekReprFetchTrace -------------------------
-(* Trace validation: is a run of the instrumented build (73655b60a3 plus
+(* Trace validation: is a run of the instrumented build (dfceb44548 plus
    TLATRACE events, docs/tla/CBRD-29127/traces) a behavior of PeekReprFetch?
    traces/convert.py folds the scanning thread's events into the steps below;
    each logged event must be the action it names, with the logged outcome.
@@ -30,7 +30,7 @@ Logged ==
   /\ \/ Ev.a = "RPeek" /\ RPeek /\ r = Ev.row /\ mode = Ev.mode /\ frame = Ev.f /\ lsa = Ev.l
      \/ Ev.a = "RdStart" /\ ReadStart /\ pc' = "rd_hdr" /\ rd'.c = Ev.c
      \/ Ev.a = "RdHdr" /\ RdHdr /\ repr[rd.i] = Ev.repr
-        /\ ((pc' = "rd_fetch") <=> (Ev.fetch = 1)) /\ ((rd'.src.k = "pcopy") <=> (Ev.pcopy = 1))
+        /\ ((pc' = "rd_fetch") <=> (Ev.fetch = 1 /\ Ev.hit = 0)) /\ ((rd'.src.k = "pcopy") <=> (Ev.pcopy = 1))
      \/ Ev.a = "RdFetchHeld" /\ RdFetchHeld
      \/ Ev.a = "LetGo" /\ (RdFetchLetGo \/ BLearnLetGo)
      \/ Ev.a = "Refix" /\ RdRefix /\ frame = Ev.f /\ lsa = Ev.l

@@ -5,6 +5,8 @@ Code: develop `260f0ef2c6` (worktree `~/dev/cubrid-worktree/cbrd-29127`, branch 
 Implementation: PR CUBRID/cubrid#9349, head `73655b60a3` (the fix 3b3f3cf12e, 70664e624f, 02350cfc9d and develop
 e8ea193be6). Trace validation ran on that head (section Trace validation); its divergences from the design model are
 Finding F6.
+Review fix (shparkcubrid, 2026-12-21): the producer copies only before a fetch whose cache lookup misses, and the readers
+get the record to read back as a return value (Decisions `InCall`, Finding F7); trace validation was recorded again on it.
 
 ## Claim and sources
 
@@ -12,7 +14,7 @@ Finding F6.
 |---|---|---|
 | C1 | No read of a row's record or values goes through a pointer into the heap page after this thread let the page go, unless the page is back in the same frame with the same LSA (no stale read; no crash on a moved record). | CBRD-29127 Description and Actual Result (`heap_classrepr_get_from_cache` assert on a moved record); `page_buffer.c:13404-13409` (pgbuf_ordered_fix Note2: "caller is responsible to check this flag"); `expr_batch.h:97-101` (a chunk whose page was let go is handed back) |
 | C2 | The heap scan (row path, batch) returns each row the filter keeps exactly once and no other row, whatever let-go, page change, frame move, fallback or restart happens. | CBRD-29127 Expected Result ("SELECT가 6행을 반환한다"); `docs/tla/CBRD-27361-page-batch-walk` C1. Round 1 Q5/Q6 widened it to the index scan's heap step; withdrawn 2026-12-18, the index heap step reads a COPY (Findings F4) |
-| C3 | A record is copied for its read only when that read fetches a representation (no per-row copy). | design (cpp-perf-rules ALLOC-01, MEM: the copy is paid per representation switch, not per row); PR 9307 body ("나머지 행은 지금처럼 PEEK로 읽는다") |
+| C3 | A record is copied for its read only when that read's lookup misses the class representation cache, so that its fetch reads the class record (no per-row copy, none on a cache hit). | design (cpp-perf-rules ALLOC-01, MEM: the copy is paid per representation switch, not per row); PR 9307 body ("나머지 행은 지금처럼 PEEK로 읽는다"); narrowed to a miss by shparkcubrid's review of PR 9349 (2026-12-21, inline on `heap_file.c`: "캐시만 보는 조회를 먼저 하고 miss일 때만 복사") |
 | C4 | The row path redoes a row (and evaluates its filter again) only when its page changed or moved while it was let go. | develop behavior: `scan_manager.c:6396,6601` and `px_scan_slot_iterator.cpp:137,159` restart only on `PGBUF_IS_PAGE_CHANGED`. Round 1 Q6 / round 2 Q8's index part withdrawn 2026-12-18 (Findings F4) |
 | C5 | A chunk handed back to the row path (EXPR_BATCH_FALLBACK) leaves nothing of the chunk anywhere: no row of it went out before. | `expr_batch.h:270-273` ("a FALLBACK from any node leaves nothing of the chunk anywhere") |
 | C6 | The representation cache references the batch plan holds are all released when the execution ends, on a normal end, an error, an interrupt and a session kill alike. | orchestrator round 1 answer Q3 (2026-12-18): the condition of option `hit`; wording confirmed in round 2 Q9; runtime check: optdebug CS, the class's cache entry `fcnt` back to 0 after each path |
@@ -21,7 +23,7 @@ Finding F6.
 
 | Constant | Settled value | Round | Struck (kept as mutants) |
 |---|---|---|---|
-| `InCall` | `producer`: `heap_attrinfo_read_dbvalues` copies a peeked record (`area_size < 0`) before a fetch, into memory its attribute cache owns, and reads the copy | 1 (Q1) | `caller` (PR 9307's shape; adopting sites only), `none` (develop) |
+| `InCall` | `producer`: `heap_attrinfo_read_dbvalues` copies a peeked record (`area_size < 0`) before a fetch, into memory its attribute cache owns, and reads the copy. Since the review of 2026-12-21 only before a fetch whose lookup misses: `heap_attrinfo_recache_record` first asks the cache alone (`heap_classrepr_get_from_cache (..., cached_only)`), which fixes a representation it holds under the hash and entry mutexes with no page fix and hands that fix to `heap_attrinfo_recache` (one lookup on a hit; a miss costs a second lookup and the copy) | 1 (Q1); review 2026-12-21 | `caller` (PR 9307's shape; adopting sites only), `none` (develop), `copy_every_fetch` (head 73655b60a3: the copy on a hit too), `unpinned_lookup` (a lookup that fixes nothing decides the copy; the entry may be reused before the fetch) |
 | `RowCheck` | `frame_lsa`: the row path and the px slot iterator redo a row when the watcher's frame pointer or the page LSA changed since the peek | 1 (Q2) | `lsa` (develop; `mutant-opt-producer-lsa`), `flag` (`mutant-opt-producer-flag`) |
 | `BatchFix`, `PlanFilter` | `hit`, TRUE: the plan keeps a reference to every representation it learns until `expr_batch_plan_free`, refuses one the cache does not keep (`idx_incache < 0`), and every plan filters the walk by representation | 1 (Q3) | `resume` (`mutant-opt-resume-*`), `whole` (`mutant-opt-whole`), `none` (develop) |
 | `FI` | `miss`: an own fault injection, number 900002 (PR 9307's 900001 is merged into it at rebase if 9307 lands first), at the two miss branches of `heap_classrepr_get_from_cache` that read the class record with no class page held. Implemented 2026-12-18 by arming the thread's next `pgbuf_ordered_fix` (`pgbuf_fi_ordered_letgo`): the class record's fix takes the path of a failed conditional latch and holds after letting go, so only ordered pages are let go, as in the real race; `pgbuf_ordered_callback` (900001's way) asserts when an unordered permanent page stays fixed, e.g. the B-tree leaf the px key-order walker holds | 1 (Q4) | `recache` (PR 9307's placement; fires on a hit: `mutant-opt-hit-fi-recache`) |
@@ -36,7 +38,7 @@ Finding F6.
 | `ccache` | `heap_Classrepr` cache entry of the class: `cache_entry->repr[reprid]` (`heap_file.c:2592` `heap_classrepr_get_from_cache`) | under the entry mutex; a slot once filled stays while the entry is pinned (see fault table: decache) |
 | `acache` | `HEAP_CACHE_ATTRINFO.read_classrepr` of `pred_attrs.attr_cache`, `rest_attrs.attr_cache`; last = `last_classrepr` | single owner |
 | `StartRead` | the call of `heap_attrinfo_read_dbvalues[_lazy]` (`heap_file.c:14086`); option `caller`: the copy into the scan cache area before it (PR 9307 `read_peeked_row`) | no page access between the copy and the call |
-| `RdHdr` | `OR_GET_MVCC_REPID (recdes->data)` (`heap_file.c:14114`) and the recache decision (`14117`, `heap_attrinfo_recache` `12604-12646`); option `producer`: the copy of a peeked record (`area_size < 0`) before `heap_classrepr_get` | under the held page |
+| `RdHdr` | `OR_GET_MVCC_REPID (recdes->data)` (`heap_file.c:14114`) and the recache decision (`14117`, `heap_attrinfo_recache` `12604-12646`); option `producer`: `heap_attrinfo_recache_record`'s lookup `heap_classrepr_get_from_cache (..., cached_only)`: a hit fixes the entry (`fcnt++`) and `heap_attrinfo_recache` takes it, the read goes on to its values; a miss copies a peeked record (`area_size < 0`) before `heap_classrepr_get` | under the held page; the hit's check and fix are one step under the entry mutex, and no page is fixed in it |
 | `RdFetchHeld` | `heap_classrepr_get` (`heap_file.c:12660`): a hit, or a miss whose conditional class-page fix succeeds (`heap_file.c:2655`) | no heap page released |
 | `RdFetchLetGo`, `RdRefix` | a miss: `heap_classrepr_get_from_record` -> `heap_get_class_record` (`heap_file.c:37192`) -> `pgbuf_ordered_fix` of the class record page; its conditional latch fails, the heap page (later in VPID-group order) is unfixed, the class page fixed unconditionally, the heap page fixed again (`page_was_unfixed = true`); FI 900001 (`heap_attrinfo_recache_hold`, PR 9307) does the same through `pgbuf_ordered_callback` | release and re-fix are two steps; the environment runs between them |
 | `RdVal` | `heap_attrinfo_read_dbvalues_with_oos_prefetch` (`heap_file.c:14134`) and `attr_info->inst_chn = or_chn (recdes)` (`14145`) | under the held page; OOS reads use `pgbuf_fix`, never an ordered fix (`oos_file.cpp`), so they release nothing |
@@ -57,7 +59,7 @@ Finding F6.
 | `Cleanup` | `qexec_clear_xasl` -> `qexec_clear_access_spec_list` (`query_executor.c:2326`) -> `scan_batch_keep_free` (`scan_manager.c:10425`) -> `expr_batch_plan_free` (`expr_batch.c:4383`): the plan's references go back; the plan never outlives one execution ("nothing of the batch outlives the execution", `scan_manager.c:10420`; P70 not applicable) | runs on every end of the execution |
 | `EnvEvict` | `heap_classrepr_entry_alloc` reuses an entry whose `fcnt` is 0; the attribute caches hold it through a cached `last_classrepr` (`LastCached`) or a `read_classrepr` other than the last, the plan through `pins` | under the hash and entry mutexes |
 | `EnvDecache` | `heap_classrepr_decache` -> `heap_classrepr_decache_guessed_last` (`heap_file.c:1769`): the entry leaves the hash chain though pinned; excluded by `EnvNoDecacheUnderClassLock` | |
-| `stale`, `emitted`, `copies`, `fetches`, `badRestart`, `fbAfterEmit`, `chunkEmitted`, `aborted` | ghosts | |
+| `stale`, `emitted`, `copies`, `misses`, `badRestart`, `fbAfterEmit`, `chunkEmitted`, `aborted` | ghosts | |
 
 ## Properties
 
@@ -66,7 +68,7 @@ Finding F6.
 | `TypeOK` | invariant | — |
 | `NoStaleRead` | invariant | C1 |
 | `ExactlyOnce` | invariant (at `ended` without an abort) | C2 |
-| `CopyOnlyOnFetch` | invariant (outside the step between the caller's copy and the decision) | C3 |
+| `CopyOnlyOnMiss` | invariant (outside the step between the caller's copy and the decision): `copies <= misses`, the reads whose lookup missed | C3 |
 | `NoNeedlessRestart` | invariant | C4 |
 | `FallbackLeavesNothing` | invariant | C5 |
 | `PinsReleased` | invariant (at `ended`) | C6 |
@@ -82,7 +84,7 @@ Finding F6.
 | MVCC: the row's visible version | fixed: `repr`, `qual`, the values never change for the snapshot; a COPY re-read reads the same version (`heap_next` with the same snapshot) |
 | vacuum | not applicable: the page holds a row the snapshot sees (CBRD-27361 C3); vacuum never removes the visible version |
 | decache of the class representation cache | environment assumption `EnvNoDecacheUnderClassLock` (ASSUME in the spec; accepted round 1 Q3): `heap_classrepr_decache` has one caller, `tx_transient_class_registry::decache_heap_repr`, run at the end of a transaction (`log_cleanup_modified_class_list`) or system operation (`log_sysop_abort`) that changed the class record; such a change holds SCH_M on the class, which the scan's IS/S class lock excludes. `mutant-decache` (EnvDecache) shows `hit` depends on it |
-| reuse of an unpinned cache entry | `EnvEvict` (batch only: the row path holds the representation in an attribute cache between its fetch and its use); `LastCached` FALSE in the main cfg |
+| reuse of an unpinned cache entry | `EnvEvict`, both paths (until 2026-12-21 batch only; the row path's caches that read the last representation again hold no other, and since the copy follows the lookup's hit the reuse matters to it too); `LastCached` FALSE in the main cfg |
 | index scans | not applicable: an index scan's heap step reads every row as a COPY. `qexec_execute_mainblock_internal` sets `specp->fixed_scan = (xptr == fixed_scan_xasl && !IS_ANY_INDEX_ACCESS (specp->access))` (`query_executor.c:28097`), the px index manager is constructed with `is_fixed` false (`px_scan.cpp:1570`), and both `scan_next_index_lookup_heap` and `lookup_heap_row` pass `scan_id->fixed` (COPY) to `heap_get_visible_version`; the bitmap heap step reads from its own copy of the page (`scan_bitmap_copy_home`). Run 2026-12-18 on develop + FI 900002: the serial index scan never held a heap page at the class record fix, and the px key-order walker held it but read its copied row correctly (Findings F4) |
 | index build (`btree_sort_get_next`, `btree_sort_get_next_parallel`), checkdb's unique check | not modeled: a filtered or function index reads each record through the filter's or the function's attribute cache before the key's, and the producer copy is the reading cache's own (Findings F5). Since 70664e624f the build reads the record as COPY in that case (`btree_sort_peeks_record`); the key alone still peeks, one reader, which the producer copy covers. Run 2026-12-18 with FI 900002: develop + FI, a filtered index missed row 5 and a function index asserted in `heap_classrepr_get_from_cache` on a representation id read from another page; fix, 6 keys each, the build held 5 s |
 | cache full | `Cacheable` FALSE: a loaded representation is not kept (`heap_classrepr_get_from_cache` returns a disk representation, `idx_incache = -1`) |
@@ -107,7 +109,9 @@ Finding F6.
 | `mutant-opt-resume-fi-recache` | Q3 `resume` | `FallbackLeavesNothing` | C5 |
 | `mutant-opt-resume-no-evalcheck` | Q3 `resume` without the row-kid check | `NoStaleRead` | C1 |
 | `mutant-opt-whole` | Q3 `whole` | `ExactlyOnce` (rows emitted before the let-go go out again) | C2 |
-| `mutant-copy-always` | the producer copies every peeked read | `CopyOnlyOnFetch` | C3 |
+| `mutant-copy-always` | the producer copies every peeked read | `CopyOnlyOnMiss` | C3 |
+| `mutant-copy-every-fetch` | head 73655b60a3: the producer copies before every fetch, a hit included | `CopyOnlyOnMiss` | C3 |
+| `mutant-unpinned-lookup` | the copy decided by a lookup that fixes nothing; the fetch, a later step, may find the entry reused and let go of the page | `NoStaleRead` | C1 |
 | `mutant-develop-batch-evict` | develop batch, the last representation uncached: the entry is reused between learning and the projection's fetch | `NoStaleRead` | C1 |
 | `mutant-no-pins` | `hit` without the plan's references | `NoStaleRead` (the same reuse) | C1 |
 | `mutant-keep-pins-on-error` | the error path keeps the plan's references | `PinsReleased` | C6 |
@@ -143,6 +147,7 @@ The round 1 comparison cfgs `opt-caller`, `opt-resume-fi-recache-c1c2` and `deve
 - F3 (C1, develop batch): the batch learns each representation with nothing collected, so the projection's and the row kids' fetches hit the cache, except for a plan without `repid_set` (`mutant-develop-batch-nofilter`), a cache that cannot keep the representation (`mutant-develop-batch-fullcache`) and an entry reused between learning and the fetch when the last representation is uncached (`mutant-develop-batch-evict`). The issue's batch stack comes from 900001 firing on a cache hit (`mutant-develop-batch-fi-recache`; `develop-batch-common` passes). It also breaks CBRD-27361's environment assumption ("an ordered fix on this thread under the blocking node is excluded by eligibility", `docs/tla/CBRD-27361-page-batch-walk/MAP.md` mutant `tail-drop`): a read's representation fetch is such a fix.
 
 - F6 (trace validation, 2026-12-18, head `73655b60a3`; the model, not the code): the recorded runs took four steps the design model did not have. (1) The model's batch learned every representation before its first collect; the code collects up to the first record of an unknown representation, sends that chunk out, and learns with nothing collected, so a page has several chunks (`batch-normal`: chunk of rows 1-4, learn A, chunk of rows 5-6). (2) A chunk handed back went to the row path from row 1; the code starts from the chunk's first row (`batch-fi`: row path from row 5). (3) The plan refused only a representation the cache does not keep; it also refuses one whose columns do not read as its own (`batch-refuse`: A has no `zz`, which the filter reads). (4) `Abort` was only inside a read; the scan also stops on a filter's or an output column's error and on the interrupt the re-fix of a learn's let-go raises (`batch-err`, `batch-intr`). A projection that takes every value from vectors reads nothing (`ProjReads`). The model now has `cs`, `b_lrn`, `Learned`, `Undecodable`, `ProjReads` and `Abort` at every step; IndInv's batch conjuncts follow the chunk (`cs`). Every claim, mutant and witness checks as before (Result). None of the four is a defect: the learn still runs with nothing collected, so no peeked row of a chunk outlives a let-go.
+- F7 (review of PR 9349 by shparkcubrid, 2026-12-21; cost, not safety): the producer copied a peeked record before every fetch, a cache hit included, and the readers handed it the record's address (`&recdes`). The review measured `instructions:u` on 1M-row tables (release, row path): +0.45 % / +0.57 % on tables whose rows are all in one representation (no copy; the address alone kept `heap_attrinfo_read_dbvalues` from holding `recdes` in a register) and +1.42 % / +0.94 % on a table whose old and new rows alternate (a copy at every switch). Since `dfceb44548` the reader first asks the cache alone (`heap_classrepr_get_from_cache (..., cached_only)`), which fixes a representation it holds under the hash and entry mutexes with no page fix and hands the fix to `heap_attrinfo_recache`; only a miss copies and goes on to the fetch, and the record to read comes back as the return value. The model's `RdHdr` takes a hit's fix in the same step (`hit`), C3 counts copies against misses (`CopyOnlyOnMiss`), and `EnvEvict` runs on both paths, since whether a read copies now depends on what the cache holds at its lookup. `mutant-copy-every-fetch` (the head before) violates C3; `mutant-unpinned-lookup` (a lookup that only checks, the fix taken by the later fetch) lets the entry be reused in between and reads the moved record (C1): the hit's check and fix must be one step.
 
 ## Trace validation
 
@@ -170,6 +175,8 @@ Runs (one fresh table of 6 rows of 2000 characters, rows 1-4 in the last represe
 Every action of the refinement map is in an accepted run except `EnvEvict` (the reuse of a cache entry needs all 8192 entries held, model-only), `EnvDecache` (excluded by `EnvNoDecacheUnderClassLock`), `RChk2`'s restart (the rest read lets go only when the cache cannot keep the representation, model-only, `full-cache`) and the row path's `Cleanup` (no plan: unlogged, hidden). `EnvModify` and `EnvMove` are unlogged and fixed by the next `Refix`'s frame and LSA.
 
 C6 at runtime: the class's cache entry fix count goes back to 0 after the execution in every run, normal (`row-normal`, `batch-normal`, `batch-eval`), fault injection (`row-fi`, `batch-fi`, `batch-eval-fi`, `batch-refuse-fi`), error (`row-err`; `batch-err`: one reference held at the cleanup), query cancel (`row-intr`; `batch-intr`: none held; `batch-intr3`: one held) and session kill (`batch-kill`: none held; `batch-kill3`: one held); at most 4 fixes during a run.
+
+Recorded again on the review fix (2026-12-21): a scratch worktree of `dfceb44548` with the same events (149 added lines, none removed), optdebug, libcubrid `1545595a78416185`; `RdHdr` also logs `hit` (the cache's own lookup fixed the representation) and the trace spec maps `fetch = 1, hit = 0` to `rd_fetch`, `hit = 1` to a read that goes on to its values. The same 15 runs: every one accepted, the 3 corrupted ones refused at their corrupted event. The rest cache's read of row 5 now logs `fetch=1 hit=1 pcopy=0` followed by `RdVal src=page` (no copy, no `RdFetchDone`), the predicate cache's first read of an old row `fetch=1 hit=0 pcopy=1` (24 hit events over the runs); C6's fix count is back to 0 after every run, as before.
 
 ## Bounds
 
@@ -220,3 +227,18 @@ Trace validation (2026-12-18, Finding F6; the model revised to the code's batch 
 | 3 `PeekReprFetchTrace.reject-*` | each corrupted run refused at the corrupted event |
 
 Spec sha256 (from the run's summary): `PeekReprFetch.tla` 4445b424…, `PeekReprFetchInd.tla` 8c81c3c8…, `PeekReprFetch.cfg` 7c0d4b67…, `PeekReprFetchTrace.tla` 4b2893c7…, `PeekReprFetchTraceData.tla` 47e54bde…. TLAPS 요청 없음. Engine: `73655b60a3`, the instrumented optdebug build libcubrid `952f6e2172634c35`. The run `-163043-629798` above is the record of the design model before F6.
+
+Review fix (2026-12-21, Finding F7; trace recorded again on `dfceb44548`): `tools/tla/tla-check --final docs/tla/CBRD-29127/` → `RESULT: OK`, run `.git_ignored_dir/scratch/tla/CBRD-29127-20261221-135226-3918625`:
+
+| cfg | result |
+|---|---|
+| `PeekReprFetch` (main, IndInv in INVARIANTS) | pass, 91 776 states / 62 950 distinct, depth 54 |
+| `fi-miss`, `full-cache`, `last-cached`, `proj-vectors` | pass, 82 766 / 171 578 / 81 632 / 89 976 states |
+| `scale-4-3reprs` | pass, 4 686 896 states / 3 221 618 distinct, depth 73, 50 s |
+| `PeekReprFetchInd.apalache-indinv` | pass, Apalache 53 s |
+| 18 mutants (`copy-every-fetch` and `unpinned-lookup` added) | each violates its expected property |
+| 4 witnesses | each reached |
+| 15 `PeekReprFetchTrace.witness-trace-*` | each recorded run of `dfceb44548` accepted |
+| 3 `PeekReprFetchTrace.reject-*` | each corrupted run refused |
+
+Spec sha256 (from the run's summary): `PeekReprFetch.tla` a4754f20…, `PeekReprFetchInd.tla` 88475f97…, `PeekReprFetch.cfg` 1616a2e7…, `PeekReprFetchTrace.tla` 2773866d…, `PeekReprFetchTraceData.tla` e4ef893b…. TLAPS 요청 없음. Engine: `dfceb44548` (PR head after the develop merge: `249f27e999`), the instrumented optdebug build libcubrid `1545595a78416185`. The run `-215601-2161894` above is the record of the model before F7.

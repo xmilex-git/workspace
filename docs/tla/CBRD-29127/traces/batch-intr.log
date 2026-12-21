@@ -1,31 +1,31 @@
 TLATRACE a=BCollect p=s n=4
 TLATRACE a=BPost p=s fb=0
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=1
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=2
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=3
 TLATRACE a=RdStart p=s c=pred
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=RdStart p=s c=rest
-TLATRACE a=RdHdr p=s repr=L fetch=0 pcopy=0
+TLATRACE a=RdHdr p=s repr=L fetch=0 hit=0 pcopy=0
 TLATRACE a=RdVal p=s src=page
 TLATRACE a=BEmit p=s row=4
 TLATRACE a=BCollect p=s n=0
