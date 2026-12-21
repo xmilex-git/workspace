@@ -188,4 +188,4 @@ JIRA issue is Resolved, or the user approved: `hc kill <route>; hc rm <route>`. 
 ## Context reset
 
 When this session's context runs full, the user clears it and types `/cubrid-orchestrate` again; Start and
-resume brings everything back, and nothing has to be saved before the clear.
+resume brings everything back, and nothing has to be saved before the clear. After this session's context is compacted (the summary replaces the earlier turns, and the skill text it shows is the copy loaded at the first invocation), the orchestrator reads `SKILL.md` again before the next routing step and starts `$O/watch.sh` when no watcher of its own runs: rules added since that invocation bind from the moment they were pushed. (P55)

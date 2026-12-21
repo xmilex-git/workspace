@@ -328,3 +328,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Answering a work session
 - Case (2026-12-19): on PR 7837 `/run all` #2 (run 50366898171) the orchestrator told ws-662 (a) to fix the engine if `cbrd_27430_nesting_depth` Case 1 (depth 16384, `-1453` session memory hard limit) ran on develop, and (b) to rerun all 336 failed shell cases locally after the crash fix. ADR 0084 line 106 had already accepted (a) as a #662 spec change (orchestrator 2026-12-15 "Q1 예"), and ctp-run P2 allows one local shell run of only the dirs that crashed (user 12-14 "shell test는 이 환경에서 하지말고 저기 올려서 run all"). ws-662 measured develop, found the ADR line and flagged the P2 difference; both directions were taken back.
 - Source: the orchestrator session's own miss
+
+### P55 — after a compaction the orchestrator worked from the skill text of its first invocation
+- Rule: After this session's context is compacted (the summary replaces the earlier turns, and the skill text it shows is the copy loaded at the first invocation), the orchestrator reads `SKILL.md` again before the next routing step and starts `$O/watch.sh` when no watcher of its own runs: rules added since that invocation bind from the moment they were pushed.
+- Applies at: Context reset
+- Case (2026-12-21): the orchestrator ran from a compacted context whose cubrid-orchestrate text predated P40 and P42. It kept agy `cbrd-28848` open after its `CI 대기` (PR 9330, /run all 7905144661) and `cbrd-29127` after its `CI 대기`, and ran no `watch.sh`; reading work-session.md for an unrelated question showed "the orchestrator then closes your session". It closed `cbrd-28848` and started the watcher.
+- Source: the orchestrator session's own miss
