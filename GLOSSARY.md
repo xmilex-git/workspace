@@ -1960,7 +1960,7 @@ _Avoid_: 스냅샷 모음(XASL 스냅샷과 혼동)
 일부만 병렬인 분할 바깥 테이블이 다음 파티션으로 옮겨 갈 때, 바깥 행마다 열리지 않는 TARGET_LIST inner는 블록 순회기가 다시 연다. 그래서 보통 NL 조인은 새지 않고, 바깥 행마다 여는 inner(semi·anti)의 이동 재설정만 끝난(S_ENDED) 스캔을 되감는다(CBRD-28237).
 
 **병렬 실행과 저장 함수 (parallel execution and stored functions)**:
-DB 서버를 다시 부르는(테이블 읽기, NEXT_VALUE) 저장 함수는 `PARALLEL_ENABLE`로 만들 수 없다. select list의 PARALLEL_ENABLE 아닌 함수는 병렬을 끄지 않는다: 병렬 스캔이 row by row로 모으고, 조인 inner는 워커에서, 함수는 리더에서 돈다. 단순 projection의 병렬 heap scan은 batch 경로를, 집계 질의(`count ()`, `sum ()`)는 row 경로(`next_qualified_slot_with_peek`)를 탄다(CBRD-28370).
+DB 서버를 다시 부르는(테이블 읽기, NEXT_VALUE) 저장 함수는 `PARALLEL_ENABLE`로 만들 수 없다. select list의 PARALLEL_ENABLE 아닌 함수는 병렬을 끄지 않는다: 병렬 스캔이 row by row로 모으고, 워커는 바깥 행만 넘기며 조인 inner와 함수는 리더에서 돈다(`task::row_body`가 `XASL_SNAPSHOT`에서는 `join_rows`를 부르지 않는다; develop a06e9f5af5에서 NL inner의 MEMOIZE miss가 row by row는 직렬과 같은 3, mergeable list는 워커 4개가 3씩 12, cubrid-testcases#5259 리뷰). 단순 projection의 병렬 heap scan은 batch 경로를, 집계 질의(`count ()`, `sum ()`)는 row 경로(`next_qualified_slot_with_peek`)를 탄다(CBRD-28370).
 
 **heap 페이지 보유 규칙 (heap page hold rule)**:
 인덱스 조회는 모든 경로(직렬, 워커, 해시 빌드, Phase 2)에서 행마다 heap 페이지를 놓고, 순차 스캔(heap, bitmap heap)은 fixed 또는 cached로 읽는다는 결정이다(CBRD-28689 결정 C, 답글 4780890). 행 사이에 페이지를 쥐면 두 순환(CBRD-28426, wave barrier)과 다른 세션 DML 대기가 생기므로 JOB 19d·10c·3a–c의 퇴보는 받아들였다. UPDATE·DELETE 대상 heap 스캔(COMPOSITE_LOCK 규칙)은 그대로 두고, 가장 안쪽이 아닌 bitmap heap 단계는 CBRD-28805가 맡는다.
