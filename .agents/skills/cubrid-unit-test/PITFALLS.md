@@ -632,3 +632,21 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Applies at: When the whole suite runs
 - Case (2026-12-20, #662): after `/run all` #8 went green, ws-662 committed two more fold fixes (`bf1922aa84`, `fe47f77128`), ran their targeted items (optdebug and release 97/97) and the memory check, and then started the whole fold+tla suite in both modes again, reading "at a map's final gate" as every commit of the gate. The user: "유닛테스트 왜 또 전체로 돌리고있냐; 빨리빨리진행안시켜?". The run was stopped and the lane went on to sync, push and `/run all`.
 - Source: orchestrator
+
+### P60 — a hand mutant the compiler removed
+- Rule: A mutant made by hand to prove a test is one the compiler keeps — an allocation whose pointer escapes into a structure, a store through `volatile` — and a mutant that passes is first checked for having been compiled away (`objdump -d` of the function, or the same mutant in a form the compiler keeps) before the test is called blind: gcc removes `free (malloc (n))` and a store of the value just loaded from the same place.
+- Applies at: Proof of a fix
+- Case (2026-12-22, CBRD-28930): of five mutants of `src/query/exec`, `free (malloc (16))` in `qexec_ctx_reuse_reset ()`
+  and `((ROW_SOURCE *) node)->spec_off = node->spec_off;` in the state binding passed `test_exec_lifecycle` and
+  `test_exec_lifecycle_shared_plan`. As `ctx->legacy_xasl = malloc (16); free (ctx->legacy_xasl);` and a `volatile`
+  store, the first failed `ReexecutionAllocatesNothing` (100 heap allocations for 0) and the second stopped the shared
+  plan item with SIGSEGV on the plan mapped read-only.
+- Source: cbrd-28930
+
+### P61 — the first error of a process allocates
+- Rule: A test that counts the allocations of code that may set an error sets one error before it counts: the first `er_set` of a process reads the message catalog and allocates, a server does that at boot, and the count is otherwise charged to the code under test.
+- Applies at: Proof of a fix
+- Case (2026-12-22, CBRD-28930): `PlanBlob.RejectsABadHeader`, the first test of `test_exec_plan_blob` whose plan the
+  validator rejects, counted 10 heap allocations in `xasl_plan_validate ()`, which allocates nothing; the other 39
+  rejections counted 0. One `er_set` in `main` after `er_init` made it 0.
+- Source: cbrd-28930
