@@ -30,6 +30,12 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-21):** dev-rr-iso reproduced the JDBC REPEATABLE READ loss on develop and found it as APIS-1132
   "현상 1" (assignee hwanyseo, Confirmed). It asked to post its measurements and the trade-off of two fixes as a
   comment (recommended yes). The user: "댓글 없이 종료".
+- **Rule, the existing fix leaves a shape unfixed:** when the other person's open fix PR, built and run, still fails a
+  shape of the same cause, that shape and the smallest change that covers it go to their issue as one comment that
+  proposes extending their PR; no second issue or PR is opened beside theirs. Recommend this.
+- **Case (2026-12-21):** dev-pscan-assert found CBRD-29150 (sohee jung, PR #9333 draft) with the same cause; #9333
+  fixed the NULL shapes and the partition assert but not `c0 IN (e, c0 + ?)` with an ENUM element. Offered: comment
+  on CBRD-29150 (recommended), a separate CBRD and PR, or report only. The user chose the comment.
 
 ## CAS fold keeps develop's behavior
 
