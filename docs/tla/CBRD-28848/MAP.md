@@ -10,7 +10,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | C2 | safety | `C2_GrantBounded`: Every thread's active tunable work memory stays within its grant, and total pre-reserved grants stay bounded by `max(SoftTarget + (NumActive - 1) * Floor, NumActive * Floor)` (no N×OpMax concurrent stampede). | CBRD-28848 Q2=A, Q5=A (confirmed) + PR #9229 review #8 |
 | C3 | safety | `C3_IdleClean`: An idle thread holds zero query memory (`untunable=0`, `tunable=0`, `grant=0`) and retains at most `RetainCap` in its per-thread freeable pool. | CBRD-28848 Q2, Q6=C (confirmed) |
 | C4 | safety | `C4_ReclaimBeforeAbort`: Hard-limit enforcement (`runtime_memory_limit`) never initiates Stage 2 query abort while active non-freeable memory is at or below the limit (`gUntunable + gTunable <= HardLimit`, i.e. `total - freeable <= HardLimit`); Stage 1 reclaim request drains active pools first and idle threads' un-drained `freeable` pools never trigger an under-limit abort. | CBRD-28848 Q7=A (confirmed) + C4 code/model sync |
-| C5 | safety | `C5_ParallelAccountingExact`: Coordinator + attached parallel workers' combined query runtime memory and global counters match exact per-thread sums (no omitted worker accounting). | CBRD-28848 Q9=A (confirmed) |
+| C5 | safety | `C5_ParallelAccountingExact`: Coordinator + attached parallel workers' combined query runtime memory and global counters match exact per-thread sums (no omitted worker accounting; account captured at task creation, immune to coordinator `private_heap_id == 0` windows). | CBRD-28848 Q9=A (confirmed) + PR #9330 review `4997300237` |
 | C6 | safety | `C6_NoOrphanWorker`: When coordinator finishes a query (`coordPhase = "idle"`), all attached parallel workers have already returned to the pool with zero active memory. | CBRD-28848 Q9=A (confirmed) |
 | C7 | safety | `C7_WorkerPoolClean`: An idle worker in the pool holds zero active memory and at most `WorkerIdleCap` in its reusable pool (`0` when under pressure). | CBRD-28848 Q10=A (confirmed) |
 | C8 | safety | `C8_RefcountNoUaf`: A query-lifetime context (`query_ctx`) never frees while any RPC or parallel worker thread is attached (`ActiveCount > 0`); concurrent `KILL`/end sets `destroyPending` so the last detaching thread destroys it cleanly (zero UAF). | CBRD-28848 Q11=A (confirmed) |
@@ -92,8 +92,10 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `ParallelRuntimeMem.mutant-omit-worker.cfg` | C5 | Omits worker allocations from coordinator's combined `qParallelTotal` |
 | `ParallelRuntimeMem.mutant-orphan-worker.cfg` | C6 | Lets coordinator finish while a parallel worker is still busy |
 | `ParallelRuntimeMem.mutant-leak-pool.cfg` | C7 | Skips trimming worker's `wFreeable` down to `WorkerIdleCap` on pool return |
+| `ParallelRuntimeMem.mutant-racy-parent-heap-read.cfg` | C5, C7 | Reads parent thread's live `private_heap_id` at worker attach while coordinator is in a `private_heap_id == 0` window (leaves worker unbound) |
 | `ParallelRuntimeMem.witness-abort-prop.cfg` | `WorkerSeeAbort` | Proves hard-limit abort propagates from coordinator to attached worker |
 | `ParallelRuntimeMem.witness-abort-cancel.cfg` | `MonitorCancelAbort` | Proves pending abort is cancelled cleanly if pressure subsides |
+| `ParallelRuntimeMem.witness-attach-during-heap-zero.cfg` | `WorkerAttach` (during `coordHeapZero`) | Proves a worker still binds its captured account when the coordinator temporarily sets `private_heap_id = 0` |
 | `QueryCtxHandoff.mutant-destroy-while-attached.cfg` | C8 | Destroys `query_ctx` while another RPC/worker thread is still attached (UAF) |
 | `QueryCtxHandoff.mutant-storeload-split.cfg` | C8 | Models pre-fix x86-64 TSO StoreLoad reordering between `store(destroy_pending)` and `load(active_users)` (leaks live `query_ctx`) |
 | `QueryCtxHandoff.mutant-account-free-on-destroy.cfg` | C8 | Frees `workmem_query_account_t` on `query_ctx` destroy while an external operator still holds a pointer (UAF on `ReleaseAccountRef`) |
@@ -121,15 +123,16 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 
 ## Result
 
-- Date: 2026-12-21 (`--final --workers 8 --only 'RuntimeMemManager*'`, after adding deferred kill queue, `session_id`-bound kill, and `tran_index` clear on detach)
-- Verdict: **`RESULT: PARTIAL (--only RuntimeMemManager*; 0 failed)`** (`59/59` cfgs total across module; `RuntimeMemManager` `33/33` fresh, `ParallelRuntimeMem` `8/8` and `QueryCtxHandoff` `18/18` unchanged from 2026-12-20):
-  - Run ID: `CBRD-28848-20261221-115451-3678106` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261221-115451-3678106`)
+- Date: 2026-12-21 (`--final --workers 8 --only 'ParallelRuntimeMem*'`, after adding coordinator `private_heap_id == 0` window and task-creation account capture)
+- Verdict: **`RESULT: PARTIAL (--only ParallelRuntimeMem*; 0 failed)`** (`61/61` cfgs total across module; `ParallelRuntimeMem` `10/10` fresh, `RuntimeMemManager` `33/33` fresh from `CBRD-28848-20261221-115451-3678106`, `QueryCtxHandoff` `18/18` unchanged from 2026-12-20):
+  - Run ID (`ParallelRuntimeMem`): `CBRD-28848-20261221-143734-3969908` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261221-143734-3969908`)
+  - Run ID (`RuntimeMemManager`): `CBRD-28848-20261221-115451-3678106` (`.git_ignored_dir/scratch/tla/CBRD-28848-20261221-115451-3678106`)
 - Spec SHA-256:
   - `RuntimeMemManager.tla`: `3a9e6a7fd1d4a5d2e90d4ac2f944b282451c2b60310770b3450ff8e8969fd60c`
-  - `ParallelRuntimeMem.tla`: `27bd3a40aa4de5970ffb33be92bc169f032c64e27aab787a3b18a3ce23464bf4`
+  - `ParallelRuntimeMem.tla`: `195f09fcf91e43a85c6c00b309c03aad2c35d17afdbbe052ed226a25d262ad4e`
   - `QueryCtxHandoff.tla`: `c2b152c27ebefd7b86610433aa944bb60df67e12dffbdf6362e131679bd2e202`
 - Summary per module:
-  - `RuntimeMemManager` (33/33 PASS): main PASS (`1,469,545/198,742`, depth 42, 21s, `VIEW StateView`), `scale-1` PASS (`59,801,578/5,970,216`, depth 42, 626s, `Ineligible={"t3"}`, `VIEW StateView`), **20/20 mutants killed** (incl. `mutant-stale-tran-kill` → `C9_DeferredKillSafe` `1,925/806` depth 8, `mutant-inline-kill-deadlock` → `C9_DeferredKillSafe` `384/224` depth 7, plus all 18 previous mutants), **10/10 witnesses reached** (incl. `witness-detached-kill-safe` → `NotDetachedKillSafe` `2,641/1,018` depth 8), **`apalache-indinv` PASS (48s)**.
-  - `ParallelRuntimeMem` (8/8 PASS, unchanged from `CBRD-28848-20261220-074347-119630`): main PASS (`21,681/3,876`, depth 24, 3s), `scale-1` PASS (`177,603/24,876`, depth 27, 5s), 3/3 mutants killed, 2/2 witnesses reached, **`apalache-indinv` PASS (12s)**.
+  - `RuntimeMemManager` (33/33 PASS, `CBRD-28848-20261221-115451-3678106`): main PASS (`1,469,545/198,742`, depth 42, 21s, `VIEW StateView`), `scale-1` PASS (`59,801,578/5,970,216`, depth 42, 626s, `Ineligible={"t3"}`, `VIEW StateView`), **20/20 mutants killed** (incl. `mutant-stale-tran-kill` → `C9_DeferredKillSafe` `1,925/806` depth 8, `mutant-inline-kill-deadlock` → `C9_DeferredKillSafe` `384/224` depth 7, plus all 18 previous mutants), **10/10 witnesses reached** (incl. `witness-detached-kill-safe` → `NotDetachedKillSafe` `2,641/1,018` depth 8), **`apalache-indinv` PASS (48s)**.
+  - `ParallelRuntimeMem` (10/10 PASS, `CBRD-28848-20261221-143734-3969908`): main PASS (`101,561/15,368`, depth 26, 3s), `scale-1` PASS (`808,745/99,272`, depth 28, 7s), **4/4 mutants killed** (incl. `mutant-racy-parent-heap-read` → `C7_WorkerPoolClean` `142/64` depth 7, 1s), **3/3 witnesses reached** (incl. `witness-attach-during-heap-zero` → `NotAttachedDuringHeapZero` `131/60` depth 7, 1s), **`apalache-indinv` PASS (7s)**.
   - `QueryCtxHandoff` (18/18 PASS, unchanged from `CBRD-28848-20261220-074347-119630`): main PASS (`6,068,469/778,485`, depth 25, 57s), `scale-1` PASS (`12,179,165/1,492,615`, depth 25, 68s), **9/9 mutants killed**, **6/6 witnesses reached**, **`apalache-indinv` PASS (20s)**.
 - Note on `StateView`: `RuntimeMemManager.cfg` and `RuntimeMemManager.scale-1.cfg` use `VIEW StateView` to project out the 10 pure witness-only history booleans (`shrankOnce`, `abortedOnce`, `reclaimedOnce`, `policyToggledOnce`, `cursorBypassedOnce`, `sessionKilledOnce`, `ineligibleShieldedOnce`, `multiVictimSelectedOnce`, `unmarkCancelledOnce`, `detachedKillSafeOnce`); no safety invariant or transition guard reads them. All `witness-*.cfg` and `apalache-indinv.cfg` omit `VIEW StateView`.

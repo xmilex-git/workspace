@@ -17,8 +17,10 @@ CONSTANTS Workers,
 \* apalache-type: Mutant Str
 
 VARIABLES coordPhase,
+          coordHeapZero,
           serialPhase,
           wPhase,
+          wBound,
           coordMem,
           serialMem,
           wMem,
@@ -30,11 +32,14 @@ VARIABLES coordPhase,
           serialAbortReq,
           wAbortSeen,
           propagatedOnce,
-          cancelledOnce
+          cancelledOnce,
+          attachedDuringHeapZero
 
 \* apalache-type: coordPhase Str
+\* apalache-type: coordHeapZero Bool
 \* apalache-type: serialPhase Str
 \* apalache-type: wPhase Str -> Str
+\* apalache-type: wBound Str -> Bool
 \* apalache-type: coordMem Int
 \* apalache-type: serialMem Int
 \* apalache-type: wMem Str -> Int
@@ -47,10 +52,11 @@ VARIABLES coordPhase,
 \* apalache-type: wAbortSeen Str -> Bool
 \* apalache-type: propagatedOnce Bool
 \* apalache-type: cancelledOnce Bool
+\* apalache-type: attachedDuringHeapZero Bool
 
-vars == <<coordPhase, serialPhase, wPhase, coordMem, serialMem, wMem, wFreeable,
+vars == <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
           qParallelTotal, gInUse, gFreeable,
-          coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+          coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce, attachedDuringHeapZero>>
 
 \* @type: (Str -> Int) => Int;
 SumWorkers(f) ==
@@ -64,8 +70,10 @@ TotalRuntimeMem == gInUse + gFreeable
 
 Init ==
   /\ coordPhase = "idle"
+  /\ coordHeapZero = FALSE
   /\ serialPhase = "idle"
   /\ wPhase = [w \in Workers |-> "pool"]
+  /\ wBound = [w \in Workers |-> FALSE]
   /\ coordMem = 0
   /\ serialMem = 0
   /\ wMem = [w \in Workers |-> 0]
@@ -78,13 +86,34 @@ Init ==
   /\ wAbortSeen = [w \in Workers |-> FALSE]
   /\ propagatedOnce = FALSE
   /\ cancelledOnce = FALSE
+  /\ attachedDuringHeapZero = FALSE
 
 CoordStart ==
   /\ coordPhase = "idle"
   /\ coordPhase' = "running"
-  /\ UNCHANGED <<serialPhase, wPhase, coordMem, serialMem, wMem, wFreeable,
+  /\ coordHeapZero' = FALSE
+  /\ UNCHANGED <<serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
                  qParallelTotal, gInUse, gFreeable,
-                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
+
+CoordEnterHeapZero ==
+  /\ coordPhase = "running"
+  /\ ~coordHeapZero
+  /\ coordHeapZero' = TRUE
+  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
+                 qParallelTotal, gInUse, gFreeable,
+                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
+
+CoordLeaveHeapZero ==
+  /\ coordPhase = "running"
+  /\ coordHeapZero
+  /\ coordHeapZero' = FALSE
+  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
+                 qParallelTotal, gInUse, gFreeable,
+                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
 
 CoordAlloc ==
   /\ coordPhase = "running"
@@ -93,15 +122,19 @@ CoordAlloc ==
   /\ coordMem' = coordMem + 1
   /\ qParallelTotal' = qParallelTotal + 1
   /\ gInUse' = gInUse + 1
-  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, serialMem, wMem, wFreeable,
-                 gFreeable, coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, serialMem, wMem, wFreeable,
+                 gFreeable, coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
 
 WorkerAttach(w) ==
   /\ coordPhase = "running"
   /\ ~coordAbortReq
   /\ wPhase[w] = "pool"
-  /\ wPhase' = [wPhase EXCEPT ![w] = "busy"]
-  /\ UNCHANGED <<coordPhase, serialPhase, coordMem, serialMem, wMem, wFreeable,
+  /\ LET boundNow == IF Mutant = "racy_parent_heap_read" THEN ~coordHeapZero ELSE TRUE
+     IN /\ wPhase' = [wPhase EXCEPT ![w] = "busy"]
+        /\ wBound' = [wBound EXCEPT ![w] = boundNow]
+        /\ attachedDuringHeapZero' = (attachedDuringHeapZero \/ (coordHeapZero /\ boundNow))
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, coordMem, serialMem, wMem, wFreeable,
                  qParallelTotal, gInUse, gFreeable,
                  coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
 
@@ -110,24 +143,26 @@ WorkerAlloc(w) ==
   /\ ~wAbortSeen[w]
   /\ wMem[w] < MaxAlloc
   /\ LET usePool == IF wFreeable[w] > 0 THEN 1 ELSE 0
-         addQ == IF Mutant = "omit_worker_from_query" THEN 0 ELSE 1
+         addQ == IF Mutant = "omit_worker_from_query" \/ ~wBound[w] THEN 0 ELSE 1
      IN /\ wMem' = [wMem EXCEPT ![w] = wMem[w] + 1]
         /\ wFreeable' = [wFreeable EXCEPT ![w] = wFreeable[w] - usePool]
         /\ qParallelTotal' = qParallelTotal + addQ
         /\ gInUse' = gInUse + 1
         /\ gFreeable' = gFreeable - usePool
-        /\ UNCHANGED <<coordPhase, serialPhase, wPhase, coordMem, serialMem,
-                       coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+        /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, serialMem,
+                       coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                       attachedDuringHeapZero>>
 
 WorkerSeeAbort(w) ==
   /\ wPhase[w] = "busy"
+  /\ wBound[w]
   /\ coordAbortReq
   /\ ~wAbortSeen[w]
   /\ wAbortSeen' = [wAbortSeen EXCEPT ![w] = TRUE]
   /\ propagatedOnce' = TRUE
-  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, coordMem, serialMem, wMem, wFreeable,
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
                  qParallelTotal, gInUse, gFreeable,
-                 coordAbortReq, serialAbortReq, cancelledOnce>>
+                 coordAbortReq, serialAbortReq, cancelledOnce, attachedDuringHeapZero>>
 
 WorkerReturnToPool(w) ==
   /\ wPhase[w] = "busy"
@@ -137,34 +172,38 @@ WorkerReturnToPool(w) ==
          kept == IF Mutant = "leak_worker_pool_mem"
                  THEN rawFree
                  ELSE IF underPressure THEN 0 ELSE Min2(WorkerIdleCap, rawFree)
-         subQ == IF Mutant = "omit_worker_from_query" THEN 0 ELSE freed
+         subQ == IF Mutant = "omit_worker_from_query" \/ ~wBound[w] THEN 0 ELSE freed
      IN /\ wPhase' = [wPhase EXCEPT ![w] = "pool"]
+        /\ wBound' = [wBound EXCEPT ![w] = FALSE]
         /\ wMem' = [wMem EXCEPT ![w] = 0]
         /\ wFreeable' = [wFreeable EXCEPT ![w] = kept]
         /\ wAbortSeen' = [wAbortSeen EXCEPT ![w] = FALSE]
         /\ qParallelTotal' = qParallelTotal - subQ
         /\ gInUse' = gInUse - freed
         /\ gFreeable' = gFreeable - wFreeable[w] + kept
-        /\ UNCHANGED <<coordPhase, serialPhase, coordMem, serialMem,
-                       coordAbortReq, serialAbortReq, propagatedOnce, cancelledOnce>>
+        /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, coordMem, serialMem,
+                       coordAbortReq, serialAbortReq, propagatedOnce, cancelledOnce,
+                       attachedDuringHeapZero>>
 
 CoordFinish ==
   /\ coordPhase = "running"
   /\ IF Mutant = "finish_before_workers" THEN TRUE ELSE \A w \in Workers : wPhase[w] = "pool"
   /\ coordPhase' = "idle"
+  /\ coordHeapZero' = FALSE
   /\ coordMem' = 0
   /\ qParallelTotal' = qParallelTotal - coordMem
   /\ gInUse' = gInUse - coordMem
   /\ coordAbortReq' = FALSE
-  /\ UNCHANGED <<serialPhase, wPhase, serialMem, wMem, wFreeable, gFreeable,
-                 serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+  /\ UNCHANGED <<serialPhase, wPhase, wBound, serialMem, wMem, wFreeable, gFreeable,
+                 serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce, attachedDuringHeapZero>>
 
 SerialStart ==
   /\ serialPhase = "idle"
   /\ serialPhase' = "running"
-  /\ UNCHANGED <<coordPhase, wPhase, coordMem, serialMem, wMem, wFreeable,
+  /\ UNCHANGED <<coordPhase, coordHeapZero, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
                  qParallelTotal, gInUse, gFreeable,
-                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
 
 SerialAlloc ==
   /\ serialPhase = "running"
@@ -172,9 +211,10 @@ SerialAlloc ==
   /\ serialMem < MaxAlloc
   /\ serialMem' = serialMem + 1
   /\ gInUse' = gInUse + 1
-  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, coordMem, wMem, wFreeable,
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, wMem, wFreeable,
                  qParallelTotal, gFreeable,
-                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+                 coordAbortReq, serialAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
 
 SerialFinish ==
   /\ serialPhase = "running"
@@ -182,17 +222,18 @@ SerialFinish ==
   /\ serialMem' = 0
   /\ gInUse' = gInUse - serialMem
   /\ serialAbortReq' = FALSE
-  /\ UNCHANGED <<coordPhase, wPhase, coordMem, wMem, wFreeable,
-                 qParallelTotal, gFreeable, coordAbortReq, wAbortSeen, propagatedOnce, cancelledOnce>>
+  /\ UNCHANGED <<coordPhase, coordHeapZero, wPhase, wBound, coordMem, wMem, wFreeable,
+                 qParallelTotal, gFreeable, coordAbortReq, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
 
 MonitorDrainWorker(w) ==
   /\ TotalRuntimeMem > HardLimit
   /\ wFreeable[w] > 0
   /\ wFreeable' = [wFreeable EXCEPT ![w] = 0]
   /\ gFreeable' = gFreeable - wFreeable[w]
-  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, coordMem, serialMem, wMem,
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, serialMem, wMem,
                  qParallelTotal, gInUse, coordAbortReq, serialAbortReq,
-                 wAbortSeen, propagatedOnce, cancelledOnce>>
+                 wAbortSeen, propagatedOnce, cancelledOnce, attachedDuringHeapZero>>
 
 MonitorSelectVictim ==
   /\ TotalRuntimeMem > HardLimit
@@ -206,8 +247,9 @@ MonitorSelectVictim ==
                 /\ UNCHANGED serialAbortReq
            ELSE /\ serialAbortReq' = TRUE
                 /\ UNCHANGED coordAbortReq
-  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, coordMem, serialMem, wMem, wFreeable,
-                 qParallelTotal, gInUse, gFreeable, wAbortSeen, propagatedOnce, cancelledOnce>>
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
+                 qParallelTotal, gInUse, gFreeable, wAbortSeen, propagatedOnce, cancelledOnce,
+                 attachedDuringHeapZero>>
 
 MonitorCancelAbort ==
   /\ TotalRuntimeMem <= HardLimit
@@ -215,11 +257,13 @@ MonitorCancelAbort ==
   /\ coordAbortReq' = FALSE
   /\ serialAbortReq' = FALSE
   /\ cancelledOnce' = TRUE
-  /\ UNCHANGED <<coordPhase, serialPhase, wPhase, coordMem, serialMem, wMem, wFreeable,
-                 qParallelTotal, gInUse, gFreeable, wAbortSeen, propagatedOnce>>
+  /\ UNCHANGED <<coordPhase, coordHeapZero, serialPhase, wPhase, wBound, coordMem, serialMem, wMem, wFreeable,
+                 qParallelTotal, gInUse, gFreeable, wAbortSeen, propagatedOnce, attachedDuringHeapZero>>
 
 Next ==
   \/ CoordStart
+  \/ CoordEnterHeapZero
+  \/ CoordLeaveHeapZero
   \/ CoordAlloc
   \/ CoordFinish
   \/ SerialStart
@@ -238,8 +282,10 @@ Spec == Init /\ [][Next]_vars
 
 TypeOK ==
   /\ coordPhase \in {"idle", "running"}
+  /\ coordHeapZero \in BOOLEAN
   /\ serialPhase \in {"idle", "running"}
   /\ wPhase \in [Workers -> {"pool", "busy"}]
+  /\ wBound \in [Workers -> BOOLEAN]
   /\ coordMem \in 0..MaxAlloc
   /\ serialMem \in 0..MaxAlloc
   /\ wMem \in [Workers -> Int]
@@ -254,6 +300,7 @@ TypeOK ==
   /\ wAbortSeen \in [Workers -> BOOLEAN]
   /\ propagatedOnce \in BOOLEAN
   /\ cancelledOnce \in BOOLEAN
+  /\ attachedDuringHeapZero \in BOOLEAN
 
 C5_ParallelAccountingExact ==
   /\ qParallelTotal = coordMem + SumWorkers(wMem)
@@ -267,11 +314,14 @@ C6_NoOrphanWorker ==
     /\ \A w \in Workers : wPhase[w] = "pool" /\ wMem[w] = 0
 
 C7_WorkerPoolClean ==
-  \A w \in Workers :
-    wPhase[w] = "pool" =>
-      /\ wMem[w] = 0
-      /\ wFreeable[w] <= WorkerIdleCap
-      /\ ~wAbortSeen[w]
+  /\ coordPhase = "idle" => ~coordHeapZero
+  /\ \A w \in Workers :
+       /\ (wPhase[w] = "pool" =>
+             /\ wMem[w] = 0
+             /\ wFreeable[w] <= WorkerIdleCap
+             /\ ~wAbortSeen[w]
+             /\ ~wBound[w])
+       /\ (wPhase[w] = "busy" => wBound[w])
 
 SerialIdleClean ==
   /\ serialPhase = "idle" => serialMem = 0
@@ -286,6 +336,7 @@ IndInv ==
 
 NotPropagated == ~propagatedOnce
 NotCancelled == ~cancelledOnce
+NotAttachedDuringHeapZero == ~attachedDuringHeapZero
 
 CInit ==
   /\ Workers = {"w1", "w2"}
