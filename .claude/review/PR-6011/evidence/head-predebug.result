@@ -1,0 +1,12 @@
+cbrd_27593-1 : OK  index_scan_without_for_update_runs_in_parallel
+cbrd_27593-2 : NOK index_scan_for_update_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.002328 sec)
+cbrd_27593-3 : NOK hinted_index_scan_for_update_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.001526 sec)
+cbrd_27593-4 : NOK covering_index_scan_for_update_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.001787 sec)
+cbrd_27593-5 : NOK nl_inner_under_index_scan_for_update_of_s_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.002387 sec)
+cbrd_27593-6 : NOK nl_inner_under_heap_scan_for_update_of_s_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.001790 sec)
+cbrd_27593-7 : NOK temp_list_driving_t_for_update_of_t_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.001957 sec)
+cbrd_27593-8 : NOK partitioned_index_scan_for_update_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.003239 sec)
+cbrd_27593-9 : NOK partitioned_heap_scan_for_update_locks_rows : session 2 did not wait for session 1: 1 row affected. (0.001435 sec)
+cbrd_27593-10 : OK  correlated_derived_table_for_update_of_it_locks_rows
+cbrd_27593-11 : OK  no_new_core
+16:58:56----/home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27593/cases--- time=122

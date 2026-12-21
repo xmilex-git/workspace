@@ -1,0 +1,6 @@
+
+In line 2, column 36,
+
+ERROR: In line 2, column 36 before '; '
+Syntax error: unexpected 'updat', expecting UPDATE
+

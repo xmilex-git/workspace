@@ -1,0 +1,18 @@
+Execute OK. (0.000094 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  NULL                
+
+1 row selected. (0.000283 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+    sleep(10)
+=============
+            0
+
+1 row selected. (10.001369 sec) 
+Execute OK. (0.000134 sec) 

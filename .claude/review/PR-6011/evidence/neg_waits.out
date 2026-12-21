@@ -1,0 +1,9 @@
+idx waited=1
+hint waited=1
+cov waited=1
+nl_idx waited=1
+nl_heap waited=1
+list waited=2
+part_idx waited=1
+part_heap waited=1
+dptr waited=1
