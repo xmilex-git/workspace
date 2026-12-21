@@ -85,12 +85,14 @@ runner fails it — a NOK line or a core; CTP reruns a failed shell case, so the
 Mechanisms existing shell TCs use, and their limits: parameters and restarts, concurrent sessions,
 bounded loops, `fault_injection_test` (random aborts on btree/log paths only), `kill -STOP` (stops a
 client such as cub_cas, never a server thread), `checkpoint_sleep_msecs` (slows every build alike),
-`fault_injection_ids` with a fault injection code (an error at a fixed point); never a ptrace tool such as
-gdb (P20). A race that needs a server thread held inside a short wait is R6 when none of these can
-widen that wait (CBRD-27293: backup checkpoint flush wait vs shutdown wakeup).
-A thread ordering that no existing fault injection forces waits for the sync points of CBRD-28909 (a TC
-sees a thread reach a fault injection point and lets it go on); until they land it is R6, never a ptrace
-tool (user, 2026-12-15).
+`fault_injection_ids` with a fault injection code (an error at a fixed point), and gdb only at a point no
+fault injection code reaches, under the limits of P20 (`cbrd_28303` holds a transaction inside
+`log_commit_local ()` with a breakpoint). A race that needs a server thread held inside a short wait is R6
+when none of these can widen that wait (CBRD-27293: backup checkpoint flush wait vs shutdown wakeup,
+judged while gdb was banned).
+A thread ordering that no existing fault injection forces is held with gdb breakpoints under P20 when they
+hold it on every run; otherwise it waits for the sync points of CBRD-28909 (a TC sees a thread reach a fault
+injection point and lets it go on) as R6 (user, 2026-12-21, replacing the 2026-12-15 ban on every ptrace tool).
 R4 is decided by **reading the code**, never by the issue type alone: CBRD-27181 (LIKE fast path)
 is an "improvement" whose changed function compares strings, so it is R5, not R4 (user, 2026-10-08).
 A memory leak at a fixed allocation site is R2, not R4: judge it with `enable_memory_monitoring=yes` and

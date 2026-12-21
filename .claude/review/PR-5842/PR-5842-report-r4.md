@@ -6,7 +6,7 @@
 **HEAD SHA:** `90bf468114` (r3 `202cf414df` 이후: `82e68df2d3` develop 병합, `90bf468114` :39/:74 반영)
 **계기:** tw-kang 답글 4건(4998883855, 4998884089, 4998884317, 4998884556)과 Resolve 요청 7906858163 (2026-12-21 08:56Z)
 **리뷰 일시:** 2026-12-21
-**리뷰 결정:** :39 스레드 resolve (`PRRT_kwDOA0FNUc7EWlBU`, 반영 확인). :74 스레드는 보류 -- 새 문장이 사용자 12-15 결정(ptrace 도구 금지, fault injection만)과 달리 gdb를 조건부로 허용해 사용자 확인 요청. 답이 오면 comments-r4의 A 또는 B를 게시
+**리뷰 결정:** :39 스레드 resolve (`PRRT_kwDOA0FNUc7EWlBU`, 반영 확인). :74는 사용자 답(12-21, A: 12-15 전면 금지를 바꿔 조건부 gdb 허용을 받아들임)에 따라 comments-r4의 A 게시: 답글 4999103610 (release 문장), 4999103862 (pstack/gstack/gcore, VM daily attach 사실), head `90bf468114`. cubrid-tc-author P20과 `references/judge.md`를 같은 결정으로 고침
 
 > **TL;DR** (작성자 확인 필요): :39는 r2 제안대로 `strace` 예시가 빠져 resolve했다. :74는 ssihil 제안 네 항목을 받아 gdb를 조건부로 허용했고, 인용 사실은 모두 맞다. 다만 이유 문장이 debug 전용 사실을 gdb의 이유로 엮어 release 빌드를 gdb로 보내는 것으로 읽히고, `gdb -p`와 같은 attach인 pstack/gstack/gcore만 이유 없이 금지한다.
 
@@ -14,7 +14,7 @@
 
 - **변경 요약**: :39 예시 `strace, tcpdump` -> `tcpdump`. :74 "ptrace 도구 금지" -> "fault injection 먼저, 안 되면 gdb + 규칙 셋(함수 호출 금지, gdb 실패 시 `write_nok`, VM daily `ptrace_scope` 1이면 `gdb --args`), strace/ltrace/pstack/gstack/gcore 금지"
 - **새 사실**: VM daily 12월 shell/shell_debug에서 `cbrd_27494`(`gdb -p`로 cub_master attach, 실패 시 NOK) 30/30 OK, 장비 17대 -> 지금 VM daily에서 attach는 된다
-- **확인 필요 사항**: 사용자 12-15 결정과 다른 gdb 허용을 받아들일지 (작업 세션 확인 요청)
+- **확인 필요 사항**: 없음 (사용자 12-21: 조건부 gdb 허용을 받아들임)
 
 ---
 
@@ -74,5 +74,5 @@ r3 이후 증분만 (develop 병합 `82e68df2d3`은 PR diff에 아무것도 더�
 | 코멘트 | 상태 |
 |---|---|
 | :39 스레드 (4928480078 / 4956237258 / tw-kang 4998884089) | 반영 확인, resolve함 |
-| :74 스레드 (4928480062 ... ssihil 4957357878 / tw-kang 4998883855, 4998884317, 4998884556) | 보류 (사용자 확인 요청) |
+| :74 스레드 (4928480062 ... ssihil 4957357878 / tw-kang 4998883855, 4998884317, 4998884556) | 사용자 답 A, 답글 4999103610, 4999103862 |
 | tw-kang 7906858163 Resolve 요청 | :39만 처리 |
