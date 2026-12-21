@@ -52,6 +52,14 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-21):** the Oracle analysis (clustering factor) recommended splitting CBRD-28459 and leaving Q3/Q7
   12G cold out of the new issue until the clustering factor lands (recommended). The user posted the reply but chose
   "완료 조건에 남김".
+- **Rule, the assignee's measured verdict ends it:** when the assignee, after testing the remaining directions on
+  their own issue, judges with numbers that the reported symptom is not a plan problem and proposes dropping it from
+  the AC, the proposal is accepted with a short agreeing comment; the rule above binds a split we propose, not the
+  assignee's conclusion from their own experiments. Recommend accepting.
+- **Case (2026-12-21):** CBRD-28459 (shpark, 4781891/4781894): read-ahead 64→256/1024 and a runtime-filter hash
+  cost both rejected on JOB regressions; Q3/Q7 12G cold judged device cost (NL and hash both ~270MB/s); clustering
+  factor moved to CBRD-27283. Recommended moving the item to CBRD-27283's AC (QAHome device); the user: "shpark 제안
+  그대로 수락". Posted 4781896.
 
 ## CAS fold keeps develop's behavior
 
