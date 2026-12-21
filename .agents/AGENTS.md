@@ -11,7 +11,7 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 ## Core Policies
 
 - **Post-code validation**: After code changes, review the change and run execution validation without waiting for a separate request. For CUBRID source changes: release + optdebug builds, relevant containerized CTP suites (whole-suite on an open PR uses CI `/run all`, ADR 0081), and task-specific runtime checks via the justfile and skills (`cubrid-build`, `ctp-run`, `cubrid-server-control`, `cubrid-diagnose`, `cubrid-pr-review`). If a gate is blocked, report the blocker and incomplete state; never claim completion. Docs-only changes skip engine builds and CTP.
-- **CUBRID unit tests**: Allowed in `unit_tests/` (ctest; GoogleTest in the shape of `unit_tests/oos` via `cubrid-unit-test` skill) **only** for large programs that already carry their own suite (map #618 CAS fold); other CUBRID changes end with CTP TCs (`cubrid-tc-author`) and no unit tests in the PR. No PR carries TLA+ path tests (retired 2026-12-20); a verified model stays in `docs/tla/`. Unit tests add to—never replace—builds, CTP, and runtime checks, and must use a dedicated build/install tree (never `build_preset_<mode>` or gate/CTP/perf installs) because `UNIT_TESTS` compiles `CUBRID_UNIT_TEST_ENABLED` hooks. Run ctest with `--no-tests=error`.
+- **CUBRID unit tests**: Allowed in `unit_tests/` (ctest; GoogleTest in the shape of `unit_tests/oos` via `cubrid-unit-test` skill) **only** for large programs that already carry their own suite (map #618 CAS fold; the CBRD-28929 query executor EPIC, `unit_tests/exec`); other CUBRID changes end with CTP TCs (`cubrid-tc-author`) and no unit tests in the PR. No PR carries TLA+ path tests (retired 2026-12-20); a verified model stays in `docs/tla/`. Unit tests add to—never replace—builds, CTP, and runtime checks, and must use a dedicated build/install tree (never `build_preset_<mode>` or gate/CTP/perf installs) because `UNIT_TESTS` compiles `CUBRID_UNIT_TEST_ENABLED` hooks. Run ctest with `--no-tests=error`.
 - **C/C++ performance**: Always consult and apply the `cpp-perf-rules` skill when modifying CUBRID source code.
 - **Engine code lookup**: Use `tools/code-index/code-index <WORKSPACE> <command> <name>` first (commands in root `AGENTS.md`); fall back to `rg` for comments, strings, config, regexes, or unindexed symbols. Empty index output alone does not prove unused code.
 - **Division of labor**:
@@ -78,7 +78,7 @@ Adapted from DietrichGebert/ponytail, commit `9b58c1ffb790c075ca32e70a89cf1d8058
 - Preserve the justfile, code-index, CTP container, port ownership, and safety contracts.
 - Push back on unnecessary complexity, but respect clear user decisions without re-litigating them.
 - Review/audit reports do not authorize code edits, commits, pushes, merges, or publication. In implementation work, fix in-scope blocking findings without expanding scope.
-- Unit tests are optional outside map #618; their absence alone is not a finding.
+- Unit tests are optional outside map #618 and the CBRD-28929 EPIC; their absence alone is not a finding.
 
 ## Ponytail — implementation (coding tasks)
 

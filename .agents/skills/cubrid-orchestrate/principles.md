@@ -902,3 +902,18 @@ is applied, and its provisional status is carried into what it decides.
   cubrid-pr-review P68.
 - **Case (2026-12-21):** PR 9330 / 9349 replies went out untagged; the user: "리뷰 답변할때 리뷰한사람 태그해서
   답변해야지 저렇게하면 누가아냐". Orchestrator tagged shparkcubrid on both (7906505458, 7906506043).
+
+## Work the user runs without the assignee's go-ahead leaves JIRA as it is and lands on the fork
+
+- **Rule:** when the user starts work on an issue nobody has approved (another assignee's issue or EPIC done on
+  the user's own initiative), the JIRA side gets progress comments only — no status, assignee, body or attachment
+  change, no `jira-phase.sh` — and the result is pushed to the user's fork (`xmilex-git/cubrid`) alone: no PR on
+  `CUBRID/cubrid`, no TC PR. Every commit names the issue it was made for in its subject (`[CBRD-<n>] ...`).
+  Sub-issues the user asks for "in order" run one session at a time in the order of the EPIC's dependency graph,
+  each on the same fork branch as the one before; the next opens when the previous reports `완료`.
+- **Case (2026-12-21):** CBRD-28929 (query executor refactor EPIC, assignee cubrid-dev4); the user: "하위이슈 한번에
+  하나씩 M0 부터 순서대로 진행해줘 ... 허락받고 진행하는건 아니니 jira 상태는 바꾸지말고 댓글로 진행상황만 남기면서
+  진행해. 완성물은 내 fork에만 올려. 커밋에 무슨 이슈를 진행하며 한 커밋인지 써놓고." M0 order from the EPIC
+  design.md graph (orchestrator): 28982 → 28930 → 28931 → 28932 → 28984 → 28962 → 28983 → 28963 → 28985. The EPIC's
+  `unit_tests/exec` counts as a large program's own suite (cubrid-unit-test P9); its `unit_tests/tla_paths` stays
+  retired.

@@ -15,7 +15,7 @@ into this file (or the reference file it belongs to) in the same commit (`tools/
 Unit tests add to the release and optdebug builds, the containerized CTP suites and the task-specific runtime
 checks; they never replace them (AGENTS.md, CUBRID validation policy). gha-ci does not run them.
 
-Unit tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test and no unit-test framework in its PR. No change carries TLA+ path tests: a verified TLA+ model stays in `docs/tla/<key>/` with its TLC, Apalache and trace-validation results (`cubrid-tla`), and the path-test records in older MAP.md files are history. (P9)
+Unit tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`; the query executor refactor EPIC CBRD-28929: `unit_tests/exec`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test and no unit-test framework in its PR. No change carries TLA+ path tests: a verified TLA+ model stays in `docs/tla/<key>/` with its TLC, Apalache and trace-validation results (`cubrid-tla`), and the path-test records in older MAP.md files are history. (P9)
 
 ## Terms
 

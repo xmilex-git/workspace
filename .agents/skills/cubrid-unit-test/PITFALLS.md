@@ -82,12 +82,13 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 ## Scope and TLA+ paths (path tests retired 2026-12-20)
 
 ### P9 — unit tests only in the CAS fold program; no TLA+ path tests
-- Rule: Unit tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test and no unit-test framework in its PR. No change carries TLA+ path tests: a verified TLA+ model stays in `docs/tla/<key>/` with its TLC, Apalache and trace-validation results (`cubrid-tla`), and the path-test records in older MAP.md files are history.
+- Rule: Unit tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`; the query executor refactor EPIC CBRD-28929: `unit_tests/exec`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test and no unit-test framework in its PR. No change carries TLA+ path tests: a verified TLA+ model stays in `docs/tla/<key>/` with its TLC, Apalache and trace-validation results (`cubrid-tla`), and the path-test records in older MAP.md files are history.
 - Applies at: SKILL.md intro
 - Case (2026-12-10, #698 §6): the user, "남의 PR에는 하지마": the rule applies to our implementation and to
   `grill-with-tla` designs; `cubrid-tla` and `cubrid-pr-review` carry the exception.
 - Case (2026-12-10, CBRD-28805): a CBRD improvement was told to port the path-test framework into its public PR and write 14 path items; the user: "그 cas fold 같이 큰 일이 아니면 tla - unittest 만들지마. 그냥 tc 만들고 끝내. 적어둬."
 - Case (2026-12-20, PR 7837): the fold's engine PR carried `unit_tests/tla_paths` at 1,354 files and +1,531,585 lines; the user: "PR 7837 << 이거 왜 tla path 까지 테스트로 올라가있냐? 무슨 200만줄을 추가해? 다지워. 필요한 테스트만 남겨". ws-662 removed `unit_tests/tla_paths` from the engine; here `TLA-PATHS.md`, `tools/tla/mutant-paths`, `tools/tla/tla2path` and the path-only rules (P10–P16, P23–P25, P28, P32, P35, P37, P38, P41, P44, P48, P50, P54) were retired, and TLA+ verification itself (TLC, Apalache, mutants and witnesses on the spec, trace validation, `docs/tla`) stays.
+- Case (2026-12-21, CBRD-28929): the user asked for the executor refactor EPIC's sub-issues to be done in order from M0; its body (user, 12-15) verifies every one of its 46 sub-tasks with `unit_tests/exec/` and its first M0 sub-task CBRD-28982 is that suite, so the EPIC is a large program of the CAS fold's kind ("cas fold 같이 큰 일") and carries its own unit tests; its `unit_tests/tla_paths/` part stays retired.
 - Source: the user, through the orchestrator (session tla-paths-retire)
 
 ### P10 — a mutant item counts only when its mutant build fails it
