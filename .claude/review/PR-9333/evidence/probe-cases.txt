@@ -1,0 +1,44 @@
+r01_jira_repro|SELECT c1 FROM t1 WHERE c0 IN (NULL, ?)|1.5
+r02_null_1_expr|SELECT c0 FROM t0 WHERE c0 IN (NULL, 1, c0 + ?) ORDER BY 1|0
+r03_null_1_hv|SELECT c0 FROM t0 WHERE c0 IN (NULL, 1, ?) ORDER BY 1|27.5
+r04_int_null_expr|SELECT i FROM t0 WHERE i IN (NULL, i + ?) ORDER BY 1|0.4
+r05_any_null_expr|SELECT i FROM t0 WHERE i = ANY {NULL, i + ?} ORDER BY 1|0.4
+r06_enum_hv|SELECT c0 FROM t0 WHERE c0 IN (e, ?) ORDER BY 1|27.5
+r07_enum_expr|SELECT c0 FROM t0 WHERE c0 IN (e, c0 + ?) ORDER BY 1|0
+r08_part_null_expr|SELECT k, c0 FROM tp WHERE c0 IN (NULL, c0 + ?) ORDER BY 1|0
+n01_hv_first_num|SELECT c0 FROM t0 WHERE c0 IN (?, 1.5) ORDER BY 1|27.5
+n02_num_first_hv|SELECT c0 FROM t0 WHERE c0 IN (1.5, ?) ORDER BY 1|27.5
+n03_hv_first_int|SELECT c0 FROM t0 WHERE c0 IN (?, 1) ORDER BY 1|27.5
+n04_hv_first_num_idx|SELECT c0, i FROM tx WHERE c0 IN (?, 1.5) ORDER BY 1|27.5
+n05_num_first_hv_idx|SELECT c0, i FROM tx WHERE c0 IN (1.5, ?) ORDER BY 1|27.5
+n06_int_str_hv|SELECT i FROM t0 WHERE i IN ('1', ?) ORDER BY 1|2.4
+n07_int_int_hv|SELECT i FROM t0 WHERE i IN (1, ?) ORDER BY 1|2.4
+n08_int_eq_hv|SELECT i FROM t0 WHERE i = ? ORDER BY 1|2.4
+n09_int_in_hv|SELECT i FROM t0 WHERE i IN (?) ORDER BY 1|2.4
+n10_int_hv_first|SELECT i FROM t0 WHERE i IN (?, 1.5) ORDER BY 1|2.4
+n11_enum_hv_str|SELECT c0 FROM t0 WHERE c0 IN (e, ?) ORDER BY 1|'27.5'
+n12_enum_hv_badstr|SELECT c0 FROM t0 WHERE c0 IN (e, ?) ORDER BY 1|'abc'
+n13_num_str_hv|SELECT c0 FROM t0 WHERE c0 IN ('1', ?) ORDER BY 1|'27.5'
+n14_hv_first_notin|SELECT c0 FROM t0 WHERE c0 NOT IN (?, 1.5) ORDER BY 1|27.5
+n15_hv_first_idx_null|SELECT c0, i FROM tx WHERE c0 IN (NULL, ?, 1.5) ORDER BY 1|27.5
+n16_any_hv_first|SELECT c0 FROM t0 WHERE c0 > ANY {?, 1.5} ORDER BY 1|20
+n17_int_str_hv_int|SELECT i FROM t0 WHERE i IN ('1', ?) ORDER BY 1|2
+n18_hv_first_badstr|SELECT c0 FROM t0 WHERE c0 IN (?, 1.5) ORDER BY 1|'abc'
+n19_int_hv_first_big|SELECT i FROM t0 WHERE i IN (?, 'x') ORDER BY 1|2.4
+x01_idx_str_hv|SELECT c0, i FROM tx WHERE c0 IN ('1', ?) ORDER BY 1|27.5
+x02_idx_str_hv_small|SELECT c0, i FROM tx WHERE c0 IN ('1', ?) ORDER BY 1|1.5
+x03_idx_str_hv_strbind|SELECT c0, i FROM tx WHERE c0 IN ('1', ?) ORDER BY 1|'27.5'
+x04_num_str_hv_bad|SELECT c0 FROM t0 WHERE c0 IN ('1', ?) ORDER BY 1|'abc'
+x05_num_int_hv_bad|SELECT c0 FROM t0 WHERE c0 IN (1, ?) ORDER BY 1|'abc'
+x06_int_enum_hv|SELECT i FROM t0 WHERE i IN (e, ?) ORDER BY 1|2.4
+x07_int_enum_hv_int|SELECT i FROM t0 WHERE i IN (e, ?) ORDER BY 1|2
+x09_pk3_str_hv|SELECT c1 FROM t1 WHERE c0 IN ('1.5', ?) ORDER BY 1|1.5
+x10_pk3_str_hv2|SELECT c1 FROM t1 WHERE c0 IN ('-2.25', ?) ORDER BY 1|1.5
+x11_null_enum_hv|SELECT c0 FROM t0 WHERE c0 IN (NULL, e, ?) ORDER BY 1|27.5
+x12_idx_null_str_hv|SELECT c0, i FROM tx WHERE c0 IN (NULL, '1', ?) ORDER BY 1|27.5
+x13_pk3_str_hv_neg|SELECT c1 FROM t1 WHERE c0 IN ('1.5', ?) ORDER BY 1|-2.25
+x14_int_enum_hv_frac|SELECT i FROM t0 WHERE i IN (e, ?) ORDER BY 1|3.4
+x15_int_enum_hv_int3|SELECT i FROM t0 WHERE i IN (e, ?) ORDER BY 1|3
+x16_int_eq_hv_frac|SELECT i FROM t0 WHERE i = ? ORDER BY 1|3.4
+x17_int_int_hv_frac|SELECT i FROM t0 WHERE i IN (1, ?) ORDER BY 1|3.4
+x18_enum_hv_big|SELECT c0 FROM t0 WHERE c0 IN (e, ?) ORDER BY 1|123456.5

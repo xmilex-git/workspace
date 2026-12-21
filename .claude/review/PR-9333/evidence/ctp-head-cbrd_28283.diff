@@ -1,0 +1,8 @@
+607c607
+<   INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb=null))key range: ([dba.ta].cc> ?:? ), covered: true)
+---
+>   INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb=null) or ([dba.ta].cb= ?:? ))key range: ([dba.ta].cc> ?:? ), covered: true)
+609c609
+<   rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb=null)) and ([dba.ta].cc> ?:? )
+---
+>   rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb=null) or ([dba.ta].cb= ?:? )) and ([dba.ta].cc> ?:? )

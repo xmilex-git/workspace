@@ -1,0 +1,44 @@
+n01_hv_first_num | 27.50000; 
+n02_num_first_hv | 27.50000; 
+n03_hv_first_int | 1.00000; 27.50000; 
+n04_hv_first_num_idx | 1.50000                         4; 27.50000                        1; 
+n05_num_first_hv_idx | 1.50000                         4; 27.50000                        1; 
+n06_int_str_hv | 1; 
+n07_int_int_hv | 1; 
+n08_int_eq_hv | 0 rows
+n09_int_in_hv | 0 rows
+n10_int_hv_first | 0 rows
+n11_enum_hv_str | 1.00000; 27.50000; 
+n12_enum_hv_badstr | ERR ERROR: Semantic: Cannot coerce host var to type double (?:0 of type character).   
+n13_num_str_hv | 1.00000; 27.50000; 
+n14_hv_first_notin | 1.00000; 3.00000; 
+n15_hv_first_idx_null | 1.50000                         4; 27.50000                        1; 
+n16_any_hv_first | 3.00000; 27.50000; 
+n17_int_str_hv_int | 1; 2; 
+n18_hv_first_badstr | ERR ERROR: Semantic: Cannot coerce host var to type double (?:0 of type character).   
+n19_int_hv_first_big | ERR ERROR: Semantic: before ' ) ORDER BY 1' Cannot coerce 'x' to type double. select [dba.t0].
+r01_jira_repro | c1; 'a'; 
+r02_null_1_expr | 1.00000; 3.00000; 27.50000; 
+r03_null_1_hv | 1.00000; 27.50000; 
+r04_int_null_expr | 0 rows
+r05_any_null_expr | 0 rows
+r06_enum_hv | 1.00000; 27.50000; 
+r07_enum_expr | 1.00000; 3.00000; 27.50000; 
+r08_part_null_expr | -1  27.50000; 1  3.00000; 
+x01_idx_str_hv | 1.00000                         3; 27.50000                        1; 
+x02_idx_str_hv_small | 1.00000                         3; 1.50000                         4; 
+x03_idx_str_hv_strbind | 1.00000                         3; 27.50000                        1; 
+x04_num_str_hv_bad | ERR ERROR: Semantic: Cannot coerce host var to type double (?:0 of type character).   
+x05_num_int_hv_bad | ERR ERROR: Semantic: Cannot coerce host var to type double (?:0 of type character).   
+x06_int_enum_hv | 1; 2; 
+x07_int_enum_hv_int | 1; 2; 
+x09_pk3_str_hv | c1; 'a'; 
+x10_pk3_str_hv2 | c1; 'a'; 'b'; 
+x11_null_enum_hv | 1.00000; 27.50000; 
+x12_idx_null_str_hv | 1.00000                         3; 27.50000                        1; 
+x13_pk3_str_hv_neg | c1; 'a'; 'b'; 
+x14_int_enum_hv_frac | 1; 2; 
+x15_int_enum_hv_int3 | 1; 2; 3; 
+x16_int_eq_hv_frac | 0 rows
+x17_int_int_hv_frac | 1; 
+x18_enum_hv_big | 1.00000; 
