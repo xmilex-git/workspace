@@ -474,13 +474,21 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: ws-715
 
 ### P47 — a unit tree with no modules
-- Rule: A fold lane builds its unit tree with the modules it runs (`just unit-build <mode> FOLD`): no modules means `-DUNIT_TESTS=ON`, which also builds develop's own unit tests, and on 2026-12-13 `unit_tests/string_buffer/src/test_string_buffer.cpp:127` stopped it under `-Werror=format-security`; the cache keeps `UNIT_TESTS=ON`, so a tree configured that way is removed by its literal path before the modules' build. (P47)
+- Rule: A fold or exec lane builds its unit tree with the modules it runs (`just unit-build <mode> FOLD` or `EXEC`): no modules means `-DUNIT_TESTS=ON`, which also builds develop's own unit tests, and those have stopped it under `-Werror` (2026-12-13 `unit_tests/string_buffer/src/test_string_buffer.cpp:127`, `-Werror=format-security`; 2026-12-21 the release tree at `unit_tests/oos/test_oos_vacuum_retry_schedule.cpp:70`, `-Werror=attributes`). A module list turns `UNIT_TESTS` off in the cache of a tree configured with it, so the tree is reconfigured, not removed; an engine change every module executes gets its run of every module (P59) on the optdebug tree. (P47)
 - Applies at: Build and run
 - Case (2026-12-13, #715): ws-715's first `just unit-build optdebug` with no modules failed at
   `test_string_buffer.cpp:127:26: error: format not a string literal and no format arguments
   [-Werror=format-security]`, a develop unit test the fold lanes never build; the lanes' trees have only
   `UNIT_TEST_FOLD` and `UNIT_TEST_TLA_PATHS` on. The tree was removed and `"FOLD TLA_PATHS"` built it.
 - Source: ws-715
+- Case (2026-12-21, CBRD-28982): the first exec lane (`unit_tests/exec`, engine worktree cbrd-28929 at develop
+  6d2f3be658) built `just unit-build optdebug` with no modules, since its counters sit in `db_private_alloc` and
+  `pgbuf_fix`, which every module executes: it built (string_buffer no longer stops it) and ran 137 items. `just
+  unit-build release` with no modules stopped at `test_oos_vacuum_retry_schedule.cpp:70:1: error: declaration of
+  'void operator delete(void*)' with attribute 'noinline' follows inline declaration [-Werror=attributes]`, a
+  develop test the change does not touch. `just unit-build release EXEC` on that same tree reconfigured it
+  (`UNIT_TESTS:BOOL=OFF`, `UNIT_TEST_EXEC:BOOL=ON` in its cache), built, installed, and its 4 exec items passed.
+- Source: cbrd-28982
 
 ### P48 — a mutant run under another build
 - Retired rule (path tests retired, user 2026-12-20): A `tools/tla/mutant-paths` run patches the engine worktree's source: no other build of that worktree (the other mode's `just unit-build`, a gate build) runs while it is in flight, and a build that overlapped one is run again through `just unit-build` after it, whose incremental pass recompiles the files the tool touched on its revert; a run stopped before its end leaves its current mutant applied, which `git apply -R` of that `mutants/<Mutant>.patch` removes before anything else builds or runs. (P48)
