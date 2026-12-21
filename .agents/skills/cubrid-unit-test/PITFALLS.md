@@ -659,3 +659,13 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   the SLICE-kind check refused the swap on its own. A rowset (BIGINT, VARCHAR) on the same list, the same kind with
   another type, failed under the mutant and is the case the type check needs.
 - Source: cbrd-28931
+
+### P63 — a parameter a test sets for itself
+- Rule: A test that changes a system parameter for its own process sets it with `prm_set_<type>_value ()` and puts the old value back when it ends: `sysprm_set_force ()` stores a value that the next parameter load applies, so a read in the same process still returns the old one.
+- Applies at: Layers and fixtures
+- Case (2026-12-22, CBRD-28932): `MemBudgetDefaults.EachKindReadsItsParameter` set `max_hash_list_scan_size`,
+  `max_agg_hash_size`, `sort_buffer_pages`, `temp_file_memory_size_in_pages` and `max_subquery_cache_size` with
+  `sysprm_set_force ()`, which returned `NO_ERROR` for each, and `exec_mem_budget_default_bytes ()` still returned the
+  defaults (8388608 for 5242880). `prm_set_bigint_value ()` / `prm_set_integer_value ()` changed them at once.
+- Source: cbrd-28932
+
