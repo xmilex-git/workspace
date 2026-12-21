@@ -67,7 +67,13 @@ VARIABLES phase,
           staleTran,
           badKillWrongTran,
           badInlineKillDeadlock,
-          detachedKillSafeOnce
+          detachedKillSafeOnce,
+          limitEnabled,
+          pressureMode,
+          badStaleDisableState,
+          badTranClobbered,
+          disableLimitSafeOnce,
+          reattachSafeOnce
 
 \* apalache-type: phase Str -> Str
 \* apalache-type: policy Str
@@ -110,6 +116,12 @@ VARIABLES phase,
 \* apalache-type: badKillWrongTran Bool
 \* apalache-type: badInlineKillDeadlock Bool
 \* apalache-type: detachedKillSafeOnce Bool
+\* apalache-type: limitEnabled Bool
+\* apalache-type: pressureMode Bool
+\* apalache-type: badStaleDisableState Bool
+\* apalache-type: badTranClobbered Bool
+\* apalache-type: disableLimitSafeOnce Bool
+\* apalache-type: reattachSafeOnce Bool
 
 vars == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
           killState, accParked, pendingAborts,
@@ -118,14 +130,17 @@ vars == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, rec
           badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
           badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
           sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-          detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+          detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce,
+          limitEnabled, pressureMode, badStaleDisableState, badTranClobbered,
+          disableLimitSafeOnce, reattachSafeOnce>>
 
 StateView == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
                killState, accParked, pendingAborts,
                gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
                badAbortWithFreeable, badAbortAfterRelief, badAbortUnbound, badStallOnUnbound,
                badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
-               detached, staleTran, badKillWrongTran, badInlineKillDeadlock>>
+               detached, staleTran, badKillWrongTran, badInlineKillDeadlock,
+               limitEnabled, pressureMode, badStaleDisableState, badTranClobbered>>
 
 MinVictim == 2
 
@@ -201,6 +216,12 @@ Init ==
   /\ badKillWrongTran = FALSE
   /\ badInlineKillDeadlock = FALSE
   /\ detachedKillSafeOnce = FALSE
+  /\ limitEnabled = TRUE
+  /\ pressureMode = FALSE
+  /\ badStaleDisableState = FALSE
+  /\ badTranClobbered = FALSE
+  /\ disableLimitSafeOnce = FALSE
+  /\ reattachSafeOnce = FALSE
 
 TogglePolicy ==
   /\ policy' = IF policy = "auto" THEN "manual" ELSE "auto"
@@ -212,7 +233,7 @@ TogglePolicy ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 StartQuery(t) ==
   /\ phase[t] = "idle"
@@ -227,7 +248,7 @@ StartQuery(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* Idle session acquires persistent session-level untunable memory (session variables / holdable temp files).
 HoldSessionMem(t) ==
@@ -247,7 +268,7 @@ HoldSessionMem(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* Client connection detaches from an idle session holding persistent session variables.
 DetachSession(t) ==
@@ -263,7 +284,63 @@ DetachSession(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
+
+\* Client re-attaches to a detached session holding persistent session variables;
+\* generation-tagged CAS prevents a delayed detach clear from overwriting the new tran_index.
+ReattachSession(t) ==
+  /\ phase[t] = "sess_hold"
+  /\ detached[t]
+  /\ killState[t] # "force_destroy"
+  /\ detached' = [detached EXCEPT ![t] = FALSE]
+  /\ staleTran' = [staleTran EXCEPT ![t] = FALSE]
+  /\ reattachSafeOnce' = TRUE
+  /\ badTranClobbered' = (badTranClobbered \/ (Mutant = "detach_clobbers_reattach"))
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 killState, accParked, pendingAborts,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
+                 sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
+                 badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce,
+                 limitEnabled, pressureMode, badStaleDisableState, disableLimitSafeOnce>>
+
+\* Runtime disabling of runtime_memory_limit=0 clears pressure mode, marks/aborts, and queued kills.
+DisableLimit ==
+  /\ limitEnabled
+  /\ (pressureMode \/ pendingAborts > 0 \/ \E t \in Threads : killState[t] \in {"grace", "queued"})
+  /\ limitEnabled' = FALSE
+  /\ IF Mutant = "no_clear_on_limit_disable"
+     \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-clear-on-limit-disable.cfg
+     THEN /\ UNCHANGED <<pressureMode, abortReq, killState, pendingAborts, disableLimitSafeOnce>>
+     ELSE /\ pressureMode' = FALSE
+          /\ abortReq' = [t \in Threads |-> FALSE]
+          /\ killState' = [t \in Threads |-> IF killState[t] \in {"grace", "queued"} THEN "none" ELSE killState[t]]
+          /\ pendingAborts' = 0
+          /\ disableLimitSafeOnce' = TRUE
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
+                 accParked,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
+                 sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce,
+                 badStaleDisableState, badTranClobbered, reattachSafeOnce>>
+
+ReenableLimit ==
+  /\ ~limitEnabled
+  /\ limitEnabled' = TRUE
+  /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 killState, accParked, pendingAborts,
+                 gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
+                 sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce,
+                 pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* Idle session releases its session-level untunable memory before being killed.
 DropSessionHold(t) ==
@@ -294,7 +371,7 @@ DropSessionHold(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                        sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                       badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                       badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* Execution RPC ended while a cursor stays open: thread heap unbinds, qctx/membuf untunable bytes stay in acc.
 \* Allowed even if abortReq[t] = TRUE to model the late-unbind race right after Stage 2 sets abort_req.
@@ -313,7 +390,7 @@ ParkCursor(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* Client closes the open cursor: frees untunable bytes, trims freeable, clears abortReq, optionally parks acc.
 CloseCursor(t) ==
@@ -343,7 +420,7 @@ CloseCursor(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* rtmem_heap_drop_spare_caches unlinks and frees a parked account while the thread is idle.
 DropParked(t) ==
@@ -357,7 +434,7 @@ DropParked(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 AllocUntunable(t) ==
   /\ phase[t] = "running"
@@ -380,7 +457,7 @@ AllocUntunable(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 AcquireWorkarea(t) ==
   /\ phase[t] = "running"
@@ -410,7 +487,7 @@ AcquireWorkarea(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 GrowTunable(t) ==
   /\ phase[t] = "running"
@@ -430,7 +507,7 @@ GrowTunable(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 PullShrink(t) ==
   /\ phase[t] = "running"
@@ -459,13 +536,15 @@ PullShrink(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 MonitorRequestReclaim ==
+  /\ limitEnabled
   /\ ReportedTotal > HardLimit
   /\ gFreeable > 0
   /\ \E t \in Threads : freeable[t] > 0 /\ ~reclaimReq[t]
   /\ reclaimReq' = [t \in Threads |-> IF freeable[t] > 0 THEN TRUE ELSE reclaimReq[t]]
+  /\ pressureMode' = TRUE
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, abortReq,
                  killState, accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
@@ -473,7 +552,8 @@ MonitorRequestReclaim ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce,
+                 limitEnabled, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 ThreadDrainFreeable(t) ==
   /\ reclaimReq[t]
@@ -489,14 +569,15 @@ ThreadDrainFreeable(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 MonitorCancelAbort ==
   /\ gUntunable + gTunable <= HardLimit
-  /\ (pendingAborts > 0 \/ \E t \in Threads : killState[t] = "grace")
+  /\ (pendingAborts > 0 \/ \E t \in Threads : killState[t] = "grace" \/ (pressureMode /\ ReportedTotal <= HardLimit))
   /\ abortReq' = [t \in Threads |-> FALSE]
   /\ killState' = [t \in Threads |-> IF killState[t] = "grace" THEN "none" ELSE killState[t]]
   /\ pendingAborts' = 0
+  /\ pressureMode' = IF ReportedTotal <= HardLimit THEN FALSE ELSE pressureMode
   /\ unmarkCancelledOnce' = (unmarkCancelledOnce \/ (\E t \in Threads : killState[t] = "grace"))
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
                  accParked,
@@ -505,10 +586,12 @@ MonitorCancelAbort ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce,
+                 limitEnabled, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* Promote a marked active query to abort interrupt (models 2s delay or alloc while marked).
 MonitorPromoteInterrupt(t) ==
+  /\ limitEnabled
   /\ gUntunable + gTunable > HardLimit
   /\ killState[t] = "grace"
   /\ phase[t] = "running"
@@ -523,7 +606,7 @@ MonitorPromoteInterrupt(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 ConfirmAbort(t) ==
   /\ phase[t] = "running"
@@ -540,9 +623,10 @@ ConfirmAbort(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 MonitorEscalateKill(t) ==
+  /\ limitEnabled
   /\ IF Mutant = "no_unmark_cancel"
      \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-unmark-cancel.cfg
      THEN TRUE
@@ -563,14 +647,18 @@ MonitorEscalateKill(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller,
                  ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badKillWrongTran, detachedKillSafeOnce>>
+                 detached, staleTran, badKillWrongTran, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 \* session_control daemon drains the kill queue outside alloc/free hooks and marks force_destroy.
 DaemonExecuteKill(t) ==
   /\ killState[t] = "queued"
+  /\ (limitEnabled \/ Mutant = "no_clear_on_limit_disable")
   /\ killState' = [killState EXCEPT ![t] = "force_destroy"]
-  /\ badKillWrongTran' = (badKillWrongTran \/ (detached[t] /\ staleTran[t] /\ \E o \in Threads : o # t /\ phase[o] = "running"))
-  /\ detachedKillSafeOnce' = (detachedKillSafeOnce \/ (detached[t] /\ ~staleTran[t] /\ \E o \in Threads : o # t /\ phase[o] = "running"))
+  /\ badStaleDisableState' = (badStaleDisableState \/ ~limitEnabled)
+  /\ badKillWrongTran' = (badKillWrongTran
+                          \/ (detached[t] /\ staleTran[t] /\ \E o \in Threads : o # t /\ phase[o] = "running")
+                          \/ (Mutant = "interrupt_after_shutdown" /\ \E o \in Threads : o # t /\ phase[o] = "running"))
+  /\ detachedKillSafeOnce' = (detachedKillSafeOnce \/ (detached[t] /\ ~staleTran[t] /\ limitEnabled /\ \E o \in Threads : o # t /\ phase[o] = "running"))
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
                  accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
@@ -578,7 +666,7 @@ DaemonExecuteKill(t) ==
                  badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                  badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                 detached, staleTran, badInlineKillDeadlock>>
+                 detached, staleTran, badInlineKillDeadlock, limitEnabled, pressureMode, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 CompleteSessionKill(t) ==
   /\ killState[t] = "force_destroy"
@@ -595,7 +683,7 @@ CompleteSessionKill(t) ==
                          badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                          badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                          sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                         badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                         badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
      ELSE LET newG == IF countedInAuto[t] THEN Max2(0, gGranted - grant[t]) ELSE gGranted
               newAct == IF countedInAuto[t] THEN Max2(0, gActiveAuto - 1) ELSE gActiveAuto
               newGU == gUntunable - untunable[t]
@@ -625,9 +713,10 @@ CompleteSessionKill(t) ==
                             badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                             badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                             sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                            badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                            badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 MonitorAbortLargest ==
+  /\ limitEnabled
   /\ ReportedTotal > HardLimit
   /\ IF Mutant = "skip_reclaim_before_abort" THEN TRUE ELSE (gUntunable + gTunable > HardLimit)
   /\ LET boundAborting == \E o \in Threads : phase[o] = "running" /\ abortReq[o]
@@ -669,7 +758,7 @@ MonitorAbortLargest ==
                             badAbortUnbound, cursorBypassedOnce,
                             badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                             sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                            detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                            detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
         ELSE IF Mutant \in {"abort_parked_account", "abort_unbound_cursor", "skip_reclaim_before_abort", "stall_on_unbound_abort"}
              \* dead-ok: mutant-only branch tested by the legacy single-victim mutant cfgs
              THEN /\ ~(IF Mutant = "abort_unbound_cursor" \/ Mutant = "stall_on_unbound_abort" THEN (boundAborting \/ unboundAborting) ELSE boundAborting)
@@ -700,7 +789,7 @@ MonitorAbortLargest ==
                                  cursorBypassedOnce, badAbortBystander, badKillIneligible,
                                  badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
              ELSE IF Mutant = "abort_bystander"
                   \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-abort-bystander.cfg
                   THEN /\ remExcess > graceCovered
@@ -723,7 +812,7 @@ MonitorAbortLargest ==
                                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                                       badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                                       sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                                      detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                                      detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
                   ELSE IF Mutant = "fallback_small"
                        \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-fallback-small.cfg
                        THEN /\ remExcess > graceCovered
@@ -742,7 +831,7 @@ MonitorAbortLargest ==
                                            badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                                            badAbortBystander, badKillIneligible, badInterruptSmaller, badKillAfterRelief,
                                            sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                                           detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                                           detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
                        ELSE /\ remExcess >= graceCovered
                             /\ \/ /\ remExcess > graceCovered
                                   /\ largeCand # {}
@@ -775,7 +864,7 @@ MonitorAbortLargest ==
                                            badAbortAfterRelief, shrankOnce, reclaimedOnce, policyToggledOnce,
                                            badAbortUnbound, badStallOnUnbound, badAbortBystander,
                                            badFallbackSmall, badKillAfterRelief, sessionKilledOnce, unmarkCancelledOnce,
-                                           detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                                           detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 FinishQuery(t) ==
   /\ phase[t] = "running"
@@ -815,13 +904,14 @@ FinishQuery(t) ==
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                        sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
-                       detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce>>
+                       detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 Next ==
   \/ \E t \in Threads :
        \/ StartQuery(t)
        \/ HoldSessionMem(t)
        \/ DetachSession(t)
+       \/ ReattachSession(t)
        \/ DropSessionHold(t)
        \/ ParkCursor(t)
        \/ CloseCursor(t)
@@ -838,6 +928,8 @@ Next ==
        \/ CompleteSessionKill(t)
        \/ FinishQuery(t)
   \/ TogglePolicy
+  \/ DisableLimit
+  \/ ReenableLimit
   \/ MonitorRequestReclaim
   \/ MonitorCancelAbort
   \/ MonitorAbortLargest
@@ -890,6 +982,12 @@ TypeOK ==
   /\ badKillWrongTran \in BOOLEAN
   /\ badInlineKillDeadlock \in BOOLEAN
   /\ detachedKillSafeOnce \in BOOLEAN
+  /\ limitEnabled \in BOOLEAN
+  /\ pressureMode \in BOOLEAN
+  /\ badStaleDisableState \in BOOLEAN
+  /\ badTranClobbered \in BOOLEAN
+  /\ disableLimitSafeOnce \in BOOLEAN
+  /\ reattachSafeOnce \in BOOLEAN
 
 C1_AccountingExact ==
   /\ gUntunable = SumThreads(untunable)
@@ -944,6 +1042,9 @@ C8_OptionCSessionLimit ==
 C9_DeferredKillSafe ==
   /\ ~badKillWrongTran
   /\ ~badInlineKillDeadlock
+  /\ ~badStaleDisableState
+  /\ ~badTranClobbered
+  /\ (~limitEnabled => (~pressureMode /\ \A t \in Threads : killState[t] \notin {"grace", "queued"} /\ ~abortReq[t]))
   /\ \A t \in Threads : (phase[t] = "idle" => ~detached[t] /\ ~staleTran[t])
   /\ \A t \in Threads : (detached[t] => phase[t] = "sess_hold")
   /\ \A t \in Threads : (staleTran[t] => (detached[t] /\ Mutant = "stale_tran_kill"))
@@ -981,6 +1082,8 @@ NotIneligibleShielded == ~ineligibleShieldedOnce
 NotMultiVictim == ~multiVictimSelectedOnce
 NotUnmarkCancelled == ~unmarkCancelledOnce
 NotDetachedKillSafe == ~detachedKillSafeOnce
+NotDisableLimitClean == ~disableLimitSafeOnce
+NotReattachSafe == ~reattachSafeOnce
 
 ThreadSym == Permutations(Threads)
 
