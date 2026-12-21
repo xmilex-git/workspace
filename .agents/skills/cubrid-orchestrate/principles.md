@@ -673,19 +673,20 @@ is applied, and its provisional status is carried into what it decides.
   send` for the rest; the user changed it to `hc send` for everything, with `hc run --bg` started without a
   first message.
 
-## A shell TC forces engine state and timing only by fault injection
+## A shell TC forces engine state and timing by fault injection first, gdb -p only where none reaches
 
-- **Rule:** a shell TC attaches no ptrace tool (strace, ltrace, gdb or `gdb -p`, vgdb, gcore, pstack/gstack) to a
-  CUBRID process, whatever the CI image carries; internal state and timing come only from the engine's fault
-  injection. A thread ordering no existing fault injection can force waits for CBRD-28909's sync points and is R6
-  (no TC) until they land. A review of another author's TC or TC rules holds them to the same rule.
-- **How to apply:** `cubrid-tc-author` P20 and `references/judge.md`; a review that meets a ptrace tool in a TC
-  asks for fault injection instead, never for the tool to be installed in the CI image.
-- **Answers it came from (2026-12-15):** on private-ex#5842 (CUBRIDQA-1686, a ptrace ban taken from the user's own
-  12-09 proposal, CUBRIDQA-1505 comment 4780816) against the 12-14 stance "ask QA to install the binary first":
-  "금지하고 Fault injection으로만 테스트하게 정정 인정. 우리쪽 규칙도 바꾸자"; on races no fault injection forces:
-  "https://jira.cubrid.org/browse/CBRD-28909 여기서 생길걸?" (fault injection sync points). The 12-14 stance is
-  superseded.
+- **Rule:** a shell TC forces internal state and timing with the engine's fault injection; only where no fault
+  injection reaches (a release build, a code point without FI, a thread ordering before CBRD-28909's sync points)
+  may it attach `gdb -p`, with no function call inside gdb and NOK when gdb fails. strace and ltrace stay banned,
+  and pstack/gstack/gcore follow the `gdb -p` rule since they are gdb attach scripts. A review of another author's
+  TC or TC rules holds them to the same rule.
+- **How to apply:** `cubrid-tc-author` P20 and `references/judge.md`, re-synced with the private-ex#5842 rulebook text
+  when it merges; a review that meets a ptrace tool in a TC asks first whether fault injection reaches that point.
+- **Answers it came from:** 2026-12-15 on private-ex#5842 (CUBRIDQA-1686): "금지하고 Fault injection으로만
+  테스트하게 정정 인정. 우리쪽 규칙도 바꾸자" (all ptrace tools banned). 2026-12-21, after the r4 review found
+  VM daily running cbrd_27494's `gdb -p` on cub_master 30/30 OK on 17 machines (12-03..12-19, qaresu) and fault
+  injection missing at log_commit_local and #5870 cases 7-12: the user accepted tw-kang's conditional gdb (:74).
+  The 12-15 total ban is superseded.
 
 ## A design point may be met by an existing mechanism instead of the design's new protocol
 
