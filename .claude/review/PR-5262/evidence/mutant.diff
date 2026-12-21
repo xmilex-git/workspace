@@ -1,0 +1,12 @@
+diff --git a/src/query/parallel/px_scan/px_scan_checker.cpp b/src/query/parallel/px_scan/px_scan_checker.cpp
+index 7b0c5dd691..1d6297a09c 100644
+--- a/src/query/parallel/px_scan/px_scan_checker.cpp
++++ b/src/query/parallel/px_scan/px_scan_checker.cpp
+@@ -883,7 +883,6 @@ namespace parallel_scan
+     if (!worker_opens (arg))
+       {
+ 	set_flag (result, CANNOT_LIST_MERGE);
+-	set_flag (result, CANNOT_BUILDVALUE_OPT);
+       }
+     if (arg->type == TARGET_CLASS || arg->type == TARGET_LIST)
+       {
