@@ -332,6 +332,13 @@ verify.md §6b.
   ("A record must fit in one page"), and the SCAN line gains `(oos time: ?, fetch: ?, ioread: ?)`
   (CBRD-28011), so dev was NOK on 4 trace lines → the traced queries and their twins skip those rows and an
   untraced case still reads them in parallel; a traced scan never reads a value large enough to go OOS.
+- CBRD-27596 (2026-12-21, caught by reviewer on cubrid-testcases#5258): Case 15 put an undeclared function in
+  the WHERE of a covering-index subquery as the fix's key filter check, answered on develop → post printed
+  `key filter: [dba.f_pn](k.b)>?`, dev `key filter: k.b is not null`: CBRD-28426 sends a stored-function term
+  of a covering scan to the block's `if_pred`, which the checker read before the fix (pre b394c89: the same
+  subquery with an outer-only `f_pn` term serial, `abs` parallel), and the `f_pp` twin staying parallel showed
+  only that the declaration decides, not which list → a case that claims a checker list compares its plan line
+  on post and dev and names the list dev reaches; no SQL puts a stored function in a key filter since CBRD-28426.
 
 ## Rule 5 — Coverage comes from the code, and new code always has a case
 
