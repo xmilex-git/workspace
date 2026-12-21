@@ -422,3 +422,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Step 6 (posting)
 - Case (2026-12-16, PR 9283 / CBRD-28926 review, work session cbrd-28926): the drafted engine review body said "private-ex #5891"; posted on CUBRID/cubrid it would have linked to cubrid#5891, an unrelated PR. Caught while building the payload and rewritten as `CUBRID/cubrid-testcases-private-ex#5891` before posting.
 - Source: review session judgment
+
+### P65 — a TC PR that rewrote a failure check was judged on runs that never fail
+- Rule: A TC PR that changes how a shell case detects a failure (the error check or the wait condition before a verdict) is also run on a negative-control copy that forces that failure (an unpushed commit run with `TC_REF=<sha>`, as in `cubrid-tc-author` P5), because the case passes on the fixed build and fails on the pre-fix build without reaching the changed branch; what the PR body says about the old and the new behavior in that failure (how long the old wait lasted, what it saw) is read off the copy's logs, and a claim they contradict becomes a finding.
+- Applies at: Step 3c (TC-only PR)
+- Case (2026-12-21, CUBRID/cubrid-testcases-private-ex#6011 / CBRD-27593, work session cbrd-27593): the PR moved the session-1 error check of `cbrd_27593.sh` from stdout `ERROR` to stderr `^ERROR: ` and said the old check "waited the whole 120 s" on a failed query. develop debug and release (11/11 OK) and the pre-fix optdebug build (case 2-9 NOK) never took that branch. A copy with `for updat` in case 2 showed the new wait ending at 1 s, and its stdout carried the `selected.` lines of `show trace` and `select sleep(10)` after the error, because csql in its default single-line mode runs each statement of a heredoc on its own and goes on after an error; the old condition was met when `sleep(10)` ended, about 10 s, and the review asked to correct the body.
+- Source: review session judgment
