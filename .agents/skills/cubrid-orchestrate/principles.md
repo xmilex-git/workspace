@@ -676,9 +676,10 @@ is applied, and its provisional status is carried into what it decides.
 ## A shell TC forces engine state and timing by fault injection first, gdb -p only where none reaches
 
 - **Rule:** a shell TC forces internal state and timing with the engine's fault injection; only where no fault
-  injection reaches (a release build, a code point without FI, a thread ordering before CBRD-28909's sync points)
-  may it attach `gdb -p`, with no function call inside gdb and NOK when gdb fails. strace and ltrace stay banned,
-  and pstack/gstack/gcore follow the `gdb -p` rule since they are gdb attach scripts. A review of another author's
+  injection reaches (a code point without FI, a thread ordering before CBRD-28909's sync points) may it attach
+  `gdb -p`, with no function call inside gdb and NOK when gdb fails. strace and ltrace stay banned,
+  and pstack/gstack/gcore follow the `gdb -p` rule since they are gdb attach scripts. On a release build a fault
+  injection TC checks without the fault and says what it checks in its description (cbrd_28061). A review of another author's
   TC or TC rules holds them to the same rule.
 - **How to apply:** `cubrid-tc-author` P20 and `references/judge.md`, re-synced with the private-ex#5842 rulebook text
   when it merges; a review that meets a ptrace tool in a TC asks first whether fault injection reaches that point.
