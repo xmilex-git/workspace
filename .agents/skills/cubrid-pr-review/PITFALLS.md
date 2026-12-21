@@ -447,3 +447,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Replying on your own PR
 - Case (2026-12-21, CUBRID/cubrid#9330 / CBRD-28848, agy cbrd-28848; CUBRID/cubrid#9349 / CBRD-29127): 15 replies on 9330 (5 to shparkcubrid, 8 to soheejung-cs, 2 to hornetmj) and 2 on 9349 (shparkcubrid) went out with no mention, the session reporting "@멘션 0건" as a virtue. The user: "리뷰 답변할때 리뷰한사람 태그해서 답변해야지 저렇게하면 누가아냐". soheejung-cs and hornetmj had re-reviewed; shparkcubrid had not, so the orchestrator posted 7906505458 (9330) and 7906506043 (9349) tagging him.
 - Source: the user, to the orchestrator session
+
+### P69 — a rule hinged on a VM daily setting nobody had checked
+- Rule: A fact about VM daily that a shell rule or a review depends on (a kernel setting such as `kernel.yama.ptrace_scope`, a permission, a tool on the machines) is read off QA's daily results instead of being left unknown: the VM daily verdicts of a TC that ends NOK when the fact does not hold, in QA's results DB `qaresu` (`shell_main` category `shell` and `shell_debug`, `shell_items.env_node` and `test_result`), counted per machine; `shell_items` is filtered by `main_id` from `shell_main`, because a scan on its `case_file` or `end_time` alone runs past 120 s.
+- Applies at: Step 3c
+- Case (2026-12-21, CUBRID/cubrid-testcases-private-ex#5842 r4, work session pr-pex-5842): the rule under review let `gdb -p` attach unless VM daily's `ptrace_scope` was 1, a value the CUBRIDQA-1505 census and the r3 reply had left unknown. `cbrd_27494` attaches `gdb -p` to cub_master, a process gdb did not start, and aborts NOK when it cannot; `qaresu` showed it OK 30/30 on 17 VM daily machines from 12-03 to 12-19, so attach works there, and the review could state the fact instead of asking QA to check it.
+- Source: review session judgment
