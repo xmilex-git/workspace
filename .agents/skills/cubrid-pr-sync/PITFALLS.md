@@ -26,6 +26,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Rule: When the engine merge conflicts or the engine branch carries unpushed local commits, all three merges are done locally against develop tips pinned once (engine conflicts by hand; each TC repo's develop into its local `tc/pr-<N>`), the gate runs with `TC_REF=<local merge sha>` (the runner resolves local commits), all three are pushed, and the script runs only to verify (every repo SKIPPED/VERIFIED); if develop moved after the pin, the local merges are redone rather than letting the script merge new commits unbuilt.
 - Applies at: Overlap
 - Case (#374, PR 8022 against #7866): the engine branch had local commits not yet pushed, so the server-side script could not be used; the three local merges, a `TC_REF=<sha>` gate and a verify-only script run were the path.
+- Case (2026-12-21, PR 9349 review round 2): develop moved twice while the re-merged head built and gated (3 engine commits each time, a header change rebuilding 500-1400 targets on a host at load 100+). The second move added a declaration next to the one the PR deletes in `heap_file.h`, so `git merge-tree --write-tree HEAD origin/develop` conflicted: a push at the earlier pin would have failed gha-ci's merged run at its merge step. Before the push, the newest develop goes through `git merge-tree` against the gated head; a conflict, or a develop change to the PR's files, means the merges are redone.
 - Source: memory:develop-merge-via-pr-sync
 
 ### P4 — BLOCKED with green checks is a stale sweep
