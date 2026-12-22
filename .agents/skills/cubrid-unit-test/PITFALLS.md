@@ -644,12 +644,15 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
 - Source: cbrd-28930
 
 ### P61 — the first error of a process allocates
-- Rule: A test that counts the allocations of code that may set an error sets one error before it counts: the first `er_set` of a process reads the message catalog and allocates, a server does that at boot, and the count is otherwise charged to the code under test.
+- Rule: A test that counts the allocations of code that may set an error runs that failing code once before it counts: the first `er_set` of a process reads the message catalog, the first of each error code can allocate once more, and the count is otherwise charged to the code under test.
 - Applies at: Proof of a fix
 - Case (2026-12-22, CBRD-28930): `PlanBlob.RejectsABadHeader`, the first test of `test_exec_plan_blob` whose plan the
   validator rejects, counted 10 heap allocations in `xasl_plan_validate ()`, which allocates nothing; the other 39
   rejections counted 0. One `er_set` in `main` after `er_init` made it 0.
-- Source: cbrd-28930
+- Case (2026-12-22, CBRD-28983): `test_exec_plan_link`, in a booted database, set `ER_GENERIC_ERROR` first and still
+  counted 1 allocation kept after a refused `xasl_plan_link ()`, once for each of its two error codes; the second
+  refusal with the same code kept 0.
+- Source: cbrd-28930, cbrd-28983
 
 ### P62 — a test of a check that another check also answered
 - Rule: A test of one check feeds an input that only that check refuses, proven by a mutant that removes that check alone: an input another check also refuses lets the mutant survive, and the test proves nothing about the check it names.
