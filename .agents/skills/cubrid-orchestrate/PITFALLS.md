@@ -80,6 +80,7 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Channels
 - Case (2026-12-07, twice): in the morning cbrd-28243 sat on a prompt for an `rm` with a variable path; at 17:40 ws-688 sat on `Dangerous rm operation on possibly-empty variable path: $D/$n/pkg.tar.gz` (a `for n in ...; do tar ... && rm -f $D/$n/pkg.tar.gz; done` while unpacking release-line builds), `agent_status` `blocked`. Both times the user found it ("ws688 멈춰있는듯하다. herdr로 처리좀"); the orchestrator declined with `herdr pane send-keys <pane> 2` and told the session to use literal paths. `--dangerously-skip-permissions` does not suppress this check.
 - Case (2026-12-22 and 23): rtmem-gate stopped twice and cbrd-29198 once on commands that only read (`addr2line -Cfpie $L ${(f)A}` and `for d in ${(f)T}; do cd $d; git log ...`): the harness "can't be sure it read this command the way the shell will". The orchestrator read each one whole and allowed it (`hc keys <route> 1`); work-session.md now sends such loops into a bash file.
+- Case (2026-12-23): cbrd-28848 stopped on a command with `$(( ))` and nested `$( )` in a loop; the user let it through by hand and said such commands belong in a bash script under the scratch `src/`. The line in work-session.md names them now.
 - Source: the user, to the orchestrator session
 
 ### P15 — the user's answers were relayed but not mined for their principle

@@ -31,3 +31,39 @@ trace-exempt: no run of the server was recorded against this model. The counters
 - main PASS (2 threads, 156,318 distinct states), liveness PASS (447,794), scale-1 PASS (3 threads, limit 2, 58,317,027 distinct, 811 s), 4 of 4 mutants caught, 4 of 4 witnesses reached
 - inductive invariant (Apalache, 3 threads, with and without an exempt one) PASS
 - Not covered: the seconds slept (a debt is there or not), extents and grants, memory that is not counted (page buffer, stacks, malloc). With the limit at 3 the three-thread check did not end in 1800 s (78 million distinct states, no violation).
+
+# RefusedEnds: a statement that was refused memory ends with an error
+
+trace-exempt: no run of the server was recorded against this model. The same interleaving (the abort taken back right after the refusal) is made on a server by the breakpoint shim `trapabort.cpp` (PR 9330).
+
+## Claim and sources
+| Claim | Sentence | Code |
+|---|---|---|
+| R1 | a statement that was refused memory or told to stop does not succeed, whatever happens to the abort afterwards | `rtmem_must_refuse ()`, `rtmem_heap_is_aborted_slow ()`, `qexec_must_fail ()` |
+| R2 | no NULL that stands for a refused value reaches the client or stays in a table | `qexec_must_fail ()` before `xtran_server_end_topop ()` |
+| R3 | the error does not reach the next statement, which uses the same account | `rtmem_account_release_or_park ()`, `rtmem_account_alloc_and_init ()` |
+| L1 | a statement that is marked ends | - |
+
+## Refinement map
+| Model | Code |
+|---|---|
+| `abort`, `Stage2`, `Cancel` | `abort_req`, `rtmem_stage2_enforce ()`, `rtmem_cancel_all_aborts_locked ()` |
+| `SeeAbort`, `Mark`, `GiveBack` | the three steps of a refusal: the abort is read, `RTMEM_ACC_FLAG_MUST_FAIL` is set, the block goes back and the caller has NULL and -3 |
+| `Told` | an interrupt poll that clears (`is_told`) |
+| `null` | a caller that goes on after the failure (`pr_clone_value ()` unchecked) |
+| `Check`, `Keep` | `qexec_must_fail ()` after the workers ended, then the rows stay |
+| `NextStatement` | the account parked in the thread and used again |
+
+## Mutants and witnesses
+| cfg | claim | what it shows |
+|---|---|---|
+| mutant-cancel-clears | R1 | the code of e87c547a14: taking the abort back also forgets the refusal |
+| mutant-told-unmarked | R1 | only refusals leave the mark, an interrupt that a caller drops does not |
+| mutant-check-before-join | R1 | the leader looks before the worker ended |
+| mutant-stay-before-check | R2 | the rows stay before the look |
+| mutant-mark-kept | R3 | the mark is left in the account of the next statement |
+| witness-cancelled-refusal, witness-next-succeeds, witness-worker-refused | - | a refusal whose abort was taken back fails; the next statement succeeds; a refused worker ended without an error of its own |
+
+## Result
+- Date: 2026-12-23: main PASS (756 distinct states, with L1), scale-1 PASS (4 statements, 1,512), 5 of 5 mutants caught, 3 of 3 witnesses reached, inductive invariant (Apalache) PASS
+- Not covered: work that may not be interrupted (never refused), the seconds until a statement that goes on after a refusal looks at the mark.

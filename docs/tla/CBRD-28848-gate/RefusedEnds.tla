@@ -1,0 +1,129 @@
+---------------------------- MODULE RefusedEnds ----------------------------
+(* A statement that was refused memory ends with an error (runtime_memory.c rtmem_must_refuse, rtmem_heap_is_aborted_slow,
+   rtmem_cancel_all_aborts_locked; query_executor.c qexec_must_fail).
+
+   The leader and a worker of one statement share its account. Stage 2 puts an abort on the account while the use is over
+   the limit, and any thread takes it back as soon as the use is below it, which a refused block may do by going back. The
+   caller of a refused copy may go on with a NULL instead of the error. The leader looks at the mark after the worker
+   ended, before the rows of the statement stay. The account is used again by the next statement of the thread. *)
+EXTENDS Integers
+
+CONSTANTS
+  \* @type: Int;
+  MaxStmt,
+  \* @type: Str;
+  Mutant
+
+VARIABLES
+  \* @type: Str -> Str;
+  pc,
+  \* @type: Bool;
+  over,
+  \* @type: Bool;
+  abort,
+  \* @type: Bool;
+  mark,
+  \* @type: Bool;
+  null,
+  \* @type: Bool;
+  hit,
+  \* @type: Bool;
+  stay,
+  \* @type: Str;
+  result,
+  \* @type: Int;
+  stmt,
+  \* @type: Bool;
+  cancelled
+
+vars == <<pc, over, abort, mark, null, hit, stay, result, stmt, cancelled>>
+Threads == {"leader", "worker"}
+
+Init ==
+  /\ pc = [t \in Threads |-> "run"]
+  /\ over = FALSE /\ abort = FALSE /\ mark = FALSE /\ null = FALSE /\ hit = FALSE /\ stay = FALSE
+  /\ result = "none" /\ stmt = 1 /\ cancelled = FALSE
+
+\* The use of the whole server passes the limit; Stage 2 chooses this account.
+Exceed == /\ ~over /\ over' = TRUE /\ UNCHANGED <<pc, abort, mark, null, hit, stay, result, stmt, cancelled>>
+Stage2 == /\ over /\ ~abort /\ result = "none" /\ abort' = TRUE
+          /\ UNCHANGED <<pc, over, mark, null, hit, stay, result, stmt, cancelled>>
+\* Another session gives memory back; then any thread that looks takes the abort back.
+Recover == /\ over /\ over' = FALSE /\ UNCHANGED <<pc, abort, mark, null, hit, stay, result, stmt, cancelled>>
+Cancel == /\ ~over /\ abort /\ abort' = FALSE /\ cancelled' = (cancelled \/ hit)
+          /\ mark' = IF Mutant = "cancel_clears" THEN FALSE ELSE mark
+          /\ UNCHANGED <<pc, over, null, hit, stay, result, stmt>>
+
+\* rtmem_must_refuse: the abort is read, then the mark is set, then the block goes back and the caller gets NULL.
+SeeAbort(t) == /\ pc[t] = "run" /\ abort /\ pc' = [pc EXCEPT ![t] = "refuse"]
+               /\ UNCHANGED <<over, abort, mark, null, hit, stay, result, stmt, cancelled>>
+Mark(t) == /\ pc[t] = "refuse" /\ pc' = [pc EXCEPT ![t] = "refused"] /\ mark' = TRUE /\ hit' = TRUE
+           /\ UNCHANGED <<over, abort, null, stay, result, stmt, cancelled>>
+GiveBack(t) == /\ pc[t] = "refused" /\ over' \in {over, FALSE}
+               /\ \/ pc' = [pc EXCEPT ![t] = "run"] /\ null' = TRUE    \* the caller does not look at the failure
+                  \/ pc' = [pc EXCEPT ![t] = "error"] /\ null' = null
+               /\ UNCHANGED <<abort, mark, hit, stay, result, stmt, cancelled>>
+\* rtmem_heap_is_aborted_slow with is_told: the caller stops, or a caller above it drops the error.
+Told(t) == /\ pc[t] = "run" /\ abort /\ hit' = TRUE
+           /\ mark' = IF Mutant = "told_unmarked" THEN mark ELSE TRUE
+           /\ \/ pc' = [pc EXCEPT ![t] = "run"] /\ null' = TRUE
+              \/ pc' = [pc EXCEPT ![t] = "error"] /\ null' = null
+           /\ UNCHANGED <<over, abort, stay, result, stmt, cancelled>>
+
+WorkerEnds == /\ pc["worker"] \in {"run", "error"}
+              /\ pc' = [pc EXCEPT !["worker"] = IF pc["worker"] = "run" THEN "done" ELSE "failed"]
+              /\ UNCHANGED <<over, abort, mark, null, hit, stay, result, stmt, cancelled>>
+
+Joined == pc["worker"] \in {"done", "failed"}
+\* qexec_must_fail, before xtran_server_end_topop.
+Check == /\ pc["leader"] = "run" /\ (Mutant = "check_before_join" \/ Joined)
+         /\ pc' = [pc EXCEPT !["leader"] = IF mark THEN "error" ELSE "checked"]
+         /\ stay' = IF Mutant = "stay_before_check" THEN TRUE ELSE stay
+         /\ UNCHANGED <<over, abort, mark, null, hit, result, stmt, cancelled>>
+Keep == /\ pc["leader"] = "checked" /\ Joined      \* a worker that ended with an error has set the mark: IndInv
+        /\ pc' = [pc EXCEPT !["leader"] = "end"] /\ stay' = TRUE /\ result' = "ok"
+        /\ UNCHANGED <<over, abort, mark, null, hit, stmt, cancelled>>
+Fail == /\ pc["leader"] = "error" /\ Joined /\ result' = "error" /\ pc' = [pc EXCEPT !["leader"] = "end"]
+        /\ UNCHANGED <<over, abort, mark, null, hit, stay, stmt, cancelled>>
+
+\* The account goes back to the thread and the next statement takes it.
+NextStatement ==
+  /\ pc["leader"] = "end" /\ stmt < MaxStmt /\ stmt' = stmt + 1
+  /\ pc' = [t \in Threads |-> "run"] /\ abort' = FALSE /\ null' = FALSE /\ hit' = FALSE /\ stay' = FALSE
+  /\ mark' = IF Mutant = "mark_kept" THEN mark ELSE FALSE
+  /\ result' = "none" /\ cancelled' = FALSE /\ UNCHANGED over
+
+Next == \/ Exceed \/ Stage2 \/ Recover \/ Cancel \/ WorkerEnds \/ Check \/ Keep \/ Fail \/ NextStatement
+        \/ \E t \in Threads : SeeAbort(t) \/ Mark(t) \/ GiveBack(t) \/ Told(t)
+\* A statement has an end: it is not refused for ever, so what is possible again and again happens.
+Fair == /\ SF_vars(Check) /\ WF_vars(Keep) /\ WF_vars(Fail) /\ SF_vars(WorkerEnds)
+        /\ \A t \in Threads : WF_vars(Mark(t)) /\ WF_vars(GiveBack(t))
+Spec == Init /\ [][Next]_vars /\ Fair
+
+\* A statement that was refused memory or told to stop does not succeed.
+R1_RefusedFails == result = "ok" => ~hit
+\* No NULL that stands for a refused value is given to the client or stays in a table.
+R2_NoWrongValue == (result = "ok" \/ (stay /\ result # "none")) => ~null
+\* A statement that was not refused does not fail: the error does not reach the next statement.
+R3_NoErrorWithoutCause == result = "error" => hit
+\* A marked statement ends.
+L1_MarkedEnds == mark ~> (result # "none")
+
+IndInv ==
+  /\ pc \in [Threads -> {"run", "refuse", "refused", "error", "checked", "done", "failed", "end"}]
+  /\ over \in BOOLEAN /\ abort \in BOOLEAN /\ mark \in BOOLEAN /\ null \in BOOLEAN /\ hit \in BOOLEAN /\ stay \in BOOLEAN
+  /\ result \in {"none", "ok", "error"} /\ stmt \in 1..MaxStmt /\ cancelled \in BOOLEAN
+  /\ pc["leader"] \notin {"done", "failed"} /\ pc["worker"] \notin {"checked", "end"}
+  /\ mark = hit /\ (null => hit) /\ (stay <=> result = "ok")
+  /\ (pc["leader"] = "end") <=> (result # "none")
+  /\ pc["leader"] \in {"checked", "end"} => Joined
+  /\ pc["leader"] = "checked" => ~mark /\ pc["worker"] = "done"
+  /\ (\E t \in Threads : pc[t] \in {"refused", "error", "failed"}) => hit
+  /\ R1_RefusedFails /\ R2_NoWrongValue /\ R3_NoErrorWithoutCause
+
+CInit == MaxStmt \in 1..5 /\ Mutant = "none"
+
+W1_NoCancelledRefusalFails == ~(result = "error" /\ cancelled /\ null)
+W2_NoSuccessAfterFailure == ~(stmt > 1 /\ result = "ok" /\ over)
+W3_NoWorkerRefused == ~(pc["worker"] = "done" /\ null /\ mark)
+============================================================================
