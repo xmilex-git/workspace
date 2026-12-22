@@ -59,3 +59,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Output, Workflow
 - Case (2026-12-22, a batch of issue drafts): two improvement-type issues were filed with verified logs but no steps in the body, because the improvement template has no *Repro* section, and the sessions had been told that a finding read from code alone could be filed with its reason. The user: "재현하고 재현방안 있으면 등록해야한다."
 - Source: the user, to the orchestrator session
+
+### P7 — two issues for one fix
+- Rule: Before a finding is filed, the one who files it reads the cause and the fix of every issue already filed in the same area, and of the tracker's hits for the function and the symptom, and judges each near one by a single question: does one fix close both? Yes means it is not a new issue: its reproduction, path and versions are added to the issue that holds the more severe case. No, or not clear, means it is filed on its own with a link to the near issue and the reason one fix does not close both. The judgment and its reason are written down per finding; a script may list candidates but never decides, and a shared theme (same component, same kind of flaw) is not a duplicate.
+- Applies at: Output, Workflow
+- Case (2026-12-22, a batch of issue drafts from parallel sessions): two sessions reached the same unchecked copy by different paths and each filed an issue; one even linked the other and wrote that one fix closes both, and it was filed all the same. The user asked why there were so many issues and whether they could be reduced. Judged by the question, one pair was a duplicate and was merged; grouping by theme would have hidden separate fixes under one status. A gate comparing function names and lines was then put into the filing script; the user: "조건검사를 py로 넣는것보다 니가 직접 중복인지 체계적으로 따지는편이 낫지않아?"
+- Source: the user, to the orchestrator session
