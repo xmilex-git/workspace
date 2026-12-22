@@ -947,6 +947,18 @@ is applied, and its provisional status is carried into what it decides.
   Oracle, not the EPIC alone, and the only evidence is the decompile: no web page, blog or recollection; what was not
   read is written as unknown. User: "오라클에서 참고할만한 부분 (무조건 웹 말고 디컴파일 기반으로) 참고해서 구현해".
 
+## A mechanism the PR replaces is removed in the same PR, and the final measurement runs without it
+
+- **Rule:** when a PR's new mechanism takes over what an older one was for, the PR removes the older one, above all
+  while its public parameters are unreleased: the build that is measured and gated is the one without it. A check that
+  fails is answered by moving the source it exposes, not by putting the old mechanism back; if that does not close it,
+  the numbers go to the user.
+- **Applies too:** an engine defect of the same kind found on the way (memory the server never gives up) is fixed in
+  that PR on the user's word, without a new issue, after its nearest related issue was read for whether it solved it.
+- **Case (2026-12-22, PR 9330):** the plan waited for proof that the periodic malloc_trim (PR 9278) was unneeded. The
+  user: "지금 거의 다 rtmem으로 바꾸고 있으니, malloc trim 제거를 다시 검토해봐. 난 revert 해야한다는 의견이야"; and on the
+  domain cache of set values: "이거 만들지말고, 해결해 9330에서 ... CBRD-29076 << 여기서 해결안된건지 한번 판단하고 ㄱ".
+
 ## Work that completes an open PR's purpose goes into that PR, approvals notwithstanding
 
 - **Rule:** when follow-up work finishes what the user's own open PR set out to do (the last users of the allocator
