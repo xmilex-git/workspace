@@ -3,7 +3,8 @@ EXTENDS Integers, FiniteSets, TLC
 
 \* Core server-wide runtime memory (rtmem) manager:
 \* - Separates tunable work memory, untunable runtime memory, and per-thread freeable pool
-\* - Pre-reserves workarea grants against SoftTarget (runtime_memory_target)
+\* - Pre-reserves workarea grants against SoftTarget (runtime_memory_target), and under the manual policy the configured
+\*   size against ManualTarget (7/8 of runtime_memory_limit); without a limit the manual policy reserves nothing
 \* - Dynamic atomic-pull shrink when global bound drops
 \* - Two-stage HardLimit (runtime_memory_limit) enforcement: Stage 1 freeable reclaim -> Stage 2 abort largest untunable
 
@@ -140,7 +141,7 @@ StateView == <<phase, policy, untunable, tunable, grant, countedInAuto, freeable
                badAbortWithFreeable, badAbortAfterRelief, badAbortUnbound, badStallOnUnbound,
                badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                detached, staleTran, badKillWrongTran, badInlineKillDeadlock,
-               limitEnabled, pressureMode, badStaleDisableState, badTranClobbered>>
+               limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, policyToggledOnce>>
 
 MinVictim == 2
 
@@ -157,8 +158,62 @@ Min2(a, b) == IF a <= b THEN a ELSE b
 ExpectedReclaim(o) ==
   IF phase[o] = "running" THEN untunable[o] + tunable[o] ELSE Max2(1, untunable[o] \div 2)
 
+\* Stage 2 victim choice (rtmem_stage2_enforce), one scan under all bucket locks. A session no connection holds comes
+\* first and counts in full; connected sessions follow by size, idle memory discounted, until the excess is covered.
+KillQueued == {"queued", "queued_detached"}
+
+\* @type: (Str) => Int;
+SessBytes(o) == untunable[o] + tunable[o]
+
+RemExcess ==
+  (gUntunable + gTunable - HardLimit)
+  - SumThreads([o \in Threads |-> IF killState[o] \in KillQueued \union {"force_destroy"} THEN SessBytes(o) ELSE 0])
+
+\* @type: (Str) => Bool;
+Candidate(o) ==
+  /\ phase[o] # "idle"
+  /\ ~accParked[o]
+  /\ killState[o] \in {"none", "grace"}
+  /\ untunable[o] >= MinVictim
+
+\* The code breaks ties by scan order; any fixed order will do.
+\* @type: (Str) => Int;
+ScanRank(o) == IF o = "t1" THEN 1 ELSE IF o = "t2" THEN 2 ELSE 3
+
+\* @type: (Str, Str) => Bool;
+BySize(a, b) ==
+  \/ untunable[a] > untunable[b]
+  \/ untunable[a] = untunable[b] /\ SessBytes(a) > SessBytes(b)
+  \/ untunable[a] = untunable[b] /\ SessBytes(a) = SessBytes(b) /\ ScanRank(a) < ScanRank(b)
+
+\* @type: (Str, Str) => Bool;
+Beats(a, b) ==
+  IF Mutant # "connected_by_size" /\ detached[a] # detached[b] THEN detached[a] ELSE BySize(a, b)
+
+\* @type: (Str) => Int;
+FullCredit(o) == IF detached[o] THEN SessBytes(o) ELSE ExpectedReclaim(o)
+
+\* @type: (Str) => Int;
+Credit(o) == IF Mutant \in {"connected_by_size", "detached_discounted"} THEN ExpectedReclaim(o) ELSE FullCredit(o)
+
+\* @type: (Str) => Int;
+CoveredBefore(t) ==
+  SumThreads([o \in Threads |->
+                IF Candidate(o) /\ o # t /\ Beats(o, t) /\ (Mutant = "interrupt_smaller" => o \notin Ineligible)
+                THEN Credit(o) ELSE 0])
+
+\* @type: (Str) => Bool;
+Selected(t) ==
+  /\ Candidate(t)
+  /\ (Mutant = "kill_ineligible" \/ t \notin Ineligible)
+  /\ RemExcess > 0
+  /\ CoveredBefore(t) <= RemExcess
+  /\ (Mutant = "detached_only" => (detached[t] \/ \A o \in Threads : Candidate(o) => ~detached[o]))
+
 ActiveWorkareas == {t \in Threads : grant[t] > 0 /\ countedInAuto[t]}
 NumActive == Cardinality(ActiveWorkareas)
+
+ManualTarget == HardLimit - (HardLimit \div 8)
 
 AutoTarget(u) == IF SoftTarget > u THEN SoftTarget - u ELSE 0
 
@@ -255,9 +310,11 @@ HoldSessionMem(t) ==
   /\ phase[t] = "idle"
   /\ ~abortReq[t]
   /\ killState[t] = "none"
-  /\ LET newGU == gUntunable + MaxUntunable
-     IN /\ phase' = [phase EXCEPT ![t] = "sess_hold"]
-        /\ untunable' = [untunable EXCEPT ![t] = MaxUntunable]
+  /\ \E n \in {MaxUntunable - 1, MaxUntunable} :
+     LET newGU == gUntunable + n
+     IN /\ n > 0
+        /\ phase' = [phase EXCEPT ![t] = "sess_hold"]
+        /\ untunable' = [untunable EXCEPT ![t] = n]
         /\ accParked' = [accParked EXCEPT ![t] = FALSE]
         /\ gUntunable' = newGU
         /\ gBound' = IF Mutant = "stale_bound_on_untunable" THEN gBound ELSE ComputeBound(newGU, NumActive)
@@ -267,6 +324,40 @@ HoldSessionMem(t) ==
                        badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
                        badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
                        badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
+                 sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
+
+\* SET makes a variable of the attached session larger: the mark is read under the account's bucket lock, and the bytes are
+\* added after the lock is let go, so a scan may mark the session in between.
+AdmitGrowth(t) ==
+  /\ phase[t] = "sess_hold"
+  /\ ~detached[t]
+  /\ untunable[t] < MaxUntunable
+  /\ (Mutant = "grow_unchecked" \/ killState[t] = "none")
+  \* dead-ok: "sess_grow_marked" is reached by RuntimeMemManager.mutant-grow-unchecked.cfg only
+  /\ phase' = [phase EXCEPT ![t] = IF killState[t] = "none" THEN "sess_grow" ELSE "sess_grow_marked"]
+  /\ UNCHANGED <<untunable, gUntunable, gBound, policy, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 killState, accParked, pendingAborts,
+                 gTunable, gFreeable, gGranted, gActiveAuto,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
+                 sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
+
+AddGrowth(t) ==
+  /\ phase[t] = "sess_grow"
+  /\ LET newGU == gUntunable + 1
+     IN /\ phase' = [phase EXCEPT ![t] = "sess_hold"]
+        /\ untunable' = [untunable EXCEPT ![t] = untunable[t] + 1]
+        /\ gUntunable' = newGU
+        /\ gBound' = IF Mutant = "stale_bound_on_untunable" THEN gBound ELSE ComputeBound(newGU, NumActive)
+  /\ UNCHANGED <<policy, tunable, grant, countedInAuto, freeable, reclaimReq, abortReq,
+                 killState, accParked, pendingAborts,
+                 gTunable, gFreeable, gGranted, gActiveAuto,
+                 badAbortWithFreeable, badAbortAfterRelief, shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                 badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                 badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
                  detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
@@ -309,14 +400,14 @@ ReattachSession(t) ==
 \* Runtime disabling of runtime_memory_limit=0 clears pressure mode, marks/aborts, and queued kills.
 DisableLimit ==
   /\ limitEnabled
-  /\ (pressureMode \/ pendingAborts > 0 \/ \E t \in Threads : killState[t] \in {"grace", "queued"})
+  /\ (pressureMode \/ pendingAborts > 0 \/ \E t \in Threads : killState[t] \in {"grace"} \union KillQueued)
   /\ limitEnabled' = FALSE
   /\ IF Mutant = "no_clear_on_limit_disable"
      \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-clear-on-limit-disable.cfg
      THEN /\ UNCHANGED <<pressureMode, abortReq, killState, pendingAborts, disableLimitSafeOnce>>
      ELSE /\ pressureMode' = FALSE
           /\ abortReq' = [t \in Threads |-> FALSE]
-          /\ killState' = [t \in Threads |-> IF killState[t] \in {"grace", "queued"} THEN "none" ELSE killState[t]]
+          /\ killState' = [t \in Threads |-> IF killState[t] \in {"grace"} \union KillQueued THEN "none" ELSE killState[t]]
           /\ pendingAborts' = 0
           /\ disableLimitSafeOnce' = TRUE
   /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
@@ -345,7 +436,7 @@ ReenableLimit ==
 \* Idle session releases its session-level untunable memory before being killed.
 DropSessionHold(t) ==
   /\ phase[t] = "sess_hold"
-  /\ killState[t] \notin {"queued", "force_destroy"}
+  /\ killState[t] \notin KillQueued \union {"force_destroy"}
   /\ LET freed == untunable[t]
          rawFreeable == freeable[t] + freed
          underPressure == reclaimReq[t] \/ (ReportedTotal > HardLimit)
@@ -377,7 +468,7 @@ DropSessionHold(t) ==
 \* Allowed even if abortReq[t] = TRUE to model the late-unbind race right after Stage 2 sets abort_req.
 ParkCursor(t) ==
   /\ phase[t] = "running"
-  /\ killState[t] \notin {"queued", "force_destroy"}
+  /\ killState[t] \notin KillQueued \union {"force_destroy"}
   /\ tunable[t] = 0
   /\ grant[t] = 0
   /\ ~countedInAuto[t]
@@ -459,27 +550,52 @@ AllocUntunable(t) ==
                  sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
                  detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
+(* A running request gives an empty extent back to its own pool. *)
+FreeUntunable(t) ==
+  /\ phase[t] = "running"
+  /\ untunable[t] > 0
+  /\ LET underPressure == reclaimReq[t] \/ (ReportedTotal > HardLimit)
+         newFree == IF underPressure THEN 0 ELSE Min2(RetainCap, freeable[t] + 1)
+         newU == untunable[t] - 1
+         newGU == gUntunable - 1
+         newGF == gFreeable - freeable[t] + newFree
+     IN /\ untunable' = [untunable EXCEPT ![t] = newU]
+        /\ freeable' = [freeable EXCEPT ![t] = newFree]
+        /\ gUntunable' = newGU
+        /\ gFreeable' = newGF
+        /\ gBound' = IF Mutant = "stale_bound_on_untunable" THEN gBound ELSE ComputeBound(newGU, NumActive)
+        /\ UNCHANGED <<phase, policy, tunable, grant, countedInAuto, reclaimReq, abortReq,
+                       killState, accParked, pendingAborts,
+                       gTunable, gGranted, gActiveAuto, badAbortWithFreeable, badAbortAfterRelief,
+                       shrankOnce, abortedOnce, reclaimedOnce, policyToggledOnce,
+                       badAbortUnbound, badStallOnUnbound, cursorBypassedOnce,
+                       badAbortBystander, badKillIneligible, badFallbackSmall, badInterruptSmaller, badKillAfterRelief,
+                 sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
+                 detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
+
 AcquireWorkarea(t) ==
   /\ phase[t] = "running"
   /\ ~abortReq[t]
   /\ grant[t] = 0
-  /\ IF policy = "manual"
+  /\ IF policy = "manual" /\ ~limitEnabled
      THEN /\ grant' = [grant EXCEPT ![t] = OpMax]
           /\ countedInAuto' = [countedInAuto EXCEPT ![t] = FALSE]
           /\ UNCHANGED <<gGranted, gActiveAuto, gBound>>
      ELSE LET nNew == NumActive + 1
-              b == ComputeBound(gUntunable, nNew)
-              avail == IF SoftTarget > gUntunable + gGranted
-                       THEN SoftTarget - (gUntunable + gGranted)
+              manual == policy = "manual"
+              cap == IF manual THEN ManualTarget ELSE SoftTarget
+              b == IF manual THEN OpMax ELSE ComputeBound(gUntunable, nNew)
+              avail == IF cap > gUntunable + gGranted
+                       THEN cap - (gUntunable + gGranted)
                        ELSE 0
-              gVal == IF Mutant = "no_prereserve"
+              gVal == IF Mutant = "no_prereserve" \/ (Mutant = "manual_overcommit" /\ manual)
                       THEN OpMax
                       ELSE IF avail >= b THEN b ELSE Max2(Floor, Min2(b, avail))
           IN /\ grant' = [grant EXCEPT ![t] = gVal]
              /\ countedInAuto' = [countedInAuto EXCEPT ![t] = TRUE]
              /\ gGranted' = gGranted + gVal
              /\ gActiveAuto' = gActiveAuto + 1
-             /\ gBound' = b
+             /\ gBound' = ComputeBound(gUntunable, nNew)
   /\ UNCHANGED <<phase, policy, untunable, tunable, freeable, reclaimReq, abortReq,
                  killState, accParked, pendingAborts,
                  gUntunable, gTunable, gFreeable,
@@ -594,6 +710,7 @@ MonitorPromoteInterrupt(t) ==
   /\ limitEnabled
   /\ gUntunable + gTunable > HardLimit
   /\ killState[t] = "grace"
+  /\ Selected(t)
   /\ phase[t] = "running"
   /\ ~abortReq[t]
   /\ abortReq' = [abortReq EXCEPT ![t] = TRUE]
@@ -630,13 +747,13 @@ MonitorEscalateKill(t) ==
   /\ IF Mutant = "no_unmark_cancel"
      \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-unmark-cancel.cfg
      THEN TRUE
-     ELSE gUntunable + gTunable > HardLimit
+     ELSE gUntunable + gTunable > HardLimit /\ Selected(t)
   /\ killState[t] = "grace"
   /\ IF Mutant = "inline_kill_deadlock"
      \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-inline-kill-deadlock.cfg
      THEN /\ killState' = [killState EXCEPT ![t] = "force_destroy"]
           /\ badInlineKillDeadlock' = (badInlineKillDeadlock \/ phase[t] = "sess_hold")
-     ELSE /\ killState' = [killState EXCEPT ![t] = "queued"]
+     ELSE /\ killState' = [killState EXCEPT ![t] = IF detached[t] THEN "queued_detached" ELSE "queued"]
           /\ UNCHANGED badInlineKillDeadlock
   /\ badKillAfterRelief' = (badKillAfterRelief \/ (gUntunable + gTunable <= HardLimit))
   /\ sessionKilledOnce' = TRUE
@@ -651,9 +768,13 @@ MonitorEscalateKill(t) ==
 
 \* session_control daemon drains the kill queue outside alloc/free hooks and marks force_destroy.
 DaemonExecuteKill(t) ==
-  /\ killState[t] = "queued"
+  /\ killState[t] \in KillQueued
   /\ (limitEnabled \/ Mutant = "no_clear_on_limit_disable")
-  /\ killState' = [killState EXCEPT ![t] = "force_destroy"]
+  /\ killState' = [killState EXCEPT ![t] =
+                     IF killState[t] = "queued_detached" /\ ~detached[t]
+                     \* dead-ok: "cut_reattached" is reached by RuntimeMemManager.mutant-no-take-back.cfg only
+                     THEN IF Mutant = "no_take_back" THEN "cut_reattached" ELSE "none"
+                     ELSE "force_destroy"]
   /\ badStaleDisableState' = (badStaleDisableState \/ ~limitEnabled)
   /\ badKillWrongTran' = (badKillWrongTran
                           \/ (detached[t] /\ staleTran[t] /\ \E o \in Threads : o # t /\ phase[o] = "running")
@@ -670,6 +791,7 @@ DaemonExecuteKill(t) ==
 
 CompleteSessionKill(t) ==
   /\ killState[t] = "force_destroy"
+  /\ phase[t] # "sess_grow"
   /\ IF Mutant = "no_session_cleanup"
      \* dead-ok: mutant-only branch tested by RuntimeMemManager.mutant-no-session-cleanup.cfg
      THEN /\ phase' = [phase EXCEPT ![t] = "idle"]
@@ -721,7 +843,7 @@ MonitorAbortLargest ==
   /\ IF Mutant = "skip_reclaim_before_abort" THEN TRUE ELSE (gUntunable + gTunable > HardLimit)
   /\ LET boundAborting == \E o \in Threads : phase[o] = "running" /\ abortReq[o]
          unboundAborting == \E o \in Threads : phase[o] = "cursor_open" /\ abortReq[o]
-         inFlight == SumThreads([o \in Threads |-> IF killState[o] \in {"queued", "force_destroy"} THEN untunable[o] + tunable[o] ELSE 0])
+         inFlight == SumThreads([o \in Threads |-> IF killState[o] \in KillQueued \union {"force_destroy"} THEN untunable[o] + tunable[o] ELSE 0])
          graceCovered == SumThreads([o \in Threads |-> IF killState[o] = "grace" /\ o \notin Ineligible THEN ExpectedReclaim(o) ELSE 0])
          remExcess == (gUntunable + gTunable - HardLimit) - inFlight
          largeCand == {o \in Threads :
@@ -739,11 +861,12 @@ MonitorAbortLargest ==
                          /\ untunable[o] < MinVictim}
          shielded(t) == \E h \in Threads :
                           /\ h \in Ineligible
+                          /\ ~detached[t]
                           /\ phase[h] # "idle"
                           /\ ~accParked[h]
                           /\ untunable[h] >= MinVictim
                           /\ (untunable[h] > untunable[t]
-                              \/ (untunable[h] = untunable[t] /\ untunable[h] + tunable[h] >= untunable[t] + tunable[t]))
+                              \/ (untunable[h] = untunable[t] /\ untunable[h] + tunable[h] > untunable[t] + tunable[t]))
                           /\ ExpectedReclaim(h) > remExcess
      IN IF Mutant = "stall_on_unbound_abort"
            /\ ~boundAborting
@@ -832,39 +955,39 @@ MonitorAbortLargest ==
                                            badAbortBystander, badKillIneligible, badInterruptSmaller, badKillAfterRelief,
                                            sessionKilledOnce, ineligibleShieldedOnce, multiVictimSelectedOnce, unmarkCancelledOnce,
                                            detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
-                       ELSE /\ remExcess >= graceCovered
-                            /\ \/ /\ remExcess > graceCovered
-                                  /\ largeCand # {}
-                                  /\ \E t \in largeCand :
-                                       /\ \A o \in largeCand :
-                                            (untunable[t] > untunable[o]
-                                             \/ (untunable[t] = untunable[o] /\ untunable[t] + tunable[t] >= untunable[o] + tunable[o]))
-                                       /\ (Mutant = "interrupt_smaller" \/ ~shielded(t))
-                                       /\ LET selfOver == (phase[t] = "running" /\ untunable[t] + tunable[t] > HardLimit /\ ~abortReq[t])
-                                          IN /\ killState' = [killState EXCEPT ![t] = "grace"]
-                                             /\ abortReq' = IF selfOver THEN [abortReq EXCEPT ![t] = TRUE] ELSE abortReq
-                                             /\ pendingAborts' = IF selfOver THEN pendingAborts + 1 ELSE pendingAborts
-                                             /\ abortedOnce' = (abortedOnce \/ selfOver)
-                                       /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
-                                       /\ badKillIneligible' = (badKillIneligible \/ (t \in Ineligible))
-                                       /\ badInterruptSmaller' = (badInterruptSmaller \/ (t \notin Ineligible /\ shielded(t)))
-                                       /\ cursorBypassedOnce' = (cursorBypassedOnce \/ (phase[t] = "running" /\ \E c \in Threads : phase[c] = "cursor_open" /\ untunable[c] >= untunable[t]))
-                                       /\ multiVictimSelectedOnce' = (multiVictimSelectedOnce \/ (\E o \in Threads : killState[o] = "grace" /\ o # t))
-                                       /\ UNCHANGED <<ineligibleShieldedOnce>>
-                               \/ /\ remExcess > graceCovered
-                                  /\ \E s \in largeCand : s \notin Ineligible /\ shielded(s)
-                                  \* dead-ok: witness-only branch reached by RuntimeMemManager.witness-ineligible-shield.cfg (Ineligible={}) in base
-                                  /\ ineligibleShieldedOnce' = TRUE
-                                  /\ UNCHANGED <<killState, abortReq, pendingAborts, abortedOnce,
-                                                 badAbortWithFreeable, badKillIneligible, badInterruptSmaller,
-                                                 cursorBypassedOnce, multiVictimSelectedOnce>>
-                            /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
-                                           accParked,
-                                           gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
-                                           badAbortAfterRelief, shrankOnce, reclaimedOnce, policyToggledOnce,
-                                           badAbortUnbound, badStallOnUnbound, badAbortBystander,
-                                           badFallbackSmall, badKillAfterRelief, sessionKilledOnce, unmarkCancelledOnce,
-                                           detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
+                       ELSE LET nextKill == [o \in Threads |->
+                                               IF killState[o] \in {"none", "grace"}
+                                               THEN (IF Selected(o) THEN "grace" ELSE "none")
+                                               ELSE killState[o]]
+                                selfOver(o) == phase[o] = "running" /\ SessBytes(o) > HardLimit
+                                nextAbort == [o \in Threads |->
+                                                IF killState[o] \in {"none", "grace"}
+                                                THEN Selected(o) /\ (abortReq[o] \/ selfOver(o))
+                                                ELSE abortReq[o]]
+                                newly(o) == nextKill[o] = "grace" /\ killState[o] = "none"
+                                spared == \E o \in Threads : Candidate(o) /\ o \notin Ineligible /\ shielded(o) /\ ~Selected(o)
+                            IN /\ (nextKill # killState \/ nextAbort # abortReq \/ spared)
+                               /\ killState' = nextKill
+                               /\ abortReq' = nextAbort
+                               /\ pendingAborts' = SumThreads([o \in Threads |-> IF nextAbort[o] THEN 1 ELSE 0])
+                               /\ abortedOnce' = (abortedOnce \/ \E o \in Threads : nextAbort[o] /\ ~abortReq[o])
+                               /\ badAbortWithFreeable' = (badAbortWithFreeable \/ (gUntunable + gTunable <= HardLimit))
+                               /\ badKillIneligible' = (badKillIneligible \/ \E o \in Ineligible : newly(o))
+                               /\ badInterruptSmaller' = (badInterruptSmaller
+                                                          \/ \E o \in Threads : newly(o) /\ o \notin Ineligible /\ shielded(o))
+                               /\ cursorBypassedOnce' = (cursorBypassedOnce
+                                                         \/ \E o, c \in Threads : newly(o) /\ phase[o] = "running"
+                                                              /\ phase[c] = "cursor_open" /\ untunable[c] >= untunable[o])
+                               /\ multiVictimSelectedOnce' = (multiVictimSelectedOnce
+                                                              \/ \E o, c \in Threads : o # c /\ nextKill[o] = "grace" /\ nextKill[c] = "grace")
+                               /\ ineligibleShieldedOnce' = (ineligibleShieldedOnce \/ spared)
+                               /\ UNCHANGED <<phase, policy, untunable, tunable, grant, countedInAuto, freeable, reclaimReq,
+                                              accParked,
+                                              gUntunable, gTunable, gFreeable, gGranted, gActiveAuto, gBound,
+                                              badAbortAfterRelief, shrankOnce, reclaimedOnce, policyToggledOnce,
+                                              badAbortUnbound, badStallOnUnbound, badAbortBystander,
+                                              badFallbackSmall, badKillAfterRelief, sessionKilledOnce, unmarkCancelledOnce,
+                                              detached, staleTran, badKillWrongTran, badInlineKillDeadlock, detachedKillSafeOnce, limitEnabled, pressureMode, badStaleDisableState, badTranClobbered, disableLimitSafeOnce, reattachSafeOnce>>
 
 FinishQuery(t) ==
   /\ phase[t] = "running"
@@ -910,6 +1033,8 @@ Next ==
   \/ \E t \in Threads :
        \/ StartQuery(t)
        \/ HoldSessionMem(t)
+       \/ AdmitGrowth(t)
+       \/ AddGrowth(t)
        \/ DetachSession(t)
        \/ ReattachSession(t)
        \/ DropSessionHold(t)
@@ -917,6 +1042,7 @@ Next ==
        \/ CloseCursor(t)
        \/ DropParked(t)
        \/ AllocUntunable(t)
+       \/ FreeUntunable(t)
        \/ AcquireWorkarea(t)
        \/ GrowTunable(t)
        \/ PullShrink(t)
@@ -937,7 +1063,7 @@ Next ==
 Spec == Init /\ [][Next]_vars
 
 TypeOK ==
-  /\ phase \in [Threads -> {"idle", "running", "cursor_open", "sess_hold"}]
+  /\ phase \in [Threads -> {"idle", "running", "cursor_open", "sess_hold", "sess_grow"}]
   /\ policy \in {"auto", "manual"}
   /\ untunable \in [Threads -> Int]
   /\ \A t \in Threads : untunable[t] >= 0 /\ untunable[t] <= MaxUntunable
@@ -950,7 +1076,7 @@ TypeOK ==
   /\ \A t \in Threads : freeable[t] >= 0 /\ freeable[t] <= RetainCap + MaxUntunable + OpMax
   /\ reclaimReq \in [Threads -> BOOLEAN]
   /\ abortReq \in [Threads -> BOOLEAN]
-  /\ killState \in [Threads -> {"none", "grace", "queued", "force_destroy"}]
+  /\ killState \in [Threads -> {"none", "grace", "queued", "queued_detached", "force_destroy"}]
   /\ accParked \in [Threads -> BOOLEAN]
   /\ pendingAborts \in 0..Cardinality(Threads)
   /\ gUntunable \in 0..(Cardinality(Threads) * MaxUntunable)
@@ -997,11 +1123,14 @@ C1_AccountingExact ==
   /\ gActiveAuto = NumActive
   /\ ReportedTotal = gUntunable + gTunable + gFreeable
 
+\* A grant of the manual policy may outlive a switch back to auto, so its larger cap holds from the first switch on.
 C2_GrantBounded ==
+  /\ policy = "manual" => policyToggledOnce
   /\ \A t \in Threads : tunable[t] <= grant[t]
-  /\ gGranted <= IF NumActive = 0
-                 THEN 0
-                 ELSE Max2(SoftTarget + (NumActive - 1) * Floor, NumActive * Floor)
+  /\ LET cap == IF policyToggledOnce THEN Max2(SoftTarget, ManualTarget) ELSE SoftTarget
+     IN gGranted <= IF NumActive = 0
+                    THEN 0
+                    ELSE Max2(cap + (NumActive - 1) * Floor, NumActive * Floor)
 
 \* Well-formedness: every active workarea holds at least Floor, and freeable stays <= RetainCap
 GrantWellFormed ==
@@ -1036,7 +1165,7 @@ C8_OptionCSessionLimit ==
   /\ ~badFallbackSmall
   /\ ~badInterruptSmaller
   /\ \A t \in Threads : (phase[t] = "idle" => killState[t] = "none")
-  /\ \A t \in Threads : (phase[t] = "sess_hold" => untunable[t] > 0 /\ tunable[t] = 0 /\ grant[t] = 0 /\ ~countedInAuto[t] /\ ~accParked[t] /\ ~abortReq[t])
+  /\ \A t \in Threads : (phase[t] \in {"sess_hold", "sess_grow"} => untunable[t] > 0 /\ tunable[t] = 0 /\ grant[t] = 0 /\ ~countedInAuto[t] /\ ~accParked[t] /\ ~abortReq[t])
   /\ \A t \in Threads : (t \in Ineligible => killState[t] = "none" /\ ~abortReq[t])
 
 C9_DeferredKillSafe ==
@@ -1044,10 +1173,27 @@ C9_DeferredKillSafe ==
   /\ ~badInlineKillDeadlock
   /\ ~badStaleDisableState
   /\ ~badTranClobbered
-  /\ (~limitEnabled => (~pressureMode /\ \A t \in Threads : killState[t] \notin {"grace", "queued"} /\ ~abortReq[t]))
+  /\ (~limitEnabled => (~pressureMode /\ \A t \in Threads : killState[t] \notin {"grace"} \union KillQueued /\ ~abortReq[t]))
   /\ \A t \in Threads : (phase[t] = "idle" => ~detached[t] /\ ~staleTran[t])
   /\ \A t \in Threads : (detached[t] => phase[t] = "sess_hold")
   /\ \A t \in Threads : (staleTran[t] => (detached[t] /\ Mutant = "stale_tran_kill"))
+
+\* A session no connection holds is reclaimed before any connected one, and nobody waits for it.
+C10_DetachedFirst ==
+  LET detachedBytes == SumThreads([o \in Threads |-> IF Candidate(o) /\ o \notin Ineligible /\ detached[o] THEN SessBytes(o) ELSE 0])
+      reclaiming == SumThreads([o \in Threads |-> IF Candidate(o) /\ (Selected(o) \/ o \in Ineligible) THEN FullCredit(o) ELSE 0])
+      \* @type: (Str) => Bool;
+      selectedBySize(t) ==
+        SumThreads([o \in Threads |-> IF Candidate(o) /\ o # t /\ BySize(o, t) THEN ExpectedReclaim(o) ELSE 0]) <= RemExcess
+  IN /\ \A t \in Threads : killState[t] # "cut_reattached"
+     /\ \A t \in Threads : (Selected(t) /\ ~detached[t]) => (detachedBytes <= RemExcess /\ selectedBySize(t))
+     /\ RemExcess > 0 => \A t \in Threads : (Candidate(t) /\ t \notin Ineligible /\ ~Selected(t)) => reclaiming > RemExcess
+
+\* A session marked for reclaim is not let to grow, and one that is growing has room for the value it was let in with.
+C11_MarkedDoesNotGrow ==
+  \A t \in Threads :
+    /\ phase[t] # "sess_grow_marked"
+    /\ phase[t] = "sess_grow" => untunable[t] < MaxUntunable /\ ~detached[t]
 
 CursorWellFormed ==
   \A t \in Threads :
@@ -1070,12 +1216,17 @@ IndInv ==
   /\ C7_BoundFresh
   /\ C8_OptionCSessionLimit
   /\ C9_DeferredKillSafe
+  /\ C10_DetachedFirst
+  /\ C11_MarkedDoesNotGrow
   /\ CursorWellFormed
 
 NotShrank == ~shrankOnce
 NotReclaimed == ~reclaimedOnce
 NotAborted == ~abortedOnce
 NotPolicyToggled == ~policyToggledOnce
+\* Violated = a manual acquire got less than its configured size. With the constants of its cfg only two manual grants, one
+\* of them cut, add up to ManualTarget.
+NotManualShrunk == ~(gGranted = ManualTarget /\ \E t \in Threads : countedInAuto[t] /\ grant[t] < OpMax)
 NotCursorBypassed == ~cursorBypassedOnce
 NotSessionKilled == ~sessionKilledOnce
 NotIneligibleShielded == ~ineligibleShieldedOnce
@@ -1084,6 +1235,11 @@ NotUnmarkCancelled == ~unmarkCancelledOnce
 NotDetachedKillSafe == ~detachedKillSafeOnce
 NotDisableLimitClean == ~disableLimitSafeOnce
 NotReattachSafe == ~reattachSafeOnce
+NotConnectedSpared ==
+  ~(\E d, c \in Threads : killState[d] = "grace" /\ detached[d] /\ Candidate(c) /\ killState[c] = "none" /\ ~detached[c] /\ phase[c] = "sess_hold")
+NotBothMarked == ~(\E d, c \in Threads : killState[d] = "grace" /\ detached[d] /\ killState[c] = "grace" /\ ~detached[c])
+NotMarkedAfterAdmission == ~(\E t \in Threads : phase[t] = "sess_grow" /\ killState[t] = "grace")
+NotReattachedWhileQueued == ~(\E t \in Threads : killState[t] = "queued_detached" /\ ~detached[t])
 
 ThreadSym == Permutations(Threads)
 

@@ -68,8 +68,10 @@ VARIABLES ctxState,
           adoptedOnce,
           remoteFreeOnce,
           accountOutlivedOnce,
-          spareRecycledOnce
+          spareRecycledOnce,
+          mapped
 
+\* apalache-type: mapped Str -> Bool
 \* apalache-type: ctxState Str
 \* apalache-type: ctxRefs Int
 \* apalache-type: ctxGen Int
@@ -100,12 +102,14 @@ VARIABLES ctxState,
 
 cacheVars == <<ctxGen, spareParked, inlineUsed, inlineStaleOwner, lastCtxGen, lastShard>>
 
-vars == <<ctxState, ctxRefs, ctxGen, spareParked, inlineUsed, inlineStaleOwner, lastCtxGen, lastShard,
+ctxVars == <<ctxState, ctxRefs, ctxGen, spareParked, inlineUsed, inlineStaleOwner, lastCtxGen, lastShard,
           accState, accRefs, extHolders,
           attached, shardOwner, shardLive, shardRemote,
           ctxMem, gQueryMem, destroyPending, uafDetected, shardRaceDetected,
           handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
           adoptedOnce, remoteFreeOnce, accountOutlivedOnce, spareRecycledOnce>>
+
+vars == <<ctxVars, mapped>>
 
 ActiveSet == {t \in Threads : attached[t]}
 ActiveCount == Cardinality(ActiveSet)
@@ -116,6 +120,7 @@ SumShards(f) ==
   + (IF "s2" \in Shards THEN f["s2"] ELSE 0)
 
 Init ==
+  /\ mapped = [s \in Shards |-> FALSE]
   /\ ctxState = "absent"
   /\ ctxRefs = 0
   /\ ctxGen = 0
@@ -236,7 +241,7 @@ UndetachedWorkerTouch(t) ==
   /\ ~destroyPending
   /\ ~attached[t]
   /\ IF lastCtxGen[t] = ctxGen /\ lastShard[t] # "none"
-     THEN UNCHANGED vars
+     THEN UNCHANGED ctxVars
      ELSE IF Mutant = "last_qctx_aba" /\ lastCtxGen[t] >= 1 /\ lastCtxGen[t] < ctxGen /\ lastShard[t] = "s1" /\ inlineStaleOwner = t /\ ~inlineUsed
      \* dead-ok: mutant-only ABA branch where recycled spare_qctx bypasses inlineUsed CAS
      THEN /\ shardRaceDetected' = TRUE
@@ -266,7 +271,7 @@ UndetachedWorkerTouch(t) ==
                          uafDetected, shardRaceDetected, handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
                          adoptedOnce, remoteFreeOnce, accountOutlivedOnce, spareRecycledOnce>>
      \* dead-ok: unreachable guard branch
-     ELSE /\ FALSE /\ UNCHANGED vars
+     ELSE /\ FALSE /\ UNCHANGED ctxVars
 
 \* Request/task-end rtmem_heap_clear_internal() drops per-heap last_qctx/last_shard cache
 HeapClear(t) ==
@@ -285,7 +290,7 @@ StutterAtMaxGen ==
   /\ ctxState = "absent"
   /\ accState \in {"absent", "parked"}
   /\ ctxGen = MaxGen
-  /\ UNCHANGED vars
+  /\ UNCHANGED ctxVars
 
 \* Another worker-pool thread t attaches for RPC 2 (fetch) when detached (ActiveCount = 0)
 AttachForFetch(t) ==
@@ -361,7 +366,7 @@ ShardLocalAlloc(t, s) ==
                                  handedOffOnce, concurrentPxOnce, killedWhileBusyOnce,
                                  adoptedOnce, remoteFreeOnce, accountOutlivedOnce, spareRecycledOnce>>
              \* dead-ok: unreachable guard branch
-             ELSE /\ FALSE /\ UNCHANGED vars
+             ELSE /\ FALSE /\ UNCHANGED ctxVars
 
 \* Thread t frees locally on a shard it owns (primary fast path: 0 locks, 0 atomics)
 ShardLocalFree(t, s) ==
@@ -430,7 +435,7 @@ AdoptShard(t, s) ==
                          destroyPending, uafDetected, handedOffOnce, concurrentPxOnce,
                          killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce, spareRecycledOnce>>
      \* dead-ok: unreachable guard branch
-     ELSE /\ FALSE /\ UNCHANGED vars
+     ELSE /\ FALSE /\ UNCHANGED ctxVars
 
 \* Thread t finishes RPC or parallel task: drains own shards' remote_free, detaches them ("detached");
 \* if last attached user and destroyPending, safety-net bulk reclaim destroys query_ctx cleanly
@@ -539,24 +544,24 @@ RequestDestroy(t) ==
                          spareRecycledOnce>>
 
 Next ==
-  \/ ReleaseAccountRef
-  \/ DropParkedAccount
-  \/ StutterAtMaxGen
+  \/ (ReleaseAccountRef /\ UNCHANGED mapped)
+  \/ (DropParkedAccount /\ UNCHANGED mapped)
+  \/ (StutterAtMaxGen /\ UNCHANGED mapped)
   \/ \E t \in Threads :
-       \/ AttachForFetch(t)
-       \/ AcquireAccountRef(t)
-       \/ UndetachedWorkerTouch(t)
-       \/ HeapClear(t)
-       \/ Detach(t)
-       \/ RequestDestroy(t)
+       \/ (AttachForFetch(t) /\ UNCHANGED mapped)
+       \/ (AcquireAccountRef(t) /\ UNCHANGED mapped)
+       \/ (UndetachedWorkerTouch(t) /\ UNCHANGED mapped)
+       \/ (HeapClear(t) /\ UNCHANGED mapped)
+       \/ (Detach(t) /\ mapped' = [s \in Shards |-> mapped[s] /\ shardOwner'[s] # "none"])
+       \/ (RequestDestroy(t) /\ mapped' = [s \in Shards |-> mapped[s] /\ shardOwner'[s] # "none"])
        \/ \E s \in Shards :
-            \/ CreateAndAttach(t, s)
-            \/ ParallelWorkerAttach(t, s)
-            \/ ShardLocalAlloc(t, s)
-            \/ ShardLocalFree(t, s)
-            \/ RemoteFreePush(t, s)
-            \/ OwnerDrainRemote(t, s)
-            \/ AdoptShard(t, s)
+            \/ (CreateAndAttach(t, s) /\ mapped' = [mapped EXCEPT ![s] = @ \/ shardLive'[s] > 0])
+            \/ (ParallelWorkerAttach(t, s) /\ mapped' = [mapped EXCEPT ![s] = @ \/ shardLive'[s] > 0])
+            \/ (ShardLocalAlloc(t, s) /\ mapped' = [mapped EXCEPT ![s] = @ \/ shardLive'[s] > shardLive[s]])
+            \/ (ShardLocalFree(t, s) /\ \E back \in BOOLEAN : mapped' = [mapped EXCEPT ![s] = @ /\ ~(back /\ (IF Mutant = "return_with_remote" THEN shardLive'[s] = shardRemote[s] ELSE shardLive'[s] = 0))])
+            \/ (RemoteFreePush(t, s) /\ UNCHANGED mapped)
+            \/ (OwnerDrainRemote(t, s) /\ \E back \in BOOLEAN : mapped' = [mapped EXCEPT ![s] = @ /\ ~(back /\ shardLive'[s] = 0)])
+            \/ (AdoptShard(t, s) /\ \E back \in BOOLEAN : mapped' = [mapped EXCEPT ![s] = @ /\ ~(back /\ shardLive'[s] = 0)])
 
 Spec == Init /\ [][Next]_vars
 
@@ -591,6 +596,7 @@ TypeOK ==
   /\ remoteFreeOnce \in BOOLEAN
   /\ accountOutlivedOnce \in BOOLEAN
   /\ spareRecycledOnce \in BOOLEAN
+  /\ mapped \in [Shards -> BOOLEAN]
 
 \* C8: No UAF; unified ctxRefs exact; no leaked live ctx; account refcount exact across destroy
 C8_RefcountNoUaf ==
@@ -633,8 +639,13 @@ C11_CacheNoAba ==
        /\ lastCtxGen[t] <= ctxGen
        /\ (ctxState = "live" /\ lastCtxGen[t] = ctxGen /\ lastShard[t] = "s1") => inlineUsed
 
+\* C23: a shard gives its memory back only when no chunk of it is live; a chunk another thread freed and the owner has not
+\* taken off remote_free yet is live, its link is written in the chunk itself.
+C23_LiveChunkIsMapped == \A s \in Shards : shardLive[s] > 0 => mapped[s]
+
 IndInv ==
   /\ TypeOK
+  /\ C23_LiveChunkIsMapped
   /\ C8_RefcountNoUaf
   /\ C9_QueryMemExact
   /\ C10_ShardOwnershipExclusive
@@ -646,6 +657,7 @@ NotKilledWhileBusy == ~killedWhileBusyOnce
 NotAdoptedAndRemote == ~(adoptedOnce /\ remoteFreeOnce)
 NotAccountOutlived == ~accountOutlivedOnce
 NotSpareRecycled == ~spareRecycledOnce
+NotReturnedByAdopter == ~(adoptedOnce /\ \E s \in Shards : shardOwner[s] \in Threads /\ lastShard[shardOwner[s]] # s /\ ~mapped[s])
 
 CInit ==
   /\ Threads = {"t1", "t2", "t3"}
