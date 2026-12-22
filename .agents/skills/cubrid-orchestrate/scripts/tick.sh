@@ -1,7 +1,8 @@
 #!/bin/bash
 # usage: tick.sh [seconds] — runs in the tick terminal: every <seconds> (default 600) collect once here, and only when
 # the collection has something to judge (events, a baseline, a new error) clear the notifier session and type one
-# notify tick into it; a notifier that is busy, blocked or gone for 3 ticks is reported to the orchestrator
+# notify tick into it; a notifier that is busy, blocked or gone for 3 ticks, and a process above 40 GB, are reported to
+# the orchestrator
 set -uo pipefail
 every="${1:-600}"; misses=0
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -31,6 +32,12 @@ while true; do
     *) misses=$((misses + 1)) ;;
   esac
   echo "$(date '+%F %T') notifier=$st misses=$misses$note"
+  # a process of this user above 40 GB is told to the orchestrator once: nothing here needs that much (cubrid-diagnose P47)
+  while read -r pid rss comm; do
+    /usr/bin/grep -qxF "$pid" "$state_dir/mem-seen" 2>/dev/null && continue
+    echo "$pid" >> "$state_dir/mem-seen"
+    hc send "$(sed -n 's/^hc=//p' "$state_dir/orchestrator")" "[tick] memory: pid $pid ($comm) holds $((rss / 1048576)) GB" >/dev/null 2>&1
+  done < <(ps -u "$(id -u)" -o pid=,rss=,comm= | awk '$2 > 40 * 1048576')
   if [ "$misses" -ge 3 ]; then
     # the orchestrator is whichever session last ran claim.sh (cubrid-orchestrate P38)
     orch=$(sed -n 's/^hc=//p' "$state_dir/orchestrator" 2>/dev/null)

@@ -1,0 +1,19 @@
+#!/bin/bash
+# usage: gdb-safe <gdb arguments> — gdb with its own memory capped, and with a time limit when it runs with -batch.
+# ~/.local/bin/gdb links here, so a plain `gdb` is capped too (cubrid-diagnose P47: gdb 8.2 grew to 90 GB and ignored
+# the SIGTERM of `timeout`). GDB_MEM_GB (default 16) and GDB_TIMEOUT in seconds (default 600, 0 for none) change them.
+# The limit is a soft one and the debugged program is started without it.
+self=$(readlink -f "$0"); real=""
+for g in $(type -aP gdb); do [ "$(readlink -f "$g")" = "$self" ] || { real=$g; break; }; done
+[ -n "$real" ] || { echo "gdb-safe: no gdb on PATH" >&2; exit 127; }
+gdb=("$real" -iex 'set exec-wrapper prlimit --as=unlimited')
+ulimit -Sv $(( ${GDB_MEM_GB:-16} * 1048576 )) || exit 1
+for a in "$@"; do
+  case "$a" in
+    --args|-args) break ;;
+    -batch|--batch|-batch-silent|--batch-silent)
+      [ "${GDB_TIMEOUT:-600}" = 0 ] || exec timeout -k 5 "${GDB_TIMEOUT:-600}" "${gdb[@]}" "$@" < /dev/null
+      break ;;
+  esac
+done
+exec "${gdb[@]}" "$@"
