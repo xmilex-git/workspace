@@ -172,3 +172,8 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Rule: When a bot TC PR has a change, the body of its squash commit is written between `<!-- squash-message -->` and `<!-- /squash-message -->` in the TC PR's body before the engine PR merges: the form there is taken out of its HTML comment, filled in, and its unused parts and placeholders deleted, since the bot ignores the whole text while a placeholder is left. Without it the bot joins every commit message of the branch, the TEMP exclusions and their reverts included, into TC develop's history.
 - Applies at: Step 5
 - Case (2026-12-22, private-ex#6037 review): the rulebook (`shell/AGENTS.md:40`) asks for this text and none of our skills did; #6021 has it filled in, #5988 merged with its joined commit messages.
+
+### P25 — a traced EXECUTE prints the plan the case before it left
+- Rule: A sql case that shows the trace of an `EXECUTE` first runs a traced statement of its own and its `show trace`, because an execution of a prepared statement sets no query plan and prints the one that a former case, whose last traced query had no `show trace`, left in the session, so the answer depends on which case ran before it.
+- Applies at: Step 3 — write the case(s)
+- Case (2026-12-23, cubrid-testcases#5306): `cbrd_29198_cte` Case 7 passed alone and failed after `cbrd_28837`, whose last traced SELECT has no `show trace`: the first `execute` printed that query's 14 plan lines. A `select count(*)` with its `show trace` before the `prepare` fixed it (CTP with cbrd_28837 in front: 3 of 3 OK).
