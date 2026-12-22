@@ -324,3 +324,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Instrumenting
 - Case (2026-12-20, workspace #750 / PR #7837): `run-mmon-smoke.sh` started `cubrid-server-ctl.sh start` from `/home/cubrid/dev/workspace`, leaving `finalize_dump.txt` at the repository root on `cubrid server stop` and failing `just hygiene-check`.
 - Source: workspace#750
+
+### P46 — the same build ran 25% more cycles with its code on the other NUMA node
+- Rule: Before two builds are compared by cycles or wall time on this two-node host, the code pages of the `libcubrid.so` that each server really maps are on the node of the cores it is pinned to: make the copies with `just install-copy`, keep `scripts/hold-code-node.py <install> <node>` running for each, and read the file name and the `N0=`/`N1=` counts in `/proc/<cub_server pid>/numa_maps` during the run; instruction counts do not depend on it.
+- Applies at: Performance comparison
+- Case (2026-12-22, PR 9330 / CBRD-28848): OLTP-A showed +12-16% user cycles against 7decf9e with equal instructions, cache misses and data stalls; `icache_16b.ifdata_stall` held most of it. With the code pages locked (36 pairs, servers on node 0), 7decf9e with its own code on node 1 ran +24.7% [19.0, 28.7] cycles over itself on node 0, and the PR build on node 0 +1.5% [-1.0, 3.2]. Two attempts before it proved nothing: bare `cp` copies mapped the original install's library (`DT_RPATH`), and unlocked pages moved between the nodes within 90 s (page cache reclaim, `kernel.numa_balancing=1`).
+- Source: workspace scratch heaplayers-rtmem out/abc

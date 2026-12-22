@@ -80,6 +80,7 @@ The incidents behind every `(P<n>)` are in `PITFALLS.md`; a new lesson goes ther
 - A smoke that needs out-of-row (OOS) values writes incompressible values, because `repeat ('x', N)` compresses and never goes out of row. (P41)
 - A leak is measured with `enable_memory_monitoring=yes` and `cubrid memmon -o <file> <db>` (malloc totals by file:line) around repeated runs, never by RSS, which misses untouched malloc pages, nor by a private-heap count, which misses malloc. (P42)
 - Before starting `cub_server` with `enable_memory_monitoring=yes`, `cd` into a scratch directory (never the workspace root), because `mmon_finalize ()` writes `finalize_dump.txt` into the server process's working directory on stop and trips `just hygiene-check`. (P45)
+- Before two builds are compared by cycles or wall time on this two-node host, the code pages of the `libcubrid.so` that each server really maps are on the node of the cores it is pinned to: make the copies with `just install-copy`, keep `scripts/hold-code-node.py <install> <node>` running for each, and read the file name and the `N0=`/`N1=` counts in `/proc/<cub_server pid>/numa_maps` during the run; instruction counts do not depend on it. (P46)
 
 ## Reporting a triage (Phase 5)
 
