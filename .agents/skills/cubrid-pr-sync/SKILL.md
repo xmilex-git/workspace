@@ -41,7 +41,7 @@ Report the script's per-repository `MERGED` or `SKIPPED` result and final verifi
 
 If a run partially succeeds, fix the reported conflict or permission problem and rerun the same input. Already-current branches are skipped.
 
-A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync and a new `/run all` — never by 'Update branch' on the TC PR alone while the engine green stands. (P11)
+A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands. (P11)
 
 ## Local checkouts and CI
 

@@ -138,7 +138,7 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Source: the user, to the orchestrator session
 
 ### P20 — a TC conflict at the merge gate is synced and run again
-- Rule: A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync and a new `/run all` — never by 'Update branch' on the TC PR alone while the engine green stands.
+- Rule: A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands.
 - Applies at: 1. Read the run, step 5; cubrid-pr-merge §1
 - Case (2026-12-14, CUBRIDQA-1742): from the bot merge on, TC Merge Gate blocks only when the bot could not merge a TC PR after the engine PR. Asked how to clear a TC PR that conflicts with TC develop after a green run, the user chose the three-repo sync and a new `/run all` over a TC-only 'Update branch' that keeps the engine green: "b로 해." Only after the engine merge, when the bot's TC merge stops on a conflict, is TC develop merged into `tc/pr-<N>` alone.
 - Source: the user, to the orchestrator session

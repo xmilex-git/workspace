@@ -11,15 +11,16 @@ git fetch -q origin develop
 git worktree add -b cbrd_<N> ../cbrd_<N> origin/develop
 # ... write the case there (Step 3), verify (Step 4), then:
 git -C ../cbrd_<N> add sql/<dir>/cases sql/<dir>/answers        # shell: shell/<dir>
-git -C ../cbrd_<N> commit -q -m "Add sql testcase for <English summary> (CBRD-<N>)" -m "<2-4 lines: what the case pins and how it is judged>"
+git -C ../cbrd_<N> commit -q -m "Add testcase for <English summary> (CBRD-<N>)" -m "<2-4 lines: what the case pins and how it is judged>"
 git -C ../cbrd_<N> push -u fork cbrd_<N>
 ```
 
 The commit message ends with the attribution trailer the harness prescribes for this session.
-In both repos follow the rulebook's commit form (`sql/AGENTS.md` / `shell/AGENTS.md` "The PR"): a new
-TC and a change of an existing TC or its answer file go in separate commits, the first starting
-`Add sql testcase for …` (`Add shell testcase for …` in private-ex), the second `Revise testcase for …`,
-each body saying why the change is needed and what it changes; a PR that changes an answer file says
+In both repos follow the rulebook's commit form (`sql/AGENTS.md` / `shell/AGENTS.md` "The PR"): each commit
+starts with one of six words and `testcase for …` — Add (new TC), Stabilize (same result on every run), Revise
+(an engine or other outside change needs it), Extend (new scenarios in an existing TC), Refactor (what it checks
+stays), Fix (the TC itself was wrong) — changes of different words go in separate commits, and
+each body says why the change is needed and what it changes; a PR that changes an answer file says
 which lines changed and why. Commit only the files the TC needs (no `.result`, `csql.err`, logs,
 volumes, cores).
 
@@ -48,9 +49,9 @@ while the issue is being fixed (SKILL.md Step 0): new cases and changes to exist
 
 ## §2 Title
 
-`[CBRD-<N>] Add sql testcase for <what the case pins, English, lower case after the first word>`
-(`shell testcase` for shell). R3 in merged mode opens two PRs, sql in cubrid-testcases and shell in
-private-ex: each title names its own suite, each body links the other in its first lines, and §4 requests
+`[CBRD-<N>] Add testcase for <what the case pins, English, lower case after the first word>`, with the words that
+start the PR's commits, each once in the order above (`Add and revise testcases for …`). R3 in merged mode opens two
+PRs, sql in cubrid-testcases and shell in private-ex: each body links the other in its first lines, and §4 requests
 shparkcubrid on each PR. The JIRA
 title is not reused here — the TC PR names the test, not the fix.
 
