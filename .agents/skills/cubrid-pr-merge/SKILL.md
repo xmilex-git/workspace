@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Input: one `CUBRID/cubrid` PR number or URL (engine merge **+ Jira Resolved**), or one TC PR URL (**merge only**, Jira untouched). One PR per invocation.
 
-**The invocation is the approval.** The user has read the PR; every step below runs without a question: TEMP commits and reverts on the bot branches, three-repo syncs, `/run all` and `/run rerun` comments, resolving review threads, the squash merge, Jira reassignment and transitions. The only stops are the ones in [Stops](#stops). Report in Korean.
+**The invocation is the approval.** The user has read the PR; every step below runs without a question: TEMP commits and reverts on the bot branches, develop syncs (`cubrid-pr-sync`), `/run all` and `/run rerun` comments, resolving review threads, the squash merge, Jira reassignment and transitions. The only stops are the ones in [Stops](#stops). Report in Korean.
 
 Terms (GLOSSARY): **bot branch** = `tc/pr-<N>` in `cubrid-testcases` (sql, medium) and `cubrid-testcases-private-ex` (shell); **temporary exclusion**. Why a green under exclusion counts: ADR 0076. The engine PR merges first and the bot (TC Pin) then squash-merges its TC PRs with changes and closes the empty ones: this skill never merges, closes or readies a TC PR (ADR 0093).
 
@@ -22,7 +22,7 @@ Keep the PR's state in its auto-memory state file (`pr<N>-merge-state.md` when t
 
 Each pass:
 
-0. **Conflict with develop** (`mergeStateStatus: DIRTY`) → bring develop in through `cubrid-pr-sync` (its Overlap path: local merges in the PR's worktree, intent check, `-fsyntax-only` of the changed TUs), push, and post `/run all`: the old green belongs to the old head. (P1) A worktree with a merge already in progress is someone else's work — read `git status` there first. A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands. (P20)
+0. **Conflict with develop** (`mergeStateStatus: DIRTY`) → bring develop in through `cubrid-pr-sync` (its Overlap path: local merges in the PR's worktree, intent check, `-fsyntax-only` of the changed TUs), push, and post `/run all`: the old green belongs to the old head. (P1) A worktree with a merge already in progress is someone else's work — read `git status` there first. A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the sync, which then takes that TC branch too, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands. (P20)
 1. **Everything else up to green** — the run for the current head, waiting, triage, temporary exclusion, a rerun's evidence — follows `ci-test-result-handle` (invoke it with the Skill tool on this PR; its wake-up prompt here is `/cubrid-pr-merge <N>`). Its stops are this skill's stops. When it reports the required checks green, go to the procedure below.
 
 ## 2. Procedure once CI is green

@@ -7,8 +7,8 @@ in here (auto-memory slugs are deleted once absorbed; kept for traceability only
 Adding a case: one `Case (YYYY-MM-DD):` line under the rule it confirms, in the session that hit it.
 A new rule only when no rule fits — then add the sentence to SKILL.md in the same commit.
 
-### P1 — three repos or none
-- Rule: Develop content reaches a PR only through this three-repo sync — never `git merge origin/develop` into one of the three branches alone; a single-repo merge that already exists is dropped (stash, reset to the remote tip, sync, fast-forward, pop), and before the sync the engine side is checked with `git merge-tree --write-tree HEAD origin/develop`, knowing that a clean merge-tree does not prove the merged head builds.
+### P1 — no TC branch ahead of the engine branch
+- Rule: Develop content reaches a PR only through this sync — never `git merge origin/develop` into a `tc/pr-<N>` while the engine branch stays behind; a merge made outside it is dropped (stash, reset to the remote tip, sync, fast-forward, pop), and before the sync the engine side is checked with `git merge-tree --write-tree HEAD origin/develop`, knowing that a clean merge-tree does not prove the merged head builds.
 - Applies at: Run
 - Case (2026-09-29, PR #7866): testcases develop was merged into `tc/pr-7866` alone to pick up `cbrd_26473.answer_cci`; the user: "develop 머지할거면 세 레포 다 머지하는 /cubrid-pr-sync 를 사용해야한다??" The three branches are validated as a set in CI; one repo ahead is engine↔testcases skew (ctp-run P3).
 - Case (2026-10-01, PR 8009 against #7991): the pushed merge `0a9e157a3` did not compile against #7991's new `new_memoize_storage (…, bool match_only)` and duplicated #7991's memo renewal; `1fbdbe1c4` fixed it. The user asked for the intent check ("7991 이 하고자 했던 일과 8009가 하고자 하는 일이 전부 해결되는지를 봐야할거같네"), which became the Overlap section.
@@ -59,14 +59,15 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 ### P9 — a case that fails only in a one-shard rerun gets a full sql run
 - Moved to: ci-test-result-handle P9 (2026-12-06)
 
-### P10 — every tested push carries develop on all three branches
-- Rule: Every `/run all` follows a three-repo sync (`cubrid-pr-sync`) right before it, and so does every push that follows a failed run: an engine fix is committed on the synced engine branch and pushed with the sync, then `/run all`; a TC-side fix (our TC's answer, a TEMP exclusion) goes onto the synced `tc/pr-<N>` after the sync, then `/run rerun <run id>` when the sync left the engine head where it was and `/run all` when it moved it.
+### P10 — every tested push carries develop on the engine branch, and on a TC branch that needs it
+- Rule: Every `/run all` follows a sync (`cubrid-pr-sync`) right before it, and so does every push that follows a failed run: the sync merges develop into the engine branch every time, and into a `tc/pr-<N>` only when that branch conflicts with its develop or this PR must change or exclude a TC that develop added or changed after `tc/pr-<N>` was made. An engine fix is committed on the synced engine branch and pushed with the sync, then `/run all`; a TC-side fix (our TC's answer, a TEMP exclusion) goes onto `tc/pr-<N>` after the sync, then `/run rerun <run id>` when the sync left the engine head where it was and `/run all` when it moved it.
 - Applies at: Run
 - Case (2026-12-14): asked whether the routine three-repo sync could stop now that `/run` tests the merge with develop (CUBRIDQA-1741; recommendation: sync only on a conflict, per repository), the user: "run all 하기전에 무조건 3레포 sync를 맞추고, 그 run이 실패했을때 엔진쪽에 커밋을 넣고 push하기전에 무조건 sync를 3레포 맞추고 push하게끔 … tc쪽 수정은 sync 후에 수정넣어서 run all 혹은 run rerun" (`cubrid-orchestrate/principles.md`, ADR 0093; the same rule is ci-test-result-handle P19).
+- Case (2026-12-22): the merged rulebooks (cubrid-testcases#5279, private-ex#6037) merge the base branch into `tc/pr-<N>` only on a conflict or for a TC the base added later, since the CI merges it before it builds. Offered to follow them for the TC branches and keep the engine sync, the user: "응 바꿔". Supersedes the three-repo part of the 2026-12-14 decision.
 - Source: the user, to the orchestrator session
 
 ### P11 — from the bot merge on, a `Check TC PRs` failure is a real block
-- Rule: A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the three-repo sync, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands.
+- Rule: A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the sync, which then takes that TC branch too, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands.
 - Applies at: Run
 - Case (2026-12-14, CUBRIDQA-1742, CUBRID/cubrid#9130): TC Merge Gate now passes a TC PR that is empty, behind TC develop or unreviewed, and blocks only what would stop the bot's merge after the engine PR; the sweep never lifts a block. The user chose the three-repo sync and a new `/run all` for a TC conflict at the merge gate: "b로 해." (the same rule is ci-test-result-handle P20). P4's stale sweep and recreated empty drafts belong to the gate before the switch.
 - Source: the user, to the orchestrator session

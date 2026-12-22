@@ -12,7 +12,7 @@ die() {
 }
 
 usage() {
-  printf 'Usage: %s <CUBRID-PR-number-or-URL>\n' "${0##*/}" >&2
+  printf 'Usage: %s <CUBRID-PR-number-or-URL> [public-tc] [private-tc]\n' "${0##*/}" >&2
   exit 2
 }
 
@@ -128,6 +128,29 @@ merge_develop() {
   printf 'MERGED   %-10s %s -> %s\n' "$label" "${old_tip:0:12}" "${new_tip:0:12}"
 }
 
+# A TC branch takes its develop only when the caller names it or its TC PR conflicts (ADR 0093, 2026-12-22): gha-ci
+# merges develop into it before it builds. 0: take it; 1: leave it; a conflict cannot be merged here and is reported.
+tc_wanted() {
+  local label=$1 repo=$2 branch=$3 behind=$4 wanted=$5
+  local mergeable="" try
+
+  [[ " $wanted " == *" $label "* ]] && return 0
+  for try in 1 2 3 4 5; do
+    mergeable=$(gh pr list -R "$repo" --head "$branch" --state open --json mergeable --jq '.[0].mergeable // "NO_PR"') \
+      || die "cannot read the TC PR of $repo:$branch"
+    [[ "$mergeable" == "UNKNOWN" ]] || break
+    sleep 3
+  done
+  case "$mergeable" in
+    CONFLICTING)
+      printf 'CONFLICT %-10s %s:%s conflicts with develop\n' "$label" "$repo" "$branch"
+      return 0 ;;
+    UNKNOWN) die "GitHub has not computed whether $repo:$branch conflicts; rerun" ;;
+  esac
+  printf 'LEFT     %-10s %s:%s (%s commit(s) behind, no conflict)\n' "$label" "$repo" "$branch" "$behind"
+  return 1
+}
+
 verify_contains_develop() {
   local label=$1
   local repo=$2
@@ -143,7 +166,9 @@ verify_contains_develop() {
 }
 
 main() {
-  [[ $# -eq 1 ]] || usage
+  [[ $# -ge 1 ]] || usage
+  local wanted="${*:2}" name take_public=0 take_private=0
+  for name in $wanted; do [[ "$name" == public-tc || "$name" == private-tc ]] || usage; done
 
   local pr_number pr_fields state base_ref engine_repo engine_branch pr_url tc_branch
   local engine_develop public_develop private_develop
@@ -190,11 +215,14 @@ main() {
   printf 'Pinned develop: engine=%s public-tc=%s private-tc=%s\n' \
     "${engine_develop:0:12}" "${public_develop:0:12}" "${private_develop:0:12}"
 
+  if tc_wanted public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_behind" "$wanted"; then take_public=1; fi
+  if tc_wanted private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_behind" "$wanted"; then take_private=1; fi
+
   report_overlap engine "$engine_repo" "$engine_branch" "$engine_develop" "$engine_tip" "$engine_behind" \
     || overlap=1
-  report_overlap public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_develop" "$public_tip" "$public_behind" \
+  (( ! take_public )) || report_overlap public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_develop" "$public_tip" "$public_behind" \
     || overlap=1
-  report_overlap private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_develop" "$private_tip" "$private_behind" \
+  (( ! take_private )) || report_overlap private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_develop" "$private_tip" "$private_behind" \
     || overlap=1
   if (( overlap )); then
     printf 'STOPPED: nothing was merged. Merge locally against these develop tips, build and gate,\n' >&2
@@ -205,14 +233,14 @@ main() {
 
   merge_develop engine "$engine_repo" "$engine_branch" "$engine_develop" "$engine_tip" "$engine_behind" \
     "Merge CUBRID/develop into $engine_branch"
-  merge_develop public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_develop" "$public_tip" "$public_behind" \
+  (( ! take_public )) || merge_develop public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_develop" "$public_tip" "$public_behind" \
     "Merge develop into $tc_branch"
-  merge_develop private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_develop" "$private_tip" "$private_behind" \
+  (( ! take_private )) || merge_develop private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_develop" "$private_tip" "$private_behind" \
     "Merge develop into $tc_branch"
 
   verify_contains_develop engine "$engine_repo" "$engine_branch" "$engine_develop"
-  verify_contains_develop public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_develop"
-  verify_contains_develop private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_develop"
+  (( ! take_public )) || verify_contains_develop public-tc "$PUBLIC_TC_REPO" "$tc_branch" "$public_develop"
+  (( ! take_private )) || verify_contains_develop private-tc "$PRIVATE_TC_REPO" "$tc_branch" "$private_develop"
   printf 'DONE: branches are synchronized; CI completion was not awaited.\n'
 }
 

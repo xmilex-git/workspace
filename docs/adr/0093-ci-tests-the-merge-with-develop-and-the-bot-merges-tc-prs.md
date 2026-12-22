@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-14
 ---
 
-# CI는 develop과 합쳐 시험하고 봇이 TC PR을 머지한다; 우리는 시험받는 push마다 3저장소 sync를 한다
+# CI는 develop과 합쳐 시험하고 봇이 TC PR을 머지한다; 우리는 시험받는 push마다 엔진 브랜치를 sync한다
 
 gha-ci가 두 단계로 바뀐다(QA 공지 2026-12-14). CUBRIDQA-1741(CUBRID/cubrid#9144)부터 `/run`은 **합친 run**이다:
 run이 시작할 때 엔진 PR base 끝 commit E를 잡고, 엔진 = PR head + E, TC = `tc/pr-<N>` + E의 **TC pin 표** 줄 TC commit을
@@ -17,13 +17,14 @@ TC PR을 squash 머지(초안이면 풀고)하고 변경 없는 TC PR은 닫는�
 
 이에 맞춰 사용자가 정했다(2026-12-14, `cubrid-orchestrate/principles.md`):
 
-1. `/run all` 직전에는 언제나 3저장소 sync(`cubrid-pr-sync`)를 한다. 실패한 run 뒤 엔진 수정은 sync한 엔진 브랜치에 커밋해
+1. `/run all` 직전에는 언제나 sync(`cubrid-pr-sync`)를 한다. 엔진 브랜치는 매번, `tc/pr-<N>`는 TC develop과 충돌하거나
+   그 뒤 develop에 들어온 TC를 이 PR이 고치거나 빼야 할 때만 합친다(2026-12-22에 바뀜, 아래). 실패한 run 뒤 엔진 수정은 sync한 엔진 브랜치에 커밋해
    sync와 함께 push하고 `/run all`. TC 쪽 수정(우리 TC 답, TEMP 제외)은 sync 뒤에 넣고, sync가 엔진 head를 그대로 두었으면
    `/run rerun <id>`, 움직였으면 `/run all`.
 2. TEMP 제외 커밋도 sync 뒤에 넣고 엔진 머지 전에 revert한다. 임시 제외 아래의 green은 여전히 머지 증거다(ADR 0076).
 3. TC PR 리뷰어: 엔진 PR을 ready로 바꾸는 바로 그 단계에서, 변경 파일이 있는 우리 TC PR에도 `shparkcubrid`를 요청한다. 엔진
    머지는 엔진 PR 승인 하나로 충분하고, TC PR의 사람 인라인 댓글은 엔진 머지 전에 모두 답한다.
-4. green 뒤 TC develop이 움직여 머지 게이트에서 TC PR이 충돌하면 3저장소 sync와 `/run all`을 다시 하고 green을 받아 머지한다.
+4. green 뒤 TC develop이 움직여 머지 게이트에서 TC PR이 충돌하면 sync(그 TC 브랜치 포함)와 `/run all`을 다시 하고 green을 받아 머지한다.
    TC만 'Update branch'하고 엔진 green을 유지하는 길은 쓰지 않는다. 엔진이 이미 머지된 뒤 봇의 TC 머지가 충돌로 멈추면 그때만
    `tc/pr-<N>`에 TC develop을 단독으로 merge한다(엔진은 이미 develop에 있다).
 
@@ -51,14 +52,15 @@ deleted the moment the new mode is seen"). 지울 때 그 절에만 있던 PITFA
 
 ## 검토한 안
 
-- **충돌이 날 때만 저장소별로 sync**(CI가 어차피 develop과 합쳐 시험하므로): 사용자가 기각했다. 시험받는 push 앞에서는 늘 세
-  브랜치를 develop에 맞춘다.
+- **충돌이 날 때만 저장소별로 sync**(CI가 어차피 develop과 합쳐 시험하므로): 2026-12-14에 사용자가 기각했다. 2026-12-22에 팀
+  룰북(cubrid-testcases#5279, private-ex#6037)이 TC 브랜치를 그렇게 정해, 사용자가 TC 브랜치만 룰북을 따르게 바꿨다("응 바꿔").
+  엔진 브랜치는 그대로 매번 맞춘다.
 - **머지 게이트의 TC 충돌을 TC PR의 'Update branch'로만 풀고 엔진 green 유지**: 사용자가 기각했다(Q3 "b로 해"). 합친 TC가 바뀌면
   다시 시험한다.
 
 ## 결과
 
-- ADR 0076(임시 제외 아래 green은 머지 증거)은 그대로다. 다만 그 ADR이 기각한 "3저장소 sync 후 `/run all`"은 이제 제외를
+- ADR 0076(임시 제외 아래 green은 머지 증거)은 그대로다. 다만 그 ADR이 기각한 "sync 후 `/run all`"은 이제 제외를
   대신하는 안이 아니라 제외에 앞서는 단계다.
 - `cubrid-pr-merge`는 TC PR을 ready로 바꾸거나 머지·닫지 않고 `Check TC PRs`를 다시 돌리지 않는다. 엔진 머지 뒤 봇이 TC PR을
   머지했거나 닫았는지 확인하고, 아니면 보고에 적고 notifier가 봇 댓글을 잡게 둔다. QA Scenario는 머지 시점 TC PR의

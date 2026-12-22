@@ -559,14 +559,17 @@ is applied, and its provisional status is carried into what it decides.
   approved body edit"; the user: "B로 진행".
 
 
-## A PR's three branches carry develop before every push that a CI run tests
+## A PR's engine branch carries develop before every push that a CI run tests, a TC branch only when it needs it
 
 - **Rule:** even though gha-ci `/run` merges the latest develop into the PR and its `tc/pr-<N>` branches for the
-  test (CUBRIDQA-1741, from 2026-12-15), the three branches are synced with develop (`cubrid-pr-sync`) right before
+  test (CUBRIDQA-1741, from 2026-12-15), the engine branch is synced with develop (`cubrid-pr-sync`) right before
   every `/run all`, and right before every push that follows a failed run: an engine fix is committed on the synced
   engine branch and pushed with the sync (then `/run all`); a TC-side fix (our TC's answer, a temporary exclusion)
-  goes onto the synced `tc/pr-<N>` after the sync, then `/run rerun <id>` when the sync left the engine head where
+  goes onto `tc/pr-<N>` after the sync, then `/run rerun <id>` when the sync left the engine head where
   it was, `/run all` when it moved it. Recommend the sync, never "CI merges anyway, skip it".
+  A `tc/pr-<N>` takes its develop only on a conflict or when this PR must change or exclude a newer TC.
+- **Case (2026-12-22), the TC part narrowed:** the team rulebooks merged that day (cubrid-testcases#5279,
+  private-ex#6037) say so for TC branches; offered to follow them there and keep the engine sync, the user: "응 바꿔".
 - **Case (2026-12-14):** asked whether the routine three-repo sync could stop now that `/run` tests the merge with
   develop (recommendation: sync only on a conflict, per repository). The user: "run all 하기전에 무조건 3레포 sync를
   맞추고, 그 run이 실패했을때 엔진쪽에 커밋을 넣고 push하기전에 무조건 sync를 3레포 맞추고 push하게끔 … tc쪽 수정은

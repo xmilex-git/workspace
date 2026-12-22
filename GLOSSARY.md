@@ -12,8 +12,8 @@ _Avoid_: 분석 보고서, 구현 명세서
 호출 경로, 근본 원인, 코드 수준 구현 검토, 세부 검증 기록처럼 담당 개발자에게 필요한 기술 자료다. JIRA 이슈 본문과 구분하며 필요한 경우에만 첨부한다.
 _Avoid_: JIRA 이슈 본문
 
-**3-repo PR 동기화**:
-CUBRID 엔진 PR 브랜치와 그 PR에 연결된 공개·비공개 TC 브랜치를 각 저장소의 develop 기준으로 함께 최신화하는 작업이다.
+**PR 동기화 (sync)**:
+CUBRID 엔진 PR 브랜치를 develop 기준으로 최신화하고, 그 PR의 TC 브랜치는 TC develop과 충돌하거나 새 TC가 필요할 때만 함께 최신화하는 작업이다.
 _Avoid_: TC 최신화, PR rebase
 
 **TC PR**:
@@ -720,10 +720,10 @@ _Avoid_: 거짓 NOK(러너 환경·설치본이 만드는 NOK), 플레이크(간
 
 **동기화 불일치 (sync mismatch)**:
 합친 run 이 시험한 엔진(head + E)과 TC(`tc/pr-N` + E 의 TC pin 표 줄)의 짝이 맞지 않아서 나는 CI 실패. 봇이 TC PR 을 엔진 PR 뒤에 머지하게 된 뒤로는, `tc/pr-*` 가 아닌 TC PR(QA·fork)이 그 엔진 변경보다 먼저 TC develop 에 들어가 `tc/pr-N` 이 그것을 품은 경우로 좁아졌다(ADR 0093).
-_Avoid_: sync 실패(3-repo sync 스크립트의 실패와 혼동), 플레이크
+_Avoid_: sync 실패(PR 동기화 스크립트의 실패와 혼동), 플레이크
 
 **임시 제외 (temporary exclusion)**:
-엔진 탓이 아닌 실패 케이스를 3-repo PR 동기화 뒤의 봇 브랜치에서 지우는 커밋을 올려 CI 를 통과시키고, 엔진 머지 전에 그 커밋을 revert 하는 것. 봇의 squash 머지는 봇 브랜치를 그대로 TC develop 에 옮기므로, revert 를 빠뜨리면 그 케이스가 TC develop 에서 지워진다. 제외한 케이스와 이유는 엔진 PR 에 남긴다.
+엔진 탓이 아닌 실패 케이스를 PR 동기화 뒤의 봇 브랜치에서 지우는 커밋을 올려 CI 를 통과시키고, 엔진 머지 전에 그 커밋을 revert 하는 것. 봇의 squash 머지는 봇 브랜치를 그대로 TC develop 에 옮기므로, revert 를 빠뜨리면 그 케이스가 TC develop 에서 지워진다. 제외한 케이스와 이유는 엔진 PR 에 남긴다.
 _Avoid_: skip, exclude list(CTP 의 `EXCLUDE` 파일과 혼동)
 
 **정지된 샤드 (stopped shard)**:
