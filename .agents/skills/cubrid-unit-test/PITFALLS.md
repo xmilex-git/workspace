@@ -669,3 +669,11 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   defaults (8388608 for 5242880). `prm_set_bigint_value ()` / `prm_set_integer_value ()` changed them at once.
 - Source: cbrd-28932
 
+### P64 — a statement the test reads after executing it
+- Rule: A test that reads a statement after it ran (its `xasl_id`, then what the plan cache keeps of it) executes it with `db_execute_and_keep_statement ()`: `db_execute_statement ()` frees the statement, and `session->statements[stmt - 1]` is gone when it returns.
+- Applies at: Layers and fixtures
+- Case (2026-12-22, CBRD-28984): `PlanMetaLegacy.AnswersAsTheStreamDoes` ran each statement with
+  `db_execute_statement ()` and read `session->statements[stmt - 1]->xasl_id` to find its cache entry; the item died
+  with SIGSEGV on that line (gdb, `test_exec_plan_meta.cpp:141`). With `db_execute_and_keep_statement ()` the
+  statement and its `xasl_id` stay until `db_close_session ()`, and `xcache_find_sha1 ()` finds the entry.
+- Source: cbrd-28984

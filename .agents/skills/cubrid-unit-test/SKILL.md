@@ -100,6 +100,8 @@ In this order (`LAYERS.md` has the code of each):
 
 A test that changes a system parameter for its own process sets it with `prm_set_<type>_value ()` and puts the old value back when it ends: `sysprm_set_force ()` stores a value that the next parameter load applies, so a read in the same process still returns the old one. (P63)
 
+A test that reads a statement after it ran (its `xasl_id`, then what the plan cache keeps of it) executes it with `db_execute_and_keep_statement ()`: `db_execute_statement ()` frees the statement, and `session->statements[stmt - 1]` is gone when it returns. (P64)
+
 A fold test that holds statements to observe them (long `sleep`s) ends them itself with `cubrid killtran --kill-transaction-index` of the indexes `tranlist` shows for the statements' own user, or `KILL TRANSACTION`: a signal ends a `csql -c` process (it has no SIGINT handler) and leaves its statement running, and `--kill-user-name` matches the OS login, not the database user. (P56)
 
 A test that types into a program on a terminal of its own types once the terminal is in the mode the program reads it in (`tcgetattr` on the pty's master: ICANON off for a pager's key), not when the prompt shows, and ends its input (VEOF) once the program reads a line; a program prints its question before it switches the mode. (P58)
