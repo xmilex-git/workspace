@@ -120,7 +120,7 @@ For a large CREATE INDEX or loaddb index phase, wall clock is dominated by wheth
 
 ## MEAS-13 — Benchmarks run on the host as it is
 
-A benchmark runs on the shared host even under load: SMT stays on, cpusets are not touched, no step waits for a quiet host, base and fix run interleaved, and `uptime` is logged per chunk and reported with the numbers. (P5)
+A benchmark runs on the shared host even under load: SMT stays on, the run gets its own cpuset on one NUMA node (`tools/bench-env`, cubrid-diagnose P46) and leaves those of other sessions and containers alone, no step waits for a quiet host, base and fix run interleaved, and `uptime` is logged per chunk and reported with the numbers. (P5)
 
 ## MEAS-14 — Host measurement traps (this host)
 

@@ -34,7 +34,7 @@ A new rule gets a MEAS/PAR ID in the rule file and a `P<n>` here in the same com
 - Source: CUBRID_SSOT.md §2 실수 10
 
 ### P5 — bench on the host as it is
-- Rule: A benchmark runs on the shared host even under load: SMT stays on, cpusets are not touched, no step waits for a quiet host, base and fix run interleaved, and `uptime` is logged per chunk and reported with the numbers.
+- Rule: A benchmark runs on the shared host even under load: SMT stays on, the run gets its own cpuset on one NUMA node (`tools/bench-env`, cubrid-diagnose P46) and leaves those of other sessions and containers alone, no step waits for a quiet host, base and fix run interleaved, and `uptime` is logged per chunk and reported with the numbers.
 - Applies at: MEASUREMENT.md MEAS-13
 - Case (2026-10-19, CBRD-27664): the first run turned SMT off at load 13, then the load rose to 43 on 32 CPUs; a "wait until load < 16" step would have blocked for hours (other sessions' CTP keep the host at 30–50). The user: "걍 성능 테스트 해라 그리고. 부하 높더라도 그냥 해. … 부하 높을땐 SMT 끄지 말고, 그냥 돌려서 비교해." The earlier "SMT off + release" rule holds only when the host is quiet for the whole run.
 - Source: memory:bench-on-busy-host-no-wait
