@@ -1021,3 +1021,11 @@ is applied, and its provisional status is carried into what it decides.
   its session until it reproduces. The check sits in the filing script, not in the reader's memory.
 - **Case (2026-12-22):** drafts from several sessions; the orchestrator had allowed code-only findings to be filed with a
   reason; the user: "재현하고 재현방안 있으면 등록해야한다."
+
+## A server death is never accepted because develop dies too
+
+- **Rule:** when a test of our change shows the server dying, the pass line is that it does not die: short of memory it
+  spills, then ends that one statement with an error, and the session and the server go on. "develop dies there too" or
+  "outside the pass condition" is no reason to leave it; it is fixed in the PR the test belongs to.
+- **Case (2026-12-22, PR 9330):** 96 sessions under the manual policy in 2 GB killed the server; the orchestrator set
+  "where develop survives, ours survives". The user: "아니 여기서 죽는것도 oracle처럼 안죽게 처리하고 가는게 맞지".
