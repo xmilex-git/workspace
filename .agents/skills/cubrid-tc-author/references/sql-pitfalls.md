@@ -54,6 +54,10 @@ using 10, 100, 50, 200;`).
   range on the indexed column (`where a >= 0 using index i_a`), which is a min/max-only index scan
   (`min_max_only: true`) that stays serial. CBRD-26931 had the other side: a case that needs the
   *heap* scan keeps the MIN/MAX column unindexed.
+- CBRD-29198 (2026-12-22, caught by the develop control run): a probe for parallel subquery jobs ran `update
+  statistics` on its small tables → the new plan ran the subqueries one after another, and develop, which returns
+  wrong rows as a job, looked right in all 54 executions → no statistics on those tables, and a line in the file that
+  says why; `(parallel workers: 2, ...)` right under `SUBQUERY (uncorrelated)` is the control.
 - CBRD-27181: a constant LIKE pattern never reaches the matcher (`qo_rewrite_like_terms`) → a case
   about LIKE evaluation keeps its patterns in a table column (join) or in the select list.
 - CBRD-26722: `USING INDEX` must be the last clause, after WHERE, so it cannot be combined with
