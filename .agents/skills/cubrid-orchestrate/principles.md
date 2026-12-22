@@ -975,6 +975,13 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-22, PR 9330):** the plan waited for proof that the periodic malloc_trim (PR 9278) was unneeded. The
   user: "지금 거의 다 rtmem으로 바꾸고 있으니, malloc trim 제거를 다시 검토해봐. 난 revert 해야한다는 의견이야"; and on the
   domain cache of set values: "이거 만들지말고, 해결해 9330에서 ... CBRD-29076 << 여기서 해결안된건지 한번 판단하고 ㄱ".
+- **Rule, what the removal uncovers is fixed at its source:** when the measurement without the old mechanism shows
+  memory (or time) it used to hide, the places that produce it are found and fixed; keeping the mechanism is not
+  offered as an option. Large producers go into the same PR, small scattered ones onto a list for when they matter.
+- **Case (2026-12-22):** PR 9330 without the periodic trim kept 1,542 MB after a 10-minute load, first suspect the
+  histogram samples of UPDATE STATISTICS. Told that the removal might have to be reconsidered if many small users
+  remained, the user: "이런부분들 찾아서 고쳐야하는거아니니; trim을 없애고, 나중에 메모리 뛴다하면 고쳐야지 어캐 malloc
+  trim을 유지하니;".
 
 ## Work that completes an open PR's purpose goes into that PR, approvals notwithstanding
 
