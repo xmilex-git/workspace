@@ -1,5 +1,5 @@
 # TLAPS toolchain: the tlapm 1.6.0-pre release build (tlaplus/tlapm GitHub release "1.6.0-pre",
-# asset fetched 2026-11-05), which bundles Isabelle/TLA+ (Poly/ML and the Pure and TLA+ heaps), LS4 with
+# asset of 2026-12-18), which bundles Isabelle/TLA+ (Poly/ML and the Pure and TLA+ heaps), LS4 with
 # ptl_to_trp, Z3 and Zenon. The release binaries need glibc 2.38 and this host has 2.28, so they are
 # re-linked against the pinned nixpkgs glibc (autoPatchelfHook). 1.6.0-pre is a rolling pre-release: the
 # fixed-output hash pins the asset of that day, and the GC root keeps it after upstream replaces it.
@@ -16,10 +16,10 @@ let
 in
 pkgs.stdenv.mkDerivation {
   pname = "tlapm";
-  version = "1.6.0-pre-20261105";
+  version = "1.6.0-pre-20261218";
   src = pkgs.fetchurl {
     url = "https://github.com/tlaplus/tlapm/releases/download/1.6.0-pre/tlapm-1.6.0-pre-x86_64-linux-gnu.tar.gz";
-    sha256 = "13gfi8an5irn8sqhx7n9ihvv1p6lbvhaxnxwgnr6yd2225fy8mrk";
+    sha256 = "19rpi8c00dg7dvbg5bi61b6grpnj8pclf29fkjwvv6zchl48bx39";
   };
   nativeBuildInputs = [ pkgs.autoPatchelfHook ];
   buildInputs = [ pkgs.zlib pkgs.gmp pkgs.stdenv.cc.cc.lib ];

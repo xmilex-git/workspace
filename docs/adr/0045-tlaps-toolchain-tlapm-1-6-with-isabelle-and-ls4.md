@@ -22,6 +22,8 @@ supersedes: 0044 (Consequences, the tlapm 1.4.5 line)
 ## Consequences
 
 - 1.6.0-pre는 롤링 pre-release다. 해시는 2026-11-05 자산을 고정하고, 상류가 자산을 바꾸면 GC root가 받아 둔 사본으로 계속 쓴다. 갱신은 `tlapm-next.nix`의 해시와 버전을 바꾸고 `just tla-selftest`와 `docs/tla` 전체를 다시 증명한 뒤에 한다.
+- 2026-12-22 갱신: 상류가 2026-12-18에 자산을 바꿔 새 환경의 `just tla-install`이 해시 불일치로 실패했다. 핀을 그 자산(`342a744`)으로 옮겼다. 옛 자산은 더 받을 수 없어 `docs/tla` 전체 재증명을 기다리지 않았고, 예제 `CondVarHandoff_proofs`(100개)만 새 판으로 증명했다. 이미 설치된 호스트는 GC root의 `efe4f2d`를 계속 쓴다. `just tla-install`을 다시 돌리면 새 판으로 바뀌므로, 그 호스트는 위 절차대로 재증명한 뒤에 돌린다.
+- 핀이 또 어긋나면 첫 설치는 tlapm 없이 TLC와 Apalache만 설치하고 경고한다. `tla-check --prove`만 tlapm을 요구한다.
 - liveness는 공정성(`WF`/`SF`) 증명을 쓴 claim만 TLAPS로 보고하고, 나머지는 TLC 경계 안의 결과로 보고한다.
 - `tla-check`는 tlapm을 실행 디렉터리의 HOME·TMPDIR로 돌린다(Isabelle이 `/tmp`와 `~/.isabelle`에 쓰지 않게).
 - 1.6의 SMT 번역은 1.4.5와 다르다. 2026-11-06 회귀 비교(부하가 없는 64 CPU, 번들 Z3 4.8.9와 nixpkgs Z3 4.16 둘 다, `--stretch 6`)에서 1.4.5가 증명한 obligation 일부가 1.6에서 timeout으로 남았다: `ExprProgExec_proofs` 23:87, `PxHeapSnapshot_proofs` 118:5와 196:3. `PxHashJoin_proofs`(39개)와 `PxSortMergeQueue_proofs`는 부하가 있을 때 측정해 확정되지 않았다. 이 모듈들의 `## Result`는 1.4.5 기록으로 남고, 모듈을 다시 손대는 작업이 실패 단계를 쪼개(cubrid-tla P24) 1.6에서 다시 증명한다. 새 증명은 1.6으로 쓴다(사용자 결정 2026-11-06).

@@ -35,7 +35,7 @@ line under "Folded" at the end.
 - Case (2026-11-06, parallel sort merge queue): the tools link moved from tlapm 1.4.5 to 1.6.0-pre at 01:31 during a 01:12 run; three modules logged 1.4.5 and two `efe4f2d`, `Safe` failed with `ls4 not found`. The rerun on one toolchain proved it.
 
 ### P46 — tlapm 1.6.0-pre is the prover
-- Rule: Proofs are written and judged on tlapm 1.6.0-pre (`tlapm --version` prints `efe4f2d`); an obligation that times out there is split, never settled by an older log.
+- Rule: Proofs are written and judged on tlapm 1.6.0-pre (`tlapm --version` prints `342a744`, or `efe4f2d` where the toolchain was installed before 2026-12-22); an obligation that times out there is split, never settled by an older log.
 - Applies at: PROOFS.md (Running tlapm)
 - Case (2026-11-06, PR #8356 review): the user asked "1.6버전으로 하고잇는건알고잇지?"; ADR 0045 records 1.4.5-proved obligations that time out on 1.6 (`ExprProgExec_proofs` 23:87, `PxHeapSnapshot_proofs` 118:5, 196:3).
 

@@ -55,7 +55,7 @@ set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tools="$root/.git_ignored_dir/tla/tools"
 jar="$tools/share/java/tla2tools.jar"
-[ -f "$jar" ] && [ -x "$tools/bin/tlapm" ] || { echo "ERROR: pinned TLA+ toolchain missing; run 'just tla-install'" >&2; exit 2; }
+[ -f "$jar" ] || { echo "ERROR: pinned TLA+ toolchain missing; run 'just tla-install'" >&2; exit 2; }
 java="$(/usr/bin/grep -o '/nix/store/[^" ]*/bin/java' "$tools/bin/tlc" | head -1)"
 [ -x "$java" ] || { echo "ERROR: cannot find the JDK the pinned tlc wrapper execs" >&2; exit 2; }
 
@@ -81,6 +81,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#dirs[@]} -gt 0 ] || { echo "usage: $0 [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR..." >&2; exit 2; }
+[ $prove -eq 0 ] || [ -x "$tools/bin/tlapm" ] || { echo "ERROR: --prove needs tlapm, which this toolchain was installed without; renew tools/tla/tlapm-next.nix and run 'just tla-install'" >&2; exit 2; }
 
 toolchain_path="$(readlink -f "$tools")"
 helper="$root/tools/tla/tla-helper"

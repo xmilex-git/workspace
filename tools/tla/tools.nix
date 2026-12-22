@@ -3,6 +3,8 @@
 # LS4 for PTL, Z3, Zenon), the release build re-linked for this host in tlapm-next.nix (ADR 0045), and
 # Apalache 0.62.4 for the symbolic inductive check (apalache.nix).
 # `just tla-install` builds this into the GC root .git_ignored_dir/tla/tools.
+# withTlapm = false leaves the prover out: its asset is a rolling pre-release that can stop matching the pin.
+{ withTlapm ? true }:
 let
   nixpkgs = builtins.fetchTarball {
     url = "https://github.com/NixOS/nixpkgs/archive/c7def046b9a883d46974757852106483d741586f.tar.gz";
@@ -19,7 +21,6 @@ pkgs.buildEnv {
   name = "tla-tools";
   paths = [
     pkgs.tlaplus18
-    tlapm
     apalache
-  ];
+  ] ++ pkgs.lib.optional withTlapm tlapm;
 }

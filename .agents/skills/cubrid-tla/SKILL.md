@@ -24,7 +24,7 @@ whose sentence is added to this file (or the reference file it belongs to) in th
 
 ## Toolchain
 
-- `just tla-install` once per host (TLC + PlusCal 1.8.0, Apalache 0.62.4, tlapm 1.6.0-pre; pinned in `tools/tla/tools.nix`, GC root `.git_ignored_dir/tla/tools`).
+- `just tla-install` once per host (TLC + PlusCal 1.8.0, Apalache 0.62.4, tlapm 1.6.0-pre; pinned in `tools/tla/tools.nix`, GC root `.git_ignored_dir/tla/tools`; when the rolling tlapm asset no longer matches its pin, a first install goes on without the prover and says so).
 - `tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] DIR...` translates PlusCal, runs cfgs against their `\* expect:` lines, checks directory completeness (always requiring `scale` and inductive cfgs to exist), caches per-cfg PASS verdicts under `.git_ignored_dir/tla/cache/` keyed by `(dependent .tla specs, cfg, MAP Claim/Mutants/trace-exempt, toolchain)` so unchanged cfgs cite the previous run (`--fresh` forces a rerun), and proves with `--prove` only. Default (intermediate) mode skips `*.scale-*`, `*.apalache-*`, and `*.inductive-*` cfgs; `--final` runs everything (required once before landing). Evidence: `.git_ignored_dir/scratch/tla/<dir>-<stamp>/`; read the `PASS`/`FAIL` lines and the last line. `--only` ends in `RESULT: PARTIAL`.
 - `tools/tla/apalache-split DIR CFG K/N [CONJ...]` checks one group of IndInv's conjuncts (`INDUCTIVE.md`); `tools/tla/trace2tla` turns `TLATRACE` log lines into a data module (`TRACE.md`); `just tla-selftest` runs `examples/` after any change to `tools/tla/` or this skill.
 - TLC, Apalache and tlapm run only through `tools/tla/tla-check`, whose verdict is read per cfg and per obligation, never from a tool's exit status. (P1)

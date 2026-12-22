@@ -57,7 +57,7 @@ One case per action; a case that fails is split further, first by the action's b
 
 ## Running tlapm
 
-- Proofs are written and judged on tlapm 1.6.0-pre (`tlapm --version` prints `efe4f2d`); an obligation that times out there is split, never settled by an older log. (P46)
+- Proofs are written and judged on tlapm 1.6.0-pre (`tlapm --version` prints `342a744`, or `efe4f2d` where the toolchain was installed before 2026-12-22); an obligation that times out there is split, never settled by an older log. (P46)
 - A toolchain install during a run invalidates it: `tla-check --prove` fails a run whose proof logs carry different `TLAPM version` lines, and the run is repeated. (P41)
 - `tools/tla/tla-check --workers` is sized to the free cores for a module of more than a few hundred obligations, and a module that needs longer carries a `\* timeout: <seconds>` line. (P39)
 - A proof past about a thousand obligations is split into modules that `EXTEND` a shared base module, each under the 1800 s limit, with the INV1 theorems in the top module. (P31)

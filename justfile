@@ -843,7 +843,11 @@ tla-install:
     out="{{justfile_directory()}}/.git_ignored_dir/tla/tools"
     export TMPDIR="{{justfile_directory()}}/.git_ignored_dir/scratch/tmp"
     mkdir -p "$(dirname "$out")" "$TMPDIR"
-    nix-build "{{justfile_directory()}}/tools/tla/tools.nix" -o "$out"
+    if ! nix-build "{{justfile_directory()}}/tools/tla/tools.nix" -o "$out"; then
+        [ ! -x "$out/bin/tlapm" ] || { echo "ERROR: build failed; the installed toolchain stays as it is" >&2; exit 1; }
+        echo "WARNING: installing TLC and Apalache without tlapm (its rolling asset no longer matches tlapm-next.nix?); only tla-check --prove needs it" >&2
+        nix-build "{{justfile_directory()}}/tools/tla/tools.nix" --arg withTlapm false -o "$out"
+    fi
     ls "$out/share/java/tla2tools.jar"
 
 # Build the tla-visualize toolchain (tools/tla-visualize/tools.nix: pele, node, fonts, fonttools) into the GC root
