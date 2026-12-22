@@ -939,3 +939,14 @@ is applied, and its provisional status is carried into what it decides.
   point to a named sub-issue. The comparison stays under `.git_ignored_dir/` and in the report.
 - **Case (2026-12-22):** six M0 sub-issues had read only the reference notes, one of which cited a wrong address; the
   user: "28983 그거 오라클은 어캐했는지 잘 보고 만들라해. 지금 진행된것들 오라클과 유사하게 작업 되고있어?"
+
+## Work that completes an open PR's purpose goes into that PR, approvals notwithstanding
+
+- **Rule:** when follow-up work finishes what the user's own open PR set out to do (the last users of the allocator
+  it replaces, a daemon it makes unneeded), it lands in that PR under the PR's own issue: no separate PR, no new
+  JIRA issue, and the approvals already given are no reason to split. The work is held on local branches until each
+  part is gated, the orchestrator gives the push turns, one `/run all` covers all of it, and one PR comment tags the
+  reviewers with what changed after their approval.
+- **Case (2026-12-22):** PR 9330 (CBRD-28848), approved by two reviewers: the orchestrator planned the removal of
+  the periodic malloc_trim (PR 9278) and of `src/heaplayers` as separate PRs after the merge; the user: "아니 지금
+  작업중인 두개 전부 리뷰중인 pr에 넣을거야".
