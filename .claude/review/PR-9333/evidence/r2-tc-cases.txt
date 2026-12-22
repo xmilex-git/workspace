@@ -1,0 +1,17 @@
+CTP (just ctp sql, adhoc tree = tc/pr-9333 8cbb5a4a5): base b474721aa0 release 2/2 NOK, 72393bfb9 (CI merge ba4efc02b8) optdebug cbrd_29150 NOK only (Case 14, 3 lines), head (CI merge 6cf19b798f = 557e26c03 + develop 78cfe38) optdebug 2/2 OK
+SA csql, one run per case; lines differing from the head run / first error
+Case 1 | base-debug: 29 (btree.c:6091) | base-release: 12 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 2 | base-debug: 9 (btree.c:6091) | base-release: 5 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 3 | base-debug: 29 (btree.c:6091) | base-release: 12 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 4 | base-debug: 29 (btree.c:6091) | base-release: 12 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 5 | base-debug: 15 (btree.c:6091) | base-release: 6 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 6 | base-debug: 15 (btree.c:6091) | base-release: 6 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 7 | base-debug: 15 (object_primitive.c:13781) | base-release: 0 | r1-debug: 0
+Case 8 | base-debug: 17 (btree.c:6091) | base-release: 7 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 9 | base-debug: 15 (btree.c:6091) | base-release: 6 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 10 | base-debug: 15 (btree.c:6091) | base-release: 6 (ERROR: Execute: Query execution failure #28449.) | r1-debug: 0
+Case 11 | base-debug: 0 | base-release: 0 | r1-debug: 0
+Case 12 | base-debug: 2 | base-release: 2 | r1-debug: 0
+Case 13 | base-debug: 14 | base-release: 14 | r1-debug: 0
+Case 14 | base-debug: 3 | base-release: 3 | r1-debug: 3
+Case 15 | base-debug: 17 (query_executor.c:17824) | base-release: 0 | r1-debug: 0
