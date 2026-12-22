@@ -929,3 +929,13 @@ is applied, and its provisional status is carried into what it decides.
   work memory manager and gave it the server-wide pre-reservation, global bound and shrink. Orchestrator's own
   decision: EXEC_MEM_MGR is the executor-side interface only, with existing per-operator parameters as ceilings on
   the develop-based fork until CBRD-28848 lands.
+
+## A sub-issue of the executor EPIC is designed from Oracle's own code, not from a summary of it
+
+- **Rule:** every handoff of a CBRD-28929 sub-issue tells the session to read the primary Oracle material (the
+  private decompile, not only the reference notes) before it settles its design, and to report a comparison per
+  design point: Oracle's way, ours, and the reason where they differ. A difference needs a reason that comes from
+  CUBRID (an existing mechanism, an accepted ADR, the storage format); "the operator does not exist yet" defers the
+  point to a named sub-issue. The comparison stays under `.git_ignored_dir/` and in the report.
+- **Case (2026-12-22):** six M0 sub-issues had read only the reference notes, one of which cited a wrong address; the
+  user: "28983 그거 오라클은 어캐했는지 잘 보고 만들라해. 지금 진행된것들 오라클과 유사하게 작업 되고있어?"
