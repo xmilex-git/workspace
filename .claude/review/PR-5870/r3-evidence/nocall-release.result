@@ -1,0 +1,12 @@
+nocall-1 : OK  all_queries_run_parallel_scans
+nocall-2 : OK  wait_msecs_kept_after_parallel_buildvalue_scan
+nocall-3 : OK  wait_msecs_kept_after_parallel_mergeable_list_scan
+nocall-4 : OK  wait_msecs_kept_after_parallel_scan_with_inserting_function
+nocall-5 : OK  lock_timeout_applies_after_parallel_query
+nocall-6 : OK  delete_succeeds_without_lock_holder
+nocall-7 : OK  rollback_keeps_transaction_wait_msecs
+nocall-8 : OK  class_existence_check_keeps_transaction_wait_msecs
+nocall-9 : OK  free_space_search_keeps_transaction_wait_msecs
+nocall-10 : OK  unique_violation_error_keeps_transaction_wait_msecs
+nocall-11 : OK  sector_table_fix_waits_with_lock_timeout_0
+11:14:42----/home/cubrid-testcases-private-ex/shell/_99_review_adhoc/nocall/cases--- time=45

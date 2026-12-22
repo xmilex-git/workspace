@@ -1,0 +1,12 @@
+nohit-1 : OK  all_queries_run_parallel_scans
+nohit-2 : OK  wait_msecs_kept_after_parallel_buildvalue_scan
+nohit-3 : OK  wait_msecs_kept_after_parallel_mergeable_list_scan
+nohit-4 : OK  wait_msecs_kept_after_parallel_scan_with_inserting_function
+nohit-5 : OK  lock_timeout_applies_after_parallel_query
+nohit-6 : OK  delete_succeeds_without_lock_holder
+nohit-7 : NOK rollback_keeps_transaction_wait_msecs : expected every read inside log_rollback to be 10000/-1 (CBRD-27486); got [WINDOW log_rollback] (transaction wait_msecs/thread wait_msecs_override:reads), 1 line(s) of the statement's result, 0 unexpected error line(s):
+nohit-8 : NOK class_existence_check_keeps_transaction_wait_msecs : expected every read inside heap_does_exist to be 10000/-1 (CBRD-27486); got [WINDOW heap_does_exist] (transaction wait_msecs/thread wait_msecs_override:reads), 1 line(s) of the statement's result, 0 unexpected error line(s):
+nohit-9 : NOK free_space_search_keeps_transaction_wait_msecs : expected every read inside L1_fix to be 10000/-2 (CBRD-27486); got [WINDOW L1_fix] (transaction wait_msecs/thread wait_msecs_override:reads), 1 line(s) of the statement's result, 0 unexpected error line(s):
+nohit-10 : NOK unique_violation_error_keeps_transaction_wait_msecs : expected every read inside btree_set_error to be 10000/-2 (CBRD-27486); got [WINDOW btree_set_error] (transaction wait_msecs/thread wait_msecs_override:reads), 1 line(s) of the statement's result, 0 unexpected error line(s):
+nohit-11 : NOK sector_table_fix_waits_with_lock_timeout_0 : expected every read inside disk_stab_cursor_fix to be 0/-1 (CBRD-27486); got [WINDOW disk_stab_cursor_fix] (transaction wait_msecs/thread wait_msecs_override:reads), 1 line(s) of the statement's result, 0 unexpected error line(s):
+11:14:35----/home/cubrid-testcases-private-ex/shell/_99_review_adhoc/nohit/cases--- time=38

@@ -1,0 +1,13 @@
+11:15:03----/home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27486/cases--- time=50
+cbrd_27486-1 : OK  all_queries_run_parallel_scans
+cbrd_27486-2 : OK  wait_msecs_kept_after_parallel_buildvalue_scan
+cbrd_27486-3 : OK  wait_msecs_kept_after_parallel_mergeable_list_scan
+cbrd_27486-4 : OK  wait_msecs_kept_after_parallel_scan_with_inserting_function
+cbrd_27486-5 : OK  lock_timeout_applies_after_parallel_query
+cbrd_27486-6 : OK  delete_succeeds_without_lock_holder
+cbrd_27486-7 : OK  rollback_keeps_transaction_wait_msecs
+cbrd_27486-8 : OK  class_existence_check_keeps_transaction_wait_msecs
+cbrd_27486-9 : OK  free_space_search_keeps_transaction_wait_msecs
+cbrd_27486-10 : OK  unique_violation_error_keeps_transaction_wait_msecs
+cbrd_27486-11 : OK  sector_table_fix_waits_with_lock_timeout_0
+cbrd_27486-12 : OK  page_validation_keeps_transaction_wait_msecs
