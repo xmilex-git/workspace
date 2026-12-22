@@ -959,6 +959,8 @@ is applied, and its provisional status is carried into what it decides.
   The sql, medium and shell suites of that session run on the PR by `/run all` after the short local checks (scenarios,
   memory check, result comparison) pass, not by local CTP; locally CTP runs only a new TC on the pre-fix build, which
   the CI cannot show (user 12-22: "shell, sql, medium 테스트는 pr에 올려서 run all 로 검증하자").
+  A subset of "related" directories counts too: a session that ran dozens of them after a rebuild was stopped on the
+  user's question ("rtmem 쟤 왜 CTP 돌리냐? run all 로 하기로하지않았니"). The handoff says so in these words.
 - **Case (2026-12-22, PR 9330):** five sessions built, measured and model-checked side by side at load 250-650; builds
   crawled at -j 2, wall time spread 25-45% and a 30 s client timeout could not be told from starvation. The user:
   "세션들이 많잖아 ... 다 머지한다음에 대상 테스트? tla? 그런거 한 세션이 몰아서 직렬로 하는건 어때? 아니 이게 부하가 심해서
