@@ -953,6 +953,9 @@ is applied, and its provisional status is carried into what it decides.
   of the changed files and hands over a note (commits, checks still to run with their scripts and pass lines, models,
   drafts); builds, tests, TLA+ and measurements run once, on the merged commits, in one session, one heavy job at a
   time. A session keeps one small server of its own only for a question the code cannot answer.
+  The sql, medium and shell suites of that session run on the PR by `/run all` after the short local checks (scenarios,
+  memory check, result comparison) pass, not by local CTP; locally CTP runs only a new TC on the pre-fix build, which
+  the CI cannot show (user 12-22: "shell, sql, medium 테스트는 pr에 올려서 run all 로 검증하자").
 - **Case (2026-12-22, PR 9330):** five sessions built, measured and model-checked side by side at load 250-650; builds
   crawled at -j 2, wall time spread 25-45% and a 30 s client timeout could not be told from starvation. The user:
   "세션들이 많잖아 ... 다 머지한다음에 대상 테스트? tla? 그런거 한 세션이 몰아서 직렬로 하는건 어때? 아니 이게 부하가 심해서
