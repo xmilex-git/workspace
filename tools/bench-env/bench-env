@@ -11,7 +11,13 @@ ROOT=/sys/fs/cgroup/cpuset; REPO=$(cd "$(dirname "$(readlink -f "$0")")/../.." &
 STATE=$REPO/.git_ignored_dir/scratch/bench-env; HOLD=$REPO/.agents/skills/cubrid-diagnose/scripts/hold-code-node.py
 die () { echo "bench-env: $*" >&2; exit 1; }
 expand () { tr ',' '\n' | awk -F- 'NF { for (i = $1; i <= ($2 == "" ? $1 : $2); i++) print i }' | sort -nu; }
-rest () { comm -23 <(expand < $ROOT/cpuset.cpus | sort) <(cat $ROOT/*/cpuset.cpus 2> /dev/null | expand | sort) | sort -n; }
+held () {    # a group with every CPU has picked none (root podman without --cgroup-parent makes one): it holds nothing
+  local f; for f in $ROOT/*/cpuset.cpus; do
+    [ -e "$f" ] || continue
+    if cmp -s "$f" $ROOT/cpuset.cpus; then echo "bench-env: $(basename "$(dirname "$f")") spans every CPU, not counted as held" >&2; else cat "$f"; fi
+  done
+}
+rest () { comm -23 <(expand < $ROOT/cpuset.cpus | sort) <(held | expand | sort) | sort -n; }
 procs () { find "$G" -name cgroup.procs -exec cat {} +; }    # podman puts a container into a child cgroup
 cmd=${1:-}; [ "$cmd" = rest ] && { rest | paste -sd,; exit; }
 name=${2:-}; [[ "$cmd" =~ ^(open|run|check|close)$ && "$name" =~ ^[a-z0-9-]+$ ]] || { sed -n 2,9p "$0"; exit 2; }
