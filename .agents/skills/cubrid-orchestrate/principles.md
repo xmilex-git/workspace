@@ -939,6 +939,9 @@ is applied, and its provisional status is carried into what it decides.
   point to a named sub-issue. The comparison stays under `.git_ignored_dir/` and in the report.
 - **Case (2026-12-22):** six M0 sub-issues had read only the reference notes, one of which cited a wrong address; the
   user: "28983 그거 오라클은 어캐했는지 잘 보고 만들라해. 지금 진행된것들 오라클과 유사하게 작업 되고있어?"
+- **Wider (2026-12-22, PR 9330 plan-clone heap):** the same holds for any engine memory or cache design taken from
+  Oracle, not the EPIC alone, and the only evidence is the decompile: no web page, blog or recollection; what was not
+  read is written as unknown. User: "오라클에서 참고할만한 부분 (무조건 웹 말고 디컴파일 기반으로) 참고해서 구현해".
 
 ## Work that completes an open PR's purpose goes into that PR, approvals notwithstanding
 
