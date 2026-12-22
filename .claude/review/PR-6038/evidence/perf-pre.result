@@ -1,0 +1,13 @@
+cbrd_27604-1 : OK  data_and_parallel_runs : parallel workers 8 (nested-loop join), 8 (hash join); ioread 0 after the warm-up
+cbrd_27604-2 : NOK trace_of_parallel_nl_join : median traced/untraced 1600/1000, over 1150/1000; runs (untraced traced, usec): 698263 1000346,660613 986702,651419 990490,663072 1061260,679740 1180595,720002 1357888,842952 1445511,
+cbrd_27604-3 : NOK trace_of_serial_nl_join : median traced/untraced 1437/1000, over 1250/1000; runs (untraced traced, usec): 4834055 6782071,4769547 6864960,6472705 16317629,4671429 6967388,4676501 6638506,4619935 6642430,4692251 6721187,
+cbrd_27604-4 : NOK trace_of_serial_scan : median traced/untraced 1268/1000, over 1200/1000; runs (untraced traced, usec): 451861 592590,435224 552003,454808 632973,491866 581731,462112 571801,453722 561108,460922 594414,
+cbrd_27604-5 : OK  trace_of_parallel_hash_join : median traced/untraced 1064/1000 (limit 1200/1000)
+cbrd_27604-6 : NOK other_session_parallel_nl_join : median with/without a session that traced 1456/1000, over 1150/1000; runs (alone with-that-session, usec): 791296 1145040,779535 1195160,661709 1064513,790202 1387716,772951 1101308,667820 972894,641043 918315,
+cbrd_27604-7 : OK  other_session_parallel_hash_join : median with/without a session that traced 1130/1000 (limit 1150/1000)
+cbrd_27604-8 : OK  trace_time_is_elapsed_time : median trace/csql 998/1000 (parallel), 999/1000 (serial); clock source tsc, cpu flags: constant_tsc nonstop_tsc
+cbrd_27604-9 : OK  untraced_parallel_nl_join_at_baseline : median untraced 679740 usec (baseline 582733, band 466186 .. 699279)
+cbrd_27604-10 : NOK untraced_serial_nl_join_at_baseline : median untraced 4692251 usec, above 2277450 (baseline 1897875 on 11.5.0.3586-c24c533 plus 20 %)
+cbrd_27604-11 : NOK untraced_serial_scan_at_baseline : median untraced 454808 usec, above 50842 (baseline 42369 on 11.5.0.3586-c24c533 plus 20 %)
+cbrd_27604-12 : NOK untraced_parallel_hash_join_at_baseline : median untraced 413168 usec, above 147434 (baseline 122862 on 11.5.0.3586-c24c533 plus 20 %)
+13:26:52----/home/cubrid-testcases-private-ex/shell_perf/_40_guava/cbrd_27604/cases--- time=189

@@ -1,0 +1,3 @@
+cbrd_27604-1 : OK  data_and_parallel_runs : parallel workers 8 (nested-loop join), 8 (hash join); ioread 0 after the warm-up
+cbrd_27604-2 : OK  trace_time_is_elapsed_time : median trace/csql 998/1000 (parallel; debug build); clock source tsc, cpu flags: constant_tsc nonstop_tsc
+13:28:18----/home/cubrid-testcases-private-ex/shell_perf/_40_guava/cbrd_27604/cases--- time=66

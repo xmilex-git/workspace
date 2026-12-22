@@ -1,0 +1,130 @@
+## an_serial 1
+Trace Statistics:
+  SELECT (time: 1170, fetch: 36050, fetch_time: 122, ioread: 0)
+    SCAN (temp time: 61, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 49..57, readrows: 45220..53760, rows: 45220..53760, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 1101, fetch: 34624, fetch_time: 122, ioread: 0)
+        SCAN (table: dba.t), (heap time: 122, fetch: 2042, ioread: 0, readrows: 200000, rows: 200000)
+        ANALYTIC #1 (time: 832, sort: true, page: 8288, ioread: 0, rows: 200000)
+'
+
+1 row selected. (0.001079 sec) Committed. (0.000008 sec) 
+## an_px 1
+Trace Statistics:
+  SELECT (time: 719, fetch: 62388, fetch_time: 164, ioread: 0)
+    SCAN (temp time: 38, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 24..32, readrows: 17920..83100, rows: 17920..83100, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 681, fetch: 60962, fetch_time: 164, ioread: 0)
+        SCAN (table: dba.t), (heap time: 160, fetch: 2048, ioread: 0, readrows: 200000, rows: 200000)
+             (parallel workers: 4, heap time: 145..159, readrows: 49669..50176, rows: 49669..50176, gather: mergeable list)
+        ANALYTIC #1 (time: 519, sort: true, page: 6865, ioread: 0, rows: 200000)
+                (parallel workers: 4, time: 220..266, page: 791..1311, ioread: 0..0)
+'
+
+1 row selected. (0.000452 sec) Committed. (0.000007 sec) 
+## an_serial 2
+Trace Statistics:
+  SELECT (time: 1222, fetch: 36007, fetch_time: 70, ioread: 0)
+    SCAN (temp time: 56, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 48..56, readrows: 44800..56220, rows: 44800..56220, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 1162, fetch: 34581, fetch_time: 69, ioread: 0)
+        SCAN (table: dba.t), (heap time: 250, fetch: 2042, ioread: 0, readrows: 200000, rows: 200000)
+        ANALYTIC #1 (time: 692, sort: true, page: 7113, ioread: 0, rows: 200000)
+'
+
+1 row selected. (0.001924 sec) Committed. (0.000011 sec) 
+## an_px 2
+Trace Statistics:
+  SELECT (time: 737, fetch: 66314, fetch_time: 78, ioread: 0)
+    SCAN (temp time: 46, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 33..34, readrows: 26880..72100, rows: 26880..72100, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 691, fetch: 64888, fetch_time: 77, ioread: 0)
+        SCAN (table: dba.t), (heap time: 207, fetch: 2048, ioread: 0, readrows: 200000, rows: 200000)
+             (parallel workers: 4, heap time: 41..206, readrows: 49669..50176, rows: 49669..50176, gather: mergeable list)
+        ANALYTIC #1 (time: 483, sort: true, page: 8855, ioread: 0, rows: 200000)
+                (parallel workers: 4, time: 120..143, page: 525..4063, ioread: 0..0)
+'
+
+1 row selected. (0.000338 sec) Committed. (0.000007 sec) 
+## an_serial 3
+Trace Statistics:
+  SELECT (time: 2199, fetch: 35957, fetch_time: 164, ioread: 0)
+    SCAN (temp time: 35, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 27..34, readrows: 35840..71680, rows: 35840..71680, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 2162, fetch: 34531, fetch_time: 163, ioread: 0)
+        SCAN (table: dba.t), (heap time: 135, fetch: 2042, ioread: 0, readrows: 200000, rows: 200000)
+        ANALYTIC #1 (time: 1887, sort: true, page: 7992, ioread: 0, rows: 200000)
+'
+
+1 row selected. (0.000438 sec) Committed. (0.000006 sec) 
+## an_px 3
+Trace Statistics:
+  SELECT (time: 694, fetch: 62305, fetch_time: 105, ioread: 0)
+    SCAN (temp time: 64, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 49..61, readrows: 44800..54180, rows: 44800..54180, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 625, fetch: 60879, fetch_time: 102, ioread: 0)
+        SCAN (table: dba.t), (heap time: 101, fetch: 2048, ioread: 0, readrows: 200000, rows: 200000)
+             (parallel workers: 4, heap time: 58..101, readrows: 49669..50176, rows: 49669..50176, gather: mergeable list)
+        ANALYTIC #1 (time: 515, sort: true, page: 6779, ioread: 0, rows: 200000)
+                (parallel workers: 4, time: 109..134, page: 589..2086, ioread: 0..0)
+'
+
+1 row selected. (0.000660 sec) Committed. (0.000009 sec) 
+## an_serial 4
+Trace Statistics:
+  SELECT (time: 2398, fetch: 35979, fetch_time: 221, ioread: 0)
+    SCAN (temp time: 54, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 44..51, readrows: 44800..65180, rows: 44800..65180, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 2344, fetch: 34553, fetch_time: 220, ioread: 0)
+        SCAN (table: dba.t), (heap time: 137, fetch: 2042, ioread: 0, readrows: 200000, rows: 200000)
+        ANALYTIC #1 (time: 2095, sort: true, page: 6809, ioread: 0, rows: 200000)
+'
+
+1 row selected. (0.000419 sec) Committed. (0.000007 sec) 
+## an_px 4
+Trace Statistics:
+  SELECT (time: 783, fetch: 62319, fetch_time: 170, ioread: 0)
+    SCAN (temp time: 48, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 37..46, readrows: 44800..56640, rows: 44800..56640, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 734, fetch: 60893, fetch_time: 170, ioread: 0)
+        SCAN (table: dba.t), (heap time: 188, fetch: 2048, ioread: 0, readrows: 200000, rows: 200000)
+             (parallel workers: 4, heap time: 158..188, readrows: 49669..50176, rows: 49669..50176, gather: mergeable list)
+        ANALYTIC #1 (time: 545, sort: true, page: 6215, ioread: 0, rows: 200000)
+                (parallel workers: 4, time: 215..271, page: 776..1289, ioread: 0..0)
+'
+
+1 row selected. (0.001210 sec) Committed. (0.000010 sec) 
+## an_serial 5
+Trace Statistics:
+  SELECT (time: 1226, fetch: 35997, fetch_time: 70, ioread: 0)
+    SCAN (temp time: 61, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 49..53, readrows: 44800..56220, rows: 44800..56220, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 1164, fetch: 34571, fetch_time: 67, ioread: 0)
+        SCAN (table: dba.t), (heap time: 110, fetch: 2042, ioread: 0, readrows: 200000, rows: 200000)
+        ANALYTIC #1 (time: 948, sort: true, page: 6669, ioread: 0, rows: 200000)
+'
+
+1 row selected. (0.000455 sec) Committed. (0.000008 sec) 
+## an_px 5
+Trace Statistics:
+  SELECT (time: 1340, fetch: 62256, fetch_time: 98, ioread: 0)
+    SCAN (temp time: 68, fetch: 1425, ioread: 0, readrows: 200000, rows: 200000)
+         (parallel workers: 4, temp time: 26..55, readrows: 35840..65180, rows: 35840..65180, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 1272, fetch: 60830, fetch_time: 93, ioread: 0)
+        SCAN (table: dba.t), (heap time: 261, fetch: 2048, ioread: 0, readrows: 200000, rows: 200000)
+             (parallel workers: 4, heap time: 164..261, readrows: 49669..50176, rows: 49669..50176, gather: mergeable list)
+        ANALYTIC #1 (time: 1009, sort: true, page: 6324, ioread: 0, rows: 200000)
+                (parallel workers: 4, time: 151..187, page: 761..2145, ioread: 0..0)
+'
+
+1 row selected. (0.002009 sec) Committed. (0.000010 sec) 

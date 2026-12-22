@@ -1,0 +1,32 @@
+cbrd27604_v2-1 : OK  hash_build_runs_in_parallel
+cbrd27604_v2-2 : NOK no_trace_line_exceeds_its_statement : a line reports fetch 10002, the whole statement 5040
+cbrd27604_v2-3 : NOK hash_join_fetch_does_not_depend_on_earlier_statements : HASH BUILD fetch 10002 after another traced join, 4952 alone; expected within 0.9 .. 1.1
+cbrd27604_v2-4 : NOK traced_session_is_not_counted_server_wide : statdump Num_data_page_fetches grew by 8193 while the session traced 4 scans of 2042 fetches
+cbrd27604_v2-5 : NOK session_after_trace_off_is_not_counted_server_wide : statdump Num_data_page_fetches grew by 8199 while the session ran 4 untraced scans of 2042 fetches after SET TRACE OFF
+cbrd27604_v2-6 : OK  statdump_counts_a_watched_session
+cbrd27604_v2-7 : OK  trace_under_a_watch_counts_once
+cbrd27604_v2-8 : NOK union_fetch_does_not_depend_on_earlier_statements : UNION fetch 9055 after another traced UNION, 4461 alone, whole statement 4566
+cbrd27604_v2-9 : NOK other_session_is_not_counted_server_wide : statdump Num_data_page_fetches grew by 8252 while an untraced session ran 4 scans of 2042 fetches next to a traced session
+cbrd27604_v2-10 : NOK trace_does_not_turn_on_session_statistics : data_page_fetches='10301' (expected > 0) and data_page_dirties='19994' (expected 0) with trace only, data_page_dirties='19994' (expected > 0) with @collect_exec_stats
+cbrd27604_v2-11 : NOK next_client_does_not_read_trace_counts : a new session on transaction index 1 reads data_page_fetches 2043 before it ran anything
+cbrd27604_v2-12 : OK  watched_parallel_hash_join_counts_workers
+cbrd27604_v2-13 : OK  watched_parallel_union_counts_workers
+cbrd27604_v2-14 : OK  watched_parallel_sort_counts_workers
+cbrd27604_v2-15 : OK  workers_count_the_same_with_and_without_a_watch
+cbrd27604_v2-16 : NOK parallel_scan_rows_are_the_qualified_rows : workers='4' (expected >= 2), readrows='200000' (200000), rows='200000' (100000)
+cbrd27604_v2-17 : NOK parallel_outer_scan_counts_its_own_fetches : outer scan fetch 0 (serial 4083, inner 402041), readrows='0', rows='0' (both expected 200000)
+cbrd27604_v2-18 : NOK orderby_reports_sort_pages : page='209' serial, page='0' parallel; expected > 0 for both. workers='' serial (expected none), '4' parallel (>= 2)
+cbrd27604_v2-19 : NOK json_trace_of_partitioned_scan_has_workers : PARTITION entries 4 (expected 4), parallel_workers of "parallel heap" '' (expected >= 2), readrows 200000 and rows 200000 summed over the partitions (expected 200000 and 100000)
+cbrd27604_v2-20 : OK  statdump_counts_a_running_traced_query
+cbrd27604_v2-21 : OK  statdump_counts_a_running_untraced_query
+cbrd27604_v2-22 : NOK parallel_groupby_reports_pages_of_its_workers : GROUPBY page 467 with 4 workers, 1258 serial; expected within 0.8 .. 1.25
+cbrd27604_v2-23 : NOK orderby_leaves_out_pages_of_groupby : ORDERBY of 100 rows reports page 467 after GROUPBY page 467 (parallel), 1258 after 1258 (serial)
+cbrd27604_v2-24 : NOK parallel_hash_groupby_counts_rows_of_all_workers : workers='4' (expected >= 2), readrows='50476' (200000), rows='100' (100)
+cbrd27604_v2-25 : NOK parallel_join_trace_has_fetches_of_its_workers : top SELECT fetch 457, data_page_fetches of a watched session 401685; expected within 0.8 .. 1.25
+cbrd27604_v2-26 : NOK hash_groupby_counts_rows_of_evicted_groups : readrows='10011' (expected 16000), rows='2000' (expected 2000)
+cbrd27604_v2-27 : OK  parallel_hash_join_trace_has_fetches_of_its_workers
+cbrd27604_v2-28 : NOK parallel_sort_trace_has_fetches_of_its_workers : top SELECT fetch 3321, data_page_fetches of a watched session 9568; expected within 0.8 .. 1.25
+cbrd27604_v2-29 : NOK parallel_analytic_reports_pages_of_its_workers : 1 of 2 pairs had parallel workers >= 2, none serial, and the parallel page within 0.6 .. 1.25 of the serial page; pair 1: workers='4' parallel, '' serial, page='1826' parallel, '2000' serial; pair 2: workers='4' parallel, '' serial, page='535' parallel, '1137' serial;
+cbrd27604_v2-30 : OK  server_did_not_restart
+cbrd27604_v2-31 : OK  no_coredump_or_assert
+12:38:31----/home/cubrid-testcases-private-ex/shell/_99_review_adhoc/cbrd27604_v2/cases--- time=76

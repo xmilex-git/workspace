@@ -1,0 +1,13 @@
+cbrd_27604-1 : OK  data_and_parallel_runs : parallel workers 8 (nested-loop join), 8 (hash join); ioread 0 after the warm-up
+cbrd_27604-2 : OK  trace_of_parallel_nl_join : median traced/untraced 1062/1000 (limit 1150/1000)
+cbrd_27604-3 : OK  trace_of_serial_nl_join : median traced/untraced 1056/1000 (limit 1250/1000)
+cbrd_27604-4 : OK  trace_of_serial_scan : median traced/untraced 919/1000 (limit 1200/1000)
+cbrd_27604-5 : OK  trace_of_parallel_hash_join : median traced/untraced 1142/1000 (limit 1200/1000)
+cbrd_27604-6 : OK  other_session_parallel_nl_join : median with/without a session that traced 1079/1000 (limit 1150/1000)
+cbrd_27604-7 : OK  other_session_parallel_hash_join : median with/without a session that traced 1008/1000 (limit 1150/1000)
+cbrd_27604-8 : OK  trace_time_is_elapsed_time : median trace/csql 997/1000 (parallel), 999/1000 (serial); clock source tsc, cpu flags: constant_tsc nonstop_tsc
+cbrd_27604-9 : NOK untraced_parallel_nl_join_at_baseline : median untraced 710569 usec, above 699279 (baseline 582733 on 11.5.0.3586-c24c533 plus 20 %)
+cbrd_27604-10 : NOK untraced_serial_nl_join_at_baseline : median untraced 3442054 usec, above 2277450 (baseline 1897875 on 11.5.0.3586-c24c533 plus 20 %)
+cbrd_27604-11 : NOK untraced_serial_scan_at_baseline : median untraced 63401 usec, above 50842 (baseline 42369 on 11.5.0.3586-c24c533 plus 20 %)
+cbrd_27604-12 : NOK untraced_parallel_hash_join_at_baseline : median untraced 208308 usec, above 147434 (baseline 122862 on 11.5.0.3586-c24c533 plus 20 %)
+13:23:20----/home/cubrid-testcases-private-ex/shell_perf/_40_guava/cbrd_27604/cases--- time=120
