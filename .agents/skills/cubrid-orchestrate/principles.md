@@ -950,3 +950,12 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-22):** PR 9330 (CBRD-28848), approved by two reviewers: the orchestrator planned the removal of
   the periodic malloc_trim (PR 9278) and of `src/heaplayers` as separate PRs after the merge; the user: "아니 지금
   작업중인 두개 전부 리뷰중인 pr에 넣을거야".
+
+## One allocator everywhere beats a shorter diff
+
+- **Rule:** when code moves off an old allocator, it goes to the engine's own runtime memory allocator, the client
+  library included, even where plain `malloc` measures the same with less code; the extra work the allocator needs for
+  it (long-lived heaps, a build without the server's accounting) is done, and the move passes only when memory does
+  not grow against the old one.
+- **Case (2026-12-22):** PR 9330, workspace heap of CAS and clients (`quick_fit.c`): the session and the orchestrator
+  recommended `malloc` (7.3 MB per CAS against 7.3 MB, instructions within 0.3%); the user chose "새 할당기(rtmem)".
