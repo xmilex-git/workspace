@@ -1002,3 +1002,12 @@ is applied, and its provisional status is carried into what it decides.
   not grow against the old one.
 - **Case (2026-12-22):** PR 9330, workspace heap of CAS and clients (`quick_fit.c`): the session and the orchestrator
   recommended `malloc` (7.3 MB per CAS against 7.3 MB, instructions within 0.3%); the user chose "새 할당기(rtmem)".
+
+## The row order of a result without ORDER BY is not kept as a requirement
+
+- **Rule:** a change is free to give the rows of a statement without ORDER BY in another order; "the same order as
+  develop" is never put on a design as a condition, and an answer file that differs only so gets an ORDER BY or a new
+  answer. Results are compared sorted, with the count of duplicates. What stays is an order a plan relies on (a sort
+  skipped because an index or an outer scan gives it).
+- **Case (2026-12-22, PR 9330):** memoize was to store a key once; the orchestrator told the session to replay the inner
+  rows in develop's order. The user: "순서는 안같아도 될걸? 그거 순서 같아야하는게 db 스펙이 아니야".
