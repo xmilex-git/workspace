@@ -85,8 +85,8 @@ runner fails it — a NOK line or a core; CTP reruns a failed shell case, so the
 Mechanisms existing shell TCs use, and their limits: parameters and restarts, concurrent sessions,
 bounded loops, `fault_injection_test` (random aborts on btree/log paths only), `kill -STOP` (stops a
 client such as cub_cas, never a server thread), `checkpoint_sleep_msecs` (slows every build alike),
-`fault_injection_ids` with a fault injection code (an error at a fixed point), and gdb only at a point no
-fault injection code reaches, under the limits of P20 (`cbrd_28303` holds a transaction inside
+`fault_injection_ids` with a fault injection code (an error at a fixed point), and gdb only for a state no
+fault injection code makes, under the limits of P20 (`cbrd_28303` holds a transaction inside
 `log_commit_local ()` with a breakpoint). A race that needs a server thread held inside a short wait is R6
 when none of these can widen that wait (CBRD-27293: backup checkpoint flush wait vs shutdown wakeup,
 judged while gdb was banned).
