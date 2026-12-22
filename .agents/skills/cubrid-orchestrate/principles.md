@@ -1027,5 +1027,9 @@ is applied, and its provisional status is carried into what it decides.
 - **Rule:** when a test of our change shows the server dying, the pass line is that it does not die: short of memory it
   spills, then ends that one statement with an error, and the session and the server go on. "develop dies there too" or
   "outside the pass condition" is no reason to leave it; it is fixed in the PR the test belongs to.
+  The one exception is a condition under which Oracle, run the same way, dies too: no defence Oracle does not have is
+  built for it.
 - **Case (2026-12-22, PR 9330):** 96 sessions under the manual policy in 2 GB killed the server; the orchestrator set
-  "where develop survives, ours survives". The user: "아니 여기서 죽는것도 oracle처럼 안죽게 처리하고 가는게 맞지".
+  "where develop survives, ours survives". The user: "아니 여기서 죽는것도 oracle처럼 안죽게 처리하고 가는게 맞지". Oracle was
+  then run in the same 2 GB with 96 sessions and went down as a whole; the user dropped the extra hard line that was
+  being built: "오라클의 마지막선은 넣지마, 오라클이 죽으면 우리도 죽어도 돼".
