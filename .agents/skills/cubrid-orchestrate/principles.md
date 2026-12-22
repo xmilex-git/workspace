@@ -1011,3 +1011,11 @@ is applied, and its provisional status is carried into what it decides.
   skipped because an index or an outer scan gives it).
 - **Case (2026-12-22, PR 9330):** memoize was to store a key once; the orchestrator told the session to replay the inner
   rows in develop's order. The user: "순서는 안같아도 될걸? 그거 순서 같아야하는게 db 스펙이 아니야".
+
+## An issue is filed only with a reproduction that ran
+
+- **Rule:** the orchestrator files a session's draft only when the defect was reproduced by running it and the body
+  has steps another person can follow (`cubrid-jira-issue-write` P6); "confirmed in code" is a lead that stays with
+  its session until it reproduces. The check sits in the filing script, not in the reader's memory.
+- **Case (2026-12-22):** drafts from several sessions; the orchestrator had allowed code-only findings to be filed with a
+  reason; the user: "재현하고 재현방안 있으면 등록해야한다."

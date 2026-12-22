@@ -21,6 +21,8 @@ Read [`tone_guide.md`](./tone_guide.md) before drafting. It is authoritative for
 
 - A JIRA comment (a reply on an issue, not a body) is drafted in the voice of `.agents/skills/cubrid-pr-review/voice-guide.md` §1, §1b and §2: the flow normal behavior → what differs → what the reader sees → the ask or proposal, sentences whose subject is the thing that acts, every number with its build and how it was measured, and no label-led bullets (`장비:`, `근거:`, `버퍼를 넘는 miss:`), no section headers such as `*정리*` or `*개선 방향*`, no evaluative words. The register is 합니다체, never 해요체 (~요): a user's pasted text keeps its content and facts and has only its endings brought to 합니다체. Markup follows `tone_guide.md` (no `{{...}}` inline monospace; a table only for measured numbers). The draft is re-read against the voice guide before it is shown or posted. (P5)
 
+- A defect or security finding is filed only when it was reproduced by running it and the body carries a *Repro* another person can follow; this holds for every issue type, an improvement or a manual correction included, whose template then gets a *Repro* section after *Description*. A finding confirmed by reading code alone stays a draft that names what the reproduction still needs, and work on reproducing it goes on; a batch filing script refuses a draft without both. (P6)
+
 The tickets behind each `(P<n>)` are in `PITFALLS.md`; a new lesson goes there as a case under its rule, or as a new rule added to both files in one commit.
 
 ## Attachments-only mode

@@ -53,3 +53,9 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Applies at: Output (JIRA comments)
 - Case (2026-12-07, CBRD-28459 comment 4780575): the work session drafted the reply to shpark from the orchestrator's handoff, which asked for the user's pasted text verbatim plus perf-server numbers 'in the user's tone' and named no voice guide. After the verbatim paste the comment ran as label-led bullets (`장비:`, `디스크:`, `cold 만드는 법:`, `근거:`, `버퍼를 넘는 miss:`), section headers `*측정 조건*`, `*정리*`, `*개선 방향*`, `{{qo_mackert_lohman_pages}}`-style inline monospace that tone_guide.md forbids, and numbers listed without the flow that says why they matter. The user: "이거 댓글 단거 voice guide 참조가 없어서 말투가 이상한데 스킬 자가개선좀". The first version of this rule kept a 해요체 paste's register after it; the user: "다시써서 그냥 올려. ~요 체인게 이상해."
 - Source: the user, to the orchestrator session
+
+### P6 — an issue without a reproduction
+- Rule: A defect or security finding is filed only when it was reproduced by running it and the body carries a *Repro* another person can follow; this holds for every issue type, an improvement or a manual correction included, whose template then gets a *Repro* section after *Description*. A finding confirmed by reading code alone stays a draft that names what the reproduction still needs, and work on reproducing it goes on; a batch filing script refuses a draft without both.
+- Applies at: Output, Workflow
+- Case (2026-12-22, a batch of issue drafts): two improvement-type issues were filed with verified logs but no steps in the body, because the improvement template has no *Repro* section, and the sessions had been told that a finding read from code alone could be filed with its reason. The user: "재현하고 재현방안 있으면 등록해야한다."
+- Source: the user, to the orchestrator session
