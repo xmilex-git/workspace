@@ -947,6 +947,17 @@ is applied, and its provisional status is carried into what it decides.
   Oracle, not the EPIC alone, and the only evidence is the decompile: no web page, blog or recollection; what was not
   read is written as unknown. User: "오라클에서 참고할만한 부분 (무조건 웹 말고 디컴파일 기반으로) 참고해서 구현해".
 
+## Several sessions on one PR write code only; one session verifies the merged result serially
+
+- **Rule:** when more than two sessions work on the same PR, each writes its code to a local commit with a syntax check
+  of the changed files and hands over a note (commits, checks still to run with their scripts and pass lines, models,
+  drafts); builds, tests, TLA+ and measurements run once, on the merged commits, in one session, one heavy job at a
+  time. A session keeps one small server of its own only for a question the code cannot answer.
+- **Case (2026-12-22, PR 9330):** five sessions built, measured and model-checked side by side at load 250-650; builds
+  crawled at -j 2, wall time spread 25-45% and a 30 s client timeout could not be told from starvation. The user:
+  "세션들이 많잖아 ... 다 머지한다음에 대상 테스트? tla? 그런거 한 세션이 몰아서 직렬로 하는건 어때? 아니 이게 부하가 심해서
+  뭐 하나 제대로 도는게 없네".
+
 ## A mechanism the PR replaces is removed in the same PR, and the final measurement runs without it
 
 - **Rule:** when a PR's new mechanism takes over what an older one was for, the PR removes the older one, above all
