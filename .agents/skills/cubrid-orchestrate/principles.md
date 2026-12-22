@@ -149,6 +149,11 @@ is applied, and its provisional status is carried into what it decides.
   its tail not reproduced here), and the orchestrator held the landing for the 13:00 node run. The user: "13시까지
   기다리지말고 착지하자". Asked for the principle among fold-only / everything / this case only, the user chose
   "전부 안 기다림".
+- **Wider (2026-12-22, PR 9330 final A/B):** a repeated measurement on this host is the final number, not a stand-in
+  for one: no perf-server confirmation is owed after it, and a high host load is no reason to put it off. The builds
+  alternate, the rounds are enough for the difference to stand clear of the spread (three at least, more under
+  load), and the report gives the median, the spread and the load. perf-node0/1 were unreachable that day; the user:
+  "성능서버말고 이 환경 반복측정해. 어차피 shell perf도 부하빡센데서 도니까."
 
 ## Concurrency over a few percent of performance
 
@@ -633,8 +638,7 @@ is applied, and its provisional status is carried into what it decides.
 
 - **Rule:** when a review session needs wall time to confirm a regression it found and the perf servers are
   outside their hours, it measures on this host instead of waiting: host load recorded before and after, base and
-  head alternated, three repetitions each, the median compared against the spread. A load too high for that
-  (well above the cores the run needs) waits for the perf servers. Recommend measuring here when the load allows.
+  head alternated, three repetitions each (more under a high load), the median compared against the spread.
 - **Case (2026-12-15):** PR 8848 review found +33% / +28% instructions regressions and planned to wait for the
   13:00 perf servers. The user: "여기 부하 괜찮으면 이 환경 3회 반복측정으로 답해도돼".
 
