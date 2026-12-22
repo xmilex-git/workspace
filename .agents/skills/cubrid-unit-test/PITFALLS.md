@@ -677,3 +677,13 @@ when no rule fits — then the sentence goes into the skill in the same commit. 
   with SIGSEGV on that line (gdb, `test_exec_plan_meta.cpp:141`). With `db_execute_and_keep_statement ()` the
   statement and its `xasl_id` stay until `db_close_session ()`, and `xcache_find_sha1 ()` finds the entry.
 - Source: cbrd-28984
+
+### P65 — mutants "killed" by the runner
+- Rule: A script that runs mutants runs the unchanged code through the same path first, and its kills count only when that control passes: a runner that breaks the test's own setup reports every mutant killed.
+- Applies at: Proof of a fix
+- Case (2026-12-22, CBRD-28962): mutants of `xasl_plan_compile.c` were compiled one TU at a time into a `.so` and put
+  in front of `libcubridsa.so` with `LD_PRELOAD`, eight at a time in 20 s without touching the build tree. The first
+  run reported 14 of 14 killed, and so were both controls: `ExecSaEnv` runs `cubrid createdb`, whose shell inherited
+  `LD_PRELOAD`, so no test ran ("0 tests, listed below"). With a constructor in the `.so` that unsets `LD_PRELOAD` the
+  controls passed and one mutant survived; it showed that a second domain rule in the code decided nothing.
+- Source: cbrd-28962
