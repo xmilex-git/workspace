@@ -3,34 +3,33 @@ name: cpp-perf-rules
 description: Self-contained C/C++ performance and physical-design rulebook for DB-engine, storage, query-processing, and systems-level code, with citable rule IDs (MEM-03, BR-04, PAR-15, PHYS-01, A59, ...). Use when writing, reviewing, or optimizing performance-sensitive C/C++ code in CUBRID (hot loops, executor/scan paths, parallel workers, cache/false-sharing issues, vectorization, allocation, atomics, wait strategies, tail latency), when a perf regression, "more threads don't help", or a performance PR review comes up, and for refactoring / module-split / header-cleanup reviews (include insulation, cyclic dependencies, levelization, build-time cost, CCD).
 ---
 
-# C/C++ Performance & Physical-Design Rulebook (Self-Contained)
+# C/C++ performance and physical-design rulebook
 
-Rulebook applied directly by AI agents and humans when writing or reviewing C/C++ code.
-Every rule is citable by ID (e.g. "MEM-03 violation"). Target: DB engines, storage,
-query processing, systems-level code. §0–§19 cover **runtime** cost; §20 (PHYS) covers
-**build/dependency** cost (Lakos, *Large-Scale C++ Vol. I*). Upstream sources: the Korean
-`C-Cpp-성능규칙집.md` and `대규모Cpp-물리설계-Lakos.md` notes; IDs are kept identical so
-they can be cited across both.
+Cite each rule by its ID ("MEM-03 violation"). §0–§19 are the **runtime** cost. §20 (PHYS) is the **build and dependency** cost (Lakos, *Large-Scale C++ Vol. I*). The IDs are the same as in the Korean notes `C-Cpp-성능규칙집.md` and `대규모Cpp-물리설계-Lakos.md`.
 
-## Usage protocol (for the agent)
+## Usage protocol
 
-1. **Demand bottleneck evidence before proposing any optimization.** No measurement data → answer "measure first". Guess-based optimization proposals are forbidden.
-2. **Separate hot path from cold path first.** Do not apply this rulebook to cold paths (error handling, init, shutdown) — readability wins there.
-3. **On rule conflict, priority is:** correctness > memory safety > readability > performance. Never introduce UB for performance.
-4. **Give quantitative rationale.** Not "faster" — "removes N cache misses" or "eliminates M branches".
-5. **Numeric thresholds are baselines.** They vary by architecture/workload; state that they must be tuned by measurement.
-6. **Apply C rules to C code.** Do not propose modern C++ idioms (`shared_ptr`, RAII, templates) in a C codebase. In C, the ALIAS/CLOW sections replace the CPP section.
-7. **Flag non-portable techniques.** When proposing GCC/Clang extensions (computed goto, `__builtin_*`, `__attribute__`), present a fallback path too.
-8. **Never forget weak memory models.** Lock-free code that works on x86 commonly breaks on ARM64. Mention COH-10 alongside any atomics proposal.
-9. **Read rate and count together; report median and dispersion together.** A miss *rate* that moves says nothing without `cache-references`/`instructions` (MEAS-06); a mean that improves with a fat tail is not an improvement (MEAS-07). Wall-clock median decides; counters only explain.
-10. **Choose the chapter by the complaint.** Runtime (slow query, no scaling) → §0–§19. Build time, "one header rebuilds everything", "can't test this module alone", cyclic includes → §20 PHYS. When the two collide on a **hot path, performance wins** (PHYS-05 / CPP-09); on cold/init paths PHYS wins.
-11. **Reuse verified low-level code before writing it.** Lock-free queues, ring buffers, spin/backoff loops (PAR-15/16): find the engine's existing implementation first; the rules are review criteria, not a build order.
-13. **A perf finding carries its number.** Before writing an efficiency finding, read the function to its end (allocation, shrink, free), take the actual size or count from a running process (gdb `p`, perf attribution) or an existing measurement, and put the number in the finding; a call's cost is a saving only after the run without that call was measured, since the path it stands for may cost the same; items disproved by measurement stay listed under "측정 후 빼거나 작다고 판정한 것" so the next reader does not re-raise them. (P10)
-12. **Two builds are two ELFs.** Before attributing any hot-loop timing delta to a source change, run the hot-symbol layout gate (MEAS-08, Appendix E). A cold-path edit that shrinks a function by 7 bytes can shift 8,000 symbols by 16 bytes and cost 1.5–10 % on an executor loop (CC-08). Mitigate by the CC-09 ladder — never blanket `-falign-functions`.
+1. **Ask for evidence of the bottleneck before you propose an optimization.** Without a measurement, the answer is "measure first".
+2. **Separate the hot path from the cold path first.** On a cold path (errors, init, shutdown), readability wins and these rules do not apply.
+3. **When rules conflict**: correctness > memory safety > readability > performance. Never introduce UB for performance.
+4. **Give the reason as a number**: "removes N cache misses", not "faster".
+5. **A numeric threshold is a baseline.** Say that it must be tuned by measurement.
+6. **Apply C rules to C code.** Propose no `shared_ptr`, RAII or templates there. ALIAS and CLOW replace CPP.
+7. **Mark a technique that is not portable** (computed goto, `__builtin_*`, `__attribute__`), and give a fallback.
+8. **Lock-free code that works on x86 can break on ARM64.** Name COH-10 beside each proposal with atomics.
+9. **Read the rate with the count, and the median with the spread** (MEAS-06, MEAS-07). The wall-clock median decides. Counters only explain.
+10. **Select the chapter by the complaint.** Slow query, no scaling: §0–§19. Build time, "one header rebuilds everything", "can't test this module alone", cyclic includes: §20. On a hot path performance wins over PHYS (PHYS-05, CPP-09); on a cold path PHYS wins.
+11. **Look for the engine's own code before you write a queue, ring buffer or backoff loop** (PAR-15/16).
+12. **Two builds are two ELFs.** Before you give a source change the blame for a delta in a hot loop, run the layout gate (MEAS-08, Appendix E). A cold-path edit of 7 bytes can cost 1.5–10 % (CC-08). Correct it by the CC-09 ladder, never by a blanket `-falign-functions`.
+13. **A performance finding carries its number.** (P10)
+    - Read the function to its end: allocation, shrink, free.
+    - Take the size or the count from a running process (gdb `p`, perf) or from an existing measurement.
+    - The cost of a call is a saving only after you measured the run without it.
+    - Keep what a measurement disproved under "측정 후 빼거나 작다고 판정한 것".
 
 ## Recurring failure axes in this repository (CUBRID)
 
-When writing or reviewing perf-path code, **skim [CHECKLIST.md](CHECKLIST.md) first**, and prioritize these:
+For code on a hot path, **read [CHECKLIST.md](CHECKLIST.md) first**. Look for these before others:
 
 | Axis | Rules | Real case |
 |---|---|---|
@@ -55,7 +54,7 @@ When writing or reviewing perf-path code, **skim [CHECKLIST.md](CHECKLIST.md) fi
 
 ## Priority decision procedure (when handed a perf problem)
 
-Condensed — full text in [PRIORITY.md](PRIORITY.md). Work top-down; stop at the level that solves it. Step 3 matters most: one DRAM access ≈ 200–400 integer ops.
+The full text is in [PRIORITY.md](PRIORITY.md). Go from the top and stop at the level that solves the problem. Step 3 matters most: one DRAM access is about 200–400 integer operations.
 
 0. **Is it a runtime problem at all?** Build time / "everything recompiles" / "can't test alone" → [PHYSICAL-DESIGN.md](PHYSICAL-DESIGN.md), measure with the include graph and CCD (PHYS-06, Appendix D), not `perf`.
 0.5 **Is the delta caused by the source at all?** Direct cost can't explain it (cold path, header/template/EH churn) → hot-symbol layout gate + padding control (MEAS-08, Appendix E) before touching the algorithm.
@@ -70,7 +69,7 @@ Condensed — full text in [PRIORITY.md](PRIORITY.md). Work top-down; stop at th
 8. **Compiler options / PGO?** CC-01/02.
 9. **Hand assembly / intrinsics** — last resort, only on a measured bottleneck's tiniest part.
 
-## Rule files (load what the task needs)
+## Rule files: read the one that the task needs
 
 | File | Sections |
 |---|---|

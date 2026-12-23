@@ -93,58 +93,69 @@ Reporting rules:
 - A control that changes hot bytes for a *different* reason (e.g. forced `noexcept`) is a **separate**
   variant, not evidence about layout: compare its hot-symbol hashes to B before interpreting its timing.
 
-## MEAS-09 — An A/B is valid only under isolated, like-for-like conditions
+## MEAS-09 — An A/B is valid only under isolated, like-for-like conditions (P1)
 
-A comparison is made only after `env -i` isolation, a warmup and a median of N runs (for example warmup 2 + median 5), with both sides on the same conf and the same build type (confirmed in `CMakeCache.txt`) and parameter fairness confirmed with `cubrid paramdump` (for example the effective `sort_buffer_size`); a run that stopped on an error has no time to report. (P1)
+- Isolate with `env -i`, warm up, and take the median of N runs (for example warmup 2 + median 5).
+- Both sides have the same conf and the same build type (`CMakeCache.txt`). Confirm the effective parameters with `cubrid paramdump` (for example `sort_buffer_size`).
+- A run that stopped on an error has no time to report. A cold cache, a config-load error of the run before, and a polluted `PATH` each look like a structural difference.
+- Each variant is a release build in its own `INSTALL_PREFIX` (`cubrid-build`), or a copy by `just install-copy`, never a bare `cp -a` (MEAS-14).
+- Never build on an install that a measurement or parity run uses (cubrid-build P4/P6).
 
-- Cold cache, a config-load error from the previous run and a polluted `PATH` each look like a structural difference.
-- Each variant is a release build in its own `INSTALL_PREFIX` (the `cubrid-build` skill), or a copy made with `just install-copy` (RPATH set to the copy, `ldd` checked), never a bare `cp -a` copy of another install (MEAS-14); the measurement itself is delegated to the runtime worker.
-- A `just build` never runs beside a measurement or parity run on the same install (cubrid-build P4/P6).
+## MEAS-10 — Attribute a regression by profile and counter-experiment, never by assumption (P2)
 
-## MEAS-10 — Attribute a regression by profile and counter-experiment, never by assumption
+- Use a profile (by file: VTune, perf, strace) **and** a counter-experiment that turns the suspected element off.
+- Judge new code against a control with its path disabled.
+- Do not trust a median without a CoV ≤ 15 %.
+- Attach valgrind, VTune and stress tools only during the measured query, never during load or setup.
+- Name a function of a diff as the cause only after you read its callers and the builds between the two ends.
 
-A perf regression is attributed by a profile (per-file breakdown: VTune, perf, strace) and a counter-experiment that turns the suspected element off; new code is judged against a control with its path disabled; a median without a CoV ≤ 15 % is not trusted; valgrind, VTune and stress tools attach only during the measured query, never during load or fixture setup. (P2)
+## MEAS-11 — A gate margin comes from the measured variance (P3)
 
-## MEAS-11 — A gate margin comes from the measured variance
+- Before you fix a gate, measure the CoV and the paired standard deviation in a pilot run. Calculate the number of pairs that resolves the margin at that variance.
+- A non-inferiority pass needs an upper bound of the bootstrap CI ≤ the margin.
+- A FAIL without that power holds the merge, but does not prove a regression. Build no attribution by commit on it.
+- When the median cannot resolve the margin, the verdict is "unresolved".
+- A count of losses is a sign test: it finds a small effect regardless of the margin. Say so.
 
-Before a gate is fixed, a pilot run measures the per-run CoV and the paired standard deviation and the pair count needed to resolve the margin at that variance is computed; a non-inferiority pass requires the bootstrap CI's upper bound ≤ the margin; a FAIL without that power holds the merge but is no evidence that a regression exists, and no per-commit attribution is built on it. (P3)
+## MEAS-12 — Large index-build timing is a page-cache regime, not a code delta (P4)
 
-- When the wall-clock median cannot resolve the margin at the measured variance, the verdict is "unresolved": no regression is claimed, counters only explain.
-- A loss-count axis is a sign test: it detects a small positive effect regardless of the margin — say so.
+In a large CREATE INDEX or loaddb index phase, the wall clock depends on whether the OS page cache absorbs the temp writes of the sort.
 
-## MEAS-12 — Large index-build timing is a page-cache regime, not a code delta
+- Force neither cold nor warm. Balance the order in a campaign (AB/BA). Never pool numbers of different regimes.
+- Compare the work by the victim-flush counts ("Flush victim candidates … finished (count: N)", also in the release log), summed over the timed window.
+- `cubrid statdump` `Num_*` count only while a perfmon watcher is attached (`perfmon_is_perf_tracking`). All zero means that the collection was off.
 
-For a large CREATE INDEX or loaddb index phase, wall clock is dominated by whether the sort's temp writes are absorbed by the OS page cache (temp volumes are unlinked at run end, so with cache headroom they vanish without writeback): neither cold nor warm is forced, order is balanced within a campaign (AB/BA), numbers from different regimes are never pooled, and work is compared by the page-buffer victim-flush counts ("Flush victim candidates … finished (count: N)", logged in release too) summed over the timed window rather than by wall clock. (P4)
+## MEAS-13 — Benchmarks run on the host as it is (P5)
 
-- `cubrid statdump` `Num_*` accumulate only while a perfmon watcher is attached (`perfmon_is_perf_tracking`); all-zero counters mean collection was off, not that no work was done.
-
-## MEAS-13 — Benchmarks run on the host as it is
-
-A benchmark runs on the shared host even under load: SMT stays on, the run gets its own cpuset on one NUMA node (`tools/bench-env`, cubrid-diagnose P46) and leaves those of other sessions and containers alone, no step waits for a quiet host, base and fix run interleaved, and `uptime` is logged per chunk and reported with the numbers. (P5)
+- Do not wait for a quiet host. SMT stays on.
+- Give the run its own cpuset on one NUMA node (`tools/bench-env`, cubrid-diagnose P46). Leave those of other sessions and containers alone.
+- Interleave base and fix. Record `uptime` for each chunk and report it with the numbers.
 
 ## MEAS-14 — Host measurement traps (this host)
 
-Each of these once cost a lane rerun; check them before trusting a number: (P6)
+Check these before you trust a number (P6):
 
-- A bare `cp -a` install copy runs the original prefix's libraries (`DT_RPATH`) as they are when it runs — cubrid-build P4, `just install-copy`; two builds whose per-row code differs but give equal exact counts (±0.05 %) are the same binary.
-- `perf stat -p` is never attached to `cub_server` inside a timing run: the attach walks hundreds of threads, overlaps the first measured executions of short cells (0.65 → 0.18 ms drift) and misses threads created afterwards. Count PMU in `csql -S` under `perf stat` from process start: run the variant 1× and N×, one execution = (N − 1) delta; with six events and the NMI watchdog on, multiplexing is about 66 %, so the values are estimates.
-- Instruction sampling is throttled (`kernel.perf_event_max_sample_rate` 25000): `-c 100003` on a busy thread drops samples non-reproducibly; use `-c 1000003`, compare builds only inside one run, take absolute counts from `perf stat`.
-- Exact per-function cost per execution comes from callgrind (`valgrind --vgdb=no --tool=callgrind`, R=1 and R=N, `callgrind_annotate --auto=no`, ((bN − b1) − (dN − d1)) / (N − 1)); at `-c 2000000` a ±20-sample difference is noise.
-- SA measurement runs on one database go one after another, or each lane gets its own database directory (cubrid-diagnose P26): a second `csql -S` on a database in use ends at once, and its callgrind total (thousands of Ir) is that error path, not the query.
-- JDBC `SHOW TRACE` returns NULL for a statement prepared before `SET TRACE ON` (`query_trace` is read at prepare); check the trace text, not a "0 plan differences" count; compare the "Trace Statistics" tree with digits removed.
-- `addr2line -f` names an inlined instruction by the inlined function (`RESOLVED_CELL`, `__bswap_32` show up as "functions"); that is the inlined code's cost, not a missed inline.
-- A gdb breakpoint on a libcubridsa function stops first on its `@plt` stub (no arguments); a breakpoint with `<MULTIPLE>` locations counts every location — read `info breakpoints` before comparing hit counts.
-- Profile A/B only between installs whose `lib/libcubrid_all_locales.so` sha256 is equal (an optdebug archive has none, a `just build` install has it; en_US.utf8 identifier compares then execute different instruction counts).
-- `bpftrace` tracepoints fail here (no kernel BTF); use `kprobe:__x64_sys_fsync` / `__x64_sys_fdatasync` with `pid == $1`.
-- Storage functions nobody changed can run 4–10 % more samples from a `%64` phase change alone — MEAS-08 before blaming source.
+- **A bare `cp -a` copy of an install** runs the libraries of the original prefix (`DT_RPATH`, cubrid-build P4). Two builds with different code for each row but equal exact counts (±0.05 %) are the same binary.
+- **`perf stat -p` on `cub_server`** never belongs in a timing run: the attach overlaps the first executions and misses later threads. Count in `csql -S` under `perf stat` from the start of the process. Run the variant 1× and N×; one execution is the delta / (N − 1). With six events and the NMI watchdog, multiplexing is about 66 %, so the values are estimates.
+- **Sampling is throttled** (`kernel.perf_event_max_sample_rate` 25000): `-c 100003` on a busy thread drops samples. Use `-c 1000003`, compare builds only inside one run, and take absolute counts from `perf stat`. At `-c 2000000`, ±20 samples are noise.
+- **The exact cost of a function** comes from callgrind: `valgrind --vgdb=no --tool=callgrind`, R=1 and R=N, `callgrind_annotate --auto=no`, ((bN − b1) − (dN − d1)) / (N − 1).
+- **SA runs on one database** go one after another, or each lane has its own database directory (cubrid-diagnose P26). A second `csql -S` ends at once, and its total (thousands of Ir) is the error path.
+- **JDBC `SHOW TRACE` returns NULL** for a statement prepared before `SET TRACE ON`. Read the trace text, not a "0 plan differences" count. Compare the "Trace Statistics" tree without digits.
+- **`addr2line -f`** gives an inlined instruction the name of the inlined function (`RESOLVED_CELL`, `__bswap_32`). That is the cost of the inlined code, not a missed inline.
+- **A gdb breakpoint on a libcubridsa function** stops first on its `@plt` stub. `<MULTIPLE>` counts every location: read `info breakpoints` before you compare hit counts.
+- **Profile only installs with an equal sha256 of `lib/libcubrid_all_locales.so`.** An optdebug archive has none; without it, en_US.utf8 compares execute other instruction counts.
+- **`bpftrace` tracepoints fail here** (no kernel BTF). Use `kprobe:__x64_sys_fsync` / `__x64_sys_fdatasync` with `pid == $1`.
+- **A `%64` phase change** alone gives unchanged storage functions 4–10 % more samples. Do MEAS-08 first.
 
-## MEAS-15 — Inlining decisions are proven with a single-TU IPA dump
+## MEAS-15 — Inlining decisions are proven with a single-TU IPA dump (P7)
 
-To explain why a function stopped being inlined, compile that TU alone with its SERVER_MODE line from `build_preset_release/compile_commands.json` (source and include paths swapped to the target tree, ccache dropped, `-o` to scratch) plus `-fdump-ipa-inline-details`, and read `Considering`, `Inlined … into`, `not inlinable: … <reason>` and `IPA function summary` in the `.079i.inline` dump; the host's `gcc (GCC) 8.5.0` is the CI release compiler, so sizes match to the byte. (P7)
+1. Take the SERVER_MODE line of the TU from `build_preset_release/compile_commands.json`. Point its source and include paths to the target tree, drop ccache, and send `-o` to scratch. Keep its compiler: that is the compiler of the CI (cubrid-build P15), so the sizes match to the byte.
+2. Add `-fdump-ipa-inline-details`. In the `.079i.inline` dump, read `Considering`, `Inlined … into`, `not inlinable: … <reason>` and `IPA function summary`.
 
-- GCC 8 splits `-fopt-info-inline-all=<file>` on `-`, so a dash in the path fails; `-fopt-info` printed nothing useful anyway.
-- Count real calls per execution with `valgrind --tool=callgrind` (the `calls=` lines of `callgrind_annotate`) a counter compiled into a scratch build, or a uprobe (`perf probe -x`, a bpftrace probe) on the release binary.
+- GCC 8 splits `-fopt-info-inline-all=<file>` on `-`, so a dash in the path fails.
+- Count real calls with callgrind (`calls=` lines of `callgrind_annotate`), a counter in a scratch build, or a uprobe (`perf probe -x`, bpftrace) on the release binary.
 
-## MEAS-16 — JCC-erratum padding is not a CUBRID build flag
+## MEAS-16 — JCC-erratum padding is not a CUBRID build flag (P8)
 
-`-mbranches-within-32B-boundaries` (JCC erratum padding) is never proposed as a CUBRID build flag nor used for measurement pairs — MySQL, PostgreSQL, MariaDB, Fedora/RHEL and Debian release defaults do not carry it; layout noise on this host's Cascade Lake is recorded as such and judged by exact instruction counts (and, when needed, both sides rebuilt with `-falign-functions=64` as a layout control). (P8)
+- Never propose `-mbranches-within-32B-boundaries` as a build flag, and never use it for a measurement pair. The release defaults of MySQL, PostgreSQL, MariaDB, Fedora/RHEL and Debian do not have it.
+- Record layout noise of this host's Cascade Lake as noise, and judge by exact instruction counts. If necessary, build both sides with `-falign-functions=64` as a control.
