@@ -4,7 +4,7 @@
 #   heavy build <command...>   an engine build; $HEAVY_JOBS is its -j. Builds stay off the cores a bench-env holds
 #   heavy test <command...>    servers, load, CTP, timing (open bench-env inside)
 #   heavy all <command...>     a test that needs every CPU: waits until nothing else runs
-#   heavy.first                 a file of the orchestrator that puts the jobs of one ticket first
+#   heavy.prefer                a file of the orchestrator that puts the jobs of one ticket first
 #   heavy status               the lanes there are now, who runs and who waits
 # No test starts from 06:30 to 07:00 KST (see before_seven), so a turn stays under 25 minutes.
 # A turn ends with the command: a server it leaves up holds no turn, so stop it first.
@@ -13,7 +13,7 @@ S=$(readlink -f "$0"); D=$(dirname "$S")/../../.git_ignored_dir/scratch/orchestr
 CPUSET=/sys/fs/cgroup/cpuset USAGE=/sys/fs/cgroup/cpu,cpuacct/cpuacct.usage; MAX=4
 expand () { tr ',' '\n' | awk -F- 'NF { for (i = $1; i <= ($2 == "" ? $1 : $2); i++) print i }'; }
 siblings () { local c; for c in $(cat); do cat /sys/devices/system/cpu/cpu$c/topology/thread_siblings_list; done | expand | sort -un; }
-alive () { local f; for f in "$D"/heavy.d/*; do [ -e "$f" ] || continue; [ -d "/proc/${f##*/}" ] && echo "$f" || rm -f "$f"; done; }
+alive () { local f; for f in "$D"/heavy.d/*; do [ -e "$f" ] || continue; [[ "$f" != *.first ]] || { [ -d "/proc/$(basename "$f" .first)" ] || rm -f "$f"; continue; }; [ -d "/proc/${f##*/}" ] && echo "$f" || rm -f "$f"; done; }
 field () { sed -n "$1p" "$2" 2> /dev/null; }    # a state file: kind, runs or waits, since, command
 running () { local f; for f in $(alive); do [ "$(field 1 "$f") $(field 2 "$f")" = "$1 runs" ] && echo "${f##*/}"; done; return 0; }
 busy () { awk -v l=" $(expand < $CPUSET/cpuset.cpus | paste -sd' ') " '/^cpu[0-9]/ { if (index (l, " " substr ($1, 4) " ")) s += $2 + $3 + $4 + $7 + $8 + $9 } END { print s }' /proc/stat; }
@@ -36,9 +36,10 @@ repin () {    # twice: a compiler started meanwhile has the old CPUs of its pare
 file () { [ "$2" = 1 ] && s= || s=.$2; [ "$1" = test ] && echo "$D/heavy.lock$s" || echo "$D/heavy-build.lock$s"; }
 before_seven () {    # the host takes CPUs back at 07:00 KST, which the kernel refuses while a cpuset below ours (bench-env, a container) holds them
   while t=$(TZ=Asia/Seoul date +%H%M); [[ "$t" > 0629 && "$t" < 0700 ]]; do sleep 20; done; }
-first () {    # heavy.first, written by the orchestrator: "<epoch> <regex>": from then on the matching commands go before all others
-  local t re; read -r t re 2> /dev/null < "$D/heavy.first" || return 1; [ "$(date +%s)" -ge "$t" ] && [[ "$1" =~ $re ]]; }
-first_waits () { local f; for f in $(alive); do [ "$(field 1 "$f") $(field 2 "$f")" = "$kind waits" ] && first "$(field 4 "$f")" && return 0; done; return 1; }
+first () { local t re; read -r t re 2> /dev/null < "$D/heavy.prefer" && [[ "$1" =~ $re ]]; }    # heavy.prefer, written by the orchestrator: "<epoch> <regex>"
+first_waits () {    # from that hour the other queue lets the matching jobs go first. They have a queue of their own also before it: in one queue both would wait for each other
+  local f t re; read -r t re 2> /dev/null < "$D/heavy.prefer" && [ "$(date +%s)" -ge "$t" ] || return 1
+  for f in $(alive); do [ "$(field 2 "$f")" = waits ] && [[ "$(field 1 "$f")" = "$kind" || "$(field 1 "$f")" = all ]] && [ -e "$D/heavy.d/${f##*/}.first" ] && return 0; done; return 1; }
 state () { printf '%s\n' "$kind" "$1" "$(date +%s)" "$cmd" > "$D/heavy.d/$$"; }
 kind=${1:-}
 case $kind in
@@ -50,13 +51,13 @@ build | test | all) [ $# -gt 1 ] || { sed -n 2,11p "$S"; exit 2; } ;;
 run-build | run-test) ;;    # queued by the version before the lanes: flock already holds lane 1
 *) sed -n 2,11p "$S"; exit 2 ;;
 esac
-shift; cmd="$*"; old=${kind#run-}; [ "$old" = "$kind" ] && old= || kind=$old; state waits; trap 'rm -f "$D/heavy.d/$$"; [ "$kind" = build ] || repin' EXIT
+shift; cmd="$*"; old=${kind#run-}; [ "$old" = "$kind" ] && old= || kind=$old; q=; if first "$cmd"; then q=.first; : > "$D/heavy.d/$$.first"; fi; state waits; trap 'rm -f "$D/heavy.d/$$" "$D/heavy.d/$$.first"; [ "$kind" = build ] || repin' EXIT
 if [ -n "$old" ]; then :
 elif [ $kind = all ]; then    # the heads of both queues, then every lane
-  exec 7> "$D/heavy-build.queue" 8> "$D/heavy-test.queue"; flock 7; flock 8; before_seven; fd=20
+  exec 7> "$D/heavy-build.queue$q" 8> "$D/heavy-test.queue$q"; flock 7; flock 8; before_seven; fd=20
   for k in build test; do for i in $(seq $MAX); do eval "exec $fd> \"$(file $k $i)\""; flock $fd; fd=$((fd + 1)); done; done
 else    # one waits for a lane at a time, the others behind it
-  if first "$cmd"; then q=.first; else q=; fi; exec 7> "$D/heavy-$kind.queue$q"; flock 7
+  exec 7> "$D/heavy-$kind.queue$q"; flock 7
   while :; do [ $kind = build ] || before_seven; if [ -z "$q" ] && first_waits; then sleep 4; continue; fi; for i in $(seq "$(lanes)"); do exec 9> "$(file $kind $i)"; flock -n 9 && break 2; done; sleep 4; done; flock -u 7
 fi
 state runs; rc=0
