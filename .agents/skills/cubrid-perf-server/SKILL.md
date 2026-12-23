@@ -6,70 +6,43 @@ argument-hint: "<status|reserve|push|conf|exec|pull|release> ..."
 
 # CUBRID perf servers
 
-Performance is judged by wall time on these servers, TPC-H SF10 included: its buffer size and parallelism are cut to fit a node (16 GiB, 8 cores) rather than moved to the development host. The development host measures only what cannot run here, and then by wall time measured twice, each run recorded with the host load at that moment (`uptime` and `vmstat 1 5` beside it); its `perf stat -e instructions:u` counts serve only serial execution. (P16)
+Two dedicated nodes measure wall time, TPC-H SF10 included. Cut the buffer and the parallelism to fit a node; do not move the run to the development host because of its size. `(P<n>)` points to the incident in `PITFALLS.md`.
 
-## Terms
+**The development host** takes only what cannot run here. Measure wall time there two times, with the load beside each run (`uptime`, `vmstat 1 5`). Its `perf stat -e instructions:u` is valid only for serial execution. (P16)
 
-See `GLOSSARY.md` → "성능 서버": **성능 서버**, **예약**, **빈 성능 서버**, **예약 연장**, **공용 SF10 DB**.
+Terms are in `GLOSSARY.md` "성능 서버": **성능 서버**, **예약**, **빈 성능 서버**, **예약 연장**, **공용 SF10 DB**. A **run** is one reservation with all that it put on the node (`/home/cubrid/perf-runs/<run-id>/`). Its local evidence is in `/home/cubrid/perf-run-out/<run-id>/`.
 
-- **run**: one reservation and everything it put on the node, all under `/home/cubrid/perf-runs/<run-id>/`
-  (installs, run DBs, outputs, `cleanup.sh`, `watchdog.sh`). Its local evidence lives in
-  `/home/cubrid/perf-run-out/<run-id>/`.
-
-## The servers
-
-| node | address | cpuset | memory |
+| Node | Address | cpuset | Memory |
 |---|---|---|---|
 | `perf-node0` | `cubrid@192.168.1.248` | 0-7 (NUMA 0) | 16 GiB cgroup |
 | `perf-node1` | `cubrid@192.168.1.249` | 8-15 (NUMA 1) | 16 GiB cgroup |
 
-Both are podman containers on one Xeon Silver 4110 host and share the disk `/dev/sda5`. They run 13:00-22:00
-KST (the start moved from 12:00 to 13:00 on 2026-11-14) and are stopped outside that window; `/home` survives the restart. Login is by this host's SSH key
-(installed 2026-11-06); the password is never written down. Rocky 8.10 matches this host, so a release install
-built here runs there as is (the RPATH points at the local prefix, `exec` sets `LD_LIBRARY_PATH`).
+Both are podman containers on one Xeon Silver 4110 host and share one disk. They run 13:00-22:00 KST; `/home` survives the restart. The login is the SSH key of this host. Never write the password down.
 
 ## Steps
 
-All commands are `S=.agents/skills/cubrid-perf-server/scripts/perfsrv.sh`, run from the tooling repo.
+`S=.agents/skills/cubrid-perf-server/scripts/perfsrv.sh`, from the root of this repository.
 
-1. **Reserve first.** `$S status` shows both schedules and any foreign processes; `$S reserve <minutes> [node-ip]`
-   takes the first free node (248 before 249) and prints `RUN=<run-id> NODE=<ip>`. Reading `schedule.txt` and
-   the process list is the only thing done on a node without a reservation; `push`, `conf` and `exec` refuse
-   unless this run's line is in `schedule.txt` and its end has not passed.
-   - Minutes = the planned measurement time plus margin; the end is capped at 21:55 so servers stop cleanly
-     before the 22:00 shutdown, and a run that would end after 21:50 is not started.
-   - A node is free when no line of its `schedule.txt` overlaps [now, end] — a `송일한` line of another session counts as occupied — and no process outside root, dbus and ssh/bash runs in the container (P2).
-   - Both busy: stop and tell the user, in Korean, the earliest free time from `status`; ask before waiting.
-2. **Push each install to compare.** `$S push <run> <install>` sends it to `install-<sha12>/`, checks the
-   libcubrid sha256 on the node and writes the standard conf; it prints `SHA=<sha12>`.
-3. **Run.** `$S exec <run> <sha12> '<command>'` runs the command on the node with `CUBRID` = that install,
-   `CUBRID_DATABASES` = the run's own `databases/` (which also lists the shared SF10 DB), `OUT` = the run's
-   `out/` as cwd, and streams its output into the local `exec.log`.
-   A file the run needs beside its installs (a dump, a query kit, a script) goes into the run dir by `tar -cf - <dir> | ssh cubrid@<node-ip> 'tar -C /home/cubrid/perf-runs/<run> -xf -'` or `ssh … 'cat > file' < file`, and its sha256 is compared on both sides: the nodes have no `rsync`, and `reserve` takes the node's IP, not its name (P14).
-   Server start/stop go inside the command with their output redirected to a file — `cubrid server start` holding the ssh pipe hangs the call (P3).
-   Detached work on a node is a simple command with its own redirection, never a backgrounded `&&` chain (P1).
-4. **Release.** `$S release <run>` pulls `out/`, stops the watchdog, sets the line's end to now, stops every
-   process of the run, deletes the run dir with a literal `rm -rf`, and prints `CLEANUP OK` only
-   when `ls -1A ~` equals the listing taken before the reservation and no run process is left. A
-   `CLEANUP DIFF` is reported and fixed before the task closes.
-   The run's servers stop first, through `cubrid server stop` while their `cub_master` still runs, then the exec process groups, then every process whose exe lies under the run dir (P5).
+1. **Reserve.** `$S status` shows both schedules and foreign processes. `$S reserve <minutes> [node-ip]` takes the first free node and prints `RUN=<run-id> NODE=<ip>`. Give the IP, not the name.
+   - Without a reservation, only read `schedule.txt` and the process list.
+   - Minutes = the planned time and a margin. The end is 21:55 at the latest. Do not start a run that would end after 21:50.
+   - A node is free when no line of its schedule overlaps, also no `송일한` line of another session, and no process runs except root, dbus and ssh/bash. Its load average is that of the host. (P2)
+   - **Both are busy**: tell the user in Korean the earliest free time, and ask before you wait.
+2. **Push** each install: `$S push <run> <install>`. It checks the sha256, writes the standard conf and prints `SHA=<sha12>`.
+3. **Run**: `$S exec <run> <sha12> '<command>'`. `CUBRID` is that install, `CUBRID_DATABASES` the directory of the run, and the working directory `$OUT` is the `out/` of the run. The output goes into the local `exec.log`.
+   - Start and stop the server inside the command, with the output in a file: `cubrid server start` on the ssh pipe hangs. (P3)
+   - Detached work is one simple command with its own redirection, never a backgrounded `&&` chain. (P1)
+   - Send another file with `tar -cf - <dir> | ssh cubrid@<node-ip> 'tar -C /home/cubrid/perf-runs/<run> -xf -'`, and compare its sha256 on both sides. The nodes have no `rsync`. (P14)
+   - Pull after each measurement: `$S pull <run>`.
+4. **Release**: `$S release <run>` pulls `out/`, stops all processes and deletes the run directory.
+   - It stops the servers first, while their `cub_master` runs. (P5)
+   - The work is complete when it printed `RELEASED` and `CLEANUP OK` and the results are in the local directory. Correct a `CLEANUP DIFF` before you close the task.
 
-Completion: `RELEASED` printed, `CLEANUP OK`, and the run's results in `/home/cubrid/perf-run-out/<run-id>/`.
+**A watchdog on the node enforces the end.** Ten minutes before it, a busy run gets one more hour, up to the next reservation or 21:55. Else the run ends and its directory is deleted, with all of `out/` that you did not pull.
 
-## The end time is enforced on the node
+## Conf
 
-`reserve` starts `watchdog.sh` on the node (it survives this session). Ten minutes before the end, while the
-run is busy (a command group or a process of its installs alive), it extends the line by one hour, up to the
-next foreign reservation's start and 21:55; otherwise the run ends at the end time: the watchdog runs the same
-`cleanup.sh` (stops everything, deletes the run dir). Output already streamed into the local `exec.log` stays;
-anything only in the remote `out/` is gone, so pull after each measurement.
-
-## Standard conf
-
-`push` writes it: QAHome values with `data_buffer_size=12G` instead of 15G, because the containers are capped at 16 GiB (P4).
-An SA-mode utility (`loaddb -S`, `csql -S`) allocates `data_buffer_size` (12G) in its own process, so a container runs one at a time and never beside a running server (P9).
-`$S conf <run> <sha12> dwb-on|dwb-off` rewrites it. A measurement that needs other values edits `$CUBRID/conf/cubrid.conf` inside its
-`exec` command and says so in the report.
+`push` writes the values of QAHome, with 12G of buffer in place of 15G (P4):
 
 ```
 [service]  service=server
@@ -78,35 +51,40 @@ An SA-mode utility (`loaddb -S`, `csql -S`) allocates `data_buffer_size` (12G) i
            log_max_archives=0  stored_procedure=no   (double write buffer on)
 ```
 
-A run DB uses the QAHome volume layout: data 10G ×4 (`createdb --db-volume-size=10G` + `addvoldb -S -p data`
-×3), temp 5G ×1, page 16K, log 512M. The DWB is on for `createdb`/`addvoldb`, off for the load (schema, data,
-index, statistics), and on again before any measurement.
+- `$S conf <run> <sha12> dwb-on|dwb-off` writes it again. For other values, edit `$CUBRID/conf/cubrid.conf` inside the `exec` command and say so in the report.
+- An SA-mode utility (`loaddb -S`, `csql -S`) takes the full 12G. Run one at a time, never beside a server. (P9)
+- A run DB has the QAHome volumes: data 10G ×4 (`createdb --db-volume-size=10G` and `addvoldb -S -p data` ×3), temp 5G ×1, page 16K, log 512M. The DWB is on for `createdb`/`addvoldb`, off for the load, on again before a measurement.
 
 ## Shared SF10 DB
 
-`/home/cubrid/databases/tpch_sf10` on both nodes (loaded by `scripts/load-sf10.sh`: SA mode, tables one after
-another, logging index build; rows checked against TPC-H SF10; ~40 minutes per node) is the one thing a release
-leaves behind; `$S status` prints the build that loaded it (`/home/cubrid/databases/tpch_sf10.loaded`). Measurements only
-read it; a workload that writes copies it into the run first (`cubrid copydb` into the run's `databases/`).
-The shared SF10 DB follows develop: when the develop build to measure cannot open it (a disk format change), it is replaced on both nodes in that reservation — `cubrid deletedb tpch_sf10` with `CUBRID_DATABASES=/home/cubrid/databases` and the build that loaded it, then `load-sf10.sh` with the new build into the shared path, not a run DB — and `load-sf10.sh` records the loading build in `tpch_sf10.loaded`, so the next run reuses it instead of loading again; only a build older than that one gets a run DB, deleted at release (P17).
-Loading is `$S exec <run> <sha12> "$(cat scripts/load-sf10.sh)"` after the `deletedb` and the `rmdir` of the `lob/` and DB directories it leaves (`copydb -F` does not move a DB: the `_x00N` volumes stay in the source directory).
-`deletedb` leaves the old archive logs (`tpch_sf10_lgar*`) in the DB directory, so they are removed by literal `rm` before the `rmdir` (P10). A build-specific
-DB loaded in a run uses the same script's steps, so both sides of a comparison share one load method.
+`/home/cubrid/databases/tpch_sf10` is on both nodes and stays after a release. `$S status` prints the build that loaded it.
 
-## Measuring
+- Only read it. A workload that writes first makes a copy in the run (`cubrid copydb`).
+- **It follows develop.** When the develop build to measure cannot open it, replace it on both nodes in that reservation (P17):
+  1. `cubrid deletedb tpch_sf10` with `CUBRID_DATABASES=/home/cubrid/databases` and the build that loaded it.
+  2. Remove the old archive logs (`tpch_sf10_lgar*`) with literal `rm`, then `rmdir` the `lob/` and DB directories. (P10)
+  3. `$S exec <run> <sha12> "$(cat scripts/load-sf10.sh)"` with the new build, into the shared path. It records the build in `tpch_sf10.loaded`.
+- Only a build older than that one gets a run DB, by the same steps of the script, deleted at release.
+- `copydb -F` does not move a DB: the `_x00N` volumes stay in the source directory.
 
-- Per-query timing (TPC-H and the like) restarts the server before each query, then times one cold and one warm run of it and reports both (P7).
-- A and B run on the same node in the same reservation, interleaved (A B A B …), never A on one node and B on
-  the other: the NUMA nodes differ and the disk is shared.
-- A and B read the same DB files; a build that cannot open the shared SF10 DB is compared only against builds run on a DB loaded in the same run, never against the shared DB (P8).
-- Two DBs that stand for one (a disk format change between A and B) take their heaps from a one-thread `loaddb -S` and are compared by `;info stats` of every table before anything is measured: a CS-mode load always has two or more workers (`loaddb_worker_count`) and its page counts differ from load to load (P11).
-- A warm number is reported only when the query's trace shows `ioread: 0` on every node; data larger than the 12G buffer is measured with `data_buffer_size=13G`, which the 16 GiB container holds (P12).
-- A and B are built by one compiler: a CI archive build (GCC 8.3.1) and a local `just build release` (GCC 8.5.0 until 2026-11-29, CI's GCC 8.3.1 on the host glibc on 2026-11-29, CI's toolchain on the image's el6 sysroot since 2026-11-30, cubrid-build P15) of the same source differ by up to 6% a query, so a build made on this host is compared only with builds made on this host by the same compiler, and the `GCC: ` lines of both libraries (`strings -a lib/libcubrid.so.11.5 | grep '^GCC: '`) go into the report (P13).
-- Profiling: `perf_event_paranoid` is -1 in the containers and release installs carry debug_info, so `perf record -p <cub_server pid>` resolves engine symbols without sudo; `SET TRACE ON` + `SHOW TRACE` beside it separates a plan change (fetch counts differ) from buffer residency (same fetches, different ioread).
-- Wall time is measured with no `perf` attached to `cub_server`: `perf stat -p` or `perf record -p` around a timed run reordered the builds of one source, so counters and profiles come from separate runs of the same query, and a per-thread view taken during a timed run reads `/proc/<pid>/task/*/stat` and `status` before and after it (P15).
-- The nodes share one disk: a cold or I/O-bound measurement records the disk's bytes read and written (`/proc/diskstats`, device `sda`) before and after each timed run beside the server's own `read_bytes` (`/proc/<pid>/io`); a run during which the disk took 10 GB or more of writes that were not the run's is marked and left out of the median, and A and B stay interleaved so the remaining drift falls on both (P18).
-- Data larger than memory is measured with the page cache held down by a touched anonymous-memory balloon started before the server (`mmap` with one write per 4K page, `oom_score_adj` 1000), because the container's cgroup memory files are read-only; with swappiness 1 it stays resident, and the report gives the balloon's `VmSwap` and the `cache` line of `/sys/fs/cgroup/memory/memory.stat`, and checks that the data a test must not cache is larger than that measured cache (P19).
-- A feature turned off for the control run changes only that feature: before any timing, the control's trace is compared with the measured run's (result, fetch counts, SUBQUERY_CACHE and MEMOIZE lines, ioread) and its profile shows the feature's functions gone; when no parameter or hint turns it off, an environment switch in a scratch build of the same source is the control, never a query edit (P20).
-- `perf record` on a node runs with `--no-buildid-cache`, and `perf report` reads the data inside the run dir before release (P6).
-- The report names the node, run-id, both fingerprints, the conf if not standard, every repetition with
-  median and spread, and whether the other node had a reservation during the run (shared-disk interference).
+## Measure
+
+**Compare the same thing**
+
+- Run A and B on one node, in one reservation, interleaved (A B A B …).
+- A and B read the same DB files. When a build cannot open the shared DB, load a DB in the run and compare only builds on that one. (P8)
+- When two DBs must stand for one (a disk format change), load both with a one-thread `loaddb -S`. Compare `;info stats` of every table before you measure. (P11)
+- Build A and B with one compiler. Compare a local build only with local builds, not with a CI archive. Put the `GCC: ` lines of both into the report (`strings -a lib/libcubrid.so.11.5 | grep '^GCC: '`). (P13, `cubrid-build` P15)
+- **A control run turns off only the feature.** Before you time, compare its trace with the measured run (result, fetches, SUBQUERY_CACHE and MEMOIZE lines, ioread), and see in its profile that the functions are gone. Without a parameter or hint, use an environment switch in a scratch build, never an edit of the query. (P20)
+
+**Time**
+
+- Restart the server before each query. Then time one cold and one warm run, and report both. (P7)
+- A number is warm only when the trace shows `ioread: 0` on every node. For data larger than 12G, use `data_buffer_size=13G`. (P12)
+- Time with no `perf` on `cub_server`. Take counters and profiles in separate runs. For a view by thread, read `/proc/<pid>/task/*/stat` and `status` before and after the run. (P15)
+- **Cold or I/O-bound runs**: record the bytes of `sda` in `/proc/diskstats` and `read_bytes` in `/proc/<pid>/io` before and after each. Leave a run out of the median when others wrote 10 GB or more during it. (P18)
+- **Data larger than memory**: hold the page cache down with an anonymous-memory balloon started before the server (`mmap`, one write for each 4K page, `oom_score_adj` 1000). Report its `VmSwap` and the `cache` line of `/sys/fs/cgroup/memory/memory.stat`. The data must be larger than that cache. (P19)
+
+**Profile**: `perf record --no-buildid-cache -p <cub_server pid>` finds the symbols without sudo. Read the data inside the run directory before the release. (P6) `SET TRACE ON` and `SHOW TRACE` separate a plan change (other fetch counts) from the buffer (same fetches, other ioread).
+
+**Report**: the node, the run-id, both fingerprints, a conf that is not standard, every repetition with median and spread, and whether the other node was reserved during the run.
