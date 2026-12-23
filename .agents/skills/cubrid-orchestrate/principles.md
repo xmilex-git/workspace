@@ -1001,6 +1001,10 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-22):** PR 9330 (CBRD-28848), approved by two reviewers: the orchestrator planned the removal of
   the periodic malloc_trim (PR 9278) and of `src/heaplayers` as separate PRs after the merge; the user: "아니 지금
   작업중인 두개 전부 리뷰중인 pr에 넣을거야".
+- **Wider (user 2026-12-23, PR 9330):** a gain counts too, not only a regression repaired. Reusing the result buffer of
+  per-row strings (how often memory is taken) was planned for the executor EPIC because it only makes develop faster and
+  the PR is large; the user: "이득이 확인되면 9330에 넣어야지뭔소리야". The size of the PR is no reason to move work
+  about its own subject elsewhere; a measured gain decides.
 
 ## One allocator everywhere beats a shorter diff
 
