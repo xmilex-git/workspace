@@ -1,15 +1,10 @@
-# PITFALLS — the rules in SKILL.md and the tickets that produced them
+# PITFALLS — the cases behind the rules
 
-Each `P<n>` is one rule. The **Rule** line is the exact sentence SKILL.md carries at the step named in
-**Applies at**; keep the two byte-identical. **Source** is where the lesson lived before it was folded
-in here (auto-memory slugs are deleted once absorbed; kept for traceability only).
+`### P<n>` holds the cases that paid for the rule marked `(P<n>)`. The rule itself is only in `SKILL.md` or a file that `SKILL.md` names.
 
-Adding a case: one `Case (YYYY-MM-DD):` line under the rule it confirms, in the session that hit it.
-A new rule only when no rule fits — then add the sentence to SKILL.md in the same commit.
+For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new rule, write the rule in `SKILL.md` and its entry here in the same commit. A `Case (reason)` line gives the why of a rule.
 
 ### P1 — nothing reaches JIRA without a per-item ask
-- Rule: Nothing is created, commented, attached or linked in JIRA unless the user asked for that specific item; a defect found along the way goes to this repo's own tracker (`gh issue create` on xmilex-git/workspace) and the report names which tracker was used; up to the ask, the work stops at the draft body under `.git_ignored_dir/jira/<KEY>/`. Two items are asked for once and for all: when a fix changes the code that an issue's attached `design.md`/`test.md` describe, the new versions replace them (POST, compare bytes, DELETE the old attachment ids) without asking; and when the engine PR of an issue assigned to the user merges, its body is brought up to the merged code and updated and `design.md`/`test.md` are attached without asking (`cubrid-pr-merge` P19). A `cubrid-jira` write passes `--server https://jira.cubrid.org` and is read back by the id it returns (`--output json`): the default `http://` URL answers 302 and urllib replays the POST as a GET, printing success with nothing written.
-- Applies at: Output
 - Case (2026-09-24, #340): about to file the D7 develop defect in JIRA; the user: "무슨이슈를 올림?? jira에 올리면안되는건알지??". When the user does ask ("내 jira 이슈에 분석내용 comment로 올려", CBRD-27510), the comment matches the body's style — plain Korean, no campaign D-numbers or workspace issue numbers — and goes through `cubrid-jira comment <KEY> --body-file F --from jira` (dry run first, then `--yes`).
 - Case (2026-11-08, CBRD-27817): `cubrid-jira comment … --yes` printed "Commented on CBRD-27817" and `comment-list` still showed one comment; `curl -X POST http://jira.cubrid.org/rest/api/2/…` answered 302 to https. Reposted with `--server https://jira.cubrid.org --output json` → comment id 4778190, read back.
 - Case (2026-12-06, CBRD-28629, PR #8938): a review fix (`51750a8255`) changed `pt_is_string_argument`, so the attached design.md line about it was wrong and test.md lacked the new T10; the work session held the upload for a per-item ask and sent a 확인 요청. The user approved and said: "그런 교체는 앞으로 항상 승인하게끔 스킬 수정해둬."
@@ -17,8 +12,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:no-jira-posting
 
 ### P2 — titles are decided with the user; evidence is develop's
-- Rule: For a new ticket, only the title is settled with the user first (English, short, result-style — "after ALTER … rows are missing and rebuild makes segfault"; a regression as `[Regression][<feature>] <result clause>`; drivers `[JDBC] ` / `[CCI] ` in APIS; a benchmark name such as TPC-H Q2 never goes in the title, which states the general condition and its result, and the benchmark stays in the body as the measured example; a defect that returns wrong rows on a release build and only asserts on a debug build is titled by the wrong rows alone, the assert staying in the body), a read-only JQL duplicate search runs before the title goes to the user and the title question names the keys it checked (the search also takes the cause's function names and the error or domain text, since a same-cause issue may be titled by another symptom), and every build cited in *Test Build* or an evidence table is a develop build (a gha-ci archive `builds/develop/<sha>/{debug,release}/CUBRID.tar.gz`, stamp from `strings lib/libcubrid.so.11.5`), never a branch install.
-- Applies at: Workflow
+- Case (reason): A same-cause issue can have the title of another symptom, so the search also takes the function names and the error or domain text.
 - Case (2026-09-28, release triage filing): "나랑 제목만 정하고" — body writing and the upload were handed to one subagent per issue, each with its own draft dir; "제목 초안 빨리 들고와". The JQL search found #350 = CBRD-27492 and #326 = CBRD-27482 already filed.
 - Case (2026-10-04, mid-draft): "빌드는 브랜치말고 develop 빌드로만 기록해야해." — a defect reported against a branch build invites "is it your PR?"; the stamp number is not the first-parent commit count.
 - Case (2026-10-08, CBRD-27590/27591): "그 cached_scan 기능의 회귀라는 점을 제목에 표시하고, 좀 더 짧게"; Affects Version/s (`versions` in REST) lists every line that reproduced, and *Test Build* lists every build tested, non-reproducing ones included.
@@ -29,8 +23,7 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:jira-filing-workflow, memory:jira-evidence-develop-builds-only
 
 ### P3 — the REST facts
-- Rule: Filing uses the proven payload shape (project CBRD; issuetype ids 40 Correct Error, 41 Improve, 47 Development Subject, 126 Internal Management, 171 Refactoring, 10500 Task, 5 Sub-task with `"parent"`; `versions` = Affects Version/s; `customfield_210565` QA Scenario "Not Yet"/"Required"; assignee as the user names it, `ilhansong` only by default), credentials from `~/.config/cubrid-skills/jira.env` (`JIRA_BASE_URL`/`JIRA_USERNAME`/`JIRA_PASSWORD`) or `CUBRID_JIRA_USER`/`CUBRID_JIRA_PASSWORD` passed to curl on stdin (`printf 'user = "%s:%s"\n' … | curl -K -`), never on argv; links via `/rest/api/2/issueLink` with `inwardIssue` = the issue whose page shows the type's outward text (a defect D caused by feature F: `{"type":{"name":"Regress"},"inwardIssue":D,"outwardIssue":F}`), read back on both issues; attachments replaced by POST then `cmp` then DELETE of the old id; the body rendered before filing with POST `https://jira.cubrid.org/rest/api/1.0/render` (`rendererType: atlassian-wiki-renderer`; the `http://` `JIRA_BASE_URL` of jira.env answers 302 with no page, and a check of that reply counts zero of everything) to check `code-sql` panels and the `emoticon` count, escaping prose `\{1, 2\}`, `\(\*)` and the underscores of a name such as `t\_\_p\_\_p0`.
-- Applies at: Workflow
+- Case (reason): The `http://` `JIRA_BASE_URL` of jira.env answers the render POST with 302 and no page, and a check of that reply counts zero of everything.
 - Case (2026-10-04, CBRD-27557): the swapped link form read "D causes F" and had to be deleted and recreated.
 - Case (2026-10-23, CBRD-27759): a `{1, 2}` set literal in prose opened a wiki macro that swallowed the next `{code:sql}` block, and `COUNT (*)` became a star emoticon; inside `{code}` both are fine.
 - Case (2026-11-03, CBRD-27893): prose "CHAR(n)" rendered as a thumbs-down emoticon — (n), (y), (i), (x), (!), (?), (on), (off) are emoticons too; escape as \(n) outside {code}.
@@ -43,25 +36,17 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Source: memory:jira-filing-workflow, memory:no-jira-posting
 
 ### P4 — design docs in the code's words
-- Rule: A design document for this user spells names out (`DOMAIN_PLAN`, `RESOLVED_DOMAIN`, never `dplan`/`dgate`), reuses the code's dominant words and file prefixes (`resolve`, `qexec_`, `scan_`, `stx_build_`), adds no unit-test section, puts every execution-time decision before `qexec_execute_mainblock` and treats mainblock/scan code as read-only, shows where `qexec_execute_mainblock` sits in the XASL tree with the traversal explicit, is one self-contained `.md` in the repo sent with SendUserFile, and answers each finding of the user's own static review in the next version.
-- Applies at: Required attachments
 - Case (#323, v1 → v4): v1 used `dplan`/`dgate`, had unit tests, a G2 function and range-time resolve; the user: "너무 추상화하지 말고 기존 코드의 표현을 쓰도록".
 - Source: memory:design-doc-style-no-abbrev-existing-vocab
 
 ### P5 — a JIRA reply written without the voice guide read oddly
-- Rule: A JIRA comment (a reply on an issue, not a body) is drafted in the voice of `.agents/skills/cubrid-pr-review/voice-guide.md` §1, §1b and §2: the flow normal behavior → what differs → what the reader sees → the ask or proposal, sentences whose subject is the thing that acts, every number with its build and how it was measured, and no label-led bullets (`장비:`, `근거:`, `버퍼를 넘는 miss:`), no section headers such as `*정리*` or `*개선 방향*`, no evaluative words. The register is 합니다체, never 해요체 (~요): a user's pasted text keeps its content and facts and has only its endings brought to 합니다체. Markup follows `tone_guide.md` (no `{{...}}` inline monospace; a table only for measured numbers). The draft is re-read against the voice guide before it is shown or posted.
-- Applies at: Output (JIRA comments)
 - Case (2026-12-07, CBRD-28459 comment 4780575): the work session drafted the reply to shpark from the orchestrator's handoff, which asked for the user's pasted text verbatim plus perf-server numbers 'in the user's tone' and named no voice guide. After the verbatim paste the comment ran as label-led bullets (`장비:`, `디스크:`, `cold 만드는 법:`, `근거:`, `버퍼를 넘는 miss:`), section headers `*측정 조건*`, `*정리*`, `*개선 방향*`, `{{qo_mackert_lohman_pages}}`-style inline monospace that tone_guide.md forbids, and numbers listed without the flow that says why they matter. The user: "이거 댓글 단거 voice guide 참조가 없어서 말투가 이상한데 스킬 자가개선좀". The first version of this rule kept a 해요체 paste's register after it; the user: "다시써서 그냥 올려. ~요 체인게 이상해."
 - Source: the user, to the orchestrator session
 
 ### P6 — an issue without a reproduction
-- Rule: A defect or security finding is filed only when it was reproduced by running it and the body carries a *Repro* another person can follow; this holds for every issue type, an improvement or a manual correction included, whose template then gets a *Repro* section after *Description*. A finding confirmed by reading code alone stays a draft that names what the reproduction still needs, and work on reproducing it goes on; a batch filing script refuses a draft without both.
-- Applies at: Output, Workflow
 - Case (2026-12-22, a batch of issue drafts): two improvement-type issues were filed with verified logs but no steps in the body, because the improvement template has no *Repro* section, and the sessions had been told that a finding read from code alone could be filed with its reason. The user: "재현하고 재현방안 있으면 등록해야한다."
 - Source: the user, to the orchestrator session
 
 ### P7 — two issues for one fix
-- Rule: Before a finding is filed, the one who files it reads the cause and the fix of every issue already filed in the same area, and of the tracker's hits for the function and the symptom, and judges each near one by a single question: does one fix close both? Yes means it is not a new issue: its reproduction, path and versions are added to the issue that holds the more severe case. No, or not clear, means it is filed on its own with a link to the near issue and the reason one fix does not close both. The judgment and its reason are written down per finding; a script may list candidates but never decides, and a shared theme (same component, same kind of flaw) is not a duplicate.
-- Applies at: Output, Workflow
 - Case (2026-12-22, a batch of issue drafts from parallel sessions): two sessions reached the same unchecked copy by different paths and each filed an issue; one even linked the other and wrote that one fix closes both, and it was filed all the same. The user asked why there were so many issues and whether they could be reduced. Judged by the question, one pair was a duplicate and was merged; grouping by theme would have hidden separate fixes under one status. A gate comparing function names and lines was then put into the filing script; the user: "조건검사를 py로 넣는것보다 니가 직접 중복인지 체계적으로 따지는편이 낫지않아?"
 - Source: the user, to the orchestrator session

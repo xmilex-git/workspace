@@ -1,12 +1,10 @@
-# design.md / test.md 고정 템플릿
+# Fixed templates of design.md and test.md
 
-두 파일 모두 Markdown, 한국어. 섹션 이름·순서를 바꾸지 말 것.
-해당 없는 섹션은 삭제하지 말고 `N/A` 한 줄로 남긴다(템플릿 일관성 = 토큰 최적화).
-읽는 쪽도 LLM이다: 완성된 산출물이 아니라 판단에 필요한 포인트만 적는다. JIRA 본문과 중복 금지.
+Both files are Korean Markdown. Do not change the names or the order of the sections. Write `N/A` into a section that does not apply; do not delete it. Write only the points that a decision needs, and repeat nothing of the JIRA body. Mark what is not decided with `미정:`.
 
-## design.md — 개발자 대상 설계 상세
+## design.md: the design for developers
 
-JIRA 본문에서 금지된 코드 수준 상세(호출 경로, 자료구조, 함수/파일 단위 변경)를 여기에 담는다.
+The code-level detail that the body must not have: call paths, data structures, changes by function and file.
 
 ```markdown
 # <TICKET_KEY> Design
@@ -27,17 +25,13 @@ JIRA 본문에서 금지된 코드 수준 상세(호출 경로, 자료구조, �
 <영향받는 컴포넌트, 호환성, 성능, 알려진 한계. 없으면 N/A>
 ```
 
-- `상세 설계`가 유일하게 길이 제한이 없는 섹션이다. 나머지는 짧게 유지한다.
-- 확정되지 않은 내용을 확정된 것처럼 쓰지 않는다. 미확정 항목은 `미정:` 접두어로 명시한다.
+Only `상세 설계` has no length limit.
 
-## test.md — QA TC 작성 가이드
+## test.md: how QA writes the TC
 
-QA가 `cubrid-testcases`(sql) / `cubrid-testcases-private-ex`(shell)에 넣을 TC를 어떻게 작성하면
-되는지 안내하는 문서다. 개발 과정의 내부 검증 기록(측정 캠페인, 진단 빌드, sanitizer 등 QA 리포
-밖의 수단)은 언급하지 않는다. TC를 실제로 쓰는 것은 저쪽 LLM이므로 시나리오·판정 포인트 중심으로
-쓰되, **실행 레시피(DB 파라미터, 셋업 SQL, 실행 SQL)는 아는 경우 반드시 실제 값·실제 문장으로
-적는다.** "적당히 큰 데이터", "관련 파라미터 조정" 같은 서술로 대체하지 않는다. 개발 검증에서
-실제로 쓴 재현 레시피가 있으면 그것을 그대로 옮긴다.
+It tells QA what to put into `cubrid-testcases` (sql) or `cubrid-testcases-private-ex` (shell). Do not mention our internal verification (measurement campaigns, diagnostic builds, sanitizers).
+
+**Write the recipe with real values and real statements**: DB parameters, setup SQL, test SQL. "적당히 큰 데이터" or "관련 파라미터 조정" is not permitted. When the development had a working repro, copy it.
 
 ```markdown
 # <TICKET_KEY> Test
@@ -72,6 +66,6 @@ SET SYSTEM PARAMETERS 대체 가능 여부 명시. 기본값으로 충분하면 
 <결정성 함정, 선재하는 비결정성, 버전 의존 등. 없으면 N/A>
 ```
 
-- `판정 기준`은 스크립트가 기계적으로 OK/NG를 가릴 수 있는 형태(결과 비교, 트레이스 라인 존재 여부, 정상 종료)로 적는다.
-- 판정에 쓰면 안 되는 것(비결정적 출력 등)을 아는 경우 `주의사항`에 명시한다.
-- 실행 레시피를 확정할 수 없는 항목만 `미정:` 접두어로 남긴다. 셋업→실행 SQL 없이 시나리오 표만 있는 test.md는 불합격이다.
+- `판정 기준` is a form that a script can judge: a compared result, a trace line that is there or not, a normal end.
+- Put what must not be used for the verdict (nondeterministic output) into `주의사항`.
+- Only an item whose recipe cannot be settled has `미정:`. A test.md with scenarios but without setup and test SQL fails.
