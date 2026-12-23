@@ -54,6 +54,8 @@ The QA team's TC rulebook is the source for every TC convention (placement, head
 
 When the fix removes or renames something a TC reads (a trace line or token, a plan line, a statistic, a parameter, a hint), every tree of both TC repos is grepped for it — sql and medium of cubrid-testcases, shell, shell_heavy and shell_perf of private-ex — and every hit is changed or removed on the bot branch with its verdict named, because required CI runs no shell_heavy or shell_perf case and a stale one fails first in QA's daily run. (P16)
 
+A shell case repaired for a changed trace or output format is run to its last check on the new build before it is called repaired, because a case that calls `abort_test` at its first failure shows CI that one failure only; and a helper that takes the first `SCAN (table: ...)` line of a trace matches `SCAN (table: <t>), (heap time`, since under `;plan detail` the `expression programs:` block prints a bare `SCAN (table: <t>)` line before the statistics. (P26)
+
 Done when `ground.md` has every section of the §1 template filled or explicitly "none".
 
 ## Step 2 — judge: sql / shell / both / out of scope

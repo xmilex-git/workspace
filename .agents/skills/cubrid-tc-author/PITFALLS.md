@@ -177,3 +177,8 @@ A new rule only when no rule fits — then add the sentence to SKILL.md in the s
 - Rule: A sql case that shows the trace of an `EXECUTE` first runs a traced statement of its own and its `show trace`, because an execution of a prepared statement sets no query plan and prints the one that a former case, whose last traced query had no `show trace`, left in the session, so the answer depends on which case ran before it.
 - Applies at: Step 3 — write the case(s)
 - Case (2026-12-23, cubrid-testcases#5306): `cbrd_29198_cte` Case 7 passed alone and failed after `cbrd_28837`, whose last traced SELECT has no `show trace`: the first `execute` printed that query's 14 plan lines. A `select count(*)` with its `show trace` before the `prepare` fixed it (CTP with cbrd_28837 in front: 3 of 3 OK).
+
+### P26 — a repaired shell case is run to its last check
+- Rule: A shell case repaired for a changed trace or output format is run to its last check on the new build before it is called repaired, because a case that calls `abort_test` at its first failure shows CI that one failure only; and a helper that takes the first `SCAN (table: ...)` line of a trace matches `SCAN (table: <t>), (heap time`, since under `;plan detail` the `expression programs:` block prints a bare `SCAN (table: <t>)` line before the statistics.
+- Applies at: Step 1 — ground, and Step 4 — verify
+- Case (2026-12-23, private-ex#6080, `cbrd_29127` after CUBRID/cubrid#8630): CI and the reviewers saw check 1 only (`(batch: no` is now `(batch skipped: `); with check 1 repaired, checks 3 and 4 failed with `readrows none`, because `readrows_of` read the plan block's SCAN line. Both repaired: 9 checks OK in 3 of 3 runs.
