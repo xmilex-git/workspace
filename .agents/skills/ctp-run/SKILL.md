@@ -139,7 +139,7 @@ Read in this order: `provenance.txt` (right install, right ref), `console.log` w
 - After a debug assert, every later case of that shard fails with -581, then -669/-677. Find the `Assertion` lines in `console.log` and run the poisoned cases again alone. A core is charged to the case that ran when the write ended, so run that case alone on the same build. (P9)
 - The NOKs of a sql shard can start directly after one case, with only extra message lines in `diff -B` (`Semantic: …`, `Execute: …`). Then that case left a csql switch on (`--+ server-message on`). Run the later dirs again in fresh shards. (P23)
 - Compare a shell run only with a develop install that was built the same way (`just build`). These shell NOKs come from the environment (P8):
-  - DBLink 2PC cases (no `SUPPORT_XA`), cases that read `cm.conf` or count `cubrid service` lines (no CUBRID Manager),
+  - only on a local install from before 2026-12-19: DBLink 2PC cases (no XA), cases that read `cm.conf` or count `cubrid service` lines (no CUBRID Manager),
   - cases that edit `$CUBRID/databases/databases.txt` (the runner sets `CUBRID_DATABASES=/home/CUBRID_DB`),
   - `grep -wc 100` on the container IP, answer files named `*.result`,
   - `wait_until: command not found`: the host CTP is older than testtools af69c00. Move it to `origin/develop`.
