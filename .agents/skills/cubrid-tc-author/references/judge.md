@@ -1,11 +1,10 @@
 # Ground and judge
 
-Read this whole file before Step 1. `<rundir>` = `/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tc-author/CBRD-<N>/`.
+Read this file before step 1. `<rundir>` = `/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tc-author/CBRD-<N>/`. CBRD keys in parentheses name the case in `PITFALLS.md`.
 
-## §1 Ground — collect the facts into `<rundir>/ground.md`
+## §1 Ground: the facts in `<rundir>/ground.md`
 
-Run every command. Paste outputs into the run directory, then fill the template. A section with
-nothing to say gets the word `none`, never an omission.
+Run every command and fill the template. Write `none` into an empty section.
 
 ```bash
 R=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tc-author/CBRD-<N>; mkdir -p "$R"
@@ -26,13 +25,7 @@ git -C ~/dev/cubrid-worktree/develop fetch -q origin develop
 git -C ~/dev/cubrid-worktree/develop show --stat <merge_commit> > "$R/fix-stat.txt"
 ```
 
-Read, in this order: `issue-description.txt`, `issue-comments.txt`, every file under
-`$R/attachments/` that is text (`.sql`, `.txt`, `.md`, `.log`, `.html` — read html as text), images
-with the Read tool, `pr-body.md`, `pr.diff`. An attachment you did not read is listed with the reason
-(`skipped: 5 MiB gate`, `binary`). **Never guess an attachment's content from its name** (QA
-incident CUBRIDQA-1488).
-
-Template for `ground.md`:
+Read in this order: `issue-description.txt`, `issue-comments.txt`, each text file under `$R/attachments/` (also html), images with the Read tool, `pr-body.md`, `pr.diff`. List an attachment that you did not read with the reason (`skipped: 5 MiB gate`, `binary`). **Never guess the content of an attachment from its name.**
 
 ```markdown
 # CBRD-<N> ground
@@ -51,7 +44,7 @@ Template for `ground.md`:
 ## Existing TCs for this area (grep below) — path and what they already pin
 ```
 
-Existing-coverage grep (the same repro may already exist under another name):
+Search for existing coverage; the same repro can exist under another name:
 
 ```bash
 git -C ~/dev/cubrid-tc-worktree/develop fetch -q origin develop
@@ -60,61 +53,39 @@ git -C ~/dev/cubrid-tc-ex-worktree/develop fetch -q origin develop
 git -C ~/dev/cubrid-tc-ex-worktree/develop grep -l -i -E '<same>' origin/develop -- shell shell_heavy shell_perf | head
 ```
 
-Done when every template section is filled or `none`.
+## §2 Verdict: one, by rule number
 
-## §2 Judge — one verdict, by rule number
+Read `pr.diff` function by function. For each changed function, answer: does it **produce, filter, compare or merge values that the user sees** (rows, aggregates, predicate results, index entries, error codes)? Or does it change only **time, I/O, memory, logging, scheduling**? Decide by the code, never by the issue type alone (CBRD-27181).
 
-Read `pr.diff` function by function. For each changed function answer: **does it produce, filter,
-compare, or merge values the user can see** (rows, aggregates, LIKE/predicate results, index
-entries, error codes), or does it only change **time, I/O, memory, logging, scheduling**?
+Apply the rules in the order R6, R4, R3, R2, R1/R5:
 
-| # | Observation from the diff and the issue | Verdict | Where |
-|---|---|---|---|
-| R1 | A user-visible value or error changes — or the values stay and a non-numeric trace line appears or disappears (CBRD-27177: GROUPBY gains `parallel workers`) — AND the new path shows a non-numeric trace token (`gather: buildvalue`, `MEMOIZE`, `semi join`, `method: hybrid`, `PARTITION`) or a plan shape, AND no server restart / second session / server-side observation is needed | **sql** | by issue type (table below) |
-| R2 | The change needs any of: a `cubrid.conf` parameter that `SET SYSTEM PARAMETERS` cannot change, a server restart, two or more concurrent sessions, backup/restore or another utility, a count of workers/pages/readkeys (CTP masks every digit in a plan/trace), server pid / core / error-log observation | **shell** | by issue type |
-| R3 | R1 holds for the result and R2 holds for a separate observation (e.g. a value fix plus a leak that only a server statistic shows) | **both** — one sql case for the value, one shell case for the observation | both trees |
-| R4 | The diff changes only time / I/O / memory / logging and the result and trace text are identical before and after — no row, error, or trace token differs | **shell_perf** when a hint or parameter runs the old path in the same run (a twin; shell-rules 25); no such switch → **out of scope (performance only)** → Step 7 comment "성능 TC 필요" | `shell_perf/` at the shell path of the issue type |
-| R5 | A value-producing function changed (R1 kind) but the new path has **no switch** (no hint, no parameter) to run the old path for a reference twin. Look for a dispatch guard first: an input that sends the same query to the old path is a twin (CBRD-27181: a multi-byte ESCAPE absent from the patterns forces the old LIKE loop) | **sql, correctness TC**: literal expected values, pre-fix build also OK; the results table says so | by issue type |
-| R6 | No case reproduces the defect **deterministically** on the pre-fix optdebug build: the pre run is NOK in fewer than 3 of 3 CTP runs, using only mechanisms existing shell/sql TCs already use (parameters, hints, utilities, concurrent sessions, bounded loops). A debug assert that fires deterministically on optdebug is observable, since CI runs optdebug; a race that fires only sometimes is not | **no TC possible** → Step 7 comment "TC 불가 사유" naming the triggers tried | — |
+| # | Observation | Verdict |
+|---|---|---|
+| R1 | A visible value or error changes, or a non-numeric trace line appears or disappears. The new path shows a non-numeric token (`gather: buildvalue`, `MEMOIZE`, `semi join`, `method: hybrid`, `PARTITION`) or a plan shape. No restart, second session or server-side observation is necessary | **sql** |
+| R2 | The check needs a conf parameter that `SET SYSTEM PARAMETERS` cannot change, a restart, two sessions, a utility, a count (CTP masks digits), or the pid, cores or error log of the server | **shell** |
+| R3 | R1 holds for the result and R2 for a separate observation | **both** |
+| R4 | Only time, I/O, memory or logging changes. No row, error or trace token differs | **shell_perf** when a hint or parameter runs the old path in the same run (shell-rules 25). Else **out of scope (performance only)** → comment "성능 TC 필요" |
+| R5 | A value-producing function changed, but no hint or parameter runs the old path. First look for a dispatch guard: an input that sends the same query to the old path is a twin | **sql, correctness TC**: literal expected values. pre also passes, and the results table says so |
+| R6 | No case fails on pre optdebug in 3 of 3 CTP runs with the mechanisms below | **no TC possible** → comment "TC 불가 사유" with the triggers that you tried |
 
-Rules apply in order R6, R4, R3, R2, R1/R5. Write the chosen rule number into `judge.md`.
-R6 is about determinism (user, 2026-10-08: "확정적으로 재현하는 tc가 아니라면 굳이 추가해야하나"). Before
-choosing it for a race, survey how existing private-ex shell TCs force similar timing and try that; a
-probabilistic case (CBRD-27293: pre NOK in 2 of 3 CTP runs) is not added. A run counts as NOK when the
-runner fails it — a NOK line or a core; CTP reruns a failed shell case, so the `.result` alone can read OK.
-Mechanisms existing shell TCs use, and their limits: parameters and restarts, concurrent sessions,
-bounded loops, `fault_injection_test` (random aborts on btree/log paths only), `kill -STOP` (stops a
-client such as cub_cas, never a server thread), `checkpoint_sleep_msecs` (slows every build alike),
-`fault_injection_ids` with a fault injection code (an error at a fixed point), and gdb only for a state no
-fault injection code makes, under the limits of P20 (`cbrd_28303` holds a transaction inside
-`log_commit_local ()` with a breakpoint). A race that needs a server thread held inside a short wait is R6
-when none of these can widen that wait (CBRD-27293: backup checkpoint flush wait vs shutdown wakeup,
-judged while gdb was banned).
-A thread ordering that no existing fault injection forces is held with gdb breakpoints under P20 when they
-hold it on every run; otherwise it waits for the sync points of CBRD-28909 (a TC sees a thread reach a fault
-injection point and lets it go on) as R6 (user, 2026-12-21, replacing the 2026-12-15 ban on every ptrace tool).
-R4 is decided by **reading the code**, never by the issue type alone: CBRD-27181 (LIKE fast path)
-is an "improvement" whose changed function compares strings, so it is R5, not R4 (user, 2026-10-08).
-A memory leak at a fixed allocation site is R2, not R4: judge it with `enable_memory_monitoring=yes` and
-`cubrid memmon`, summing the `<file>.c:` lines of two idle snapshots taken after a warm-up (tc-ex
-cbrd_25717_sector_memleak, cbrd_25854, cbrd_27217). R4 stays for time and footprint changes.
+- **R6 is about determinism** (user, 2026-10-08). A race that fires only sometimes gets no case (CBRD-27293). A debug assert that fires on each run is observable, because CI runs optdebug. A run is NOK when the runner fails it: a NOK line or a core.
+- Before you select R6 for a race, look how existing shell TCs force similar timing, and try it:
+  - parameters, restarts, concurrent sessions, bounded loops, `checkpoint_sleep_msecs`,
+  - `fault_injection_test` (random aborts on btree and log paths), `fault_injection_ids` with a code (an error at a fixed point),
+  - `kill -STOP` of a client such as cub_cas, never of a server thread,
+  - gdb breakpoints, under the limits of P20 (`cbrd_28303`), when they hold the order on every run.
+  - A thread order that none of these gives waits for the sync points of CBRD-28909, as R6 (user, 2026-12-21).
+- A leak at a fixed allocation site is R2: use `enable_memory_monitoring=yes` and `cubrid memmon`. Add the `<file>.c:` lines of two idle snapshots after a warm-up (cbrd_25717_sector_memleak, cbrd_25854, cbrd_27217).
 
-Placement by **issue type** (QA rule, CUBRIDQA-1486 — two PRs were sent back for a version-based
-placement; a Sub-task takes its parent's type):
+**Placement by issue type** (QA, CUBRIDQA-1486). A Sub-task takes the type of its parent.
 
 | issue type | sql | shell (cubrid-testcases-private-ex) |
 |---|---|---|
 | Correct Error | `sql/_13_issues/_26_2h/cases/cbrd_<N>.sql` + `answers/cbrd_<N>.answer` (flat `cases/`, half-year in which the TC is written) | `shell/_06_issues/_26_2h/cbrd_<N>/cases/cbrd_<N>.sh` (same half-year rule) |
 | every other type (Improve, Development Subject, Task, Sub-task of those) | `sql/_36_guava/cbrd_<N>/cases/cbrd_<N>.sql` + `answers/` | `shell/_40_guava/cbrd_<N>/cases/cbrd_<N>.sh`; several cases: `shell/_40_guava/cbrd_<N>/cbrd_<N>_<keyword>/cases/cbrd_<N>_<keyword>.sh` (the shapes private-ex develop uses) |
 
-Several files for one issue: `cbrd_<N>_<keyword>.sql` in the same `cases/`; shell: one directory
-per script, directory name = script name.
-
-medium: a TC of a new issue goes under `sql/`, never `medium/`, unless its scenario needs the
-inheritance, collection or vclass data of `mdb`; then it follows `medium/AGENTS.md` and its two
-`medium/rules/` files (rulebook, CUBRIDQA-1692; user, 2026-11-03).
-
-`judge.md` template:
+- Several files for one issue: `cbrd_<N>_<keyword>.sql` in the same `cases/`. For shell, one directory for each script, with the name of the script.
+- medium: use `medium/` only when the scenario needs the inheritance, collection or vclass data of `mdb`. Then follow `medium/AGENTS.md` and its two rule files.
 
 ```markdown
 # CBRD-<N> judge
@@ -127,45 +98,29 @@ inheritance, collection or vclass data of `mdb`; then it follows `medium/AGENTS.
 | # | item (from AC / PR / diff branch) | case | or exclusion reason |
 ```
 
-## §3 Coverage list — every row has a case number or a reason
+## §3 Coverage list: each row has a case number or a reason
 
-Sources, in this order, each item one row:
-1. the issue's acceptance criteria and attached scenarios (`*_testcases.sql`, `test_*.sql`);
-2. the engine PR body's list of behaviors;
-3. **branches in the diff**: each hint, parameter, type family (int / numeric / string / date),
-   partitioned vs not, parallel on vs off, empty input, NULL, error path;
-4. **boundaries of every changed branch**, read from the code, not from the issue: for each condition
-   in the new or changed function, the input just below, at, and just above it (a limit N → N and
-   N+1; a length check → shorter, equal, longer; a loop that can stop early → stop at the first, a
-   middle and the last position; a fallback or dispatch guard → both sides). One row per condition,
-   naming the line it tests. The issue's scenarios come from the author and miss the author's own
-   blind spots (user, 2026-10-08, CBRD-27181: depth tested at 150/300 but not 256/257);
-5. the repro itself (always case 1 or the first case after setup).
+One row for each item, in this order:
 
-A row whose only observable is a duration (trace time, wall time, SLEEP, a timeout) never becomes a
-case, whatever the bound: "timing — flaky under CI load (shell-rules 23)", unless it is the subject of a shell_perf TC (R4) (user, 2026-10-12, CBRD-27604).
-Rows without a case need a reason a reviewer accepts: "timing only (R4)", "needs debug assert",
-"covered by case 3", "CBRD-27572 assert on develop makes it crash CI", "unobservable from SQL: <why>".
-A reason about the **post point alone** ("post asserts", "the fix build crashes here") is not one:
-the row gets a develop-only file (verify.md §5; sql-pitfalls Rule 4). A file or function the diff
-**adds** always has a case or a develop-only file — the reviewer opens the new file first (CBRD-26722,
-2026-10-13: `px_scan_index_overflow_*` was excluded as "post asserts by a race" and the PR's own new
-code went untested). A row with neither blocks Step 3.
-Model for the table: cubrid-testcases#3527's "첨부 21개 시나리오 → 케이스 매핑표".
+1. the acceptance criteria and attached scenarios of the issue (`*_testcases.sql`, `test_*.sql`),
+2. the behaviors in the body of the engine PR,
+3. **each branch of the diff**: hint, parameter, type family (int, numeric, string, date), partitioned or not, parallel on or off, empty input, NULL, error path,
+4. **the limits of each changed condition**, read from the code, with the line that it tests:
+   - the input just below, at and just above it: a limit N gives N and N+1; a length check gives shorter, equal, longer,
+   - a loop that can stop early: stop at the first, a middle and the last position,
+   - a fallback or dispatch guard: both sides,
+5. the repro itself, as the first case.
 
-## §4 Parallel code reading before the coverage list — every issue
+- **Accepted reasons**: "timing only (R4)", "needs debug assert", "covered by case 3", "unobservable from SQL: <why>", an assert of develop that kills CI, with its key.
+- A row that shows only a duration never becomes a case, except in a shell_perf TC. Reason: "timing — flaky under CI load (shell-rules 23)".
+- "The fix build asserts here" is **not** a reason: the row gets a develop-only file (verify.md §5).
+- A file or function that the diff **adds** always has a case or a develop-only file (CBRD-26722).
+- A model of the table: "첨부 21개 시나리오 → 케이스 매핑표" of cubrid-testcases#3527.
 
-Trigger: **every issue, small or large** (user, 2026-10-08: "작든 크든 그걸로 해야되는데"; a one-file
-fix gets one reader). Split the diff by area, read each area with an **Opus, effort high** agent in
-parallel through the `Workflow` tool, and let the lead judge the candidates. The issue's scenarios
-are an input, never a replacement: CBRD-27181's TC followed the attached test plan and missed the
-boundaries of its own code (depth 256/257, memchr candidate retry, escape forms).
+## §4 Parallel code reading: every issue, before §3
 
-1. Split `pr.diff` into area files, one per changed source file (`git -C ~/dev/cubrid-worktree/develop
-   diff <base>..<fix> -- <file>`, saved as `<rundir>/diff-<file basename>.patch`); with more than 8 source
-   files, one per top-level `src/<dir>` instead. Build files (CMakeLists) are not areas.
-2. Workflow script: one `agent(prompt, { model: 'opus', effort: 'high', phase: 'Extract' })` per patch,
-   all in `parallel(...)`. Prompt for each (fill the brackets):
+1. Split `pr.diff` into one patch for each changed source file: `git -C ~/dev/cubrid-worktree/develop diff <base>..<fix> -- <file>`, saved as `<rundir>/diff-<file basename>.patch`. With more than 8 files, make one for each `src/<dir>`. Leave out build files.
+2. With the `Workflow` tool, start one `agent(prompt, { model: 'opus', effort: 'high', phase: 'Extract' })` for each patch, all in `parallel(...)`. A fix of one file gets one reader. The prompt:
 
 ```
 You read one part of the engine diff for CBRD-<N> (engine PR #<PR>): the file <rundir>/diff-<dir>.patch.
@@ -185,16 +140,7 @@ A fix that opens a new parallel read path must be probed with SELECT ... FOR UPD
 Read only; do not edit files. Use tools/code-index/code-index <workspace> body <function> for context.
 ```
 
-3. The lead merges the tables, drops duplicates and unobservable rows (they become exclusion
-   reasons), and writes the coverage list of §3. Mark a row unreachable when SQL cannot get there: a
-   parallel scan opens only on the outermost spec, and `scan_ptr` / `dptr_list` subtrees (join inner
-   sides, correlated subqueries) are forced serial on every point
-   (`process_xasl_node_recursive_force_cannot_parallel`), so rows about their rescans are excluded (CBRD-27217).
-   An error path that needs one specific row to be the lost or duplicated one (unique violation, PK
-   NULL, FK orphan) is not deterministic across points when which rows are affected follows each
-   build's split and buffer: exclude it and judge by counts (CBRD-26799).
-   A loop over key-range predicates runs in predicate-number order, and the numbers follow ascending
-   selectivity: design its first, middle and last positions from default selectivities and confirm them
-   with `;plan detail` (CBRD-27100).
-   Write the merged list as `R<n> | condition (file:line) | case | exclusion`, so a later round can
-   replace rows by number. The lead, not the agents, decides what becomes a case.
+3. Merge the tables yourself and decide what becomes a case. Write `R<n> | condition (file:line) | case | exclusion`. Remove double rows. Unobservable rows become reasons.
+   - Unreachable by SQL: rescans of join inner sides and correlated subqueries in parallel. Those `scan_ptr` and `dptr_list` subtrees are forced serial (`process_xasl_node_recursive_force_cannot_parallel`) (CBRD-27217).
+   - Not deterministic: an error that needs one specific row to be lost or doubled (unique violation, PK NULL, FK orphan), when the split of the build selects that row. Judge by counts instead (CBRD-26799).
+   - A loop over key-range predicates runs in the order of ascending selectivity. Design its first, middle and last position from the default selectivities and confirm them with `;plan detail` (CBRD-27100).
