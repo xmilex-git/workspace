@@ -3,37 +3,30 @@ name: grill-with-tla
 description: A relentless interview to sharpen a CUBRID design, in which every decision is written into a TLA+ model that TLC and Apalache check before the next round (TLAPS proves it only on an explicit request), the glossary and ADRs are written as we go, and the CBRD issue is re-drafted from the verified spec. For a design that touches concurrency (ADR 0082; other designs go to grill-with-docs). Use when the user wants a CUBRID design, ticket or fix direction grilled against a TLA+ model ("TLA+로 grill", "설계를 TLA로 따져보자", "grill-with-tla").
 ---
 
-Call the Skill tool three times, for "grilling", "domain-modeling" and "cubrid-tla". Then run them
-as one loop over a single spec directory, `docs/tla/<CBRD-key or slug>/`:
+Call the Skill tool for "grilling", "domain-modeling" and "cubrid-tla". Run them as one loop over one spec directory, `docs/tla/<CBRD-key or slug>/`. `(P<n>)` points to the run in `PITFALLS.md`.
 
-- **The model is the design tree's ledger.** A settled decision is written into the spec the same
-  round (an action, a guard, a claim row in MAP.md). An open decision is a constant or a
-  nondeterministic choice, so TLC explores every option still on the table.
-- **Facts come from TLC, not from the user.** Before each round, run `tools/tla/tla-check` (intermediate mode + cache; skips scale/Apalache until `--final`) on the
-  directory. An option whose variant violates a locked claim is struck from the round with its
-  counterexample cited; a recommended answer names the cfg that supports it.
-- **A counterexample becomes a question.** When the correct variant fails, the next round asks the
-  decision the trace exposes, shown as numbered steps mapped to code (`file:function`) or SQL, in
-  Korean. Model errors are fixed silently; only real design choices reach the user.
-- **Claims are the user's.** Adding, dropping or weakening a claim, and every fairness or
-  environment assumption a liveness claim needs (cubrid-tla P7), is a decision put to the user,
-  never a fix made to get a pass.
-- **Terms.** Action and variable names use GLOSSARY.md's terms; a term the model forces to be
-  precise goes into GLOSSARY.md at once (domain-modeling).
-- **ADRs.** A decision that meets domain-modeling's three ADR conditions cites the spec directory,
-  the claim it settles and the `RESULT: OK` run that verified it.
-- **Performance designs.** A design whose options differ in engine performance (counters, atomics, shared state on a hot path, a cost the owner names) is read against the `cpp-perf-rules` skill before its first round: each option's row in the round's table carries the rule IDs it keeps or violates, with the address, `perf c2c` or microbenchmark number behind each, and the recommendation is argued from those rules. (P2)
-- **Tests.** When the design is implemented, its checks are CTP testcases (`cubrid-tc-author`), plus `unit_tests/fold/` items in the same change in a large program that already carries its own unit-test suite (the CAS fold map #618; never shell scripts under `tools/fold-v2/harness/`, #739); the verified spec stays in `docs/tla/<key>/` as the design's evidence and becomes no engine test (TLA+ path tests retired 2026-12-20, cubrid-unit-test P9). (P1)
+## The loop
 
-The session is done when the grilling frontier is empty, `tools/tla/tla-check --final docs/tla/<key>/`
-prints `RESULT: OK` (every claim with its mutant, scale and IndInv inductive; with `--prove` and its TLAPS
-obligations all proved only when the user asked for a proof, cubrid-tla P48), MAP.md has no
-blank row, and the user confirms the shared understanding. The verified spec is the abstract spec
-the implementation must later refine (cubrid-tla step 9).
+- **The model holds the decisions.** Write a settled decision into the spec in the same round: an action, a guard, a claim row in MAP.md. An open decision is a constant or a nondeterministic choice, so TLC explores each option.
+- **Facts come from TLC, not from the user.** Before each round, run `tools/tla/tla-check` on the directory (without `--final`). Strike an option that violates a locked claim, and cite its counterexample. A recommended answer names the cfg that supports it.
+- **A counterexample becomes a question.** When the correct variant fails, ask in the next round for the decision that the trace shows. Give the trace in Korean as numbered steps with `file:function` or SQL. Correct an error of the model without a question.
+- **Claims belong to the user.** Ask before you add, drop or weaken a claim, or add a fairness or environment assumption (cubrid-tla P7). Never change one to get a pass.
+- **Terms** of actions and variables are those of GLOSSARY.md. Write a term that the model makes precise into GLOSSARY.md at once.
+- **An ADR** cites the spec directory, the claim that it settles, and the `RESULT: OK` run.
+- **When the options differ in performance** (counters, atomics, shared state on a hot path), read the design against `cpp-perf-rules` before the first round. Each row of the options names the rule IDs that it keeps or violates, with a number (address, `perf c2c`, microbenchmark). Argue the recommendation from those rules. (P2)
 
-When the spec directory is a CBRD key, the session closes by re-drafting that issue from the verified
-spec: call the Skill tool for "cubrid-jira-issue-write" and write the body from MAP.md, not from the
-old body. The claims (C<n>) become the expected behavior, the settled decisions the fix direction,
-and each code mutant's counterexample the defect, retold as SQL or numbered steps mapped to code.
-`design.md` cites the spec directory and its `RESULT: OK` run. The draft is done when every claim
-and every settled decision appears in it; it stays a draft under that skill's output rule.
+## The end
+
+The session is complete when all of these hold:
+
+- no question of the grilling is open, and the user confirms the shared understanding,
+- `tools/tla/tla-check --final docs/tla/<key>/` prints `RESULT: OK` (`--prove` only when the user asked for a proof, cubrid-tla P48),
+- MAP.md has no blank row.
+
+**The issue.** When the directory is a CBRD key, write the issue again with "cubrid-jira-issue-write", from MAP.md and not from the old body.
+
+- The claims (C<n>) become the expected behavior, the settled decisions the direction of the fix, and the counterexample of each code mutant the defect, as SQL or numbered steps.
+- `design.md` cites the spec directory and its `RESULT: OK` run.
+- Every claim and every settled decision is in the draft. It stays a draft under the rule of that skill.
+
+**The implementation** must refine this spec (cubrid-tla step 9). Its checks are CTP testcases (`cubrid-tc-author`). Only the CAS fold program also gets `unit_tests/fold/` items (cubrid-unit-test P9). The spec stays in `docs/tla/<key>/` and becomes no engine test. (P1)
