@@ -1039,3 +1039,13 @@ is applied, and its provisional status is carried into what it decides.
   "where develop survives, ours survives". The user: "아니 여기서 죽는것도 oracle처럼 안죽게 처리하고 가는게 맞지". Oracle was
   then run in the same 2 GB with 96 sessions and went down as a whole; the user dropped the extra hard line that was
   being built: "오라클의 마지막선은 넣지마, 오라클이 죽으면 우리도 죽어도 돼".
+
+## A new failure is not handed to callers nobody has checked
+
+- **Rule:** a change that makes a shared function fail where it practically never failed before (an allocator that
+  returns NULL for a limit) counts every caller first; when the callers cannot all be shown to handle it, the failure is
+  opt-in (only a caller proven to handle it can get it) and the others stop at their next interrupt check. The third
+  defect of one cause ends fixing it caller by caller, also when the reviewer proposes the one-line fix.
+- **Case (2026-12-23, settled by the orchestrator):** PR 9330 refused blocks over `runtime_memory_limit`: a copy became
+  NULL without an error (hornetmj), a parallel `JSON_ARRAYAGG` crashed the server (own review), then
+  `CAST (json AS VARCHAR)` did (soheejung-cs), each after the previous one was fixed at its place.
