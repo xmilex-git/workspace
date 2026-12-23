@@ -1065,3 +1065,13 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-23, PR 9330):** keeping only 1 MiB at the end of a request cost short large-value SELECTs; the user first
   chose "keep what the last request used", which worked only as "the most of the last eight requests". Asked whether that
   was Oracle's way and told no, the user: "oracle대로가자 그냥. 큰값읽는거 굳이 빨라야하나."
+
+## On the runtime memory PR thread safety is proved by reading, not by TLC or Apalache
+
+- **Rule:** no TLC or Apalache run for CBRD-28848 (PR 9330). The session that wrote a concurrent change writes `threads.md`
+  (each shared variable with its readers, writers and guard; the interleavings tried against each property, with line
+  numbers; every way out: error, interrupt, failed allocation, disconnect, shutdown, recovery), and the session that
+  merges it reads the code for a breaking order before it opens that file. A run cut short is never called verified.
+  Other work keeps ADR 0082 until the user says otherwise.
+- **Case (2026-12-23):** the host stood at load 505 while model runs of two sessions went on. The user: "저 rtmem 관련한 tla
+  검사 전부 중단시켜, 너무 부하가 심해. 그냥 ai 모델이 멀티스레드 안전성 철저하게 보는식으로 해."
