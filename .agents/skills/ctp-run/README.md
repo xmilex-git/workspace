@@ -1,212 +1,128 @@
-# ctp-run — runtime and design notes
+# ctp-run: design of the runner
 
-The user-facing workflow is [SKILL.md](SKILL.md); the runs behind its rules are in [PITFALLS.md](PITFALLS.md).
-All commands below run from the standalone tooling repository, not an engine checkout.
+Read this before you change the runner, the split, the exclusions or the image. [SKILL.md](SKILL.md) has the use and the rules, [PITFALLS.md](PITFALLS.md) the incidents.
 
-## Image update (2026-11-18)
+## Files
 
-The default image is `docker.io/cubridci/cubridci:test_rl8.10`, pulled and run by
-full digest from `scripts/ctp_run.sh`: since 2026-11-18
-`sha256:16034cb1f0965880f62b8b95477c7a6bf6561e28701cfb9c01dbef7131830608` (built 2026-11-12),
-whose `/entrypoint.sh` is byte-identical to upstream test_rl8.10
-`268cda005373a44583e45717e050244e779db4da` (`docker/ci/docker-entrypoint.sh`). Over the
-September image (`sha256:79a344fc…`, upstream `452b7be0c`) it adds the split-CI verbs
-`cases`/`keep`/`results`/`evidence` (#127, #134, unused here), refuses a testcases
-checkout that does not land on a requested 40-hex sha, and pins the JDK (#141).
-The local additions were re-applied unchanged (same added lines).
-
-- [#120](https://github.com/CUBRID/cubridci/pull/120): prepare the node account's DB directory and ownership.
-- [#121](https://github.com/CUBRID/cubridci/pull/121): disable shell/rqg testcase updates and print start/end provenance.
-- [#123](https://github.com/CUBRID/cubridci/pull/123): common `TEST_SCENARIO` / `TEST_EXCLUDE` and fresh runtime confs.
-
-`scripts/entrypoint.sh` is that upstream version plus **only two HA additions**
-described below. It is bind-mounted over `/entrypoint.sh`; the image is never
-built locally. A host-built CUBRID install is copied into each shard. There is
-no local `Containerfile` to build.
-
-`--image <ref>` deliberately overrides the pinned default. Changing only the
-image to an older version does not roll back the entrypoint or option contract;
-restore those together. Old image layers are retained for rollback.
-
-## Scope and exclusion options
-
-```bash
-# Select the testcase ref explicitly. Each example selects one directory.
-TC_REF=develop just ctp sql _01_object/_01_type/_004_integer
-
-# Replace the default exclusions with a host file.
-TC_REF=develop EXCLUDE="$PWD/my-exclusions.txt" just ctp sql _01_object/_01_type/_004_integer
-
-# Explicitly disable exclusions, including the host planner's defaults.
-TC_REF=develop EXCLUDE='' just ctp sql _01_object/_01_type/_004_integer
-
-# Inspect a plan without launching CTP.
-TC_REF=develop CTP_ARGS='--dry-run' just ctp sql _01_object/_01_type/_004_integer
-```
-
-The runner uses `--only <scenario-relative-dir>` for the selected directories and
-`--exclude <host-file>` for the list. It applies both before planning and copying
-the shard. Each container receives `TEST_SCENARIO` naming the materialized suite
-root, plus `TEST_EXCLUDE` naming the staged list (`conf/ctprun_exclusions.txt`),
-or an empty value for explicit exclusion disabling. An unreadable list fails
-before container startup.
-
-| List entry | Meaning |
+| path | what |
 |---|---|
-| SQL/medium: `_01_object/.../cases/example.sql` | path relative to the suite root; omit `sql/` or `medium/` |
-| shell: `shell/_06_issues/.../cases/example.sh` | substring including the category prefix |
-| ha_shell: `HA/shell/.../cases/example.sh` | substring including the HA category prefix |
+| `scripts/ctp_run.sh` | the runner: split, mount, launch, aggregate, merge |
+| `scripts/ctp_rerun.sh` | finds the failed cases of a CI run and runs them as a subset |
+| `scripts/artifact_root.sh` | the run root, shared by all recipes (`CTP_ARTIFACT_MOUNT` moves it) |
+| `scripts/sweep_podman_scopes.sh` | removes empty podman scopes on a cgroup-v1 host |
+| `scripts/entrypoint.sh` | the upstream entrypoint plus two local HA hooks, bind-mounted over `/entrypoint.sh` |
+| `scripts/volatile_entry.sh` | mounts the volatile overlay, then runs `/entrypoint.sh` |
+| `scripts/harvest_weights.sh` | makes a timing table from a finished run |
+| `baseline_weights.tsv` | measured seconds for each sql case |
+| `colocate.tsv` | order-sensitive dirs that stay on one shard |
+| `split.tsv` | sql dirs that are cut into contiguous chunks of equal weight |
+| `dirsplit_exclusions.txt` | sql cases that only a dir-split run leaves out, each with its reason |
+| `plan_pin.tsv` | the verified 16-shard sql plan (cases dir → shard) |
+| `test/run_tests.sh` | all checks of the runner, with fixtures and without CTP |
 
-A custom list replaces, rather than augments, the default. To add exclusions,
-prepare a host file containing both the default entries and the additions.
-The SQL scenario remains the suite root inside each shard, so subset selection
-does not change the root against which SQL exclusions are interpreted.
-
-`--env TEST_SCENARIO` and `--env TEST_EXCLUDE` are rejected: a container-only
-change would bypass the host plan and its executed-count checks. Use the host
-options above. The retired `CTP_SCENARIO`, `CTP_EXCLUDE`, `SHELL_SCENARIO`,
-`HA_SCENARIO`, `MEMORY_SCENARIO` names also fail, including empty values.
-Other `--env NAME=VALUE` values still pass to every container, e.g.:
-
-```bash
-TC_REF=develop CTP_ARGS='--env CUBRID_WM_SORT_NEW=1' just ctp sql _01_object/_01_type/_004_integer
-```
-
-The image itself has a broader category API than this runner. In upstream,
-`jdbc` accepts neither scope option and `sql_by_cci` accepts only `TEST_SCENARIO`.
-See [Running part of a category](https://github.com/CUBRID/cubridci/blob/452b7be0cee601b9efd59a1d9c9faf89886d255f/README.md#running-part-of-a-category)
-for the other runners' exclusion semantics.
-
-## Runtime configuration and provenance
-
-Upstream copies `sql.conf`, `medium_dev.conf`, and `shell_ci.conf` to
-`sql_runtime.conf`, `medium_runtime.conf`, and `shell_runtime.conf` respectively.
-For HA it derives `ha_shell_ci.conf` from `shell_ci.conf`. Scope and source pinning
-change those generated files. `CONF=<cubrid.conf>` still merges engine parameters
-into the shard's source conf before upstream copies it; the host CTP is not edited.
-
-Look at `[scope]` and `[pin]` in `shard_N/console.log` and the generated conf to
-verify the effective values. Upstream prints `[provenance]` before and after CTP.
-Because shard copies do not include `.git`, git fields there can be `unknown`;
-the host `provenance.txt` / `provenance.tsv` records the selected source ref/SHA,
-CTP revision, install, image digest and exclusion option.
-
-## Volatile database dir (sql/medium)
-
-`ctp_run.sh` launches each sql/medium shard with `--cap-add SYS_ADMIN` and
-`--entrypoint /ctprun-volatile-entry.sh` (`scripts/volatile_entry.sh`, bind-mounted
-read-only). The wrapper runs this before the image's entrypoint:
-
-```bash
-mount -t overlay overlay \
-  -o volatile,lowerdir=/home/CUBRID/databases,upperdir=/ctprun-volatile/<name>/upper,workdir=/ctprun-volatile/<name>/work \
-  /home/CUBRID/databases
-```
-
-`/ctprun-volatile` is the host's `shard_N/volatile`. The wrapper then drops
-CAP_SYS_ADMIN with `setpriv --bounding-set=-sys_admin` and execs `/entrypoint.sh`.
-No podman upgrade and no rootful podman are needed. The `volatile` option is the
-kernel's (overlayfs, Linux 5.10+), and a rootless container may mount overlayfs
-inside its own user namespace (5.11+). Podman's own `-v src:dst:O` cannot pass
-`volatile`.
-
-Probe on this host (2026-09-24; kernel 6.9.4, podman 4.9.4, the pinned image):
-
-| | plain bind | volatile overlay |
-|---|---:|---:|
-| 5,000 autocommit INSERTs (csql, CS mode) | 9.08 s | 5.73 s |
-| device flushes during them | 5,642 | 59 |
-
-Two findings shape the code:
-
-- A mounted volatile workdir leaves `work/work/incompat/volatile`, and a second mount
-  on it is refused. Each shard therefore gets fresh dirs every run.
-- `work/work` is mode 000, which plain `rm -rf` cannot remove. Pruning falls back to
-  `podman unshare rm -rf`.
-
-`dd oflag=dsync` does not show the gain: an O_DSYNC write is synced by the upper
-filesystem itself. CUBRID calls fsync/fdatasync (`fileio_synchronize`), which is
-exactly what `volatile` skips.
-
-## Shell/HA locale baseline
-
-CTP removes generated locale libraries before each shell/HA case. A build already
-used for SQL can carry `cubrid_locales.txt` identical to `cubrid_locales.all.txt`;
-its enabled locales then require the deleted library even for ordinary utilities.
-The runner recognizes only that exact preset and clears its active entries in the
-private install copy, before CTP snapshots it. Built-in locales remain available.
-SQL/medium keep their full preset, and custom locale configurations are preserved.
-Locale-specific cases can still generate their own libraries. `--locale-dir` supplies
-a library and optional build script, not a locale configuration file.
-
-For that inherited preset, `--overlay` fails with a request to omit the flag;
-the shared source install is never normalized in place. `test/locale_staging_test.sh`
-exercises real shard construction followed by CTP-style deletion, including both
-HA install copies and preservation of SQL/medium/custom settings.
-
-## HA remote csql setup
-
-`just ctp ha_shell ...` derives the thin-csql broker port from CTP's
-`default.broker2.BROKER_PORT` and supplies it to both nodes' non-login SSH
-environments. Missing, duplicate, or invalid ports stop preparation. For folded
-clients, the runner patches only its private CTP helper copy to start the slave
-broker after HA configuration upload and heartbeat startup. These two additions
-remain local until the engine parameter and CTP support reach upstream.
-
-The pair has separate install and database copies. Mount each node's DB directory
-**over `$CUBRID/databases`**; an external container path is incompatible with HA
-scripts and cases that directly access that location. The upstream ownership fix
-continues to apply, but ownership alone cannot make a different path work.
-
-## Isolation and splitting
-
-CTP teardown kills processes by user/name. Every CTP execution therefore goes
-through `just ctp` / `just ctp-rerun` in private rootless-podman containers.
-Network, IPC, mount and cgroup namespaces are private; the common flags include
-`--cgroupns=private` for this Rocky 8 host. Raw podman probes without that flag
-can fail even when the runner works.
-
-SQL splits by cases directory by default (ADR 0017 D9), with measured per-case
-weights (`baseline_weights.tsv`) and greedy LPT balancing. A whole-suite run keeps
-the verified plan in `plan_pin.tsv` and places by LPT only the directories that
-plan does not know. `--by-category` restores the bulk split and `--by-case` is
-finer; `colocate.tsv` keeps registered case directories together and `split.tsv`
-cuts slow ones into contiguous chunks.
-Shell splits by test directory and copies shared helper directories alongside
-it. SQL/medium copy only assigned case files; shell/HA copy whole test directories
-with their answer files, helpers and source files.
-
-Default whole-suite concurrency is 16 for SQL, 7 for shell, 1 for subsets. Medium and
-HA always use one shard: medium mutates a shared dataset, and an HA shard is
-already a master/slave pair. The offline validator proves each planned case is
-assigned exactly once. SQL/medium executed totals must match the plan; shell/HA
-may skip cases by macro, but a run executing nothing is rejected.
-
-The selected exclusion list is snapshotted for planning and staged unchanged
-in every shard. SQL uses CTP's `containPath` rules; shell/HA use raw substring
-matching, including individual `.sh` entries. No complement-of-shard list is
-needed because unassigned test files/directories are not materialized.
-
-SQL/medium results can be merged into the host CTP webconsole result tree.
-`--no-webconsole` skips that merge. `--merge-only <finished-run-dir>` performs
-only the merge, without starting containers. Timing weights can be refreshed
-with `scripts/harvest_weights.sh` from a completed run.
-
-## Verification
+## Checks after a change
 
 ```bash
 bash .agents/skills/ctp-run/test/run_tests.sh
 ```
 
-This includes split invariants, the image scope contract, runtime conf isolation,
-unset/empty/custom exclusion planning, invalid-option rejection, and the two HA
-hooks. `test/image_contract_test.sh`, `test/locale_staging_test.sh`,
-`test/crash_loop_watchdog_test.sh` and `test/ha_shell_test.sh` use fixtures and
-never execute CTP. Scratch stays under `.git_ignored_dir/scratch/`.
+It covers the split, the runtime conf, the exclusions, invalid options and the HA hooks. `test/image_contract_test.sh`, `test/locale_staging_test.sh`, `test/crash_loop_watchdog_test.sh`, `test/tc_worktree_repo_key_test.sh` and `test/ha_shell_test.sh` use fixtures only.
 
-For an image update, also run small real SQL, shell and HA subsets via `just ctp`.
-Compare a SQL run with `EXCLUDE=''` to one with a custom list: excluded cases must
-be absent, actual totals must match the plan, and the source conf must remain
-unchanged by the entrypoint. For HA, verify both nodes and query results as well
-as the generated config and DB ownership. Inspect only containers owned by that
-run; keep other tasks' containers and host servers untouched.
+After an image update, fixtures are not sufficient. Also run small real sql, shell and HA subsets with `just ctp`:
+
+- Compare the number of executed cases with the plan.
+- Compare a sql run with `EXCLUDE=''` to one with a custom list: the excluded cases must be absent.
+- The source conf must be unchanged. For HA, check both nodes, the query results, the generated conf and the DB owner.
+- Inspect only the containers of that run.
+
+## Image
+
+- The image is `docker.io/cubridci/cubridci:test_rl8.10`, pinned by its full digest in `scripts/ctp_run.sh`. It is never built here, and there is no local `Containerfile`. The install is mounted from the host. It has gcc for locale and helper compilation.
+- Since 2026-11-18 the digest is `sha256:16034cb1f0965880f62b8b95477c7a6bf6561e28701cfb9c01dbef7131830608` (built 2026-11-12). Its `/entrypoint.sh` is equal to upstream test_rl8.10 `268cda005373a44583e45717e050244e779db4da` (`docker/ci/docker-entrypoint.sh`).
+- These parts come from upstream: the DB directory of the node account ([#120](https://github.com/CUBRID/cubridci/pull/120)), testcase source pinning and provenance ([#121](https://github.com/CUBRID/cubridci/pull/121)), and `TEST_SCENARIO` / `TEST_EXCLUDE` with fresh runtime confs ([#123](https://github.com/CUBRID/cubridci/pull/123)). The verbs `cases`/`keep`/`results`/`evidence` (#127, #134) are not used here. The JDK is pinned (#141).
+- `--image <ref>` overrides the default. To go back to an older image, also restore the entrypoint and the options of that time.
+- `jdbc` accepts no scope option and `sql_by_cci` only `TEST_SCENARIO`. See [Running part of a category](https://github.com/CUBRID/cubridci/blob/452b7be0cee601b9efd59a1d9c9faf89886d255f/README.md#running-part-of-a-category).
+
+## Scope and exclusions
+
+The host selects and splits the cases before the launch. Each container gets `TEST_SCENARIO` with the materialized suite root and `TEST_EXCLUDE` with the staged list (`conf/ctprun_exclusions.txt`). An override inside the container would not agree with the planned count, so the runner rejects these `--env` names. It also rejects the retired names `CTP_SCENARIO`, `CTP_EXCLUDE`, `SHELL_SCENARIO`, `HA_SCENARIO` and `MEMORY_SCENARIO`, also when they are empty. Every other `--env NAME=VALUE` goes to each container.
+
+```bash
+TC_REF=develop just ctp sql _01_object/_01_type/_004_integer
+TC_REF=develop EXCLUDE="$PWD/my-exclusions.txt" just ctp sql _01_object/_01_type/_004_integer
+TC_REF=develop EXCLUDE='' just ctp sql _01_object/_01_type/_004_integer
+TC_REF=develop CTP_ARGS='--dry-run' just ctp sql _01_object/_01_type/_004_integer
+TC_REF=develop CTP_ARGS='--env CUBRID_WM_SORT_NEW=1' just ctp sql _01_object/_01_type/_004_integer
+```
+
+| List entry | Meaning |
+|---|---|
+| sql, medium: `_01_object/.../cases/example.sql` | path relative to the suite root, by the `containPath` rules of CTP |
+| shell: `shell/_06_issues/.../cases/example.sh` | substring with the category prefix |
+| ha_shell: `HA/shell/.../cases/example.sh` | substring with the HA prefix |
+
+The default list of ha_repl is `sql/config/daily_regression_test_exclude_list_ha_repl.conf`.
+
+## Runtime conf
+
+- Upstream copies `sql.conf`, `medium_dev.conf` and `shell_ci.conf` to `sql_runtime.conf`, `medium_runtime.conf` and `shell_runtime.conf` (`conf/<suite>_runtime.conf`), and makes `ha_shell_ci.conf` from `shell_ci.conf`. Look at these files, not at the stock conf. The `[scope]`, `[pin]`, `[conf]` and `[provenance]` lines of `console.log` show the values.
+- `CONF=<cubrid.conf>` goes into the shard's source conf before that copy. The host CTP is not edited.
+- Shard copies have no `.git`, so upstream can print `unknown`. `provenance.tsv` of the host has the refs.
+- The pinned parameters (user decision, 2026-09) go into `[sql/cubrid.conf]` for sql and medium, which CTP reads for both, and into `[common]` of the install conf for shell and HA. They are applied before `CONF=`. Without them, the campaign conf of `just conf` would give `parallelism=24`.
+- `max_clients=20` applies only to sql and medium: 16 or more shards share a pids cgroup with `pids.max` 8192. 124 shell cases set `max_clients` themselves.
+
+## Split
+
+- **sql splits by cases dir** (user decision, 2026-09; ADR 0017 D9). Measured weights and greedy LPT balance the shards. `--by-category` gives the old bulk split, `--by-case` a finer one, `--no-split` ignores `split.tsv`.
+- A dir enters `split.tsv` only after its chunks passed on their own. Today it is only `_005_reorganization`.
+- shell and HA split by test dir, because the dir also has the answers, sources and helpers of the case. sql and medium copy only the assigned case files.
+- medium changes one shared dataset, shell_perf measures time, and an HA shard is a pair of containers. Therefore they have one shard.
+- **Cases that need the order of CI**:
+  - Session state, such as `last_insert_id()`: `colocate.tsv` pins the dir with its CI predecessor.
+  - Catalog order without ORDER BY (`_001_db_class/1003.sql`), or a hang that a fresh server causes (`_06_merge_statement/_20_adhoc_merge_1.sql`, xmilex-git/workspace#350): `dirsplit_exclusions.txt`. CI and `--by-category` keep these cases.
+- The plan is computed before `dirsplit_exclusions.txt` is applied. A new entry therefore moves no dir.
+- **The plan is pinned** (`plan_pin.tsv`, user decision 2026-09-24). A whole sql run on 16 shards keeps each known dir on its shard, and LPT places only the new dirs. A new dir of a colocate group goes to the shard of that group. A group whose pinned dirs are on different shards is placed as one.
+  - Not pinned: subsets, `--by-category`, `--by-case`, `CTP_ARGS=--no-plan-pin`, and another shard count.
+  - The runner warns when the heaviest shard is over 110% of the mean.
+- **To pin again**: run with `CTP_ARGS=--no-plan-pin`, verify that plan with two full runs, and copy its `<out>/plan_pin.tsv` over the bundled one. A case that fails in the same way on each run of the new plan goes into `colocate.tsv` or `dirsplit_exclusions.txt`.
+- The shard count is limited by free RAM (~3GB a shard) and by the pids cgroup (~400 a shard). When pids are short, the runner waits up to `CTP_PIDS_WAIT_SECS` (900) before it uses fewer shards.
+- A check proves that each planned case has exactly one shard. The executed sql and medium totals must equal the plan. Shell and HA can skip cases by macro, but a run that executes nothing is refused.
+- medium beside sql uses the same TC ref. It does not run with DIRS, `ctp-rerun` or `EXCLUDE`, because these are per suite. Its output is in `<artifact root>/medium-beside-sql-*.log`.
+- A lock for each repository protects the creation of worktrees. Worktrees are keyed by repository (`tc-worktrees/<repo>/<ref>`).
+
+## Volatile databases (sql, medium, shell)
+
+CTP makes its databases in an overlayfs with the kernel option `volatile`, so each fsync returns at once. The shard and its database are thrown away, so only a crash of the host could lose data. `CTP_VOLATILE=0` (or `--no-volatile` in `CTP_ARGS`) uses a plain bind.
+
+- The shard gets `--cap-add SYS_ADMIN` for the mount only. `scripts/volatile_entry.sh` mounts the overlay, looks for `volatile` in `/proc/self/mountinfo`, drops the capability with `setpriv --bounding-set=-sys_admin`, and runs `/entrypoint.sh`. A failed mount stops the shard.
+- Evidence: a `[volatile] /home/CUBRID/databases: overlayfs volatile` line at the top of `shard_N/console.log`, and `volatile=` in the provenance.
+- sql and medium: `/home/CUBRID/databases`. shell (user, 2026-10-20): the testcases copy (`/home/cubrid-testcases-private-ex`), `CUBRID_DATABASES` (`/home/CUBRID_DB`) and `$CUBRID/databases`. Writes are in `shard_N/volatile/<target with / as _>/upper/`.
+- Not with ha_shell, ha_repl or `--overlay`: two nodes cannot mount one workdir.
+- A used workdir refuses a second mount (`work/work/incompat/volatile`), so each run makes new dirs. Its `work/` has mode 000 and needs `podman unshare rm -rf`.
+- The mount needs Linux 5.11 or newer. Podman's `-v src:dst:O` cannot pass `volatile`.
+- On this host (2026-09-24), 5,000 autocommit INSERTs took 5.73 s instead of 9.08 s, with 59 device flushes instead of 5,642. `dd oflag=dsync` does not show the gain; CUBRID uses fsync and fdatasync (`fileio_synchronize`).
+
+## Shell and HA locale
+
+- CTP deletes the generated locale libraries before each shell and HA case. When `cubrid_locales.txt` equals `cubrid_locales.all.txt`, the runner clears its active entries in the private copy of the install. The built-in locales then work, and a case that needs more calls `do_make_locale`.
+- Shell and HA shards get no prebuilt `libcubrid_all_locales.so`, and the runner removes the early exit of `make_locale.sh` that `just install-locale` adds. Otherwise a case that builds the library again fails with "make_locale failed".
+- Both need a writable copy, so do not use `--overlay`. `--locale-dir` gives a library and a build script, not a locale conf.
+
+## HA pair
+
+- The master runs CTP. The slave runs the `node` mode of the image (sshd and a `qa` account). Each has its own copy of the install and of `CUBRID_DATABASES`.
+- Mount `CUBRID_DATABASES` at `$CUBRID/databases` in each node: CTP cleans that path between cases, with the replication logs.
+- `just ctp ha_shell ...` takes the thin-csql broker port from `default.broker2.BROKER_PORT` of CTP and gives it to both nodes. A missing, double or invalid port stops the run. For folded clients, the runner changes its private CTP copy to start the slave broker after the heartbeat. These two hooks are local until upstream has them.
+
+## Watchdogs
+
+- **Hang**: CTP has no timeout for a sql or medium case. When a shard prints nothing for `CTP_HANG_SECS`, the runner saves the `cub_server` stacks (`gdb thread apply all bt`), the jstack of CQT, `tranlist` and `lockdb`. Then it stops only that shard. The longest sql case takes 69 s.
+- **Cores**: the first core stops all shards, because a crash loop once wrote 1.1T. With `NO_ABORT_ON_CORE=1` (`--no-abort-on-core`), one shard stops after `CTP_CRASH_LOOP_CORES` cores without a passed case between them, or after `CTP_MAX_SHARD_CORES` in total. The disk floor always stops all shards.
+- The aggregate names a stopped shard (`STOPPED by a watchdog`, `STOPPED by the crash-loop watchdog`), and `<out>/.dead_shards` lists it.
+
+## Storage
+
+- Runs are on the NVMe home disk, because a run on the HDD spent most of its time in I/O. Cores are on the HDD (`CTP_CORE_STORE` moves them); `just ctp-prune` does not delete them.
+- At its end, a run deletes `shard_N/{CUBRID,CTP,testcases,CUBRID_DB}`. `--keep-copies` or `CTP_KEEP_COPIES=1` keeps them.
+- An interrupted run does the same in its EXIT trap (timing mark `interrupted_pruned`). The next run sweeps a killed one by its `runner.pid`, with its `ctprun_<run id>_*` containers. It does not touch a run that reached its prune step.
+- Merged reports are in `<run>/webconsole/`. `--no-webconsole` skips the merge, `--merge-only <finished-run-dir>` does only the merge.
