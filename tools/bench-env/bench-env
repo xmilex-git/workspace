@@ -64,7 +64,7 @@ check)
       END { printf "lib%s code %d/%d memory %d/%d MB %s", libs, con, coff, mon / 256, moff / 256, (coff > 0 || (moff > mon / 20 && moff > 16384)) ? "OFF-NODE" : "ok" }' "/proc/$p/numa_maps" 2> /dev/null) || continue
     [[ "$line" == *OFF-NODE ]] && rc=1
     l=$(awk '{ print $2 }' <<< "$line")
-    if [ "$c" = cub_server ] && [ -s "$S/installs" ] && ! while read -r i; do realpath "$i/lib/libcubrid.so"; done < "$S/installs" | grep -qxF -- "$l"; then
+    if [ "$c" = cub_server ] && [ -s "$S/installs" ] && ! while read -r i; do realpath "$i/lib/libcubrid.so"; done < "$S/installs" | grep -xF -- "$l" > /dev/null; then    # not -q: it would end the pipe early, and pipefail reads that as no match
       line+=" NOT-A-HELD-INSTALL"; rc=1
     fi
     echo "$p $c cpus $(awk '/Cpus_allowed_list/ { print $2 }' /proc/$p/status) $line"
