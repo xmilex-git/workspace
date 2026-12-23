@@ -19,7 +19,8 @@ no `src/` here. Read `.agents/AGENTS.md` (also `.claude/CLAUDE.md`) for the work
 ## The engine checkout
 
 - The working directory is this repository, not the engine. A tool that works on a checkout takes it as an argument and has no fallback:
-  `WORKSPACE="${1:?WORKSPACE required (pass the target CUBRID checkout)}"`. `cubrid-server-control` and `cubrid-deps-check` take it first.
+  `WORKSPACE="${1:?WORKSPACE required (pass the target CUBRID checkout)}"`. `cubrid-deps-check` takes it first.
+- `cubrid-server-control` works on the install in `$CUBRID`. Set `$CUBRID` before you call it.
 - `ctp-run` tests the install in `BUILD=` (default `$CUBRID`). It uses `WORKSPACE` only to find the TC ref. It keeps evidence in
   `/home/<user>/ctp-run-out/<tooling-repo>/` and cores in `/bench/hdd/core/ctp/<run>/`. `just ctp-prune` deletes old runs.
 

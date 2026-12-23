@@ -66,7 +66,7 @@ If you are not sure between 확인 필요 and skip, send it.
 
 ## 3. Send
 
-Send one SendMessage with every event, in Korean, to the session that `session=` names in `.git_ignored_dir/scratch/orchestrate/orchestrator`. Load the tool with ToolSearch `select:SendMessage`.
+Send one SendMessage with every event, in ASD-STE100 English (the labels and quotes stay Korean), to the session that `session=` names in `.git_ignored_dir/scratch/orchestrate/orchestrator`. Load the tool with ToolSearch `select:SendMessage`.
 
 ```
 [notify] 알림 <n>건: <labels with counts, e.g. CI 실패 1, 증분 리뷰 요청 1, 확인 필요 2>

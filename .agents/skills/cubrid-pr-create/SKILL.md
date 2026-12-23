@@ -1,6 +1,6 @@
 ---
 name: cubrid-pr-create
-description: Open a GitHub pull request for the CUBRID project. Use this when the user wants to create a PR for their CUBRID changes.
+description: Open a GitHub pull request for the CUBRID project. Use this when the user wants to create a PR for their CUBRID changes ('PR 만들어', 'PR 올려', '풀리퀘').
 ---
 
 # CUBRID PR creator
