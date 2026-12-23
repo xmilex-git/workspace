@@ -101,7 +101,7 @@ _Avoid_: 런타임 해시 상태, hash: true/partial
 _Avoid_: 리스트 병합(복사 경로와 이어붙이기 경로를 뭉뚱그림), swap
 
 **TPC-H SF10 측정 자산**:
-이 호스트의 TPC-H SF10 측정 자산 — `~/databases/tpch/`의 DB `tpch_sf10`(`CUBRID_DATABASES=~/databases/tpch`, 자체 `databases.txt`), 측정 conf `conf/tpch.conf`, 러너 `run_tpch.sh`, 질의 `tpch-sspq/queries/`. 적재 빌드·출처는 그 디렉터리의 `README.md`에 있고, 온디스크 포맷이 바뀐 빌드로 재는 측정에는 재적재가 선행돼야 한다 — 새 코드는 레거시 체인을 손상으로 취급하고, release는 assert 없이 오독하거나(CBRD-24094 2026-08-27, CBRD-26459 2026-09-22 뒤의 옛 `tpch_sf10`은 -1381로 부팅 거부) 아예 부팅을 거부한다. 재적재는 CS 모드 빠른 경로(`loaddb_worker_count=32`, PK·FK를 `-i` 단계로 옮겨 `--no-logging-index`)로 약 5분이며, 적재용 `conf/load.conf`·측정용 `conf/tpch.conf`(data_buffer 16G)는 `CUBRID_CONF_FILE=`로 지정해 install의 conf를 건드리지 않는다. 포트 등록은 `1706 tpch_shared`.
+이 호스트의 TPC-H SF10 측정 자산 — `~/databases/tpch/`의 DB `tpch_sf10`(`CUBRID_DATABASES=~/databases/tpch`, 자체 `databases.txt`), 측정 conf `conf/tpch.conf`, 러너 `run_tpch.sh`, 질의 `tpch-sspq/queries/`. 적재 빌드·출처는 그 디렉터리의 `README.md`에 있고, 온디스크 포맷이 바뀐 빌드로 재는 측정에는 재적재가 선행돼야 한다 — 새 코드는 레거시 체인을 손상으로 취급하고, release는 assert 없이 오독하거나(CBRD-24094 2026-08-27, CBRD-26459 2026-09-22 뒤의 옛 `tpch_sf10`은 -1381로 부팅 거부) 아예 부팅을 거부한다. 재적재는 CS 모드 빠른 경로(`loaddb_worker_count=32`, PK·FK를 `-i` 단계로 옮김)로 하며, 적재용 `conf/load.conf`·측정용 `conf/tpch.conf`(data_buffer 16G)는 `CUBRID_CONF_FILE=`로 지정해 install의 conf를 건드리지 않는다. 포트 등록은 `1706 tpch_shared`.
 _Avoid_: `~/databases/pr7866`(2026-10-11 삭제)·`.git_ignored_dir/conf/pr7866.conf`(옛 측정 conf)·`tpch-sspq/harness/`(옛 하네스), DB `tpch_sf10_q1`, `.vscode/TPC-H`
 
 **신선한 체크포인트 (fresh checkpoint)**:

@@ -72,6 +72,10 @@ reports as not found.
 - **`rm -rf` takes only literal absolute paths** written out in full in the command — no variables (not even `${X:?}`), no globs, no command substitution, no loops or `xargs`. List multiple targets literally; for rootless-overlay dirs plain `rm` cannot remove, use `podman unshare rm -rf <literal path>`.
 - Read `.agents/AGENTS.md` (symlinked as `.claude/CLAUDE.md`) for operating principles, verification gates, and coding/review rules.
 
+## The host
+
+`docs/agents/dev-host.md`: CPU and memory limits by the time of day, disks, cores, timers that delete files, benchmark data.
+
 ## Agent skills
 
 ### Issue tracker

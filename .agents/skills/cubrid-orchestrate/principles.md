@@ -1085,3 +1085,14 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-23, CBRD-29235):** QA reported a bitmap heap scan 1.27 times slower at one marked row a page, measured
   warm. Warm, key order was 2.15 times cheaper; the first cold runs pointed the other way. The user: "디스크에서 읽는다는
   기준으로 옵티마이저가 동작해야해. 오라클은 그렇게 하고있어. ... 성능 또한 cold 기준으로 재야한다는식으로 답할수있겠네."
+
+## Memory holds what is owed; what lasts becomes guidance
+
+- **Rule:** a fact, rule or decision that outlives one piece of work is written into the guidance (AGENTS.md, a skill,
+  `principles.md`, `docs/agents/dev-host.md`, `GLOSSARY.md`) and leaves auto-memory; finished records go to
+  `.git_ignored_dir/archive/`, not into memory. When a later decision of the user replaces a rule, the rule itself is
+  rewritten the same day, and an outside event that ends a rule (a merged PR that removes an option) is looked for in
+  the guidance when it is reported.
+- **Case (2026-12-23):** an audit the user asked for found 617 KB of memory in 69 files, three weeks of finished sessions
+  listed as running, a promised follow-up missed on the day its PR merged, and AGENTS.md naming a loaddb option removed that
+  day. The user: "메모리 거의 다 없애고 지침화해."

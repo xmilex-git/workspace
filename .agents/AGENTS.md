@@ -17,7 +17,7 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 - **Division of labor**:
   - The lead runs everything itself via the justfile and skills — never delegate builds, smoke, CTP, benchmarks, or analysis to subagent workers.
   - **Smoke** (loop feedback, not gate evidence): `-fsyntax-only`, `cubrid-server-control` on a claimed port, small csql/SA queries, gdb; write output to scratch, stop servers and release ports, rerun smoke on the gated build.
-  - **Long runs**: incremental builds, smoke, and targeted CTP run in foreground; fresh builds, whole CTP suites, benchmarks, and large loads run with `run_in_background` (wait via reactive notification, no polling).
+  - **Heavy work** (every engine build, CTP, load test, timing, large load) runs as `tools/heavy/heavy build|test|all <command>` with `run_in_background` (wait for the notification, no polling), in every session, orchestrated or not; smoke and a single short csql run in the foreground. CPU and memory limits of this host change with the time of day: `docs/agents/dev-host.md`.
   - Spawn subagents only when the user explicitly requests one (or `cubrid-tc-author` §4 code reading). Outside `cubrid-orchestrate` (ADR 0094), do not use hc or other multiplexers to host work.
 - **CTP execution (containers only)**: Run every CTP suite or subset via `just ctp <sql|medium|shell|ha_shell> [DIRS...]` or `just ctp-rerun <CI URL>` — never host `ctp.sh` (its teardown `pkill`s every `cub_*` of this user, ADR 0017). Always specify `PR=<n>`, `TC_REF=<ref>`, or `WORKSPACE`; never shard `medium` or `ha_shell`.
 
@@ -25,13 +25,13 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 
 ### Lessons, Memory, and Repo Hygiene
 - Skill lessons live in `<skill>/PITFALLS.md` (case) + `<skill>/SKILL.md` (verbatim rule; `tools/skills/check-pitfalls-drift.sh`) per ADR 0033; retire rules once scripts enforce them or workflows end. Engine facts go in `GLOSSARY.md` or the owning skill.
-- Auto-memory (`MEMORY.md`) holds only host/baseline facts, active WIP, and a parking-lot link. Delete state files once closed/merged in trackers, and do not keep completed PR review states in memory (reports live in `.claude/review/PR-<N>/`).
+- Auto-memory holds only what is still owed: the state of live work, `orchestrate-pending.md`, and facts this public repository may not carry (`private-references.md`, `team-members.md`). Whatever holds beyond one piece of work goes into the guidance instead: a rule into this file or its skill, a decision into `principles.md` or an ADR, a host fact into `docs/agents/dev-host.md`, an engine fact into `GLOSSARY.md`. A state file is rewritten, not appended to: a decision that replaces another deletes it there. The file goes the moment its tracker closes, and a parked issue lives in its tracker, not in memory. `tools/skills/check-memory.sh` (in `just hygiene-check`) warns when a file outgrows this.
 - Stage tooling-repo edits file by file (never touch other sessions' uncommitted files), `git pull --rebase origin main`, then push. Run `just hygiene-check` after workspace/skill changes.
 - A new tooling script is bash; Python only where shell gets convoluted (JSON parsing, persistent state), with the reason on the script's first comment line. Existing Python tools stay (user 2026-12-17).
 
 ### Communication
 - Address the user (questions, recommendations, status) in Korean. Use 파티션 프루닝 (never 가지치기) and 배치 조인 (never 묶음 조인).
-- Settle technical questions yourself — spec readings, design, severity, problem verdicts, measurement method — weighing what serves CUBRID as a company and the developers who use, read and maintain the code, and report the decision with its evidence; ask the user only what is theirs as owner (a merge, assigning or requesting other people, the product direction itself), with concrete SQL (develop vs change, why they differ) in one short question, and continue independent work while waiting.
+- Settle technical questions yourself (in a grilling the user started, the whole round goes to the user as the skill says; outside one, this line holds) — spec readings, design, severity, problem verdicts, measurement method — weighing what serves CUBRID as a company and the developers who use, read and maintain the code, and report the decision with its evidence; ask the user only what is theirs as owner (a merge, assigning or requesting other people, the product direction itself), with concrete SQL (develop vs change, why they differ) in one short question, and continue independent work while waiting.
 - Follow the user's decisions and the house rules; when you judge one wrong, keep following it and propose the change with evidence.
 - Reports state verified facts (SHAs, counts, run IDs, exact scope checked), never time estimates; never present a partial pass as a pass. Answer "Did you change X?" with git evidence first.
 - Reuse and cite existing baselines; wire newly created issues/sub-issues before reporting. Install host tools via nix, never dnf/downloads/source builds.
@@ -44,13 +44,13 @@ Reason and judge on the premise that you, the agent, surpass the human manager i
 - Confirmed grilled plans are not re-grilled; resume at the next pending step.
 
 ### Gates and Verification
-- Never stack commits on an ungated commit; two failed fixes on one regression stop work and re-plan (fix the shared producer, not consumers — `cubrid-diagnose` P10).
+- Never stack commits on an ungated commit; the one exception is a PR that several sessions write for, where the one verifying session merges the handed-over commits one by one, tests each and drops a bad one (`cubrid-orchestrate` P56). Two failed fixes on one regression stop work and re-plan (fix the shared producer, not consumers — `cubrid-diagnose` P10).
 - Verify develop claims on a develop build with a discriminating row; count diff lines or show the full diff (`head -N` proves nothing past N). Verify external reviews finding-by-finding before editing.
 - `cubrid checkdb` is not a correctness test (use only for index-structure work on a small DB and name it); correctness means comparing query results. Index paths require sargable predicate + `;plan simple` (`INDEX SCAN`) evidence.
-- Judge performance by wall time on `cubrid-perf-server` (ADR 0081); any cycles or wall time taken on this host comes from inside a `tools/bench-env/bench-env` environment (one NUMA node, own cpuset, code pages held; `cubrid-diagnose` P46). Keep `data_buffer_size=512M` for CTP/smoke/shell; reserve the 16G/parallelism=16/DWB-off conf for TPC-H only.
+- Judge performance by a repeated measurement on this host, which is final (user 2026-12-22): builds alternated in one turn, at least three rounds and more until the difference stands clear of the spread, reported as median, spread and load, inside a `tools/bench-env/bench-env` environment (one NUMA node, own cpuset, code pages held; `cubrid-diagnose` P46). `cubrid-perf-server` is for a run the user asks for there or one this host cannot hold; nothing waits for its hours. Whether the optimizer picked the right plan is judged on cold runs (reads from disk). Keep `data_buffer_size=512M` for CTP/smoke/shell; reserve the 16G/parallelism=16/DWB-off conf for TPC-H only.
 - Minimum verification for new/changed paths: optdebug + release green; fail-before then PASS; CS-mode optdebug live run (no assert/crash/tracker leak); zero orphan temp files after normal/abnormal/`kill -9` exits; tree restored, daemons stopped, `libcubrid` fingerprint recorded.
 - Run a memory check on every CUBRID source change: rerun smoke on optdebug install copy with `use_system_malloc=yes` and `MALLOC_CHECK_=3 MALLOC_PERTURB_=165` (`cubrid-diagnose` P19).
-- Estimate and cap size before creating large DBs/backups; load large DBs in CS mode split as schema → data → `cubrid loaddb -i <index.sql> --no-logging-index`, followed by a full backup.
+- Estimate and cap size before creating large DBs/backups; load large DBs in CS mode split as schema → data → `cubrid loaddb -i <index.sql>` (`--no-logging-index` is gone since CBRD-28926, 2026-12-23).
 
 ### Engine Edits
 - Comments carry no internal design tags (`D-70`, `workspace #NNN`, census counts) and do not mention "develop"; JIRA keys and public PR numbers are fine. Comment-only edits skip builds (`cubrid-build` P7).

@@ -2,7 +2,7 @@
 # Runs through perfsrv.sh exec, which sets CUBRID to the pushed install and OUT to the run's out/:
 #   perfsrv.sh exec <run> <sha12> "$(cat scripts/load-sf10.sh)"
 # Volumes as QAHome (data 10G x4, temp 5G x1); the DWB is on for createdb/addvoldb, off for the load, on again at the end.
-# SA mode, one table after another, so each table's sectors stay contiguous (P8); SA ignores --no-logging-index.
+# SA mode, one table after another, so each table's sectors stay contiguous (P8).
 # Nothing else runs in the container meanwhile: the SA process holds data_buffer_size (P9).
 set -euo pipefail
 export CUBRID_DATABASES=/home/cubrid/databases

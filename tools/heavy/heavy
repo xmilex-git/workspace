@@ -17,8 +17,9 @@ field () { sed -n "$1p" "$2" 2> /dev/null; }    # a state file: kind, runs or wa
 running () { local f; for f in $(alive); do [ "$(field 1 "$f") $(field 2 "$f")" = "$1 runs" ] && echo "${f##*/}"; done; return 0; }
 busy () { awk -v l=" $(expand < $CPUSET/cpuset.cpus | paste -sd' ') " '/^cpu[0-9]/ { if (index (l, " " substr ($1, 4) " ")) s += $2 + $3 + $4 + $7 + $8 + $9 } END { print s }' /proc/stat; }
 lanes () {    # CPUs of ours that other containers leave free / 16, and 16 GB of free memory for each
-  local n=$(expand < $CPUSET/cpuset.cpus | wc -l) b0=$(busy) u0=$(cat $USAGE) b1 u1 m; sleep 1; b1=$(busy); u1=$(cat $USAGE)
+  local n=$(expand < $CPUSET/cpuset.cpus | wc -l) b0=$(busy) u0=$(cat $USAGE) b1 u1 m own; sleep 1; b1=$(busy); u1=$(cat $USAGE)
   m=$(for i in $(expand < $CPUSET/cpuset.mems); do cat /sys/devices/system/node/node$i/meminfo; done | awk '/MemFree|[Aa]ctive\(file\)|SReclaimable/ { s += $4 } END { print int (s / 1048576) }')
+  own=$(awk -v l="$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)" '$1 == "total_rss" { print int ((l - $2) / 1073741824) }' /sys/fs/cgroup/memory/memory.stat); [ "$own" -ge "$m" ] || m=$own    # our own limit, which changes with the hour too
   awk -v n="$n" -v b="$((b1 - b0))" -v u="$((u1 - u0))" -v m="$m" -v max=$MAX 'BEGIN { o = b / 100 - u / 1e9; k = int ((n - (o > 1 ? o : 0) + 2) / 16); if (k > int (m / 16)) k = int (m / 16); print (k < 1) ? 1 : (k > max) ? max : k }'; }
 build_cpus () {    # every core no bench-env holds; beside a test that opened none, the upper half of the cores
   local all held; all=$(expand < $CPUSET/cpuset.cpus | sort -n)
@@ -57,6 +58,7 @@ fi
 state runs; rc=0
 if [ $kind = build ]; then
   c=$(build_cpus); n=$(tr ',' '\n' <<< "$c" | wc -l); b=$(running build | wc -l); export HEAVY_JOBS=$((n / b < 8 ? 8 : n / b))
+  export JOBS=$HEAVY_JOBS LOAD_THROTTLE=0    # the lane already shares the CPUs; the load average counts other containers
   taskset -cp "$c" $$ > /dev/null; set -- nice -n 19 "$@"
 else repin; fi
 "$@" 7>&- 8>&- 9>&- 20>&- 21>&- 22>&- 23>&- 24>&- 25>&- 26>&- 27>&- || rc=$?
