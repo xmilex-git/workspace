@@ -7,173 +7,100 @@ allowed-tools: Bash(just *), Bash(tools/unit-select/*), Bash(tools/code-index/*)
 
 # CUBRID unit tests
 
-This file is the route. `LAYERS.md` holds the fixtures and the patterns of each layer with the develop and fork
-files to copy, `SELECT.md` the selective run (coverage map, selection rules, measurements). The run behind every
-`(P<n>)` is in `PITFALLS.md`; a new lesson goes there as a case under its rule, or as a new rule whose sentence goes
-into this file (or the reference file it belongs to) in the same commit (`tools/skills/check-pitfalls-drift.sh .agents/skills/cubrid-unit-test`).
+`(P<n>)` points to the incident in `PITFALLS.md`. Read a reference file at its case:
 
-Unit tests add to the release and optdebug builds, the containerized CTP suites and the task-specific runtime
-checks; they never replace them (AGENTS.md, CUBRID validation policy). gha-ci does not run them.
+- `LAYERS.md`: before you write a test. It has the environments, fixtures, CMake and timing patterns to copy.
+- `SELECT.md`: when `just unit-select` or `just unit-map` gives a result that you must judge, or when you change the tool.
+- `FOLD.md`: before you build, run or write items of `unit_tests/fold`.
 
-Unit tests are written only for a large program that already carries its own unit-test suite (the CAS fold map #618: `unit_tests/fold`; the query executor refactor EPIC CBRD-28929: `unit_tests/exec`). Any other change (a CBRD fix or improvement) is verified by its builds, smoke, CTP and memory check and ends with CTP testcases (`cubrid-tc-author`): no unit test and no unit-test framework in its PR. No change carries TLA+ path tests: a verified TLA+ model stays in `docs/tla/<key>/` with its TLC, Apalache and trace-validation results (`cubrid-tla`), and the path-test records in older MAP.md files are history. (P9)
+**Only two programs have unit tests**: the CAS fold (`unit_tests/fold`) and the query executor EPIC CBRD-28929 (`unit_tests/exec`). Every other change ends with CTP testcases (`cubrid-tc-author`), without a unit test or a test framework in its PR. No change carries TLA+ path tests. (P9)
+
+Unit tests add to the builds, CTP, runtime checks and the memory check of the smoke. They never replace them. gha-ci does not run them.
 
 ## Terms
 
-- **Item**: one ctest test (`add_test`); the unit the selective run picks, `ctest -R` runs and a report counts.
-- **Layer**: what an item boots — nothing (pure logic), an in-process server (`SA_MODE`, `SERVER_MODE`, SQL through
-  the SA client), a client library (`CS_MODE`), or installed programs on a database of its own.
-- **Fixture**: what an item needs before it runs (a database, tables, a CUBRID root), as ctest
-  `FIXTURES_SETUP`/`FIXTURES_REQUIRED` items or as a GoogleTest environment.
-- **Selective run**: running only the items the change touches, as `unit-select` decides from the diff: the build
-  graph and the labels for test files, the recorded coverage for engine functions.
-- **Boot path**: a changed function (or engine header) that more than 30 % of the items execute; the selective run
-  takes one item of each label from them.
-- **Coverage map**: per item, the functions (file, lines, name) it executed on a coverage build at one commit.
-- **Changed function**: a function whose code lines differ between `<base>` and the change; comments and blank
-  space are not code.
+- **Item**: one ctest test (`add_test`).
+- **Layer**: what an item boots: nothing, an in-process server, a client library, or installed programs on their own database.
+- **Fixture**: what an item needs before it runs, as ctest `FIXTURES_SETUP`/`FIXTURES_REQUIRED` items or a GoogleTest environment.
+- **Selective run**: only the items that the change touches, as `just unit-select` decides from the diff.
+- **Coverage map**: for each item, the functions that it executed on a coverage build of one commit.
+- **Boot path**: a function that more than 30 % of the items execute.
 
-## Format: GoogleTest, the shape of unit_tests/oos
+## Write a test
 
-- A new unit test is GoogleTest C++ in the shape of `unit_tests/oos` and `unit_tests/fold`: one case is one `TEST`,
-  the server, broker or database comes up in a fixture or a `::testing::Environment`, and a script runs only as a
-  fixture or a driver; only what C++ cannot drive (a JDBC driver's own behaviour) stays in its language as a ctest
-  item. A module that already uses Catch2 or its own `main` keeps its framework (`unit_tests/AGENTS.md`). (P1)
-- A check is `EXPECT_*`/`ASSERT_*`, never `assert`: release builds define `NDEBUG` and the test passes whatever
-  happens. (P2)
-- Files `test_<module>_<feature>.cpp`, each with its own `main ()` calling `::testing::InitGoogleTest` and
-  installing the environment of its layer; link `GTest::gtest`, not `gtest_main`. Guard the GoogleTest
-  `FetchContent` with `if(NOT TARGET GTest::gtest)` so modules can be enabled together.
-- A file-static engine function is reached through a `bridge_<name> ()` in the engine source under
-  `#if defined (CUBRID_UNIT_TEST_ENABLED)`; a class's private state through a `bridge_*` member under the same guard.
-  The bridge calls the code, never a copy of it: code the test needs to call separately is extracted into one
-  function that both the engine and the bridge call. (P3)
+- Write GoogleTest C++ in the shape of `unit_tests/oos` and `unit_tests/fold`: one case is one `TEST`. A fixture or a `::testing::Environment` starts the server, broker or database. A script is only a fixture or a driver. A module that already uses Catch2 or its own `main` keeps it (`unit_tests/AGENTS.md`). (P1)
+- Check with `EXPECT_*`/`ASSERT_*`, never with `assert`: `NDEBUG` removes it in release. (P2)
+- Name files `test_<module>_<feature>.cpp`. Each has its own `main ()` with `::testing::InitGoogleTest` and the environment of its layer. Link `GTest::gtest`, not `gtest_main`. Put `if(NOT TARGET GTest::gtest)` around the `FetchContent`.
+- Reach a file-static function through a `bridge_<name> ()` in the engine source, under `#if defined (CUBRID_UNIT_TEST_ENABLED)`. Reach private state through a `bridge_*` member. The bridge calls the code, never a copy. If the test needs a part of a function, extract it into one function that the engine also calls. (P3)
+- Pick the lowest layer that reaches the code (`LAYERS.md`).
+- Give a test that writes its CUBRID installation a unit install of its own. A new module gives each binary its own CUBRID root (`fold_test_env.hpp`), so nothing writes the install. (P4)
+- A test that turns logging off, kills a writer or damages its database owns that database (`FIXTURES_SETUP` / `FIXTURES_CLEANUP` pair). All other tests of a module share one fixture database.
 
-## Layers and fixtures
+**Items**
 
-Pick the lowest layer that reaches the code. `LAYERS.md` has the environment classes and the files to copy.
+- One item covers one feature. Split a large binary into items with `--gtest_filter`. Put cases that need the same booted state into one item; do not merge features. (P5)
+- Each item has a `TIMEOUT` from 1 to 60 seconds, which the configure step checks (`oos_check_test_timeouts`, `fold_check_test_timeouts`). Its `LABELS` name the module and the bundle.
+- Each item of a new module has an `_mc` twin: the same command with `MALLOC_CHECK_=3 MALLOC_PERTURB_=165`, and `CUBRID_USE_SYSTEM_MALLOC=yes` when it starts a server.
+- Do not use `GTEST_SKIP` for a missing prerequisite. The fixture gives it, or the item fails.
+- Always run `ctest` with `--no-tests=error`. (P6)
 
-| Layer | Environment | Fixture | Copy |
-|---|---|---|---|
-| pure logic | none | none | `oos/test_oos_record_flags.cpp` |
-| `SA_MODE` storage | `ServerEnv` | shared `unittestdb`, `RESOURCE_LOCK OOS_SHARED_UNITTESTDB` | `oos/test_oos_delete.cpp` |
-| `SERVER_MODE` (MVCC, threads, vacuum) | `ServerModeEnv` | shared `unittestdb`, `RUN_SERIAL TRUE` | `oos/test_oos_server.cpp` |
-| SQL through the SA client | `SqlServerEnv` | shared `unittestdb`, `RUN_SERIAL TRUE` | `oos/sql/test_oos_sql_crud.cpp` |
-| `CS_MODE` client library | none | none | `oos/test_oos_sql_log_cache.cpp` |
-| own database (crash, no logging, damage) | none; a forked child boots | `setup_isolated_db.sh <db>` pair, `RESOURCE_LOCK OOS_DATABASES_REGISTRY` | `oos/test_oos_server_crash_recovery.cpp` |
-| installed programs, server and broker | `fold_test_env.hpp` | a CUBRID root of its own per binary, a port slot `RESOURCE_LOCK` | `fold/test_fold_thin_csql.cpp` (fork) |
+**Timing.** Use the first of these that works (`LAYERS.md` has the code):
 
-- A test that writes its CUBRID installation (OOS fixtures edit `$CUBRID/conf/cubrid.conf` and register databases)
-  runs only on a unit install of its own; a new module gives each binary a CUBRID root of its own instead
-  (`fold_test_env.hpp`: conf, var, log, tmp and databases real, the rest linked into the install), so the install
-  is never written and items run side by side. (P4)
-- A test that turns logging off, kills a writer, or damages its database owns its database (`FIXTURES_SETUP` /
-  `FIXTURES_CLEANUP` pair); everything else shares one fixture database per module.
+1. a hook under `CUBRID_UNIT_TEST_ENABLED` that holds or fails the point,
+2. a parameter through the environment (`CUBRID_PAGE_LATCH_TIMEOUT_IN_MSECS=2000`, `CUBRID_VACUUM_WORKER_COUNT=1`, `CUBRID_FAULT_INJECTION_IDS=800000`),
+3. a crash in a forked child and the restart in the next child,
+4. a poll of the visible result until a deadline (`wait_for_vacuum (pred, timeout)`). Never use a bare `sleep` before an assertion.
 
-## Items: small enough to be selected
+**Special cases**
 
-- One ctest item covers one feature: a binary per feature, or one binary registered as several items by
-  `--gtest_filter`; an item that runs every case of a large file is picked by every change to that file and defeats
-  the selective run. A fixture's boot cost is shared by putting the cases that need the same booted state in one
-  item, not by merging features. (P5)
-- Every item has a `TIMEOUT` from 1 to 60 seconds, checked at configure by a deferred function
-  (`oos_check_test_timeouts`, `fold_check_test_timeouts`), and a `LABELS` naming its module and its bundle (the
-  test binary of a fold item; the configure check refuses an item with fewer than two labels), which `unit-select`
-  samples by: of an item's labels, the one fewest items carry (ctest sorts labels).
-- Every item of a new module has an `_mc` twin: the same command under `MALLOC_CHECK_=3 MALLOC_PERTURB_=165`
-  (and `CUBRID_USE_SYSTEM_MALLOC=yes` / `use_system_malloc=yes` in its own root when it starts a server).
-- A skipped case is a failure: no `GTEST_SKIP` for a missing prerequisite; the fixture provides it or the item
-  fails.
-- `ctest` always runs with `--no-tests=error`: a regex that matches nothing prints "No tests were found!!!" and
-  exits 0. (P6)
-
-## Timing-dependent cases, deterministically
-
-In this order (`LAYERS.md` has the code of each):
-1. A hook in the code under `CUBRID_UNIT_TEST_ENABLED` that holds or fails the interleaving point
-   (`oos_test_set_reclaim_postpone_hook`).
-2. A parameter through the environment: the server reads `CUBRID_<PARAMETER>` at every parameter load
-   (`CUBRID_PAGE_LATCH_TIMEOUT_IN_MSECS=2000`, `CUBRID_VACUUM_WORKER_COUNT=1` in `ENVIRONMENT`), and fault
-   injection ids (`CUBRID_FAULT_INJECTION_IDS=800000`).
-3. A crash in a forked child, the restart in the next child.
-4. A poll of the observable outcome until a deadline (`wait_for_vacuum (pred, timeout)`), never a bare `sleep`
-   followed by an assertion.
-
-A test that changes a system parameter for its own process sets it with `prm_set_<type>_value ()` and puts the old value back when it ends: `sysprm_set_force ()` stores a value that the next parameter load applies, so a read in the same process still returns the old one. (P63)
-
-A test that reads a statement after it ran (its `xasl_id`, then what the plan cache keeps of it) executes it with `db_execute_and_keep_statement ()`: `db_execute_statement ()` frees the statement, and `session->statements[stmt - 1]` is gone when it returns. (P64)
-
-A fold test that holds statements to observe them (long `sleep`s) ends them itself with `cubrid killtran --kill-transaction-index` of the indexes `tranlist` shows for the statements' own user, or `KILL TRANSACTION`: a signal ends a `csql -c` process (it has no SIGINT handler) and leaves its statement running, and `--kill-user-name` matches the OS login, not the database user. (P56)
-
-A test that types into a program on a terminal of its own types once the terminal is in the mode the program reads it in (`tcgetattr` on the pty's master: ICANON off for a pager's key), not when the prompt shows, and ends its input (VEOF) once the program reads a line; a program prints its question before it switches the mode. (P58)
+- To change a system parameter in the test process, use `prm_set_<type>_value ()` and put the old value back. `sysprm_set_force ()` acts only at the next parameter load. (P63)
+- To read a statement after it ran (`xasl_id`, plan cache), run it with `db_execute_and_keep_statement ()`. `db_execute_statement ()` frees it. (P64)
+- Fill a libcubrid struct with `std::string` members (`BOOT_CLIENT_CREDENTIAL`) inside the library, through a bridge that takes `const char *`. (P31)
+- To type into a program on a pty, wait until `tcgetattr` shows the mode in which the program reads. For the key of a pager, that is ICANON off. Do not wait for the prompt. Send VEOF when the program reads a line. (P58)
+- To count allocations of code that can set an error, run the failing code one time before you count. (P61)
 
 ## Build and run
 
-The unit build is a tree and an install of its own (cubrid-build: any `UNIT_TEST*` option compiles
-`CUBRID_UNIT_TEST_ENABLED` hooks into every engine library and stays in the cache):
+The unit build has its own tree and install, because `UNIT_TEST*` compiles hooks into every engine library. Unit builds and runs are heavy work (`tools/heavy/heavy`).
 
 | Recipe | Does |
 |---|---|
-| `JOBS=8 WORKSPACE=<wt> [FOLD_PORT_BASE=… FOLD_BROKER_BASE=… FOLD_PORT_SLOTS=…] just unit-build [optdebug\|release\|coverage] ["OOS FOLD"]` | configure + build + install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit`; no modules: an existing tree keeps the modules it was configured with, a new one gets `-DUNIT_TESTS=ON`; a module list sets `-DUNIT_TESTS=OFF` and those modules; fold roots go under `~/fu/<wt>/<mode>` |
-| `WORKSPACE=<wt> just unit-test [mode] [ctest args]` | `ctest --no-tests=error` with the unit install's environment; `MEMCHECK=1` adds the glibc checks and the system malloc |
-| `WORKSPACE=<wt> just unit-map` | the coverage map of every item (`build_unit_coverage`) → `.git_ignored_dir/unit-map/<wt>/<commit>.json` |
-| `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items the change `<base>..HEAD` touches (`SELECT.md`); `-j`/`UNIT_JOBS` auto-throttle by host load (`tools/load-jobs`) |
-| `WORKSPACE=<wt> just gate-plan <old-base> <new-base> [head]` | after a pre-landing rebase, prints `[RERUN]` and `[REUSE + EVIDENCE]` (`diff --stat`, `libcubrid` fingerprint) to paste into the landing report (#739/#740) |
+| `JOBS=8 WORKSPACE=<wt> just unit-build [optdebug\|release\|coverage] ["OOS FOLD"]` | configure, build, install `build_unit_<mode>` into `~/<mode>/CUBRID-<wt>-unit` with the conf of the engine (P35) |
+| `WORKSPACE=<wt> just unit-test [mode] [ctest args]` | `ctest --no-tests=error` with the environment of the unit install; `MEMCHECK=1` adds the malloc checks |
+| `WORKSPACE=<wt> just unit-map` | coverage map of each item → `.git_ignored_dir/unit-map/<wt>/<commit>.json` |
+| `WORKSPACE=<wt> just unit-select <base> [mode]` | runs the items that `<base>..HEAD` touches |
+| `WORKSPACE=<wt> just gate-plan <old-base> <new-base> [head]` | after a rebase, prints `[RERUN]` and `[REUSE + EVIDENCE]` |
 
-- A unit build that has `unit_tests/fold` items gets the ports its lane claimed, `FOLD_PORT_BASE=<first cubrid_port_id> FOLD_BROKER_BASE=<first broker port> [FOLD_PORT_SLOTS=<n>]` before `just unit-build` (slot k uses `cubrid_port_id` base + k and the broker ports from base + 100 k, each a row of the port registry, all outside `net.ipv4.ip_local_port_range`); the recipe refuses a fold build without them or without their claim rows, and the ports stay in the tree's ctest items, so `unit-test`, `unit-select` and `unit-map` need nothing more. (P26)
-- A lane runs its unit items in parallel: it claims 4 consecutive port slots (`just port-claim` four times, `cubrid_port_id` base..base+3 with broker blocks base+100 k, which `port-claim`'s 20000 + 100 × index layout gives for consecutive ports), builds with `FOLD_PORT_SLOTS=4`, and runs `just unit-test` / `unit-select` at the default `UNIT_JOBS=8`; `ctest -j 1` and a single slot are only for reproducing one item, and an item that fails only under `-j` is fixed (its fixture, its lock or its timeout, #710), never run serially to pass. (P36)
-- An item that makes a socket named by its database (the PL server's `sp_<db>.sock`, the adoption socket `CUBRID_adopt_<db>` of the broker's dial and of csql's wire, cub_master's `CUBRID<port>`) gets a `CUBRID_TMP` of its own lane, the fold root's `tmp` (`fold_test_env.hpp`): the user's `CUBRID_TMP` is one directory for every lane, whose items use the same database names. (P42)
-- A fold root's conf has `auto_restart_server=no`, so a server that dies stays dead and the test's next request fails; the root also fails at its end on any record in its `log/coredump` (`er_print_crash_callstack`: server, CAS, csql, master, PL and the utilities write one), which catches a crash outside the server or after the last request; a binary whose tests crash a program on purpose sets `crashes_expected` on its root in `main`, and a test that kills the server on purpose starts it again itself. (P53)
-- A fold item that times out only under `-j` is diagnosed from the dump every fold binary prints when it still runs after `FOLD_TEST_STACKS_AFTER` seconds (50; `stacks_on_hang` in `fold_test_env.hpp`): the binary's children and every program of its slot's roots with their wchan, the stacks of the binary and its children, and 4 s later those of the roots' daemons, cub_server first, read with `set sysroot /` because an HA node runs in a namespace of its own; the daemons come last because gdb stops a process while it reads it, and a dump of every program at 50 s pushed loaded HA items, which pass in 48 s, to 53-59 s. A loop that hunts such a stall runs the binary itself on every slot with `FOLD_TEST_STACKS_AFTER` below the item's normal time plus a margin and a kill later than 60 s, and keeps the output of every slow run, not only of the failed ones. (P45)
-- A fold or exec lane builds its unit tree with the modules it runs (`just unit-build <mode> FOLD` or `EXEC`): no modules means `-DUNIT_TESTS=ON`, which also builds develop's own unit tests, and those have stopped it under `-Werror` (2026-12-13 `unit_tests/string_buffer/src/test_string_buffer.cpp:127`, `-Werror=format-security`; 2026-12-21 the release tree at `unit_tests/oos/test_oos_vacuum_retry_schedule.cpp:70`, `-Werror=attributes`). A module list turns `UNIT_TESTS` off in the cache of a tree configured with it, so the tree is reconfigured, not removed; an engine change every module executes gets its run of every module (P59) on the optdebug tree. (P47)
-- A file a test keeps in the repository (a golden file, a fixture's data) is checked with `git status --short --ignored <dir>` before its commit: the engine's `.gitignore` ignores `*.out` among others, and an ignored file passes in the author's worktree and is missing in every other one. (P27)
-- OOS needs an assert-enabled mode for its environments (`ServerEnv` checks the boot with `assert`): run the OOS
-  items on `optdebug`; a release unit build runs the other modules. (P2)
-- Before judging a failure as yours, run the same items on the develop worktree's unit build: four develop items
-  fail (`test_packing`, `test_oos_reference_errors` InlineReferencesUseZeroHeapAllocations and `test_radix_sort`
-  since 2026-12-10, `test_oos_vacuum_server` RejectsShortFieldBeforeAnotherAttribute since c1d6e687bf). (P7)
-- A change to a file that the server, SA and CS libraries all compile (`src/base/*`) is compiled for all three
-  before the commit (`cmake --build <tree> --target sa/CMakeFiles/cubridsa.dir/__/src/base/<f>.o` and the `cs/`
-  one): a test target builds only the library it links. (P8)
-- A unit tree is configured only through `just unit-build` (and `just unit-select` / `unit-map`, which call it): never a bare `cmake .` or `cmake -S/-B` in `build_unit_<mode>`. The recipe's environment (`CUBRID`, `CUBRID_DATABASES` and `PATH` of the unit install, the fold ports) is written into every ctest item when cmake runs, and every recipe that builds the tree (`unit-build`, `unit-select`) exports the same one; a bare cmake writes the shell's `CUBRID` instead, and the items' fixtures run another install's `cubrid` or none. After a CMakeLists change, rerun `just unit-build` (it reconfigures), or build one target with `ninja <target>` when the CMakeLists did not change. A `ninja` that a command outside the recipe runs re-runs cmake when a CMakeLists changed since the last configure, with that command's environment: no CMakeLists is edited while such a run is alive. (P40)
-- A rebase onto another lane's landing is proven only by a `just unit-build` whose exit code is 0 at the rebased head, checked before any item is read: a failed configure or link leaves the previous binaries and the previous item list, so ctest passes the old count. Two causes break that build without a textual conflict: a conflict at the end of a CMakeLists both sides appended to, where git keeps the shared closing line (`endforeach()`) once (diff the resolved file against the landed side: only your own lines may differ), and a signature your series changes that the landed tests declare with an `extern` of their own (a link error only; `rg -n '<function> \('` over `unit_tests` before the build). (P43)
-- A test file is built on the release unit build before its ticket's gate: release compiles with `-Werror`, so a file that builds on optdebug can fail there; the CAS headers go last in a test that includes them, after `#undef FREE` and inside `#pragma GCC diagnostic ignored "-Wredundant-decls"`. (P29)
-- Arguments of `just unit-test` carry no `|` and no parentheses (a whole fold run is `-L fold`), and a run whose log has no `tests passed` line ran nothing. (P30)
-- A struct of libcubrid with `std::string` members (`BOOT_CLIENT_CREDENTIAL`) is filled inside the library, through a bridge that takes `const char *`: assigned in the test binary, the member is freed with the binary's own empty-string storage and glibc aborts with `free(): invalid pointer`. (P31)
-- A process a test left behind is killed only as a descendant of the test's own pid (`ps --ppid <pid>`, the pid a `run_in_background` or `$!` gave), never by `pkill -u`, `pkill -x <name>` or a name pattern: every session of this user runs `cub_server`, `cub_pl` and `cub_master` under the same names, so a kill by user or name reaches their processes. It is the class of the CTP teardown incident (root `AGENTS.md`, CTP execution rule: `pkill cub` over `ps -u $USER`). (P33)
-- Before a unit run on a tree, no other run of the same tree or port slot is alive (`ps -u $USER -o pid,etime,args`, the tree's path): a selective run left in the background reruns on binaries rebuilt under it, and each fold binary's slot sweep kills the other's servers and namespace holders, so both report failures that are not the code's. (P34)
+- **Name the modules** (`FOLD` or `EXEC`) in `unit-build`. Without a list, a new tree also builds the unit tests of develop, which have failed under `-Werror`. To change the list, configure the tree again; do not delete it. (P47)
+- **Configure only through the recipes**, never with a bare `cmake` in `build_unit_<mode>`: it writes the wrong install into each item. After a change of a CMakeLists, run `just unit-build`. When none changed, `ninja <target>` is permitted. Do not edit a CMakeLists while a `ninja` outside the recipe runs. (P40)
+- **One run at a time on a tree or port slot.** Look for another with `ps -u $USER -o pid,etime,args` first. (P34)
+- Run OOS items on `optdebug`: their environments check the boot with `assert`. Run other modules also on release. (P2)
+- Build each test file on the release unit tree before the gate, because release has `-Werror`. Include CAS headers last, after `#undef FREE` and inside `#pragma GCC diagnostic ignored "-Wredundant-decls"`. (P29)
+- When you change a file that all three libraries compile (`src/base/*`), compile it for all three before the commit: `cmake --build <tree> --target sa/CMakeFiles/cubridsa.dir/__/src/base/<f>.o`, and the `cs/` one. (P8)
+- After a rebase onto the landing of another lane, `just unit-build` must exit 0 at the new head before you read any item. A failed build leaves the old binaries, and ctest passes them. Look for these causes (P43):
+  - a conflict at the end of a CMakeLists where git kept a shared `endforeach()` only once: compare the resolved file with the landed side,
+  - a changed signature that landed tests declare `extern`: `rg -n '<function> \('` over `unit_tests` before the build.
+- Write no `|` and no parentheses in the arguments of `just unit-test` (use `-L fold` for the full fold run). A log without a `tests passed` line ran nothing. (P30)
+- Before the commit of a test's data file, run `git status --short --ignored <dir>`. The `.gitignore` of the engine ignores `*.out` and others. (P27)
+- Before you call a failure yours, run the same item on the unit build of the develop worktree. Develop has failing items of its own (list in the incident). (P7)
+- Kill a leftover process only as a descendant of your own test pid (`ps --ppid <pid>`), never by user or name: other sessions run the same programs. (P33)
+- Find your cores by the executable path in the core (`file <core>`, `execfn`) and the time of the run. Explain each one, then delete it by literal path before you report. The number of files in `/data/core` proves nothing. (P18)
 
-- The cores a run of yours made are found by the executable path recorded in each core (`file <core>`, its `execfn`, inside your build tree or unit install) within the run's time, explained (develop's own failure, a mutant build, a reverted fix), and deleted by literal path before the work is reported done; the number of files in the shared `/data/core` is never the evidence, since other sessions write there too. (P18)
+## Prove a fix
 
-## Proof of a fix
+- The same item fails on the build without the fix and passes with it. Revert the source of the fix, keep the test, build incrementally, run, restore. Report the item, both results and the commit.
+- Revert the logic inside the functions. Keep what the test calls (a `bridge_*`, a hook, a declaration). (P20)
+- Undo a revert or mutant with a command that gives the file a new time: `git apply -R`, `git checkout -- <file>`, or `cp` and `touch`. Never use `cp -p`. Then build the tree before any item runs. (P49)
+- Write a mutant that the compiler keeps: a pointer that escapes into a structure, a store through `volatile`. If a mutant passes, first check with `objdump -d` that it is in the code. (P60)
+- Feed an input that only the check under test refuses. Prove it with a mutant that removes only that check. (P62)
+- A script that runs mutants first runs the unchanged code through the same path. Its kills count only when that control passes. (P65)
+- Run the changed items also as their `_mc` twins, or with `MEMCHECK=1 just unit-test`.
 
-- The test of a fix fails on the build without the fix and passes with it, by the same item: revert the fix's
-  source in the worktree (keep the test), rebuild the unit tree incrementally, run the item, restore. The report
-  names the item, both results and the commit.
-- The revert of a fix keeps what the fix's test calls (a `bridge_*`, a hook, a new declaration): the fix's logic is reverted inside the functions, never by reverting its whole source diff, which leaves the test unable to build. (P20)
-- A mutant or a revert made by hand is undone with a command that gives the restored file a new modification time (`git apply -R`, `git checkout -- <file>`, or a `cp` without `-p` followed by `touch`), and the unit tree is rebuilt before any item runs: ninja rebuilds by time, so a source restored with `cp -p` keeps its older time, the mutant object stays newer than it, and every later run of that tree, a full gate run included, tests the mutant. (P49)
-- A mutant made by hand to prove a test is one the compiler keeps — an allocation whose pointer escapes into a structure, a store through `volatile` — and a mutant that passes is first checked for having been compiled away (`objdump -d` of the function, or the same mutant in a form the compiler keeps) before the test is called blind: gcc removes `free (malloc (n))` and a store of the value just loaded from the same place. (P60)
-- A test that counts the allocations of code that may set an error runs that failing code once before it counts: the first `er_set` of a process reads the message catalog, the first of each error code can allocate once more, and the count is otherwise charged to the code under test. (P61)
-- A test of one check feeds an input that only that check refuses, proven by a mutant that removes that check alone: an input another check also refuses lets the mutant survive, and the test proves nothing about the check it names. (P62)
-- A script that runs mutants runs the unchanged code through the same path first, and its kills count only when that control passes: a runner that breaks the test's own setup reports every mutant killed. (P65)
-- The memory check runs the change's items once more as their `_mc` twins (or `MEMCHECK=1 just unit-test`); in the
-  CAS fold map (#618) the `_mc` twins are the memory check (no separate shell smoke harness under
-  `tools/fold-v2/harness/`, #739); outside #618 it adds to the smoke's memory check (AGENTS.md), never replaces it.
+## Which items to run
 
-## Selective run
-
-The rules, the fold lanes' gate and the measurements are in `SELECT.md`. In short: `just unit-select <base>` decides
-alone from the diff which items run and prints how many each case chose: a changed test file, header or spec selects
-its items through the build graph and the labels, a changed engine function the items that executed it in the newest
-coverage map of an ancestor commit, and a function more than 30 % of the items execute (the boot path) one item per
-label. The agent runs that one line and takes its result; no rule outside the tool adds items to it.
-- After a pre-landing rebase (`<old-base>` → `<new-base>`), follow `WORKSPACE=<wt> just gate-plan <old-base> <new-base>` verbatim (rerun only what `[RERUN]` lists and paste `[REUSE + EVIDENCE]` into the landing report, #739/#740).
-- A develop merge into the fold runs `tools/fold-v2/statics-census.sh <pre-merge tree> <merge tree> <worktree> <develop ref>` on two optdebug trees and judges every line before landing: a NEW SHARED variable is safe only when nothing writes it after server boot or it is synchronized, a NEW TLS one ends each session as the thread began it or goes into `tls_Kept`, and an UNLISTED file goes into `test_fold_statics` SOURCES; develop's `CUB_THREAD_LOCAL` is empty, so a variable develop marks with it is a process variable in the fold until the merge makes it `thread_local` or the session's. (P55)
-- A full run of the unit items (`just unit-test`, then `just unit-map` for a new map) happens: at a ticket's last
-  commit, once at the start of a map's final gate, when the change touches a build file outside a `unit_tests` module (exit 3), and
-  when the map is rebuilt; otherwise the selected items are the unit-test evidence of the change. (P59)
-- Rule: A fix round inside a map's final gate (a CI failure fixed, a review finding fixed) runs the selected items of its own commits (`just unit-select <last pushed head>`) and goes on to sync, push and `/run all`; the whole suite ran once when the gate started and is not run again per round.
-- A changed function that no item executes, in a file some item executes, stops the selective run (exit 2): add a
-  test that executes it in the same change, commit, measure that test's items with `just unit-map -R '<items>'` (a
-  partial map of HEAD, laid over the full map) and select again; it is never covered by running everything. A changed
-  file no item executes (broker, cas) is reported and left to CTP. A macro line repeated in many functions, differing only in its arguments, counts as covered when an item executes the macro's body and a mechanical check shows every site's arguments are right; a changed function nothing calls is only reported. (P57)
-- A lane's first `just unit-select` finds a map only under `.git_ignored_dir/unit-map/<its own worktree>/`: a new worktree copies the newest map of an ancestor commit from another worktree's directory (`git merge-base --is-ancestor <map commit> <base>`) into its own before it selects; without one the recipe stops ("no unit map of an ancestor") and runs nothing. (P46)
+- **On each commit**: `just unit-select <base>`, and nothing else. The tool alone decides; do not add or remove items.
+- **Exit 2**: a changed function that no item executes. Add a test for it in the same change, commit, run `just unit-map -R '<items>'`, and select again. Never cover it by a full run. (P57)
+- **Exit 3**: a build file outside a `unit_tests` module changed. The full suite runs.
+- **The full suite** (`just unit-test`) runs only at the last commit of a ticket, on exit 3, before a new map, and at the start of a final gate. A fix round inside the final gate runs only its selected items (`just unit-select <last pushed head>`), then goes to sync, push and `/run all`. (P59)
+- **After a rebase before landing**: follow the output of `just gate-plan` word for word. Paste `[REUSE + EVIDENCE]` into the landing report.
+- **A new worktree has no map.** Copy the newest map of an ancestor commit from the directory of another worktree under `.git_ignored_dir/unit-map/` (`git merge-base --is-ancestor <map commit> <base>`). (P46)

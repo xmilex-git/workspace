@@ -1,8 +1,20 @@
-# Layers, fixtures and timing — what to copy
+# Layers, fixtures and timing: what to copy
 
-Read at develop `c5d82b8d42` (`unit_tests/oos`) and fork `cas-fold-v2` (`unit_tests/fold`, local branch of #697
-until it landed). The benchmark behind this file:
-`docs/research/unit-tests-oos-benchmark-2026-12-10.md`.
+`SKILL.md` leads here before you write a test. The files are those of develop `c5d82b8d42` (`unit_tests/oos`) and of the fork `cas-fold-v2` (`unit_tests/fold`). The benchmark is `docs/research/unit-tests-oos-benchmark-2026-12-10.md`.
+
+## Layers
+
+Pick the lowest layer that reaches the code.
+
+| Layer | Environment | Fixture | Copy |
+|---|---|---|---|
+| pure logic | none | none | `oos/test_oos_record_flags.cpp` |
+| `SA_MODE` storage | `ServerEnv` | shared `unittestdb`, `RESOURCE_LOCK OOS_SHARED_UNITTESTDB` | `oos/test_oos_delete.cpp` |
+| `SERVER_MODE` (MVCC, threads, vacuum) | `ServerModeEnv` | shared `unittestdb`, `RUN_SERIAL TRUE` | `oos/test_oos_server.cpp` |
+| SQL through the SA client | `SqlServerEnv` | shared `unittestdb`, `RUN_SERIAL TRUE` | `oos/sql/test_oos_sql_crud.cpp` |
+| `CS_MODE` client library | none | none | `oos/test_oos_sql_log_cache.cpp` |
+| own database (crash, no logging, damage) | none; a forked child boots | `setup_isolated_db.sh <db>` pair, `RESOURCE_LOCK OOS_DATABASES_REGISTRY` | `oos/test_oos_server_crash_recovery.cpp` |
+| installed programs, server and broker | `fold_test_env.hpp` | a CUBRID root of its own for each binary, a port slot `RESOURCE_LOCK` | `fold/test_fold_thin_csql.cpp` (fork) |
 
 ## Environments
 
@@ -25,8 +37,7 @@ until it landed). The benchmark behind this file:
 | cleanup | `cleanup_*` scripts stop and delete only databases their setup created (a receipt file) | the root is the run's; nothing outside it is touched |
 | memory check | not built in | an `_mc` twin per item |
 
-A new module that needs a server or installed programs follows fold; one that boots an in-process server follows
-OOS's environments but keeps its databases in a root of its own when it changes conf.
+A new module that needs a server or installed programs follows fold. A module that boots an in-process server follows the environments of OOS. When it changes the conf, it keeps its databases in a root of its own.
 
 ## CMake patterns
 
@@ -41,19 +52,10 @@ OOS's environments but keeps its databases in a root of its own when it changes 
 - fold: `fold_binary (<name> [CCI])` and `fold_item (<item> <binary> <timeout> <filter>)` which also registers
   `<item>_mc` and assigns the port slot round-robin.
 
-## Timing patterns (code)
+## Timing patterns
 
-- Hold an interleaving point: a function-pointer hook in the engine (`static std::atomic<void (*) (THREAD_ENTRY *)>
-  oos_Test_reclaim_postpone_hook`, set by `oos_test_set_reclaim_postpone_hook ()`), the test's hook waits on a
-  condition variable until the test releases it.
-- Parameters by environment: `ENVIRONMENT "CUBRID_PAGE_LATCH_TIMEOUT_IN_MSECS=2000;CUBRID_FAULT_INJECTION_IDS=800000;CUBRID_VACUUM_WORKER_COUNT=1"`
-  (`test_oos_real_vacuum_latch_timeout`). Fault injection works only in debug and optdebug (`FI_TEST` is compiled
-  out under `NDEBUG`).
-- Poll until a deadline, `test_oos_real_vacuum_server.cpp`: `wait_for_vacuum (pred, timeout_sec)` checks every
-  100 ms; an expected non-event is checked by a short poll that must stay false (`drained_early = wait_for_vacuum
-  (..., 3)` then `EXPECT_FALSE`).
-- A crash: fork, the child boots and is killed (`SIGKILL`) at the point under test, the next child restarts and
-  checks recovery.
-- Python drivers are used only where many client sessions must run at once (`scripts/test_oos_concurrent_insert.py`,
-  8 sessions × 1500 rows, run as 3 rounds); new tests drive sessions from C++ threads or the CCI driver
-  (`fold_test_cci.hpp`).
+- **Hold a point**: a function-pointer hook in the engine (`static std::atomic<void (*) (THREAD_ENTRY *)> oos_Test_reclaim_postpone_hook`), which `oos_test_set_reclaim_postpone_hook ()` sets. The hook of the test waits on a condition variable until the test releases it.
+- **Parameters**: `ENVIRONMENT "CUBRID_PAGE_LATCH_TIMEOUT_IN_MSECS=2000;CUBRID_FAULT_INJECTION_IDS=800000;CUBRID_VACUUM_WORKER_COUNT=1"` (`test_oos_real_vacuum_latch_timeout`). The server reads `CUBRID_<PARAMETER>` at each parameter load. Fault injection works only in debug and optdebug (`FI_TEST`).
+- **Poll until a deadline**: `wait_for_vacuum (pred, timeout_sec)` in `test_oos_real_vacuum_server.cpp` checks every 100 ms. For an event that must not happen, use a short poll that stays false (`drained_early = wait_for_vacuum (..., 3)`, then `EXPECT_FALSE`).
+- **Crash**: fork. The child boots and gets `SIGKILL` at the point under test. The next child restarts and checks the recovery.
+- **Many sessions**: use C++ threads or the CCI driver (`fold_test_cci.hpp`). A Python driver exists only where many client sessions must run at the same time (`scripts/test_oos_concurrent_insert.py`).
