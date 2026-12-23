@@ -1075,3 +1075,13 @@ is applied, and its provisional status is carried into what it decides.
   Other work keeps ADR 0082 until the user says otherwise.
 - **Case (2026-12-23):** the host stood at load 505 while model runs of two sessions went on. The user: "저 rtmem 관련한 tla
   검사 전부 중단시켜, 너무 부하가 심해. 그냥 ai 모델이 멀티스레드 안전성 철저하게 보는식으로 해."
+
+## A plan is judged by reading from disk, not by a warm buffer
+
+- **Rule:** the optimizer prices pages as read from disk, as Oracle's does, so whether it picked the right plan is judged
+  on cold runs. A plan that loses warm and wins cold is right: its cost formula is not changed for the warm loss, and the
+  answer to a report made on warm runs says so with cold numbers beside the warm ones. The cold numbers are measured
+  first; the answer never hides the warm slowdown.
+- **Case (2026-12-23, CBRD-29235):** QA reported a bitmap heap scan 1.27 times slower at one marked row a page, measured
+  warm. Warm, key order was 2.15 times cheaper; the first cold runs pointed the other way. The user: "디스크에서 읽는다는
+  기준으로 옵티마이저가 동작해야해. 오라클은 그렇게 하고있어. ... 성능 또한 cold 기준으로 재야한다는식으로 답할수있겠네."
