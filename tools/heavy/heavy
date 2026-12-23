@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# heavy: the turns of heavy work over all sessions of this container: one build and one test at a time, side by side, on
+# cores of their own.
+#   heavy build <command...>   an engine build; $HEAVY_JOBS is its -j. It has every CPU until a test starts, then half the cores
+#   heavy test <command...>    servers, load, CTP, timing (open bench-env inside, with at most half the cores)
+#   heavy all <command...>     a test that needs every CPU: waits until neither runs
+#   heavy status               who runs and who waits
+# A turn ends with the command: a server it leaves up holds no turn, so stop it first.
+set -euo pipefail
+S=$(readlink -f "$0"); DIR=$(dirname "$S")/../../.git_ignored_dir/scratch/orchestrate; mkdir -p "$DIR"; DIR=$(cd "$DIR" && pwd)
+TEST=$DIR/heavy.lock BUILD=$DIR/heavy-build.lock PID=$DIR/heavy-build.pid
+expand () { tr ',' '\n' | awk -F- 'NF { for (i = $1; i <= ($2 == "" ? $1 : $2); i++) print i }'; }
+all () { paste -sd, <(expand < /sys/fs/cgroup/cpuset/cpuset.cpus); }
+half () {    # the upper half of the cores, whole ones: bench-env takes the lower ones first
+  local n=$(nproc); for c in $(expand < /sys/fs/cgroup/cpuset/cpuset.cpus); do
+    echo "$(sort -n <(expand < /sys/devices/system/cpu/cpu$c/topology/thread_siblings_list) | head -1) $c"; done | sort -n | tail -n $((n / 2)) | awk '{ print $2 }' | paste -sd,; }
+tree () { local c; echo "$1"; for c in $(pgrep -P "$1"); do tree "$c"; done; }
+pin_build () {    # twice: a compiler started meanwhile has the old CPUs of its parent
+  local p i; [ -s "$PID" ] || return 0
+  for i in 1 2; do for p in $(tree "$(cat "$PID")"); do taskset -acp "$1" "$p" > /dev/null 2>&1 || true; done; done; }
+kind=${1:-}; [ $# -gt 1 ] || [ "$kind" = status ] || { sed -n 2,9p "$S"; exit 2; }; shift
+case $kind in
+build) exec flock -o "$BUILD" "$S" run-build "$@" ;;
+test) exec flock -o "$TEST" "$S" run-test "$@" ;;
+all) exec flock -o "$BUILD" flock -o "$TEST" "$@" ;;
+run-build)
+  echo $$ > "$PID"; trap 'rm -f "$PID"' EXIT
+  if flock -n "$TEST" true; then c=$(all); else c=$(half); fi
+  export HEAVY_JOBS=$(tr ',' '\n' <<< "$c" | wc -l); taskset -cp "$c" $$ > /dev/null; nice -n 19 "$@" ;;
+run-test) pin_build "$(half)"; rc=0; "$@" || rc=$?; pin_build "$(all)"; exit $rc ;;
+status)
+  for p in $(pgrep -x flock); do
+    l=$(tr '\0' ' ' < /proc/$p/cmdline); [[ "$l" == *"$DIR/heavy"* ]] || continue
+    k=test; [[ "$l" == *heavy-build.lock* ]] && k=build; w=waits; [ -n "$(pgrep -P "$p")" ] && w=runs
+    echo "$k $w $(ps -o etimes= -p "$p")s ${l#*.lock }"
+  done ;;
+*) sed -n 2,9p "$S"; exit 2 ;;
+esac
