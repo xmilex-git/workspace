@@ -1040,12 +1040,13 @@ is applied, and its provisional status is carried into what it decides.
   then run in the same 2 GB with 96 sessions and went down as a whole; the user dropped the extra hard line that was
   being built: "오라클의 마지막선은 넣지마, 오라클이 죽으면 우리도 죽어도 돼".
 
-## A new failure is not handed to callers nobody has checked
+## A new failure of a shared function: every caller is audited and fixed (user 2026-12-23)
 
-- **Rule:** a change that makes a shared function fail where it practically never failed before (an allocator that
-  returns NULL for a limit) counts every caller first; when the callers cannot all be shown to handle it, the failure is
-  opt-in (only a caller proven to handle it can get it) and the others stop at their next interrupt check. The third
-  defect of one cause ends fixing it caller by caller, also when the reviewer proposes the one-line fix.
-- **Case (2026-12-23, settled by the orchestrator):** PR 9330 refused blocks over `runtime_memory_limit`: a copy became
-  NULL without an error (hornetmj), a parallel `JSON_ARRAYAGG` crashed the server (own review), then
-  `CAST (json AS VARCHAR)` did (soheejung-cs), each after the previous one was fixed at its place.
+- **Rule:** when a change makes a shared function fail where it practically never failed before (an allocator that
+  returns NULL for a limit), the failure stays where it happens and travels by the existing error returns: every caller,
+  through the wrappers that pass the NULL on, is counted in a table and fixed in the same PR, and each site is proven by
+  a forced failure. The design is not changed to hide the failure from the callers, and no non-local exit is added.
+- **Case:** PR 9330 refused blocks over `runtime_memory_limit`: a copy became NULL without an error (hornetmj), a
+  parallel `JSON_ARRAYAGG` crashed the server (own review), then `CAST (json AS VARCHAR)` did (soheejung-cs). The
+  orchestrator had settled on an allocator that never returns NULL for the limit; the user: "기존 오류타고 나가는 부분 전부
+  전수조사해서 바꾸는방향유지하자".
