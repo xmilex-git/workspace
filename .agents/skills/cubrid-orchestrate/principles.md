@@ -1055,3 +1055,13 @@ is applied, and its provisional status is carried into what it decides.
   parallel `JSON_ARRAYAGG` crashed the server (own review), then `CAST (json AS VARCHAR)` did (soheejung-cs). The
   orchestrator had settled on an allocator that never returns NULL for the limit; the user: "기존 오류타고 나가는 부분 전부
   전수조사해서 바꾸는방향유지하자".
+
+## Memory kept for speed gives way to the simpler Oracle-like rule when only a rare large-value statement gains
+
+- **Rule:** in the runtime memory work, a rule of our own that keeps more memory between requests is not built to win
+  back the time of short statements that read values over 1 MB; the rule that behaves like Oracle stays, and the slower
+  large-value statement is written down as a known difference. "Not slower than develop" still binds ordinary values,
+  long statements and throughput under many sessions. Before a rule of our own is offered, say that it departs from Oracle.
+- **Case (2026-12-23, PR 9330):** keeping only 1 MiB at the end of a request cost short large-value SELECTs; the user first
+  chose "keep what the last request used", which worked only as "the most of the last eight requests". Asked whether that
+  was Oracle's way and told no, the user: "oracle대로가자 그냥. 큰값읽는거 굳이 빨라야하나."
