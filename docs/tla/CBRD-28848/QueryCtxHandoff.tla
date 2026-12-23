@@ -2,7 +2,7 @@
 EXTENDS Integers, FiniteSets
 
 \* Models cross-RPC and parallel cross-thread Query-Lifetime Context (query_ctx on QMGR_QUERY_ENTRY)
-\* with per-thread shards, O(1) shard ownership transfer (rtmem_qctx_adopt_shard),
+\* with per-thread shards, O(1) shard ownership transfer (rtmem_qctx_adopt_detached_shards),
 \* lock-free MPSC remote_free (for streaming exchanges like parallel hash join), and
 \* refcount-0 safety-net bulk reclaim (Q11, Q12 A/(a), Q12-3, Q13):
 \* - Primary path: local lock-free alloc/free on owned shard; after worker/RPC detach,
@@ -412,7 +412,7 @@ OwnerDrainRemote(t, s) ==
                        concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce,
                        spareRecycledOnce>>
 
-\* O(1) shard ownership transfer (rtmem_qctx_adopt_shard): CAS owner detached -> t + drain remote_free
+\* O(1) shard ownership transfer (rtmem_qctx_adopt_detached_shards): CAS owner detached -> t + drain remote_free
 AdoptShard(t, s) ==
   /\ attached[t]
   /\ ctxState = "live"
@@ -471,7 +471,7 @@ Detach(t) ==
                                    IF shardOwner[s] = t THEN shardRemote[s] ELSE 0])
                   IN /\ ctxRefs' = ctxRefs - 1
                      /\ shardOwner' = [s \in Shards |->
-                          IF shardOwner[s] = t THEN "detached" ELSE shardOwner[s]]
+                          IF shardOwner[s] = t /\ Mutant # "second_number" THEN "detached" ELSE shardOwner[s]]
                      /\ shardLive' = [s \in Shards |->
                           IF shardOwner[s] = t THEN shardLive[s] - shardRemote[s] ELSE shardLive[s]]
                      /\ shardRemote' = [s \in Shards |->
@@ -625,6 +625,10 @@ C10_ShardOwnershipExclusive ==
        /\ (shardOwner[s] = "none") => (shardLive[s] = 0 /\ shardRemote[s] = 0)
        /\ shardRemote[s] <= shardLive[s]
 
+\* C24: a thread that detached owns no shard, so that the receiver can adopt every one of them. The model gives a thread one
+\* name; the code has to give it one number whatever its private_heap_id names (rtmem_tid_from_heap).
+C24_NoShardAfterDetach == \A t \in Threads : ~attached[t] => \A s \in Shards : shardOwner[s] # t
+
 \* C11: Per-heap last_qctx cache generation prevents ABA/UAF across recycled spare_qctx lifetimes;
 \* inline_shard ("s1") is never live or cached in the current generation without inlineUsed = TRUE;
 \* residual inlineStaleOwner is cleared whenever query_ctx is parked (absent).
@@ -646,6 +650,7 @@ C23_LiveChunkIsMapped == \A s \in Shards : shardLive[s] > 0 => mapped[s]
 IndInv ==
   /\ TypeOK
   /\ C23_LiveChunkIsMapped
+  /\ C24_NoShardAfterDetach
   /\ C8_RefcountNoUaf
   /\ C9_QueryMemExact
   /\ C10_ShardOwnershipExclusive

@@ -29,6 +29,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | C21 | safety | `C21_NoReadAfterFree`: nobody reads the texts, the related objects or the stream of a cached plan after they were freed, and none is freed twice; a thread that walks the hash reads the texts of entries it has not fixed. | CBRD-28848, a deleted plan is freed at once (user 2026-12-22) |
 | C22 | safety | `C22_FreedAtOnce`: when no other thread reads the hash, `reclaim ()` leaves nothing of what its thread deleted. | same |
 | C23 | safety | `C23_LiveChunkIsMapped`: a shard gives its memory back only when no chunk of it is live; a chunk on `remote_free` is live. The leader of a parallel hash join adopts the shards of workers that detached and frees their chunks as the owner. | CBRD-28848 `rtmem_free`, `hjoin_build_finalize_ht0` spill mode |
+| C24 | safety | `C24_NoShardAfterDetach`: a thread that detached from a query context owns none of its shards, so the receiver can adopt them all. | `rtmem_qctx_detach`, `rtmem_tid_from_heap` (2026-12-23) |
 
 ## Refinement map (Design — pre-implementation)
 
@@ -52,7 +53,8 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `CreateAndAttach` / `ParallelWorkerAttach` / `AttachForFetch` | `QMGR_QUERY_ENTRY` `query_ctx` attach (`query_manager.c`, `px_scan`) | atomic refcount + per-thread shard open |
 | `ShardLocalAlloc` / `ShardLocalFree` | `rtmem_qctx_alloc` / `rtmem_free` (`owner_tid == self_tid`) | thread-exclusive shard freelist (0 locks, 0 atomics) |
 | `RemoteFreePush` / `OwnerDrainRemote` | `rtmem_free` cross-thread (`query_hash_join.c` `HJOIN_EXCH_BATCH`) | lock-free MPSC CAS push + owner `atomic_exchange(NULL)` drain |
-| `AdoptShard` | `rtmem_qctx_adopt_shard` (`BUILDVALUE_OPT` barrier, RPC attach) | O(1) CAS `DETACHED -> self_tid` + `remote_free` drain |
+| a thread | `rtmem_tid_from_heap`: the number of `THREAD_ENTRY::own_heap_id`, whatever `private_heap_id` names | one name in the model has to be one number in the code (C24) |
+| `AdoptShard` | `rtmem_qctx_adopt_detached_shards` (`BUILDVALUE_OPT` barrier, spilled hash join) | O(1) CAS `DETACHED -> self_tid` + `remote_free` drain |
 | `Detach` / `RequestDestroy` | `rtmem_qctx_detach` / `rtmem_qctx_destroy` (`QMGR_QUERY_ENTRY`) | atomic refcount + `destroyPending` safety-net bulk reclaim + park into `spare_qctx` (clears caller's `last_qctx` and `inline_shard.owner_tid`/`qctx`) |
 | `UndetachedWorkerTouch` / `HeapClear` | `rtmem_qctx_get_or_create_shard` (e.g. `px_query_task`) / `rtmem_heap_clear_internal` | generation-checked `last_qctx` cache hit/miss, `inline_shard_used` CAS `0 -> 1`, and request-end cache drop |
 | `Take(t)` / `Insert(t)` / `Put(t)` | `rtmem_pool_take` / `rtmem_pool_put` (`runtime_memory.c`) | the bodies run under `g_pool.mutex` |
@@ -141,6 +143,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `QueryCtxHandoff.mutant-double-adopt.cfg` | C10 | Second thread steals an actively owned shard without CAS on `"detached"` |
 | `QueryCtxHandoff.mutant-last-qctx-aba.cfg` | C8, C11 | Models pre-fix `last_qctx` cache without `qctx->gen` or `HeapClear` drop; catches UAF of freed non-inline heap shard `"s2"` after `spare_qctx` reuse |
 | `QueryCtxHandoff.mutant-inline-shard-aba.cfg` | C10, C11 | Same `last_qctx_aba` mutant without clearing `inline_shard.owner_tid` on `spare_qctx` park; catches ABA double-use bypassing `inline_shard_used` CAS on `"s1"` |
+| `QueryCtxHandoff.mutant-second-number.cfg` | C24 | The code of a2a6ad2539: a shard made while `private_heap_id` named a query context got another number of its thread, and detach did not find it |
 | `QueryCtxHandoff.mutant-return-with-remote.cfg` | C23 | The owner gives a shard's memory back although a chunk another thread freed still waits on `remote_free` |
 | `QueryCtxHandoff.witness-handoff.cfg` | `AttachForFetch` | Proves cross-RPC thread handoff (T1 -> T2) is reachable |
 | `QueryCtxHandoff.witness-concurrent-px.cfg` | `ParallelWorkerAttach` | Proves concurrent coordinator+worker attach (`ActiveCount >= 2`) is reachable |
@@ -176,7 +179,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 ## Result
 
 - Date: 2026-12-23
-  - `QueryCtxHandoff.tla` (sha256 b94c30ff271aa306): a shard gives its memory back (`mapped`, C23). main PASS (1,327,267 distinct), scale-1 PASS (2,288,519), 10 of 10 mutants caught, 7 of 7 witnesses reached, inductive invariant PASS.
+  - `QueryCtxHandoff.tla` (sha256 be545b686196c0bf): a thread has one number for all its heaps (C24, `mutant-second-number`), and a shard gives its memory back (`mapped`, C23). main PASS (1,327,267 distinct), scale-1 PASS (2,288,519), 11 of 11 mutants caught, 7 of 7 witnesses reached, inductive invariant PASS.
   - `RuntimeMemManager.tla` (sha256 9ee8d577b039a0ee): the victim order, the manual grants under the limit and `FreeUntunable` (a running request gives an empty extent back). All cfgs PASS except scale-1, which did not end in 3600 s and showed no violation. The inductive invariant was checked conjunct by conjunct before `FreeUntunable` was added, not after.
   - `PlanPool.tla`, `PlanReclaim.tla`: all cfgs PASS.
   - The results below are of the earlier versions.
