@@ -2,8 +2,9 @@
 (* A statement that was refused memory ends with an error (runtime_memory.c rtmem_must_refuse, rtmem_heap_is_aborted_slow,
    rtmem_cancel_all_aborts_locked; query_executor.c qexec_must_fail).
 
-   The leader and a worker of one statement share its account. Stage 2 puts an abort on the account while the use is over
-   the limit, and any thread takes it back as soon as the use is below it, which a refused block may do by going back. The
+   The leader and a worker of one statement share its account. The scan puts an abort on the account while the use is
+   over the limit, and only the scan takes it back once the use is below it. A thread that looks in between, when a refused
+   block has gone back or another session has given memory back, is not refused and not told. The
    caller of a refused copy may go on with a NULL instead of the error. The leader looks at the mark after the worker
    ended, before the rows of the statement stay. The account is used again by the next statement of the thread.
    SELECT INCR () commits its increment in the middle (qexec_execute_selupd_list): the leader sets no-abort on the account,
@@ -54,14 +55,14 @@ Init ==
 Exceed == /\ ~over /\ over' = TRUE /\ UNCHANGED <<pc, abort, mark, null, hit, stay, result, stmt, cancelled, noabort, kept>>
 Stage2 == /\ over /\ ~abort /\ result = "none" /\ abort' = TRUE
           /\ UNCHANGED <<pc, over, mark, null, hit, stay, result, stmt, cancelled, noabort, kept>>
-\* Another session gives memory back; then any thread that looks takes the abort back.
+\* Another session gives memory back; the next scan takes the abort back.
 Recover == /\ over /\ over' = FALSE /\ UNCHANGED <<pc, abort, mark, null, hit, stay, result, stmt, cancelled, noabort, kept>>
 Cancel == /\ ~over /\ abort /\ abort' = FALSE /\ cancelled' = (cancelled \/ hit)
           /\ mark' = IF Mutant = "cancel_clears" THEN FALSE ELSE mark
           /\ UNCHANGED <<pc, over, null, hit, stay, result, stmt, noabort, kept>>
 
 \* rtmem_must_refuse: the abort is read, then the mark is set, then the block goes back and the caller gets NULL.
-SeeAbort(t) == /\ pc[t] = "run" /\ abort /\ ~noabort /\ pc' = [pc EXCEPT ![t] = "refuse"]
+SeeAbort(t) == /\ pc[t] = "run" /\ abort /\ over /\ ~noabort /\ pc' = [pc EXCEPT ![t] = "refuse"]
                /\ UNCHANGED <<over, abort, mark, null, hit, stay, result, stmt, cancelled, noabort, kept>>
 Mark(t) == /\ pc[t] = "refuse" /\ pc' = [pc EXCEPT ![t] = "refused"] /\ mark' = TRUE /\ hit' = TRUE
            /\ UNCHANGED <<over, abort, null, stay, result, stmt, cancelled, noabort, kept>>
@@ -70,7 +71,7 @@ GiveBack(t) == /\ pc[t] = "refused" /\ over' \in {over, FALSE}
                   \/ pc' = [pc EXCEPT ![t] = "error"] /\ null' = null
                /\ UNCHANGED <<abort, mark, hit, stay, result, stmt, cancelled, noabort, kept>>
 \* rtmem_heap_is_aborted_slow with is_told: the caller stops, or a caller above it drops the error.
-Told(t) == /\ pc[t] = "run" /\ abort /\ ~noabort /\ hit' = TRUE
+Told(t) == /\ pc[t] = "run" /\ abort /\ over /\ ~noabort /\ hit' = TRUE
            /\ mark' = IF Mutant = "told_unmarked" THEN mark ELSE TRUE
            /\ \/ pc' = [pc EXCEPT ![t] = "run"] /\ null' = TRUE
               \/ pc' = [pc EXCEPT ![t] = "error"] /\ null' = null
