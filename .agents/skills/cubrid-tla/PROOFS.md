@@ -1,13 +1,10 @@
-# TLAPS proofs — only on an explicit request
+# TLAPS proofs: only on an explicit request
 
-TLAPS runs only when the user's own message asks for a proof ("TLAPS", "증명해줘", "명확히 검증해줘"); a generic "TLA+로 검증", a skill, a ticket or a review step is not that request, and without it no proof module is written and the report says TLAPS 요청 없음. (P48)
+Use this file only when the user's own message asks for a proof (`SKILL.md`, P48). Examples: `examples/*/<Module>_proofs.tla`. A proof makes the role sets (`Workers`) arbitrary, where the Apalache check has them fixed.
 
-Reached from SKILL.md step 6 when that request exists. Shape anchors: `examples/*/<Module>_proofs.tla`.
-What a proof adds over the Apalache check: the role sets (`Workers`) become arbitrary, not fixed.
+## What to prove
 
-## What gets proved
-
-- A proof starts only after the fix is decided, and for a model past about thirty variables it proves the claims the change touches on an abstract spec that the code-level model refines by a TLC PROPERTY, not every claim on the whole model. (P65)
+Start a proof only after the fix is decided. For a model over about thirty variables, prove only the claims that the change touches. Prove them on an abstract spec that the code-level model refines by a TLC PROPERTY. (P65)
 
 ```tla
 ---- MODULE <Module>_proofs ----
@@ -22,12 +19,11 @@ THEOREM Safe == Spec => []IndInv
 ====
 ```
 
-- `PTL` steps prove through LS4: keep the INV1 premises as their own theorems and conclude `Spec => []IndInv` from them `BY InitInv, StepInv, PTL DEF Spec`. (P2)
-- Liveness is proved only with a fairness (`WF`/`SF`) argument written for it; otherwise it stays a TLC result inside the cfg bounds, and the report says so.
+- `PTL` steps use LS4. Keep the INV1 premises as theorems of their own and conclude `Spec => []IndInv` from them. (P2)
+- Prove liveness only with a fairness (`WF`/`SF`) argument that you wrote for it. If not, it stays a TLC result inside the bounds; say so.
 - TLC never loads the proof module, so `Correct` cannot leak into a mutant cfg.
-- A TLAPS proof of an abstract spec reaches the code-level model only through a refinement PROPERTY TLC checks inside its bounds; the report says per claim what it has. (P16)
 
-## Writing `StepInv`
+## Write `StepInv`
 
 ```tla
 THEOREM StepInv == IndInv /\ [Next]_vars => IndInv'
@@ -39,28 +35,28 @@ THEOREM StepInv == IndInv /\ [Next]_vars => IndInv'
 <1>. QED  BY <1>1, ..., <1>k DEF Next, ...
 ```
 
-One case per action; a case that fails is split further, first by the action's branches, then by stating the facts it needs as numbered steps. Every workaround below keeps the theorem statement and decomposes only the proof; a weakened theorem, an `OMITTED` step, or a property moved to "TLC only" without saying so in MAP.md is not a workaround.
+Write one case for each action. Split a case that fails by the branches of the action, then by numbered steps for the facts that it needs. Never weaken the theorem, never use `OMITTED`, and never move a property to "TLC only" without a note in MAP.md.
 
-- A generated per-action proof states each changed variable's type and the action's effect facts as numbered steps and cites only those the step reads, never `DEF IndInv, TypeOK` with every conjunct, and is tried on a few lemmas (an action that writes shared history, the fix's own actions) before the whole module runs. (P66)
-- Each conjunct of IndInv beyond `TypeOK` is named (`R_x == ...`) and proved in its own step; one step over the whole conjunction times out. (P15)
-- A branching action is proved through an effect step: one `CASE` per branch condition, then each IndInv part from one branch's conjunction with the action left unexpanded. (P33)
-- When a typing step times out, split `TypeOK` into a boolean part and an integer part and prove them in separate steps. (P4)
-- A step states the value the action assigns (`x' = FALSE`, never `~x'`), and a conjunct tying a boolean to a predicate is written `x \in BOOLEAN /\ (x <=> P)`, never `x = (P)`. (P3)
-- Parenthesize every primed right side (`uaf' = (uaf \/ freed)`), every `a + b - c` (`-` binds tighter than `+`), and every quantifier followed by more conjuncts on its line. (P35)
-- A step comparing a variable with `<` or `<=` has that variable's type in scope (`USE np \in 0..MaxP` per lemma); structural assumptions stay out of the module's global `USE`. (P38)
-- `Assm` states what a TLC model value gives for free: a constant set is nonempty, and a sentinel is not one of its members. (P36)
-- A decision table is proved per input as a chain of equalities to record literals (generated), with flags as 0/1 integers, records built instead of `EXCEPT`, and each cited fact free of `CASE`, `\E` and boolean-valued `IF`. (P20)
-- A library theorem over an operator parameter (`NatInduction`, `SmallestNatural`) applies only through Isabelle: `DEFINE` the predicate, `HIDE DEF` it, cite the theorem with `Isa`. (P21)
-- Under `HIDE DEF`, state the equality for the primed term exactly as the goal writes it (`HasAns(cur)' = HasAns(cur)`). (P22)
-- An obligation over `pc = [self \in ProcSet |-> CASE ...]` is proved per `pc[p]` value, then `DOMAIN pc = ProcSet`, then the function-set membership from the two.
-- A step that proves only with one back end pins it with its timeout (`BY ... Z3T(30)`), as the TLAPS community does for reproducible proofs.
+- A step cites only the type facts and effect facts that it reads, never `DEF IndInv, TypeOK` with each conjunct. Try a generated proof on a few lemmas first: an action that writes shared history, the actions of the fix. (P66)
+- Name each conjunct of IndInv beyond `TypeOK` (`R_x == ...`) and prove it in its own step. (P15)
+- Prove an action with branches through an effect step: one `CASE` for each branch, then each part of IndInv from the conjunction of one branch, without expanding the action. (P33)
+- When a typing step times out, split `TypeOK` into a boolean part and an integer part. (P4)
+- State the assigned value (`x' = FALSE`, never `~x'`). Write a conjunct that ties a boolean to a predicate as `x \in BOOLEAN /\ (x <=> P)`, never `x = (P)`. (P3)
+- Put parentheses around each primed right side (`uaf' = (uaf \/ freed)`), each `a + b - c`, and each quantifier with more conjuncts on its line. (P35)
+- A step that compares with `<` or `<=` needs the type of the variable in scope (`USE np \in 0..MaxP` in the lemma). Keep structural assumptions out of the global `USE`. (P38)
+- `Assm` states what a TLC model value gives without a word: a constant set is not empty, and a sentinel is not a member of it. (P36)
+- Prove a decision table for each input as a chain of equalities to record literals (generated). Use flags as 0/1 integers and built records instead of `EXCEPT`. No cited fact has `CASE`, `\E` or a boolean `IF`. (P20)
+- A library theorem over an operator parameter (`NatInduction`, `SmallestNatural`) needs Isabelle: `DEFINE` the predicate, `HIDE DEF` it, and cite the theorem with `Isa`. (P21)
+- Under `HIDE DEF`, state the equality of the primed term exactly as the goal writes it (`HasAns(cur)' = HasAns(cur)`). (P22)
+- Prove an obligation over `pc = [self \in ProcSet |-> CASE ...]` for each value of `pc[p]`, then `DOMAIN pc = ProcSet`, then the membership from both.
+- When only one back end proves a step, pin it with its timeout (`BY ... Z3T(30)`).
 
-## Running tlapm
+## Run tlapm
 
-- Proofs are written and judged on tlapm 1.6.0-pre (`tlapm --version` prints `342a744`, or `efe4f2d` where the toolchain was installed before 2026-12-22); an obligation that times out there is split, never settled by an older log. (P46)
-- A toolchain install during a run invalidates it: `tla-check --prove` fails a run whose proof logs carry different `TLAPM version` lines, and the run is repeated. (P41)
-- `tools/tla/tla-check --workers` is sized to the free cores for a module of more than a few hundred obligations, and a module that needs longer carries a `\* timeout: <seconds>` line. (P39)
-- A proof past about a thousand obligations is split into modules that `EXTEND` a shared base module, each under the 1800 s limit, with the INV1 theorems in the top module. (P31)
-- A failing obligation is fixed in a test module that `EXTEND`s the spec and states only that step, then the whole proof reruns once. (P37)
-- A tlapm run ending `rc=3` with obligations "to be proved" crashed: read the `Error:` line; a double prime (`Exp(outer'[x])'`) and `Lemma!n` over an ASSUME/PROVE lemma crash 1.6. (P49)
-- `"<op>" not found` in the proof module means a stale PlusCal translation: `tla-check` translates before proving. tlapm exits 0 with failed obligations; `tla-check` counts each obligation's final status (P1).
+- Judge proofs on tlapm 1.6.0-pre: `tlapm --version` prints `342a744`, or `efe4f2d` on an installation from before 2026-12-22. Split an obligation that times out there; an older log does not settle it. (P46)
+- When the toolchain changes during a run, run it again. `tla-check --prove` fails such a run. (P41)
+- For a module of more than a few hundred obligations, set `tools/tla/tla-check --workers` to the free cores. A module that needs longer carries `\* timeout: <seconds>`. (P39)
+- Split a proof over about a thousand obligations into modules that `EXTEND` a shared base, each under the 1800 s limit. The INV1 theorems are in the top module. (P31)
+- Correct a failing obligation in a test module that `EXTEND`s the spec and states only that step. Then run the full proof one time. (P37)
+- A run that ends `rc=3` with obligations "to be proved" crashed: read the `Error:` line. A double prime (`Exp(outer'[x])'`) and `Lemma!n` over an ASSUME/PROVE lemma crash 1.6. (P49)
+- `"<op>" not found` in the proof module means an old PlusCal translation. `tla-check` translates before it proves, and it counts the final status of each obligation, because tlapm exits 0 with failed ones.

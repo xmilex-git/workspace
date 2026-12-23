@@ -1,8 +1,6 @@
 # Modeling CUBRID primitives
 
-Reached from SKILL.md steps 2 and 9. Each pattern names the code to read, not the answer: every row
-of a real refinement map is grounded on the worktree at the reviewed or designed sha with
-`tools/code-index/code-index <worktree> body|callers <symbol>`.
+Steps 2 and 9 of `SKILL.md` lead here. Each pattern names the code to read, not the answer. Ground every row of a real map on the worktree at the exact sha with `tools/code-index/code-index <worktree> body|callers <symbol>`.
 
 ## Patterns
 
@@ -20,19 +18,16 @@ of a real refinement map is grounded on the worktree at the reviewed or designed
 | condvar | `examples/condvar-handoff`: release-and-sleep step, spurious-wakeup process, `while` re-check | |
 | decision table | Init picks every input class; one step computes the result; invariants state the expected output per class | the function and every caller (`callers`) |
 
-- Model when the MVCC snapshot is built relative to every set the scan collects at open (page bitmap, leaf chain, partition list), per isolation level: under READ COMMITTED the statement's first `logtb_get_mvcc_snapshot` builds it, which may run after open. (P13)
-- A page identified by VPID alone is a reuse hole whenever it can be freed and reallocated during the protocol: model the free pool with reuse and check what the code compares besides the VPID (LSA, key range). (P14)
+- For each isolation level, model when the snapshot is built. Compare that time with each set that the scan collects at open (page bitmap, leaf chain, partition list). Under READ COMMITTED, the first `logtb_get_mvcc_snapshot` of the statement builds it, possibly after the open. (P13)
+- A page that is known only by its VPID is a reuse hole when it can be freed and allocated again during the protocol. Model the free pool with reuse, and check what the code compares besides the VPID (LSA, key range). (P14)
 
 ## Refinement
 
-When an abstract spec `Abs` (a design-level `docs/tla/<key>/` spec) exists, the implementation spec
-states how its variables produce `Abs`'s variables and checks `Abs`'s behavior as a property:
+Use this when an abstract spec `Abs` (`docs/tla/<key>/`) exists. The implementation spec says how its variables produce those of `Abs`. It checks the behavior of `Abs` as a property:
 
 ```tla
 AbsVars == INSTANCE Abs WITH result <- <<rows the leader has returned>>, done <- (pc[Leader] = "Done")
 AbsSpec == AbsVars!Spec
 ```
 
-The main cfg lists `PROPERTY AbsSpec`. Every implementation step is an `Abs` step or leaves `Abs`'s
-variables unchanged; a step that changes them in a way `Abs` forbids is an action-property
-violation. A mutant whose step breaks the mapping shows the check is live: A mutant that only the refinement mapping catches is expected as `\* expect: refinement`: TLC reports a broken refinement by location, not by the PROPERTY's name. (P10)
+The main cfg lists `PROPERTY AbsSpec`. Each implementation step is a step of `Abs` or leaves its variables unchanged. A mutant whose step breaks the mapping shows that the check is live. Its cfg expects `\* expect: refinement`, because TLC reports a broken refinement by location and not by the name of the PROPERTY.
