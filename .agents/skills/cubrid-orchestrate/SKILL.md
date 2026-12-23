@@ -128,6 +128,7 @@ The JIRA status of an issue assigned to the user and triaged follows the phase o
 
 4. Tell the user in one line: route, skill, trigger.
 5. Every fold (map #618) handoff block says that checks are `unit_tests/fold` items and that no script is added under `tools/fold-v2/harness/`: the user's one-form decision (#697) left the map's Notes line "smoke(스크립트는 tools/fold-v2/harness/ 에 보존)" in place, and lanes kept adding harness scripts beside the unit suite until #739 removed the harness and `just hygiene-check` refuses new files there. (P48)
+6. Before a session is opened on a PR another live session already works on, principles.md is searched for that case, and its handoff block says which of the two roles it has: the one verifying session (builds, servers, measurements, crash and HA runs, memory check, push), or a code-only session (reading, design and its model, code with `-fsyntax-only`), which hands over its commits and a `verify.md` (what to run, conditions, pass line) and closes. (P56)
 
 A work session spawns a subagent only where AGENTS.md allows one — the user's explicit ask, or a standing request a skill records (`cubrid-tc-author` §4 code reading); work-session.md repeats that boundary instead of a blanket ban, since AGENTS.md binds the work session as the lead. (P33)
 

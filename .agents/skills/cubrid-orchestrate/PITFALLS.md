@@ -336,3 +336,9 @@ Incidents behind this skill's rules (ADR 0033).
 - Applies at: Context reset
 - Case (2026-12-21): the orchestrator ran from a compacted context whose cubrid-orchestrate text predated P40 and P42. It kept agy `cbrd-28848` open after its `CI 대기` (PR 9330, /run all 7905144661) and `cbrd-29127` after its `CI 대기`, and ran no `watch.sh`; reading work-session.md for an unrelated question showed "the orchestrator then closes your session". It closed `cbrd-28848` and started the watcher.
 - Source: the orchestrator session's own miss
+
+### P56 — two sessions opened on a PR were told to build and measure beside its verifying session
+- Rule: Before a session is opened on a PR another live session already works on, principles.md is searched for that case, and its handoff block says which of the two roles it has: the one verifying session (builds, servers, measurements, crash and HA runs, memory check, push), or a code-only session (reading, design and its model, code with `-fsyntax-only`), which hands over its commits and a `verify.md` (what to run, conditions, pass line) and closes.
+- Applies at: Handoff
+- Case (2026-12-23): on PR 9330 the handoffs of `log-pool` and `malloc-move` asked for release and optdebug builds, A/B runs, kill -9 and HA tests, a day after the user had settled that one session verifies the merged result (principles.md, "Several sessions on one PR write code only"). The host load reached 393. The user: "세션은 조사 및 구현만 하고 빌드 및 검증은 28848 한 세션이 다하기로 한거 아니었나?"
+- Source: user feedback
