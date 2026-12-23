@@ -1,15 +1,10 @@
-# PR Body Tone Guide
+# PR body: tone guide
 
-PR 본문을 작성할 때 반드시 따르는 문체 기준. 기준점은 **PR #8096**(CBRD-24029) — 아래 예제 3이 이 문체의 정수다.
-`pr-corpus/`(#4432–#6911)는 변경 규모별 분량 감각을 잡는 참고용이며, 문장과 구성은 이 문서를 따른다.
+The model is **PR #8096** (CBRD-24029), example 3 below. `pr-corpus/` shows only how long a body is for a given size of change.
 
-## 독자와 목적
+The reviewer sees this code for the first time. From the body alone, they follow **원래 어떻게 돌아가야 하는지 → 무엇이 잘못됐는지 → 그래서 사용자에게 무슨 일이 생기는지 → 어떻게 고쳤는지**. Start with the normal behavior of that place, never with the defect.
 
-리뷰어는 이 코드를 처음 본다고 가정한다. 코드를 열지 않고 본문만 읽어도
-**원래 어떻게 돌아가야 하는지 → 무엇이 잘못됐는지 → 그래서 사용자에게 무슨 일이 생기는지 → 어떻게 고쳤는지**를
-순서대로 따라갈 수 있어야 한다. 결함을 바로 들이밀지 않고, 먼저 그 자리의 정상 동작을 한 문단으로 설명한다.
-
-## 골격
+## Skeleton
 
 ```markdown
 http://jira.cubrid.org/browse/CBRD-XXXXX
@@ -37,105 +32,74 @@ http://jira.cubrid.org/browse/CBRD-XXXXX
 * <리뷰 보조 커밋 등 머지 전에 정리할 것>
 ```
 
-- 첫 줄 한 문장 요약 — Purpose가 두 문단 이상일 때 쓴다. Purpose가 한두 문장이면 그 자체가 요약이므로 생략한다.
-- `### Purpose` — **항상 필수**.
-- `### Implementation` — 변경이 여러 관심사에 걸칠 때. 한두 함수 수정은 생략한다. 항목은 **파일이 아니라 관심사(무엇을 해결했나)별** 번호 매김이고, 제목은 볼드 한 문장이다.
-- `### Remarks` — 해당 불릿이 하나라도 있으면 쓴다. 없으면 생략한다.
-- **길이는 변경 크기에 비례한다.** Purpose 한 문장짜리 6줄 PR이 정상이다(예제 1, 2). 그림·Implementation·Remarks는 설명할 메커니즘이 있을 때만 붙인다.
+- First line of text: one summary sentence, only when the Purpose has two paragraphs or more.
+- `### Purpose`: always.
+- `### Implementation`: when the change has several concerns. Number them **by concern, not by file**, each with one bold sentence. Omit it for a change of one or two functions.
+- `### Remarks`: when at least one bullet applies.
+- **The length follows the size of the change.** A body of six lines with a Purpose of one sentence is normal (examples 1, 2). Figures, Implementation and Remarks need a mechanism to explain.
 
-## 규칙
+## Rules
 
-1. **짧은 문장, 한 문장에 사실 하나.** 절이 셋 이상 이어지면 자른다.
-2. **합니다체.** 그림과 라벨 안에서는 명사형으로 끝낸다(잠듦, 넘겨줌, 종료, 대기).
-3. **쉬운 우리말 동사.** 넘겨주다, 잠들다, 깨우다, 챙기다, 바닥나다, 손대다, 쥐다, 놓다, 떼어 내다, 한 바퀴 돌다.
-   "수행", "처리", "로직", "구조를 개선", "최적화" 같은 말은 무엇을 하는지 보이는 동사로 바꾼다.
-4. **용어는 처음 나올 때 한 구절로 풀이한다.** 그 다음부터는 그대로 쓴다.
-   예: "버퍼 풀에서 victim을 찾지 못한 스레드는 대기 큐에 들어가 잠들고, 누군가 victim을 넘겨줘야 깨어납니다."
-   역할이 나뉘어 있으면 누가 무엇을 맡는지 나열한다: "그 역할은 flush 데몬, post-flush 데몬, ... 등이 나눠 맡습니다."
-5. **숫자는 출처와 함께.** 주기·상한·기본값은 괄호에: `(100ms 주기)`, `(기본 300초)`, `(`page_flush_interval_in_msecs`, 기본 1초, 0이면 무한 대기)`.
-   측정한 값은 "실측"이라고 밝힌다: `(실측 리스트당 최대 9개)`. 측정하지 않은 효과는 쓰지 않는다.
-6. **결과는 빌드별로.** 사용자가 보는 현상을 `debug 빌드 : ...` / `release 빌드: ...`로 나눠 적는다.
-7. **그림.** 루프, 호출 순서, 단계, 서로 기다리는 관계가 있으면 fenced block(언어 표기 없음)에 텍스트 트리로 그린다.
-   - 결함 코드는 원문을 발췌하고 `←`에 왜 틀렸는지, `→`에 그 결과를 단다.
-   - 트리 기호는 `└ ├ │`. 한 줄에 한 단계. 조건·수치는 괄호로.
-   - 그림은 글로 설명한 것을 한눈에 보여 주는 용도다. 그림만 두고 글을 빼지 않는다.
-8. **코드 식별자는 백틱, 영어 그대로.** 함수는 `name()`. 파일명은 함수가 어디 있는지 알려야 할 때만 괄호로 덧붙인다.
-9. **Implementation 항목은 "무엇을 + 왜".** 바꾸지 않은 기존 경로가 어떻게 되는지도 한 문장 둔다
-   ("같은 함수를 부르는 기존 경로는 상한 없이 그대로 동작합니다"). 두 곳의 기준을 하나로 묶었으면 그 이유를 쓴다.
-10. **Remarks의 "동작 변화"는 바뀐 것과 바뀌지 않은 것을 같이 쓴다.** 통계·오류 메시지·로그처럼 보이는 변화를 먼저,
-    그리고 "디스크 포맷, 로그, 프로토콜, 시스템 파라미터는 바뀌지 않습니다"처럼 호환성 범위를 한 줄로.
-11. **diff에 없는 내용을 쓰지 않는다.** 추측, 과장, 필러("본 PR은", "전반적으로", "안정성 개선") 금지.
+1. One fact in a short sentence. Split a sentence with three clauses.
+2. Write 합니다체. Labels and figures end in a noun form (잠듦, 넘겨줌, 종료, 대기).
+3. Gloss a term at its first use, in one clause: "버퍼 풀에서 victim을 찾지 못한 스레드는 대기 큐에 들어가 잠들고, 누군가 victim을 넘겨줘야 깨어납니다." When roles are divided, list them: "그 역할은 flush 데몬, post-flush 데몬, ... 등이 나눠 맡습니다."
+4. Give each number its source in parentheses: `(100ms 주기)`, `(기본 300초)`, `(`page_flush_interval_in_msecs`, 기본 1초, 0이면 무한 대기)`. Mark a measured value: `(실측 리스트당 최대 9개)`. Do not write an effect that was not measured.
+5. Split what the user sees by build: `debug 빌드 : ...` / `release 빌드: ...`.
+6. For a loop, a call order, steps or a wait between parties, add a text tree in a fenced block without a language.
+   - Quote the defective code. `←` says why it is wrong, `→` says the result.
+   - Use `└ ├ │`, one step in a line, conditions and numbers in parentheses.
+   - The figure adds to the text and does not replace it.
+7. Identifiers are in backticks, in English. A function is `name()`. Add the file name in parentheses only when the reader needs the place.
+8. An Implementation item says what and why. One sentence says what happens to the path that did not change ("같은 함수를 부르는 기존 경로는 상한 없이 그대로 동작합니다").
+9. "동작 변화" in Remarks gives the visible change first, then one line of what does not change ("디스크 포맷, 로그, 프로토콜, 시스템 파라미터는 바뀌지 않습니다").
+10. Write nothing that is not in the diff: no guess, no filler ("본 PR은", "전반적으로", "안정성 개선").
 
 ## 사람처럼 읽히는 이유 — 단어와 논리
 
-#8096이 기계 번역문처럼 읽히지 않는 이유를 규칙으로 옮긴 것이다. 위 규칙과 겹치는 부분은 더 구체적인 쪽이 이긴다.
-
 ### 단어
 
-1. **행위자가 있는 문장.** 주어는 스레드, 데몬, vacuum, 워커처럼 실제로 움직이는 것이다. "동기화 호출이 잦아집니다"가 아니라
-   "스레드가 서로 기다립니다". "~되었습니다"처럼 누가 했는지 없는 피동문은 쓰지 않는다.
-2. **몸으로 그려지는 동사.** 넘겨주다, 잠들다, 깨우다, 챙기다, 손대다, 바닥나다, 훑다, 쥐다, 놓다, 몰리다, 떨어지다("zone 3로 떨어지는 BCB").
-   추상 동사(수행, 처리, 관리, 보장, 개선, 최적화)가 나오면 그 자리에서 무엇을 하는지 보이는 동사로 바꾼다.
-3. **영어 용어는 영어 그대로, 그 주변은 우리말.** `victim`, `flush`, `quota`, `zone 3`를 희생자·할당량으로 옮기지 않는다.
-   "quota를 넘긴 private 리스트", "LRU mutex를 쥔 채"처럼 용어만 남기고 조사와 동사는 우리말이다.
-4. **비유는 하나를 골라 끝까지 쓴다.** "안전망"이 도입(이때를 대비한 안전망), 결함(안전망이 없는 상태), 수정 전반을 꿰고 있다.
-   매 문단 다른 비유를 꺼내지 않는다.
-5. **헤지는 사실이 확률적인 자리에만.** "다른 공급 경로가 **우연히** victim을 주지 않으면", "아무도 챙기지 **않을 수 있습니다**",
-   "사용자 트랜잭션을 먼저 살리는 편이 **나을 수 있어**". 확실한 사실에 "~로 보입니다", "~일 수 있습니다"를 붙이지 않고,
-   확률적인 사실을 단정하지도 않는다.
-6. **날짜·횟수·실측치로 말한다.** "오래된 결함"이 아니라 "2017년 도입된 이후 한 번도 실행되지 않았습니다".
-   "많이 배정"이 아니라 "실측 리스트당 최대 9개".
-7. **평가어와 꾸밈말 금지.** 효과적으로, 안정적으로, 명확하게, 일관되게, 적절히, 다양한, 핵심, 주요, 전반적으로, 보장합니다,
-   이를 통해, ~함으로써, 중요한. 자기 변경을 칭찬하는 말은 한 단어도 쓰지 않는다.
-8. **접속은 말하듯이.** 그런데, 그래서, 그 결과, 그 사이, 그래도, 하더라도. "따라서", "또한", "이에 따라", "뿐만 아니라",
-   "결론적으로"는 쓰지 않는다.
-9. **라벨 금지.** "문제:", "원인:", "해결:", "배경:" 같은 머리표를 문장 앞에 붙이지 않는다. 문장이 흐름으로 그 역할을 한다.
+1. **The subject acts**: a thread, a daemon, vacuum, a worker. Not "동기화 호출이 잦아집니다" but "스레드가 서로 기다립니다". No passive "~되었습니다".
+2. **Easy Korean verbs that show the action**: 넘겨주다, 잠들다, 깨우다, 챙기다, 손대다, 바닥나다, 훑다, 쥐다, 놓다, 떼어 내다, 몰리다, 떨어지다("zone 3로 떨어지는 BCB"), 한 바퀴 돌다. Replace 수행, 처리, 관리, 보장, 개선, 최적화, 로직.
+3. **English terms stay English, the words around them are Korean**: `victim`, `flush`, `quota`, `zone 3`; "quota를 넘긴 private 리스트", "LRU mutex를 쥔 채".
+4. **One image through the full text.** "안전망" carries the introduction, the defect and the fix.
+5. **Hedge only where the fact is probable**: "다른 공급 경로가 **우연히** victim을 주지 않으면". No "~로 보입니다" for a sure fact, no certainty for a probable one.
+6. **Speak with dates, counts and measurements**: "2017년 도입된 이후 한 번도 실행되지 않았습니다", not "오래된 결함"; "실측 리스트당 최대 9개", not "많이 배정".
+7. **No evaluative words**: 효과적으로, 안정적으로, 명확하게, 일관되게, 적절히, 다양한, 핵심, 주요, 전반적으로, 보장합니다, 이를 통해, ~함으로써, 중요한. Do not praise your own change.
+8. **Join as in speech**: 그런데, 그래서, 그 결과, 그 사이, 그래도, 하더라도. Not "따라서", "또한", "이에 따라", "뿐만 아니라", "결론적으로".
+9. **No labels** in front of a sentence: "문제:", "원인:", "해결:", "배경:".
 
 ### 논리
 
-1. **인과 사슬.** 각 문장은 앞 문장이 만든 질문에 답한다.
-   정상 동작 → 누가 맡는가 → 그들의 한계("그런데 이들은 모두 사건이 있어야 동작하므로") → 그래서 안전망이 있다 → 안전망이 깨져 있다 → 결과.
-   한 문단은 인과 한 걸음이고, 문단의 마지막 문장은 그 걸음의 결과다.
-2. **독자의 다음 질문을 먼저 막는다.** "그럼 첫 조건만 고치면?" → "첫 조건을 고치더라도 `!restarted` 때문에 ...".
-   "panic 경로도 바꿨나?" → "같은 함수를 부르는 기존 경로는 상한 없이 그대로 동작합니다".
-   "왜 그 순서인가?" → "quota 안쪽 페이지는 그 스레드가 쓰는 중이라 최후에만 사용합니다".
-3. **이전 동작을 수치와 함께 인정한 뒤 고친다.** "한 리스트에서 대기 스레드가 바닥날 때까지 ... 계속했습니다(실측 리스트당 최대 9개)"
-   다음에 "상한 인자를 추가해". 고친 것만 쓰면 무엇이 달라졌는지 독자가 알 수 없다.
-4. **왜 지금까지 몰랐는지 말한다.** "호출처가 위 루프뿐이라 함께 실행된 적이 없던", "깨워 줄 주체가 없습니다".
-   결함이 숨어 있던 이유는 결함 자체만큼 중요하다.
-5. **설계 선택은 기존 코드와의 일관성으로 정당화한다.** "일반 victim 탐색인 `pgbuf_get_victim()`과 같은 정책을 따릅니다",
-   "flush 데몬과 같은 매크로를 쓰도록 묶어, 두 곳의 기준이 어긋나지 않게". 새로움이나 우수함으로 정당화하지 않는다.
-6. **같은 숫자를 다시 써서 섹션을 잇는다.** 그림의 "최대 5개"가 항목 2의 "배정 상한(5개)"로, "100ms 주기"가 그림의 "(100ms 마다)"로.
-   반복은 연결 용도일 때만.
-7. **안 한 일은 이유와 처리 계획을 같이.** "panic 상황에서는 ... 나을 수 있어 TODO로 남겼고, 별도 이슈로 검토합니다".
-8. **메타 서술과 마무리 요약 금지.** "이 PR에서는", "아래에서 설명합니다", "정리하면", "결론적으로"를 쓰지 않는다. 마지막 문장은
-   사실로 끝난다.
+1. **Each sentence answers the question of the one before**: normal behavior → who does it → their limit ("그런데 이들은 모두 사건이 있어야 동작하므로") → so there is a safety net → it is broken → the result. A paragraph is one step, and its last sentence is the result.
+2. **Answer the next question of the reader first**: "그럼 첫 조건만 고치면?" → "첫 조건을 고치더라도 `!restarted` 때문에 ...". "왜 그 순서인가?" → "quota 안쪽 페이지는 그 스레드가 쓰는 중이라 최후에만 사용합니다".
+3. **Give the former behavior with its numbers, then the fix**: "한 리스트에서 대기 스레드가 바닥날 때까지 ... 계속했습니다(실측 리스트당 최대 9개)", then "상한 인자를 추가해".
+4. **Say why nobody saw it until now**: "호출처가 위 루프뿐이라 함께 실행된 적이 없던".
+5. **Justify a design by its agreement with existing code**: "일반 victim 탐색인 `pgbuf_get_victim()`과 같은 정책을 따릅니다". Never by novelty or quality.
+6. **Use the same number again to join the sections**: "최대 5개" in the figure is "배정 상한(5개)" in item 2.
+7. **For what you did not do, give the reason and the plan**: "panic 상황에서는 ... 나을 수 있어 TODO로 남겼고, 별도 이슈로 검토합니다".
+8. **No text about the text, no closing summary**: "이 PR에서는", "아래에서 설명합니다", "정리하면", "결론적으로". The last sentence is a fact.
 
-## 셀프 체크 (제출 전)
+## Self-check
 
-- 피동문, 추상 동사, 평가어, 라벨을 찾아 바꾼다. 문장마다 주어가 실제로 움직이는 것인지 본다.
-- 문단마다 "앞 문단이 던진 질문에 답하는가"를 본다. 답하지 않으면 순서를 바꾸거나 지운다.
-- 고친 것 앞에 이전 동작이 수치와 함께 있는가. 안 한 일에 이유와 계획이 있는가.
-
-- 코드를 모르는 사람이 Purpose만 읽고 "원래 동작 → 결함 → 사용자 현상"을 말할 수 있는가.
-- 처음 쓰는 용어마다 풀이가 붙어 있는가. 숫자마다 단위·기본값·출처가 있는가.
-- 절이 셋 이상인 문장이 남아 있으면 자른다.
-- Implementation 항목이 파일 나열이 되어 있으면 관심사별로 다시 묶는다.
-- diff에 없는 내용이 한 줄이라도 있으면 지운다.
-- 소형 수정에 요약 줄·그림·Remarks를 붙였으면 뺀다. crash fix 한 줄 수정인데 본문이 10줄이면 잘못 쓴 것이다.
+- From the Purpose alone, a person who does not know the code can say "원래 동작 → 결함 → 사용자 현상".
+- Each sentence has a subject that acts, and answers the paragraph before it.
+- Each new term has its gloss, each number its unit, default or source.
+- The former behavior stands before each fix. What was not done has a reason and a plan.
+- Implementation is by concern, not a list of files.
+- Nothing is there that the diff does not have.
+- A small fix has no summary line, figure or Remarks. Ten lines for a one-line crash fix are wrong.
 
 ## 리뷰 답글
 
-리뷰어 코멘트에 다는 답글(엔진 PR, TC PR, 매뉴얼 PR, 봇 리뷰 모두)도 위 "단어와 논리"를 그대로 따른다. 답글에만 해당하는 것:
+A reply to a reviewer (engine, TC or manual PR, also a bot review) follows "단어와 논리" above, and these rules:
 
-1. **먼저 확인하고, 확인한 것으로 답한다.** 리뷰어의 주장은 코드나 빌드에서 확인한 뒤에 답한다. 답글은 확인한 사실로 시작한다:
-   "`heap_remove_page_on_vacuum()`은 대기자가 있으면 지금도 제거를 포기합니다(line 1234)." 리뷰어가 맞았으면 그렇다고 쓰고 무엇을 바꿨는지 커밋과 함께 적는다.
-   틀렸으면 근거(함수, 라인, 돌린 결과 수치)를 들어 사실만 쓴다. 상대의 지적을 평가하는 말("좋은 지적입니다", "정확한 분석입니다")은 쓰지 않는다.
-2. **바꾼 것은 이전 동작 → 바꾼 동작 → 커밋.** "지금은 ~했습니다. `abc1234`에서 ~하게 바꿨습니다." 다른 곳에도 같은 패턴이 있어 함께 고쳤으면 그 수를 적는다.
-3. **안 바꾼 것은 이유와 처리 계획.** 범위 밖이면 어느 이슈에서 다루는지, 의도된 동작이면 어느 기존 코드와 같은 정책인지 쓴다.
-4. **헤지는 확률적인 자리에만.** 돌려 본 결과는 단정한다("develop 빌드에서 0행, 이 PR 빌드에서 1, 3이 나옵니다"). 돌리지 못한 것은 그렇다고 쓴다.
-5. **한 스레드에 답글 하나, 한두 문장.** 감사 인사, 사과, "확인했습니다" 한 줄짜리 답글은 쓰지 않는다. 마지막 문장은 사실로 끝난다.
-   리뷰어의 질문이 둘이면 둘 다 답하고, 답하지 못한 것은 못 한다고 쓴다.
+1. **Check first, and start with what you checked**: "`heap_remove_page_on_vacuum()`은 대기자가 있으면 지금도 제거를 포기합니다(line 1234)."
+   - The reviewer is right: say so, and say what you changed, with the commit.
+   - The reviewer is wrong: give only facts (function, line, result of a run). Do not judge their comment ("좋은 지적입니다", "정확한 분석입니다").
+2. **For a change**: former behavior → new behavior → commit. "지금은 ~했습니다. `abc1234`에서 ~하게 바꿨습니다." If you corrected the same pattern elsewhere, give the count.
+3. **For no change**: the reason and the plan. Name the issue that has it, or the existing code with the same policy.
+4. **State the result of a run as a fact** ("develop 빌드에서 0행, 이 PR 빌드에서 1, 3이 나옵니다"). Say what you could not run.
+5. **One reply in a thread, one or two sentences.** No thanks, no apology, no bare "확인했습니다". Answer each question; say which one you cannot answer.
 
 ```text
 이전: 좋은 지적 감사합니다. 말씀하신 대로 해당 경로에서 unfix 가 누락된 것으로 보여 수정했습니다. 확인 부탁드립니다.
