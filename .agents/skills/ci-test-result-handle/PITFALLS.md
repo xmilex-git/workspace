@@ -155,3 +155,9 @@ Incidents behind this skill's rules (ADR 0033). The entries moved here on 2026-1
 - Applies at: 1. Read the run, step 5
 - Case (2026-12-19, PR 7837): ws-662 force-pushed `c7de8a070a` and fast-forwarded private-ex `tc/pr-7837` (which had conflicted with TC develop before) to a TC-develop-0-behind `a94815909`; the gate run 50348085422 ran at 17:20:10Z, seconds after the push, and blocked on private-ex #4040 "conflicts with develop". Minutes later both #3398 and #4040 read `MERGEABLE`; the failed job alone (attempt 2, job 155321774050) passed in 12 s. P20's sync and `/run all` would have restarted a whole-suite run for nothing.
 - Source: the orchestrator's check of the notifier line
+
+### P23 — a flake's cause was written down from an empty variable
+- Rule: Before a failure is called a flake, the case name is looked up in the CI TC health epic CBRD-28582 (`cubrid-jira search CBRD-28582`, then grep), which names the known cause, issue and fix commit, and when the case began failing only recently the full runs are split by whether their E contains the suspected develop commit; the state records the cause read from the failing check's own command output, never guessed from the variable that came out empty.
+- Applies at: Triage
+- Case (2026-12-23, #9415, shell cbrd_25660): recorded as "3 of 101 runs, cub_pl's pid read too early after the start". The log said otherwise: `cubrid server start` after a `kill -9` printed "is running" and started nothing. Split by CUBRID/cubrid#9332, 10 of 308 full runs failed with it and 0 of 311 without it. CBRD-28582 had named the case, #9332 and CBRD-29180 since 2026-12-21; its fix #9392 (volume lock) does not reach this failure, which both runs of #9415 showed.
+- Source: the orchestrator's doubt about two failures in a row at a 3 % rate
