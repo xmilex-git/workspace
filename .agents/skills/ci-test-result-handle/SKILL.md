@@ -5,70 +5,100 @@ description: Act on a finished gha-ci run of a CUBRID engine PR — on green, re
 
 # ci-test-result-handle
 
-Input: one `CUBRID/cubrid` PR number or URL. Report in Korean.
+**Input**: one `CUBRID/cubrid` PR number or URL. Report to the user in Korean. `(P<n>)` points to the incident in `PITFALLS.md`.
 
-Terms (GLOSSARY): **bot branch** = `tc/pr-<N>` in `cubrid-testcases` (sql, medium) and `cubrid-testcases-private-ex` (shell); **merged run** = a `/run` that tested the PR head merged with E, the tip of its base branch when the run started (check description `merged develop <E>`), and `tc/pr-<N>` merged with the TC commit of E's row in the **TC pin table**; **flake**, **always-failing case**, **sync mismatch**, **temporary exclusion**; **머지 준비 완료** = the required gha-ci checks green and at least one APPROVED review. Why a green under exclusion counts: ADR 0076; why we sync anyway and the bot merges TC PRs: ADR 0093.
+Without a question, this skill runs `cubrid-pr-sync`, posts `/run all`, `/run rerun` and `/run sql sql_by_cci`, and pushes TEMP commits to the bot branches. It edits no engine code and merges nothing.
 
-Without asking, this skill runs `cubrid-pr-sync`, posts `/run all`, `/run rerun` and `/run sql sql_by_cci`, and pushes TEMP commits to the bot branches. It edits no engine code and merges nothing: an engine-caused failure goes back to the PR's lead, a merge to `cubrid-pr-merge`.
+## Terms
+
+- **bot branch**: `tc/pr-<N>` in `cubrid-testcases` (sql, medium) and in `cubrid-testcases-private-ex` (shell).
+- **merged run**: the `/run` of gha-ci. It tests the PR head merged with E, and `tc/pr-<N>` merged with the TC commit of E's row in the TC pin table (ADR 0093).
+- **E**: the tip of the base branch when the run started. The check description names it: `merged develop <E>`.
+- **temporary exclusion**: a TEMP commit on the bot branch that removes cases which this PR did not break. A green with it counts (ADR 0076).
+- **머지 준비 완료**: the required checks are green, the PR is not a draft, and it has an APPROVED review.
 
 ## State
 
-Keep the PR's CI state in its auto-memory state file (`pr<N>-ci-state.md` when the PR has none): engine head sha, current run id and its E, rerun count, each failed case with its verdict and evidence, each TEMP commit sha. Every invocation starts by reading it and `gh pr view <N> -R CUBRID/cubrid --json state,headRefOid,mergeStateStatus`; a merged or closed PR ends the work. A verdict without its evidence line in the state file is not a verdict.
+Keep the CI state in the auto-memory state file of the PR (`pr<N>-ci-state.md` when there is none): the head sha, the run id and its E, the number of reruns, each failed case with its verdict and evidence, each TEMP sha. A verdict without evidence there is not a verdict.
 
-## 1. Read the run for the current head
+At each start, read it and `gh pr view <N> -R CUBRID/cubrid --json state,headRefOid,mergeStateStatus`. A merged or closed PR ends the work.
 
-Every `/run all` follows a sync (`cubrid-pr-sync`) right before it, and so does every push that follows a failed run: the sync merges develop into the engine branch every time, and into a `tc/pr-<N>` only when that branch conflicts with its develop or this PR must change or exclude a TC that develop added or changed after `tc/pr-<N>` was made. An engine fix is committed on the synced engine branch and pushed with the sync, then `/run all`; a TC-side fix (our TC's answer, a TEMP exclusion) goes onto `tc/pr-<N>` after the sync, then `/run rerun <run id>` when the sync left the engine head where it was and `/run all` when it moved it. (P19) The gate is a merged run; `/run <suite> head` is never posted.
+## Which run to post
 
-1. `gh pr checks <N> -R CUBRID/cubrid`. When no gha-ci run covers the current engine head, sync (P19), post `gh pr comment <N> -R CUBRID/cubrid --body '/run all'` and wait. A comment-triggered run's `headSha` can differ from what it tested: read the `resolved: ... sha=` lines of its `gate`/`plan` job log, and E from the `merged develop <E>` of its check descriptions.
-2. **Still running** → wait.
-3. **Stopped on a conflict** → A run that stopped on a merge conflict (a gha-ci status description `conflict with <base> <E> in <repos>`, nothing built, the files at the top of its run summary) is brought back through `cubrid-pr-sync` (its Overlap path for whichever repository conflicts) and a new `/run all`, never `/run <suite> head`. (P17)
-4. **Finished with failures in `test_sql`, `test_sql_by_cci`, `test_medium` or `test_shell`** → read `http://192.168.1.48:30080/runs/<run id>/<suite>/collect/failed.list`, [triage](#triage) every case, act, then post the one run P19 names for the whole pass (or `/run sql sql_by_cci` for a one-shard artifact) and wait. `test_sql_by_cci` is not a required check (`gh pr checks <N> --required` does not list it): its failed cases are triaged only to find the ones this PR caused, which go back to the PR's lead; every other case gets no TEMP exclusion and no rerun and goes into the report as a non-required failure, and nobody is pinged about it. (P13)
-5. **Required checks green** (`gh pr checks <N> --required`, `Check TC PRs` included) → first confirm what a rerun tested: a `/run rerun` reports under a new run id (the URL in `gh pr checks`); its check descriptions name the original run's `merged develop <E>`, the `[checkout]` line of each TC repository in `<suite>/plan/checkout` shows the `tc/pr-<N>` tip merged with the pin row's TC commit, and `plan/split.meta` shows `rerun_failed=` the earlier failure count; `plan/cases.list` names the cases it ran. (P3) A `Check TC PRs` failure (the TC Merge Gate comment `Merge Blocked`: a TC PR of this PR conflicts with TC develop, is onto another base, or a `tc/pr-<N>` with changes has no open TC PR) is fixed on the TC branch — a conflict by the sync, which then takes that TC branch too, a new `/run all` and then a re-run of that check (`gh run rerun <its run id> -R CUBRID/cubrid --failed`; it runs no TC, so `/run` alone does not lift its block) — never by 'Update branch' on the TC PR alone while the engine green stands. (P20) A block whose TC PRs read `MERGEABLE` now (`gh pr list -R CUBRID/<tc-repo> --head tc/pr-<N> --json mergeable`) while every `tc/pr-<N>` is 0 behind TC develop is the gate reading GitHub's mergeability before it caught up with a push: only the failed gate job is run again (`gh run rerun <id> --failed`), with no sync and no new `/run`. (P22) Then report: a draft engine PR is first made ready for review (`gh pr ready <N>`), and the PR is 머지 준비 완료 only when it is not a draft and has at least one APPROVED review (`gh api --paginate repos/CUBRID/cubrid/pulls/<N>/reviews`); otherwise it is "CI green, 승인 대기". (P11) Every PR of ours that leaves draft — the engine PR and each TC PR in either TC repo — gets `shparkcubrid` requested as a reviewer in the same step (`gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`, checked in `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`): he assigns the reviewers and leaves, or reviews it himself, so no other reviewer is picked at that step. (P12) In that same step each TC PR of ours with changed files (`gh pr view <n> -R CUBRID/<tc-repo> --json isDraft,changedFiles,reviewRequests`) is marked ready (`gh pr ready <n> -R CUBRID/<tc-repo>`) and gets `shparkcubrid` requested too: the bot opens it as a draft for its author to mark ready and merges it after the engine PR (CUBRIDQA-1742, engine #9301), so this is its only reviewer request; the engine merge still needs only the engine PR's approval. (P16) A non-required failure (`ci/circleci: download-build` is infrastructure) goes into the report.
+`cubrid-pr-sync` "When to sync" governs this (P19):
+
+- **Before each `/run all`, and before each push after a failed run**: sync.
+- An engine fix goes onto the synced engine branch, with `/run all`.
+- A TC-side fix (an answer, a TEMP exclusion) goes onto `tc/pr-<N>` after the sync. Then post `/run rerun <run id>` when the sync did not move the engine head, else `/run all`.
+- Never post `/run <suite> head`.
+- **A rerun tests the original E, TC pin and CTP again.** Only the PR's side is at its tip. A failure that needs a later develop commit goes away only with a sync and `/run all`. (P18)
+
+## Read the run for the current head
+
+1. `gh pr checks <N> -R CUBRID/cubrid`. When no run covers the current head, sync, post `gh pr comment <N> -R CUBRID/cubrid --body '/run all'`, and wait. The `headSha` of a comment-triggered run can be wrong: read the `resolved: ... sha=` lines of its `gate`/`plan` job log.
+2. **It runs**: wait ("Waiting").
+3. **It stopped on a conflict** (`conflict with <base> <E> in <repos>`, nothing built): go through the Overlap path of `cubrid-pr-sync`, then `/run all`. (P17)
+4. **Failures in `test_sql`, `test_medium`, `test_shell`**: read `http://192.168.1.48:30080/runs/<run id>/<suite>/collect/failed.list`. Triage every case, act, and post one run for the full pass.
+5. **Failures in `test_sql_by_cci`** (not a required check): look only for cases that this PR caused; they go back to the PR's lead. The others get no exclusion and no rerun. Report them as non-required, and ping nobody. (P13)
+6. **`Check TC PRs` fails** (`Merge Blocked`): a TC PR conflicts with TC develop, has another base, or a branch with changes has no open TC PR.
+   - First look for a stale read: the TC PRs are `MERGEABLE` now (`gh pr list -R CUBRID/<tc-repo> --head tc/pr-<N> --json mergeable`) and each `tc/pr-<N>` is 0 behind TC develop. Then only run the gate job again: `gh run rerun <id> -R CUBRID/cubrid --failed`. (P22)
+   - Else correct the TC branch. A conflict: sync, `/run all`, then run that check again with the same command; `/run` alone does not lift the block. Never use only 'Update branch' on the TC PR. (P20)
+7. **The required checks are green** (`gh pr checks <N> --required`, with `Check TC PRs`): do "On green".
+
+## On green
+
+1. **See what a rerun tested.** It reports under a new run id. (P3)
+   - Its check descriptions name the `merged develop <E>` of the original run.
+   - The `[checkout]` lines of `<suite>/plan/checkout` show the tip of `tc/pr-<N>` merged with the TC commit of the pin row.
+   - `rerun_failed=` in `plan/split.meta` is the former number of failures. `plan/cases.list` names the cases.
+2. **Draft engine PR**: make it ready with `gh pr ready <N>`. (P11)
+3. **Each TC PR of ours with changed files** (`gh pr view <n> -R CUBRID/<tc-repo> --json isDraft,changedFiles,reviewRequests`): make it ready in the same step (`gh pr ready <n> -R CUBRID/<tc-repo>`). The bot merges it after the engine PR. (P16)
+4. **Request `shparkcubrid`** on each PR that left draft, in the same step: `gh pr edit <n> -R CUBRID/<repo> --add-reviewer shparkcubrid`. Check it with `gh pr view <n> -R CUBRID/<repo> --json reviewRequests`. Select no other reviewer. (P12)
+5. **Report** 머지 준비 완료 only when the PR is not a draft and has an APPROVED review (`gh api --paginate repos/CUBRID/cubrid/pulls/<N>/reviews`). Else report "CI green, 승인 대기". (P11) Name each non-required failure (`ci/circleci: download-build` is infrastructure).
 
 ## Waiting
 
-- **Under `cubrid-orchestrate`** (this session is a work session): after posting, send `CI 대기` and end the turn. The notifier sees the run finish and the orchestrator types `/ci-test-result-handle <N>` in.
-- **Otherwise**: A wait on CI is a `ScheduleWakeup` of 2700 s, never 3600 s, plus a `run_in_background` script that polls `gh pr checks` and exits when no `gha-ci: test_*` check is pending: the harness compacts an idle session about 55 minutes after its last turn, and a wake-up due after that compaction did not fire. (P5) The wake-up prompt is the invoking skill's: `/cubrid-pr-merge <N>` inside a merge, else `/ci-test-result-handle <N>`. After a `/run rerun`, the background watcher waits for the `gha-ci: test_*` checks to point at a run id other than the one just rerun and then for none to be pending: the checks keep the old run's result until the rerun's plan reports, so a watcher that only waits for "none pending" exits at once. (P7)
+- **In an orchestrated work session**: after the post, send `CI 대기` and end the turn. The notifier starts `/ci-test-result-handle <N>` when the run ends.
+- **Else**: a `ScheduleWakeup` of 2700 s, never 3600 s, and a `run_in_background` script that polls `gh pr checks` until no `gha-ci: test_*` check is pending. (P5) The prompt is `/cubrid-pr-merge <N>` inside a merge, else `/ci-test-result-handle <N>`. After a `/run rerun`, the script first waits for a new run id in the checks. (P7)
 
 ## Triage
 
-Every failed case gets exactly one verdict, proven in this order — cheapest evidence first:
+Give each failed case exactly one verdict. Prove it in this order:
 
 | Verdict | Evidence | Action |
 |---|---|---|
-| **always-failing case** | the case is in `failed.list` of every finished full shell/sql run of unrelated PRs since it appeared (at least 5 runs, N of N) and its engine commit is an ancestor of the engine the run tested (`git merge-base --is-ancestor <commit> <head>`, or `<E>`) (P1); or it fails on the develop archive build with TC develop (`just ctp <suite> <case dirs>`, `BUILD=` the unpacked `builds/develop/<sha>/debug`, `TC_REF=develop`) | temporary exclusion |
-| **sync mismatch** | `tc/pr-<N>` carries a TC develop commit newer than E's pin row — a TC PR not from `tc/pr-*` (QA, a fork) merged onto TC develop ahead of the engine commit it needs, and E lacks that commit: `git log origin/develop -- <case path>` in the TC repo names the commit and its CBRD key, then `git merge-base --is-ancestor <engine commit of that key> <E>` | temporary exclusion |
-| **flake** | the same case in `failed.list` of some, not all, unrelated PRs' runs or a develop dispatch | first failure: plain `/run rerun`; the same case failing again: temporary exclusion |
-| **suspected flake** | the case fails in no other run, and it exercises nothing the PR's diff can reach (a broker parameter case against a parallel scan fix) — read the failing check in the shard's `feedback.log` (P2) | plain `/run rerun`; passing on the same head proves the flake, failing again is engine-caused |
-| **engine-caused** | passes on the develop build with the same TC ref and fails on the PR head — and the default whenever none of the above is proven | **stop** |
+| **always-failing case** | It is in `failed.list` of every finished full run of unrelated PRs since it appeared (5 runs at least, N of N), and its engine commit is an ancestor of the tested engine (`git merge-base --is-ancestor <commit> <head>`, or `<E>`) (P1). Or it fails on the develop archive build with TC develop (`just ctp <suite> <case dirs>`, `BUILD=` the unpacked `builds/develop/<sha>/debug`, `TC_REF=develop`) | temporary exclusion |
+| **sync mismatch** | `tc/pr-<N>` has a TC develop commit that is newer than the pin row of E, from a TC PR that is not a `tc/pr-*`. `git log origin/develop -- <case path>` names the commit and its key. `git merge-base --is-ancestor <engine commit of that key> <E>` fails | temporary exclusion |
+| **flake** | It is in `failed.list` of some, not all, runs of unrelated PRs, or of a develop run | first failure: plain `/run rerun`; second failure: temporary exclusion |
+| **suspected flake** | It fails in no other run, and it tests nothing that the diff can reach. Read the failing check in `feedback.log` (P2) | plain `/run rerun`: a pass on the same head proves the flake, a failure is engine-caused |
+| **engine-caused** | It passes on the develop build with the same TC ref and fails on the PR head. Also the default when nothing else is proven | **stop** |
 
-Other runs are read from the artifact server: the index `http://192.168.1.48:30080/runs/` lists run ids (take the newest ~120), `<id>/<suite>/collect/failed.list` and `verdict` exist only for finished runs (`curl -sf`, a 404 is a running run), and `<id>/<suite>/plan/split.meta` names the run's `sha` and `total` (a full run has thousands; a rerun a handful), and `<id>/<suite>/plan/checkout` the TC and CTP commits it tested (`[checkout]` lines). One shard's log is `<id>/<suite>/shard/<nn>/artifacts/feedback.log`.
+- **A shell case with a core**: judge by the stack first. A frame in a function that the PR changed makes it engine-caused, also at 1 of 50 runs. The `CORE ANALYZER` block of `<suite>/shard/<nn>/artifacts/feedback.log` has the `SUMMARY` line and the frames. (P4)
+- **A failure only in a one-shard `/run rerun`** gets no exclusion and is no second failure of a flake. The rerun puts the full top-level directory of each failed case into one shard, so state goes from one directory to the next. Clear it with `/run sql sql_by_cci`, or `/run medium`, never with another rerun. First read `plan/cases.list` and the case in recent full runs. (P9)
+- **Before you say flake**, look the case up in the epic CBRD-28582 (`cubrid-jira search CBRD-28582`, then grep). It names the cause, the issue and the fix. When the case began to fail only recently, split the full runs by whether their E has the suspected commit. Record the cause that the output of the failing check shows, never a guess from an empty variable. (P23)
+- **Before a local reproduction of a new develop failure**, look for existing work: `gh pr list -R CUBRID/<tc repo> --search "<case name>" --state all`, and a JQL `text ~ "<case name>"` over the last two weeks. (P10)
 
-A failed shell case with a core is judged by the core's stack before by how rarely it fails: the `CORE ANALYZER` block of `<suite>/shard/<nn>/artifacts/feedback.log` carries its `SUMMARY` line and frames, and a frame in a function the PR changed makes it engine-caused even when the case failed in 1 of 50 runs. (P4)
+**Other runs** are on the artifact server. `http://192.168.1.48:30080/runs/` lists the ids; take the newest 120.
 
-A `/run rerun` tests the original run's E, TC pin and CTP again and only the PR's side at its tip, so a failure that goes away only with a develop commit after E (a develop regression since fixed, a TC answer develop revised for an engine commit after E) is retested by the sync and `/run all`, never by a rerun. (P18)
+- `<id>/<suite>/collect/failed.list` and `verdict` exist only for a finished run (`curl -sf`; 404 = it runs).
+- `<id>/<suite>/plan/split.meta` has `sha` and `total`: a full run has thousands of cases.
+- `<id>/<suite>/plan/checkout` has the TC and CTP commits. `<id>/<suite>/shard/<nn>/artifacts/feedback.log` is the log of a shard.
 
-A failure that appears only in a one-shard `/run rerun` is not a flake's second failure and gets no exclusion. A `/run rerun` runs every failed case's whole top-level directory in one shard (`par=1`, directories in name order), so a case that fails only there — it inherits session variables or server state from the directories ahead of it — is cleared by `/run sql sql_by_cci` (ten shards split by top-level directory), or for medium by `/run medium` (all eight directories in order), never by another rerun; read the rerun's `plan/cases.list` and the case in `failed.list` of recent full runs before calling it the PR's. (P9)
+## Temporary exclusion (P8)
 
-Before a local reproduction of a case that newly fails on develop, look for work already on it: `gh pr list -R CUBRID/<tc repo> --search "<case name>" --state all` and a JQL `text ~ "<case name>"` over the last two weeks, because the author of the commit that broke it may already have filed the issue and revised the case. (P10) Before a failure is called a flake, the case name is looked up in the CI TC health epic CBRD-28582 (`cubrid-jira search CBRD-28582`, then grep), which names the known cause, issue and fix commit, and when the case began failing only recently the full runs are split by whether their E contains the suspected develop commit; the state records the cause read from the failing check's own command output, never guessed from the variable that came out empty. (P23)
+Work in a worktree of the bot branch (`~/dev/cubrid-tc-worktree/`, `~/dev/cubrid-tc-ex-worktree/`). Add one; do not check out in the worktree of another session.
 
-## Temporary exclusion
+1. Sync, and name the TC repository when the case is not on `tc/pr-<N>` yet. Fast-forward the worktree to the remote tip.
+2. Make one commit for the pass, titled `[TEMP, revert before merge] exclude <n> cases for CI`. It deletes the case files (case, answer; for shell the case directory), or takes the answers that an open TC PR already corrected. The body has one line for each case with its verdict. Push to `origin`, fast-forward only.
+3. Record the sha.
+4. Post the run only after `git ls-remote origin refs/heads/tc/pr-<N>` prints the TEMP sha. The run tested it only when its `<suite>/plan/checkout` names the sha. Do not compare commit times with comment times. (P21)
 
-In a worktree of the bot branch (`~/dev/cubrid-tc-worktree/`, `~/dev/cubrid-tc-ex-worktree/`; add one for `tc/pr-<N>` rather than checking out in a peer's):
-
-When a PR's CI fails on cases it did not break, the TEMP commit titled "[TEMP, revert before merge]" goes onto `tc/pr-<N>` after the sync (`cubrid-pr-sync`): it removes those cases (or takes the answers an open TC PR already fixed for them), its sha goes into the PR's state, `/run rerun <run id>` follows when the sync left the engine head where it was and `/run all` when it moved it, and it is undone with a `git revert` commit (no force-push) before the engine PR merges. (P8)
-
-1. Sync (`cubrid-pr-sync`), naming the TC repository when the case to exclude is not on `tc/pr-<N>` yet; the worktree of `tc/pr-<N>` fast-forwards to its remote tip.
-2. One commit per pass that deletes the excluded case files (case, answer, and for shell the case directory), titled `[TEMP, revert before merge] exclude <n> cases for CI`, body = one line per case with its verdict. Push to `origin` (fast-forward). A file deleted on `tc/pr-<N>` that TC develop has would be deleted on TC develop by the bot's squash merge, which is why the revert is owed.
-3. Record the sha, post the run of P19.
-4. The `/run` that follows a TEMP commit is posted only after `git ls-remote origin refs/heads/tc/pr-<N>` in that TC repository prints the TEMP sha, and the run is read as testing it only when its `<suite>/plan/checkout` line for that repository names the sha; a commit's committer date is never compared with a GitHub comment time to judge the order, because it comes from this host's clock and is taken before the push. (P21)
-
-The TEMP commits are reverted by `cubrid-pr-merge` right before the merge; the green under exclusion stays the merge evidence (ADR 0076).
+`cubrid-pr-merge` reverts each TEMP commit with `git revert` before the merge. The bot's squash merge would otherwise delete the files on TC develop.
 
 ## Stops
 
-Stop, change nothing more, and report with the evidence:
+Change nothing more and report with the evidence:
 
-- **engine-caused** failure — with a recommended engine fix; the PR's lead makes it.
-- A case still failing after its exclusion, or a fourth `/run rerun` on one head.
-- A blocker this skill may not work around: an engine PR closed by accident, a run that never reports.
+- an **engine-caused** failure, with a recommended fix for the PR's lead,
+- a case that still fails after its exclusion, or a fourth `/run rerun` on one head,
+- an engine PR that was closed by accident, or a run that never reports.
