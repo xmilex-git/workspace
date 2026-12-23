@@ -1044,8 +1044,9 @@ is applied, and its provisional status is carried into what it decides.
 
 - **Rule:** when a change makes a shared function fail where it practically never failed before (an allocator that
   returns NULL for a limit), the failure stays where it happens and travels by the existing error returns: every caller,
-  through the wrappers that pass the NULL on, is counted in a table and fixed in the same PR, and each site is proven by
-  a forced failure. The design is not changed to hide the failure from the callers, and no non-local exit is added.
+  through the wrappers that pass the NULL on, is counted in a table (a large audit runs in parallel, the edits and the
+  build in one session) and fixed in the same PR. The sites are not each tested by a forced failure: optdebug trackers
+  assert that a failed statement gave everything back, and a core they raise on develop later is fixed then. The design is not changed to hide the failure from the callers, and no non-local exit is added.
 - **Case:** PR 9330 refused blocks over `runtime_memory_limit`: a copy became NULL without an error (hornetmj), a
   parallel `JSON_ARRAYAGG` crashed the server (own review), then `CAST (json AS VARCHAR)` did (soheejung-cs). The
   orchestrator had settled on an allocator that never returns NULL for the limit; the user: "기존 오류타고 나가는 부분 전부
