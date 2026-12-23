@@ -33,3 +33,4 @@ date: 2026-10-28
   2. **추가 전 통합·대체 검토**: 새 `P<n>`을 추가하기 전에 기존 규칙을 보강하거나 합칠 수 있는지 먼저 확인한다.
   3. **즉시 은퇴(Retirement)**: 폐기된 워크플로(예: Sonnet Workflow), 스크립트가 이미 강제하는 제약, 더 이상 해당하지 않는 전환 규칙은 `SKILL.md`와 `PITFALLS.md` 양쪽에서 함께 삭제하고 `tools/skills/check-pitfalls-drift.sh`로 정합성을 검증한다.
   4. **리뷰 메모리 일원화**: APPROVE·MERGED로 완료된 PR 리뷰 상태는 `.claude/review/PR-<N>/`와 GitHub 트래커에 남기고 자동기억에서 제거한다.
+- 개정(2026-12-23, 사용자 "스킬좀 압축해서 줄이고 ... ASD-STE100 언어로"): 규칙 문장은 이제 SKILL.md 한 곳에만 둔다. PITFALLS.md에는 같은 번호의 사건(Case, Source)만 두고 `- Rule:` 줄을 없앤다. 두 파일에 같은 문장을 두면 고칠 때마다 두 번 고쳐야 했고, `cubrid-orchestrate`에서만 26KB가 겹쳤다. 스킬과 지침, 세션끼리의 글, 자동기억은 ASD-STE100 영어로 쓴다. `check-pitfalls-drift.sh`는 번호의 짝을 검사한다.

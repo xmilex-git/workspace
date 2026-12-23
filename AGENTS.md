@@ -1,91 +1,53 @@
 If the current environment is not Rocky Linux 8, connect with `ssh cubrid@192.168.6.35` and work in `~/dev/workspace` on that host. If SSH connection fails, follow the [forticlient-reconnect skill](/Users/song-ilhanmacmini/.codex/skills/forticlient-reconnect/SKILL.md) to restore the VPN, then retry SSH and continue there.
 
-# AGENTS.md — CUBRID Tooling Repo
+# AGENTS.md: CUBRID tooling repository
 
-This repository is a **portable, standalone bundle of the CUBRID development tooling** —
-the agent skills, harness config, and helper recipes used when working on CUBRID — extracted
-from the main `cubrid` engine checkout so they can be deployed on their own (e.g. on a remote
-GNU/Linux build host) without dragging along the database source tree.
+This repository holds the CUBRID development tools: agent skills, harness configuration, recipes. It is **not** an engine checkout: there is
+no `src/` here. Read `.agents/AGENTS.md` (also `.claude/CLAUDE.md`) for the working rules.
 
-It is **not** a CUBRID engine checkout. There is no `CMakeLists.txt`, no `src/`. If you are
-looking for engine code, you are in the wrong directory.
+## Language
+
+- Agents write for agents in **ASD-STE100** (Simplified Technical English): messages between sessions, skills, guidance, memory.
+- Talk with the user in **Korean**, with the same principles: short sentences, one idea in each, the result first, everyday words.
+- `.agents/AGENTS.md` "Language" has the rules.
 
 ## Skills
 
-Every skill is a markdown prompt under `.agents/skills/<name>/SKILL.md`. Harnesses discover
-skills via `.claude/skills/`, where each entry is a **relative symlink** back into
-`.agents/skills/`.
+- A skill is `.agents/skills/<name>/SKILL.md`. `.claude/skills/<name>` is a relative symlink to it. To add a skill, make both.
+- Skills that are not in use are in `.agents/skills-disabled/`, without a link.
 
-Skills the team no longer uses sit in `.agents/skills-disabled/` with no `.claude/skills/` link, so no harness finds them.
+## The engine checkout
 
-`.agents/skills/` is the single source of truth; never edit a skill "through" the symlink as
-if it were a separate copy. To add a skill, create it under `.agents/skills/` and add the
-matching relative symlink under `.claude/skills/`.
-
-## The `$WORKSPACE` convention
-
-Because this repo is deployed *separately* from the CUBRID checkout it operates on, the current
-working directory is this tool repo — **not** the CUBRID source tree. Skills that read or write
-files inside a CUBRID checkout therefore cannot rely on the cwd. They **hard-require** the target
-checkout to be passed explicitly as the first argument:
-
-```bash
-WORKSPACE="${1:?WORKSPACE required (pass the target CUBRID checkout)}"
-```
-
-There is **no cwd fallback** — passing the wrong directory silently is worse than failing loudly
-on an unattended remote run. The only skill that hard-requires `$WORKSPACE` is:
-
-- **cubrid-server-control** — starts/stops the CUBRID server living in `$WORKSPACE`.
-
-`ctp-run` keeps each run's evidence (console logs, CTP results, composed confs) on the NVMe home disk at
-`/home/<user>/ctp-run-out/<tooling-repo>/` with cores on the HDD under `/bench/hdd/core/ctp/<run>/`, prunes the shard working copies when the run ends, and `just ctp-prune`
-deletes old runs after their evidence was read (see its skill); it takes the install to test via `BUILD=`
-(default `$CUBRID`) and needs `WORKSPACE` only to infer the testcase ref from the engine branch.
-`cubrid-deps-check` also takes the workspace as its first argument (it diagnoses a checkout's
-build/test dependencies). The other skills are workspace-agnostic or operate on fixed
-infrastructure and take no `$WORKSPACE`.
+- The working directory is this repository, not the engine. A tool that works on a checkout takes it as an argument and has no fallback:
+  `WORKSPACE="${1:?WORKSPACE required (pass the target CUBRID checkout)}"`. `cubrid-server-control` and `cubrid-deps-check` take it first.
+- `ctp-run` tests the install in `BUILD=` (default `$CUBRID`). It uses `WORKSPACE` only to find the TC ref. It keeps evidence in
+  `/home/<user>/ctp-run-out/<tooling-repo>/` and cores in `/bench/hdd/core/ctp/<run>/`. `just ctp-prune` deletes old runs.
 
 ## Code lookup in an engine worktree
 
-Look up engine code with `tools/code-index/code-index <WORKSPACE> <command> <name>` first — it
-answers from a build-free index of the task worktree that refreshes itself before every query:
+Use `tools/code-index/code-index <WORKSPACE> <command> <name>` first. It needs no build and refreshes itself.
 
 | Question | Command |
 |---|---|
-| where X is defined (function, macro, type, member, enumerator, grammar rule, Java class) | `definition X` |
-| X's source with line numbers | `body X` |
-| a file's contents with line ranges | `outline <path>` |
-| who calls X, from which function | `callers X` |
-| every use of X | `references X` |
+| Where is X defined? | `definition X` |
+| What is the source of X? | `body X` |
+| What does a file contain? | `outline <path>` |
+| Who calls X? | `callers X` |
+| Where is X used? | `references X` |
 
-Every hit carries `{server,sa,cs}` — the libraries that compile its file — and `[...]`, the `#if`
-conditions around it (e.g. `[#else of !defined(NDEBUG)]`); read both before following a call into
-server code. Reach for rg when the target is a comment, a string, a regex, or a name code-index
-reports as not found.
+Each hit shows `{server,sa,cs}` (the libraries that compile the file) and `[...]` (the `#if` conditions). Read both before you follow a call.
+Use `rg` for a comment, a string, a regex, or a name that the index does not find.
 
 ## House rules
 
-- **Never write scratch to `/tmp` or `$TMPDIR`** (tmpfs-backed, OOMs). Keep CTP runs under `/home/<user>/ctp-run-out/<tooling-repo>/` and all other scratch/probe DBs under `.git_ignored_dir/scratch/<task>/`.
-- **Keep the repository root clean**: never run `cubrid createdb`, `cubrid loaddb`, `cubrid server`, or `csql` with the repo root as cwd — always `cd` into a subdir under `.git_ignored_dir/scratch/<task>/` (or pass explicit non-root volume/log paths) so DB volumes, `*_cubridlog_*.err`, `csql.err`, and `core.*` never land in the repo root.
-- **Never commit generated or local artifacts**: `.git_ignored_dir/`, `.claude/locale/*.so`, `__pycache__/`, `*.pyc`, and stray root files are git-ignored. Run `just hygiene-check` to verify cleanliness and skill drift.
-- **`rm -rf` takes only literal absolute paths** written out in full in the command — no variables (not even `${X:?}`), no globs, no command substitution, no loops or `xargs`. List multiple targets literally; for rootless-overlay dirs plain `rm` cannot remove, use `podman unshare rm -rf <literal path>`.
-- Read `.agents/AGENTS.md` (symlinked as `.claude/CLAUDE.md`) for operating principles, verification gates, and coding/review rules.
+- **Never write scratch to `/tmp` or `$TMPDIR`**: they are in memory. Use `.git_ignored_dir/scratch/<task>/`.
+- **Keep the root clean**: never run `cubrid createdb`, `cubrid loaddb`, `cubrid server` or `csql` with the root as the working directory.
+- **Never commit** `.git_ignored_dir/`, `.claude/locale/*.so`, `__pycache__/`, `*.pyc` or stray root files. `just hygiene-check` looks for them.
+- **`rm -rf` takes only literal absolute paths**: no variable (also not `${X:?}`), no glob, no substitution, no loop, no `xargs`. For a
+  directory of rootless podman, use `podman unshare rm -rf <literal path>`.
 
-## The host
+## Where things are
 
-`docs/agents/dev-host.md`: CPU and memory limits by the time of day, disks, cores, timers that delete files, benchmark data.
-
-## Agent skills
-
-### Issue tracker
-
-Issues are tracked as GitHub issues in `xmilex-git/workspace` (this repo's own remote; `gh` infers it). See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default vocabulary — `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context — `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- The host: `docs/agents/dev-host.md` (limits by the time of day, disks, cores, timers that delete files, benchmark data).
+- Issues: GitHub issues of `xmilex-git/workspace` (`docs/agents/issue-tracker.md`). Labels: `docs/agents/triage-labels.md`.
+- Domain language: `GLOSSARY.md` and `docs/adr/` (`docs/agents/domain.md`).

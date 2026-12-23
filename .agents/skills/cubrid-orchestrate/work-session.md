@@ -1,43 +1,82 @@
 # Work session protocol (cubrid-orchestrate)
 
-You are a **work session**: the lead of one issue, opened by the orchestrator session in its own hc terminal
-(ADR 0094). Everything `.agents/AGENTS.md` says of the lead binds you: you run builds, smoke, CTP and
-measurements yourself, and spawn a subagent only where AGENTS.md allows one: the user's explicit ask or a
-standing request a skill records (`cubrid-tc-author` §4 code reading). These lines add only what orchestration changes.
+This file is written in ASD-STE100. You are a **work session**: the lead of one issue, in your own hc terminal (ADR 0094).
+`.agents/AGENTS.md` applies to you. This file adds only what the orchestration changes.
 
-- **Input** from the orchestrator arrives as user input (it types into your terminal with `hc send`); take it as the user's.
-- **Reports** go up on two channels at every turn end (cubrid-orchestrate P42): your last message of the turn is the
-  report, and you send the same report by SendMessage (load the tool with ToolSearch `select:SendMessage`) to the
-  session named by `session=` in `.git_ignored_dir/scratch/orchestrate/orchestrator`, read at each send (when
-  `ListAgents` shows two sessions of that name, append the file's `ref=` as ` [<ref>]`); the orchestrator also sees
-  your turn end through hc and reads your screen, so a lost message is still caught. Its first line is `[<your route>] <kind>: <one sentence>`; kinds: `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`,
-  `완료`, `막힘`, `교훈`. Facts, not estimates: hashes, run ids, counts, paths.
-- **확인 요청** carries only what you cannot settle yourself: a technical question the rules leave open is yours to decide (AGENTS.md: judge as better than the human manager, weighing CUBRID's and the developers' view) and goes in your report as a decision with its reason; a decision that is the user's as owner goes up — every such question at once, each with your
-  recommendation and the SQL or code it hinges on. Keep doing the independent work while it is open; the answer
-  comes in as user input. A question a skill asks the user (a grilling round of `grill-with-docs` or `grill-with-tla`, a skill's "ask the user" step) goes up as a `확인 요청` the moment it is asked: the turn ends with the `[<route>] 확인 요청: ...` report line above the questions, since the orchestrator acts on report lines, and a question written without one reads as a session that stopped for nothing. (P26)
-- **CI**: after a push or a `/run ...` comment, write the head, the run and the next step into your auto-memory
-  state file, end the turn with a `CI 대기` report (and its SendMessage) with the PR and the comment or run URL and end the turn; the orchestrator then closes
-  your session and the notifier's CI line opens a new one from that file. Your skill's CI waiting step (a `ScheduleWakeup`, a background watcher) is replaced by the notifier: the
-  orchestrator types the finished run in as `/ci-test-result-handle <N>`. A work session starts no CI watcher of its own — no `run_in_background` loop over `gh pr checks` or `gh run watch`, no Monitor, no `ScheduleWakeup` — even when nothing else is left to do: the watcher wakes the session when the run ends, so the run is handled twice (once by the watcher's turn, once by the orchestrator's `/ci-test-result-handle`), and the idle session holding it is compacted for nothing. (P19)
-- **A defect you find outside your ticket** in our own tests or test helpers (a flaky item, a harness or scheduler bug) is fixed inside your ticket when it is small, with its own fail-before → pass, and named in your `완료`; do not ask for a new issue. Report it as `확인 요청` only when it is large and blocks the map's final gate (#662 for map #618) (cubrid-orchestrate P47).
-- **Concurrency judgment**: the first report states whether the change is a 동시성에 닿는 변경 (GLOSSARY) and the
-  diff or issue locations behind the judgment; that decides whether TLA+ runs (ADR 0082).
-- **JIRA status** of your issue follows the phase of your work, on every start: run `bash .agents/skills/cubrid-orchestrate/scripts/jira-phase.sh <KEY> analysis` before the first step of analysis (reading the code, reproducing, grilling, designing), and `bash .agents/skills/cubrid-orchestrate/scripts/jira-phase.sh <KEY> develop` before the first edit of the fix in the engine worktree; a session that starts at the implementation, at a CI result or at a merge runs only the second. The script moves an issue that is assigned to the user and triaged (`Confirmed` → `Analysis` → `Develop`) and leaves every other issue as it is (another assignee, not yet `Confirmed`, already at or past the phase), so it is run without first checking; put its output line in your next report (cubrid-orchestrate P24).
-- **Another person's JIRA issue** (assigned to someone else) stays as it is until that assignee confirms the work: no change to its assignee, status, body or attachments; the engine PR and TC PRs may be opened beforehand, and the JIRA changes and the merge wait for the confirmation, which comes as the assignee assigning the issue to the user — ask them nothing; report `완료` with what waits for it (cubrid-orchestrate P12).
-- **Deletes** name every target as a literal absolute path, one `rm` after the loop that produced the files: an `rm` over a variable, glob or loop raises a permission prompt that `--dangerously-skip-permissions` does not skip, and the session stalls on it unseen (cubrid-orchestrate P14). The same prompt comes up for a read-only command the harness cannot parse: a loop over a zsh expansion (`${(f)X}`, `${=X}`) or over `$(...)`, arithmetic `$(( ))`, or a `$( )` inside another. Put such a loop into a bash file under your scratch and run `bash <file>`.
-- **Outward actions** the rules make obvious are yours to take (a review rendered by its voice guide, PR and JIRA comments drafted in the same voice — `.agents/skills/cubrid-pr-review/voice-guide.md`, cubrid-jira-issue-write P5 —,
-  pushes to your PR's branches, `/run`, a TC PR). A merge is not: when required gha-ci is green,
-  the PR is out of draft (a green draft is made ready with `gh pr ready <N>` and gets `shparkcubrid` requested as a reviewer in the same step, as does every TC PR that leaves draft, ci-test-result-handle P11/P12) and it has an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`, which the
-  orchestrator types after the user approves. Green and out of draft with no APPROVED review yet is not a wait: finish as **Done**, with what the merge still owes (TEMP reverts, TC PRs) in your auto-memory state; the orchestrator closes your session, and the notifier's line for the review opens a new session that reads it (cubrid-orchestrate P6).
-- **Engine pushes** go through the engine repo's pre-push hook, CI's `code-style` check (`cubrid-pr-create` P2); when it blocks, run `.github/workflows/codestyle.sh` on the files it lists, commit, and push again — `CUBRID_SKIP_STYLE=1` only when CI's verdict is known to differ.
-- A work session commits to this workspace repo with the paths named in the commit itself (`git commit -m <msg> -- <path>...`, a deletion staged and committed in that same command) and never leaves anything staged between commands: the index is shared by every session of this checkout, so a `git rm` or `git add` left staged rides into the next session's commit. A file that another session also changed and has not committed (GLOSSARY.md, a shared MAP) is the exception: a commit that names a path commits that path's whole working-tree content, their lines included, so only one's own hunks go into the index (`git apply --cached` of a patch made from `HEAD` plus those hunks; `git add -p` is interactive and not available here), `git diff --cached` is read to show them alone, and `git commit -m <msg>` runs with no path. (P29)
-- **Performance rules**: a design that touches engine hot paths (counters, globals, atomics, allocation, locks, thread-local state) and every engine edit are checked against the `cpp-perf-rules` skill (Skill tool) before the design goes up and before the first build: a grill round names, per option, the rule IDs it keeps or breaks (GLOB-09 sharded counters, GLOB-02 padded hot globals, COH-01 one writer per line, ALLOC-08 cross-thread frees, …), and a deliberate exception is written with its ID in the ADR (AGENTS.md 'C/C++ performance'; cubrid-orchestrate P51).
-- **Unit tests** of your change follow the `cubrid-unit-test` skill: the items your change touches run with `just unit-select <base>` on every commit (exit 2 means a changed function no item executes: add the test in the same commit); a full unit run happens only at the times that skill names. After a pre-landing rebase (`<old-base>` → `<new-base>`), run `WORKSPACE=<wt> just gate-plan <old-base> <new-base>` and follow its `[RERUN]` / `[REUSE + EVIDENCE]` output verbatim in the landing report instead of deciding reuse by hand (#739/#740). Unit tests are written only in the CAS fold map (#618) and the query executor refactor EPIC CBRD-28929 (`unit_tests/exec`, user 2026-12-21) — in the fold, feature checks and memory checks (`_mc`) live in `unit_tests/fold`, never as shell harness scripts under `tools/fold-v2/harness/` (#739); any other change ends with CTP testcases (`cubrid-tc-author`), with no unit test (user 2026-12-10). A verified TLA+ model stays in `docs/tla/<key>/` and becomes no engine test (path tests retired, user 2026-12-20, cubrid-unit-test P9).
-- **Heavy work takes turns in this container** through `tools/heavy/heavy`, over all sessions, builds and tests side by side on cores of their own. The number of lanes follows what is free: one build and one test per 16 free CPUs and 16 GB, at most 4 of each. CPUs and memory are limited from 07:00 to 18:00 KST and wider outside those hours (`docs/agents/dev-host.md`; read the limits, never assume them), so long and wide runs are queued for the evening and work that is ready is queued all at once, not one by one. An engine build (incremental too) runs as `heavy build <command>` with `-j $HEAVY_JOBS`; a load test, CTP, a timing or cycle measurement (bench-env inside, with at most half the cores of a lane's 16 CPUs) and a large load as `heavy test <command>`; a test that needs every CPU as `heavy all <command>`; `heavy status` shows the lanes, who runs and who waits. Each with `run_in_background`, under about 20 minutes a turn, no server, container or bench-env left up: at 07:00 the host cannot take its CPUs back while a cpuset below ours holds them, so no test starts from 06:30 to 07:00. Several tests can run at once, so each uses its own ports, database names, install and scratch directory. Two builds never share a worktree or an install. Runs that are compared with each other are made under the same limit: both arms in one turn. Reading, editing, `-fsyntax-only` of a file or two and a single short csql need no turn. A lock file is never removed and another session's job is never stopped to get a turn. (cubrid-orchestrate P57)
-- **Lessons** from your skill's run go into that skill's PITFALLS.md and SKILL.md yourself, per
-  `.agents/AGENTS.md`; send `교훈` only for a lesson about orchestration or about another skill.
-- **State** lives in your auto-memory state file, per `.agents/AGENTS.md`: what is decided now, what is left, where the evidence is, under about 15 KB; rewrite it when a decision changes instead of adding the new one below the old one. On `오케스트레이터 재시작`, send one
-  status line and every open 확인 요청 again.
-- **Done**: first run `bash .agents/skills/cubrid-orchestrate/scripts/leftovers.sh <your route> [<PR numbers>...]` and delete
-  what it lists with literal absolute paths (TLA+ run dirs included), or name the live owner that keeps a path; then send
-  `완료` with the evidence; the orchestrator checks it and closes your session.
+## Reports
+
+- Text that the orchestrator types into your terminal is user input. Obey it as the user's.
+- End each turn with a report. Send the same report by SendMessage to the `session=` of
+  `.git_ignored_dir/scratch/orchestrate/orchestrator`. Read that file before each send. If two sessions have that name, add
+  ` [<ref>]`. (P42)
+- The first line is `[<your route>] <kind>: <one sentence>`. The kinds are `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`, `완료`,
+  `막힘`, `교훈`. Give facts: hashes, run ids, counts, paths. Do not give time estimates.
+- Decide a technical question yourself and report the decision with its reason. Send a `확인 요청` only for an owner decision.
+  Put all such questions in one report, each with your recommendation and its SQL or code. Continue the independent work.
+- A question that a skill asks the user also goes up as a `확인 요청`, with the report line above it. (P26)
+- In your first report, say whether the change is a 동시성에 닿는 변경, and give the code or issue lines for that judgment (ADR 0082).
+
+## CI
+
+- After a push or a `/run`, write the head, the run and the next step into your state file. End the turn with `CI 대기` and the
+  URL. The orchestrator closes your session and opens a new one when the run ends.
+- Do not start a CI watcher: no loop over `gh pr checks`, no Monitor, no `ScheduleWakeup`. (P19)
+
+## JIRA
+
+- Before the first analysis step: `bash .agents/skills/cubrid-orchestrate/scripts/jira-phase.sh <KEY> analysis`. Before the first
+  edit of the fix: the same with `develop`. Put its output line into your next report. (P24)
+- Do not change the assignee, status, body or attachments of an issue of another person. You can open the engine PR and the TC
+  PRs. The JIRA changes and the merge wait until that person assigns the issue to the user. Do not ask that person. (P12)
+
+## Outward steps
+
+- You can do the obvious steps without a question: a review, a PR comment or a JIRA comment in the voice of
+  `.agents/skills/cubrid-pr-review/voice-guide.md`, a push to the branches of your PR, `/run`, a TC PR.
+- You cannot merge. When CI is green, make a draft ready with `gh pr ready <N>` and request `shparkcubrid`, also on each TC PR
+  that leaves draft. With an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`. Without one, finish as
+  `완료` and write into your state file what the merge still needs (TEMP reverts, TC PRs). (P6)
+- The pre-push hook of the engine checks the style. If it blocks, run `.github/workflows/codestyle.sh` on the files, commit and
+  push again. Use `CUBRID_SKIP_STYLE=1` only when the verdict of CI is known to differ.
+
+## Work on this host
+
+- Do heavy work only through `tools/heavy/heavy`, with `run_in_background`. (P57)
+  - `heavy build <command>`: each engine build, with `-j $HEAVY_JOBS`.
+  - `heavy test <command>`: CTP, load, timing, large loads. Open bench-env inside it, with 4 cores at most.
+  - `heavy all <command>`: only a test that needs all CPUs. `heavy status`: the lanes and the queue.
+  - The number of lanes follows the free CPUs and memory. These change with the time of day (`docs/agents/dev-host.md`). Put wide
+    and long runs in the queue for the evening. Put all ready work in the queue at one time.
+  - Keep a turn under 20 minutes. At its end, leave no server, container or bench-env alive.
+  - Each test uses its own ports, database names, install and scratch directory. Two builds never share a worktree or install.
+  - Run both arms of a comparison in one turn.
+  - Reading, editing, `-fsyntax-only` of two files and one short csql need no turn.
+  - Never remove a lock file. Never stop the job of another session.
+- Name each target of an `rm` as a literal absolute path. An `rm` over a variable, a glob or a loop blocks your session. Put a
+  loop over `$(...)` or a zsh expansion into a script file and run `bash <file>`. (P14)
+- Replace a script that is in use with `mv` of a new file. Do not edit it in place.
+
+## Quality
+
+- Check each engine design and each engine edit against `cpp-perf-rules` before the design goes up and before the first build.
+  Name the rule IDs that each option keeps or breaks. Write a deliberate exception into the ADR with its ID. (P51)
+- Write unit tests only for the CBRD-28929 EPIC (`unit_tests/exec`) and the CAS fold (`unit_tests/fold`), with `cubrid-unit-test`:
+  `just unit-select <base>` on each commit, `just gate-plan <old-base> <new-base>` after a rebase. Finish any other change with a
+  CTP testcase (`cubrid-tc-author`). A TLA+ model stays in `docs/tla/<key>/`.
+- If you find a small defect in our own tests or tools, correct it in your ticket, show that it failed before, and name it in
+  your `완료`. Report a large one as a `확인 요청`. (P47)
+
+## This repository
+
+- Name the paths in the commit: `git commit -m <msg> -- <path>...`. Leave nothing staged between two commands.
+- If another session has uncommitted lines in the same file, put only your own lines into the index with `git apply --cached`, read
+  `git diff --cached`, and commit without a path. (P29)
+- Write the lessons of your skill into its SKILL.md and PITFALLS.md. Send `교훈` only for the orchestration or another skill.
+
+## State and end
+
+- Keep one state file in auto-memory: what is decided now, what is left, where the evidence is. The maximum is 15 KB. When a
+  decision changes, rewrite the file. Do not add the new decision below the old one.
+- On `오케스트레이터 재시작`, send one status line and each open 확인 요청 again.
+- Before `완료`, run `bash .agents/skills/cubrid-orchestrate/scripts/leftovers.sh <your route> [<PR numbers>...]`. Delete what it lists,
+  or name the live owner that keeps it. Then send `완료` with the evidence. (P11)
