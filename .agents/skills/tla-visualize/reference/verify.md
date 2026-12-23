@@ -1,19 +1,16 @@
 # Verify with Playwright
 
-A gate on the built page, not a design loop: a failure here is a page.json or template defect to fix, then
-rebuild and rerun every check.
+This is a gate on the built page. A failure is a defect of page.json or the template: correct it, build again, and run every check again.
 
 ## Serve and open
 
-Serve the issue's parent directory on a free local port as a background job, and stop it when the checks end:
+Serve the parent directory on a free local port as a background job. Stop it after the checks.
 
 ```bash
 cd .git_ignored_dir/tla-visualize && exec python3 -I -m http.server <port> --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:<port>/<issue>/index.html?v=<n>` with `mcp__playwright__playwright_navigate`
-(headless, 1440×900), with a new `v` after each rebuild: the browser otherwise serves the cached page.
-Resize with `mcp__playwright__playwright_resize`.
+Open `http://127.0.0.1:<port>/<issue>/index.html?v=<n>` with `mcp__playwright__playwright_navigate` (headless, 1440×900). Use a new `v` after each build, because the browser caches the page. Resize with `mcp__playwright__playwright_resize`.
 
 ## Checks
 
@@ -32,19 +29,20 @@ Run each at 1440×900 and at 390×844.
 
    Pass: `empty` and `over` are empty and `scrollW` equals `W`. A wide table or diagram scrolls inside its own panel.
 
-2. The step control of every counterexample moves all three views. For each `.tv-cx`, set the range to 1, to
-   the middle step and to the last, dispatching `input` each time, and read back: the `output` text, the index
-   of `.tv-steps li.on` and of `.tv-state tr.on` (both `k-1`), and that the structure SVG holds `#fec5fb` (the
-   path) and, on the `bad` step, `#ff8709`.
+2. The step control of every counterexample moves all three views. For each `.tv-cx`, set the range to 1, to the middle step and to the last, and dispatch `input` each time. Read back:
+   - the `output` text,
+   - the index of `.tv-steps li.on` and of `.tv-state tr.on` (both `k-1`),
+   - `#fec5fb` (the path) in the structure SVG, and `#ff8709` on the `bad` step.
 
 3. `mcp__playwright__playwright_console_logs` with `type: all`: no entry.
 
-4. Screenshots, read with the Read tool: the hero, the compare table, one model figure, every counterexample
-   stage, the fix pair and the bounds, at 1440×900; the hero and one counterexample stage at 390×844. Scroll
-   to a section with `window.scrollTo({top, behavior: 'instant'})` and then screenshot the viewport: the page
-   scrolls smoothly, so a plain `scrollIntoView` returns before it arrives, and the screenshot tool's
-   `selector` does not scroll. Save them with `savePng` under `<issue>/shots/`.
+4. Screenshots. Save them with `savePng` under `<issue>/shots/` and read each with the Read tool.
+   - At 1440×900: the hero, the compare table, one model figure, every counterexample stage, the fix pair and the bounds.
+   - At 390×844: the hero and one counterexample stage.
+   - Scroll with `window.scrollTo({top, behavior: 'instant'})`, then take the viewport. `scrollIntoView` returns too early, and the `selector` of the tool does not scroll.
 
-Each screenshot is read for: text clipped or overlapping, a diagram too small to read, a color outside the
-taxonomy (green adopted, orange current code and defects, lilac rejected alternatives, blue candidate fixes,
-pink the counterexample path), and copy that breaks the tone guide.
+Look in each for:
+
+- text that is clipped or overlaps, or a diagram too small to read,
+- a color outside the taxonomy: green adopted, orange current code and defects, lilac rejected, blue candidate fixes, pink the path,
+- copy that breaks the tone guide.
