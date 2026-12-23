@@ -3,53 +3,49 @@ name: md-to-presentation
 description: Turn a markdown file (code-review walkthrough, spec, or notes) into one self-contained, keyboard-navigable HTML slide deck (VS Code Dark Modern theme); deck output text is Korean. Requires the frontend-design plugin + a Playwright MCP server (hard-gated) and verifies the result before finishing. Use when the user wants to turn an .md into a presentation / slide deck / 발표자료, build presentation.html from a walkthrough or review md, or says "md를 발표 html로", "코드리뷰 슬라이드/발표자료 만들어", "md→html deck".
 ---
 
-# md → presentation (HTML slide deck)
+# md to presentation (HTML slide deck)
 
-Turn an input `.md` into a single self-contained `presentation.html` (no CDN, system fonts only), saved **next to the input file**.
+Turn an `.md` into one self-contained `presentation.html` **next to the input file**: no CDN, only system fonts. The text of the deck is **Korean**. Comments inside code panels are **English**.
 
-**Output language:** the deck's body text is **Korean**; code **comments** inside code panels are **English**. (This SKILL and its references are English for maintenance; the artifact you produce is Korean.)
+**Make it correct on the first write.** Clone [reference/skeleton.html](reference/skeleton.html), which is already verified, and replace only its data. Playwright is a gate, not a design loop.
 
-**Prime directive — get it right on the FIRST write.** Do not treat the Playwright step as a design loop. Build correctly up front by **cloning the lean, already-verified** [reference/skeleton.html](reference/skeleton.html) and replacing only its *data* (`META` + `DECK`); keep its CSS + JS skeleton intact. The verify step should then pass with zero or near-zero fixes.
+## 0. Gate: do this before you read the md or write HTML
 
-## ⛔ Step 0 — HARD GATE: required dependencies (no deps → do NOT run)
+Both must be there:
 
-**This is a blocking gate. Before reading the md, before writing a single byte of HTML, before invoking anything, verify BOTH dependencies are installed. If either is missing, STOP and require installation. If the user declines or cannot install, ABORT the skill — produce nothing, never fall back to a degraded/partial deck.** Both are mandatory: frontend-design supplies the design craft, and Playwright is the *only* way this skill proves the deck isn't visually broken — its whole reason to exist. Running without them defeats the skill, so it does not run.
+1. **frontend-design plugin**: `/frontend-design:frontend-design` is in the skill list, or `ls -d ~/.claude/plugins/cache/*/frontend-design 2>/dev/null` prints a path.
+2. **Playwright MCP**: `ToolSearch` finds `mcp__playwright__playwright_navigate`, or `claude mcp list 2>/dev/null | grep -i playwright` matches.
 
-Run both checks **now**:
+**If one is missing, stop.** Show the installation from [reference/dependencies.md](reference/dependencies.md) and say "이 스킬은 frontend-design 과 Playwright MCP 없이는 실행할 수 없습니다". Start again from here at the next call.
 
-1. **frontend-design plugin** — present if either is true:
-   - `ls -d ~/.claude/plugins/cache/*/frontend-design 2>/dev/null` returns a path, **or**
-   - `/frontend-design:frontend-design` appears in the available-skills list.
-2. **Playwright MCP** — present if either is true:
-   - `ToolSearch` for `mcp__playwright__playwright_navigate` resolves, **or**
-   - `claude mcp list 2>/dev/null | grep -i playwright` matches.
+**If the user refuses ("skip", "그냥 해", "없이 진행") or cannot install**, answer with one line and make no HTML, no part of a deck and no workaround: `필수 의존성(frontend-design 플러그인 / Playwright MCP)이 없어 이 스킬을 실행할 수 없습니다. 설치 후 다시 불러주세요.`
 
-Decide:
+## 1. Map the md to the data
 
-- **Both present** → continue to Step 1.
-- **Either missing** → do NOT proceed. Show the install steps from [reference/dependencies.md](reference/dependencies.md) **firmly** ("이 스킬은 frontend-design 과 Playwright MCP 없이는 실행할 수 없습니다"), tell the user to install + reload, and **stop this run** (on the next invocation, re-run this preflight from the top).
-  - **If the user refuses / says "skip"·"그냥 해"·"없이 진행" / cannot install → ABORT.** Reply with one line — `필수 의존성(frontend-design 플러그인 / Playwright MCP)이 없어 이 스킬을 실행할 수 없습니다. 설치 후 다시 불러주세요.` — and **stop. Generate no HTML, offer no workaround, do not partially run.**
+| In the md | In the deck |
+|---|---|
+| title, ids, counts, modules | `META` |
+| each numbered section | one slide of `DECK`: `{id, num, cat, title, sub, file, pills, steps:[{code,right}]}` |
+| code and diff blocks | left panel; several diffs become *steps*, one visible at a time |
+| notes, tables, labels | right panel |
+| ASCII tables and matrices | HTML grid or table components, never text in a code block |
 
-## 1. Parse the input md
+The cover, the TOC and the closing come from `META` and `DECK`. Do not write them by hand.
 
-Map the md to deck structure: **cover facts** (title, ids, counts, modules) → `META`; each **numbered section** → one slide; **code/diff blocks** → left panel (split a slide into *steps* when it has several diffs — one visible at a time); **notes / tables / labels** → right panel. ASCII tables/matrices become **HTML grid/table components**, never raw text in a code block. The clone target's data shape (Step 3) is `META` (deck-wide copy) + a `DECK` array (one object per content slide: `{id, num, cat, title, sub, file, pills, steps:[{code,right}]}`). Cover / TOC / closing are generated from `META`+`DECK` — do not hand-write them.
+## 2. Ask frontend-design
 
-## 2. Invoke frontend-design (for craft, within the fixed skeleton)
+Call `/frontend-design:frontend-design`. It advises palette, typography, density of the copy, hierarchy and components. It does **not** change the layout CSS, the navigation JS, the scroll behavior or the footer.
 
-Call `/frontend-design:frontend-design` to inform craft choices. **Boundary (strict):** it may advise palette/accent, typography, copy density, visual hierarchy, and component usage — it may **not** rewrite the layout CSS, the navigation JS, the scroll mechanics, or the footer/viewport behavior. Those are fixed by [reference/layout-spec.md](reference/layout-spec.md) and the skeleton.
+## 3. Build
 
-## 3. Build presentation.html — clone the skeleton, swap only data
+Read [reference/layout-spec.md](reference/layout-spec.md) one time. Replace **only** `META` and `DECK`, and the `:root` palette if you want another look. **Do not touch** the CSS, the syntax highlighter, `slideHTML` or the navigation.
 
-Start from [reference/skeleton.html](reference/skeleton.html) — a lean, **already-verified** deck driven entirely by a `META` object + a `DECK` array (cover/TOC/closing/footer/start are derived). Replace **only** `META` and `DECK` (and the `:root` palette if a different vibe is wanted). **Do not touch** the CSS, the syntax highlighter, `slideHTML`, or the navigation — that's the part that's easy to get wrong, and it's already right. The normative layout rules and the "what breaks if you skip it" checklist live in [reference/layout-spec.md](reference/layout-spec.md) — read it once and keep the checklist open while you write.
+Only when you need a larger example (diffs in steps, pseudocode, data-flow grids, tables of findings), read [reference/example-deck.html](reference/example-deck.html). Do not clone it.
 
-Need a richer worked example (multi-step diffs, pseudocode, data-flow grids, findings tables)? Consult [reference/example-deck.html](reference/example-deck.html) — a full real deck — **only when needed**; it is not the default clone target (it carries domain-specific content).
+## 4. Verify
 
-Output **next to the input md**. Output text **Korean**; code comments **English**.
-
-## 4. Verify with Playwright — a gate, not a redesign
-
-Run [reference/verify.md](reference/verify.md) at **1440×900** and a zoomed **1000×620**. The checks are data-driven (they iterate the actual slides; no hardcoded ids): page scroll = 0 on every slide; every `.code-wrap` bottom stays above the footer (overflowing ones scroll internally); footer full-width pinned; **console errors = 0**; plus screenshots. If something fails it almost always means you edited the skeleton — diff against `skeleton.html` and restore. Re-verify until clean.
+Do [reference/verify.md](reference/verify.md) at **1440×900** and at **1000×620**. A failure nearly always means that you changed the skeleton: compare with `skeleton.html`, restore, and verify again until all is clean.
 
 ## 5. Report
 
-Give the output path. Optionally offer a live preview: a **threaded** `python3` HTTP server from the folder (single-threaded `http.server` hangs when a browser holds a keep-alive — see [reference/verify.md](reference/verify.md)).
+Give the path of the output. You can offer a live preview with the threaded server of `verify.md`.

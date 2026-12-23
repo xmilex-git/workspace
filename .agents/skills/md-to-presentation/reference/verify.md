@@ -1,10 +1,10 @@
 # Verification recipe (Playwright MCP)
 
-A **gate**, not a design loop. Assertions are **data-driven** — they iterate the actual `slides`/`DECK`, never hardcoded ids (a given deck won't have `s01`/`s08`). If something fails, you almost certainly edited the verified skeleton — diff against `skeleton.html` / `example-deck.html` and restore.
+The checks go through the real `slides`/`DECK`, never through fixed ids. If one fails, you nearly always changed the skeleton: compare with `skeleton.html` and restore.
 
 ## Open it
 
-`file://` works for headless checks. To open in a browser tab, serve with a **threaded** server (stock single-threaded `python3 -m http.server` hangs once a browser holds a keep-alive); on this host you can also host it in a detached `tmux` session so it survives:
+`file://` is sufficient for the headless checks. For a browser tab, use a **threaded** server: the plain `python3 -m http.server` hangs when a browser holds a keep-alive.
 
 ```python
 # serve.py  → tmux new-session -d -s deck "python3 serve.py"
@@ -17,7 +17,7 @@ class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
 S(("0.0.0.0", 8228), H).serve_forever()
 ```
 
-`mcp__playwright__playwright_navigate` (chromium, headless). Change the viewport of an existing page with `mcp__playwright__playwright_resize` (navigate's width/height only apply to a fresh context).
+Open with `mcp__playwright__playwright_navigate` (chromium, headless). Change the size with `mcp__playwright__playwright_resize`: the size in navigate applies only to a new context.
 
 ## A) Zoomed-in gate — `playwright_resize` 1000×620, then walk EVERY slide+step
 
@@ -47,7 +47,7 @@ S(("0.0.0.0", 8228), H).serve_forever()
   });
 })();
 ```
-**Pass:** `failures` is `[]` and `footerFull` is `true`. (`sawInternalCodeScroll` is informational — it's only `true` when some code panel is tall enough to overflow at 1000×620; not required.)
+**Pass:** `failures` is `[]` and `footerFull` is `true`. `sawInternalCodeScroll` is only information.
 
 ## B) Full-size no-regression — `playwright_resize` 1440×900
 
@@ -62,10 +62,15 @@ S(("0.0.0.0", 8228), H).serve_forever()
 ```
 
 ## C) Console errors = 0
-Walking every slide+step in (A) already exercised all render paths. Then `mcp__playwright__playwright_console_logs` (type:"all") → **must be empty**.
+After (A), `mcp__playwright__playwright_console_logs` (type:"all") **must be empty**.
 
 ## D) Screenshots (eyeball)
-Capture, data-driven: `cover`, `toc`, `closing`, the **first** `DECK` slide, the first `DECK` slide whose right column contains a `table.vt`, and the first with a `.code-wrap`. Check: orange tab stripe + breadcrumb; **no blank line between diff `+/-` rows**; pills/tables styled; gradient continuous (no grey band/seam).
+Capture `cover`, `toc`, `closing`, the first `DECK` slide, the first with a `table.vt` in its right column, and the first with a `.code-wrap`. Look for:
+
+- the orange tab stripe and the breadcrumb,
+- **no blank line between diff `+/-` rows**,
+- styled pills and tables,
+- a gradient without a grey band or seam.
 
 ## Pass criteria
-A `failures:[]` + `footerFull:true`; B `pageScrollSlides:[]`; C console empty; D looks right. Don't ship until all pass. A screenshot may come back downscaled (capture quirk) — confirm real size from the PNG IHDR, not the inline preview.
+A `failures:[]` + `footerFull:true`; B `pageScrollSlides:[]`; C console empty; D looks correct. Deliver only when all pass. A screenshot can come back smaller: read its real size from the PNG IHDR.
