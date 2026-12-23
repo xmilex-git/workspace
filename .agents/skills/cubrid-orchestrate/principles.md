@@ -30,6 +30,12 @@ is applied, and its provisional status is carried into what it decides.
 - **Case (2026-12-21):** dev-rr-iso reproduced the JDBC REPEATABLE READ loss on develop and found it as APIS-1132
   "현상 1" (assignee hwanyseo, Confirmed). It asked to post its measurements and the trade-off of two fixes as a
   comment (recommended yes). The user: "댓글 없이 종료".
+- **Rule, only a debug build with a test-only parameter shows it:** a defect that needs a debug build and a hidden
+  parameter meant for QA is not filed, even when the user said to file it on an earlier, wider description: the
+  premise changed, so the filing stops and the user is told what the measurement showed.
+- **Case (2026-12-23, settled by the orchestrator):** "a server killed before vacuum took its first log block does not
+  start again" (CBRD-27966) was to be filed when no duplicate existed. It fails only with `first_log_pageid` in a
+  debug build; with the default start page 0 of 69 kills failed, and CBRD-28582 already tracks the flaky TC.
 - **Rule, the existing fix leaves a shape unfixed:** when the other person's open fix PR, built and run, still fails a
   shape of the same cause, that shape and the smallest change that covers it go to their issue as one comment that
   proposes extending their PR; no second issue or PR is opened beside theirs. Recommend this.
