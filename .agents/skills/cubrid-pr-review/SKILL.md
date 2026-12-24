@@ -201,6 +201,13 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
   with autocommit, one PreparedStatement, two times or more. Include a subquery in ON DUPLICATE KEY UPDATE and in the INSERT of a MERGE,
   and an object path (`SELECT h.r.x`): their classes are not in the lock list of the plan. Run the head without the guard too, to list
   the statements that need it. csql PREPARE/EXECUTE compiles again and takes the lock, so it hides the case. (P72)
+- A change can keep an object under a lock while the statement calls a PL function (a cache entry, a borrowed expression). The function can
+  abort the transaction: the server refuses its update (`read_only=yes`, an HA standby), and the locks go in the middle of the statement. (P73)
+  - Run a nested loop that calls the function for each row, and hold the object over the call.
+  - Run three functions: one that fails, one that catches the error, and one that catches it and then reads the same table again.
+  - In the third, let another session change the table before that read. The lock is there again, so a check of the lock alone passes.
+    `CUBRID_READ_ONLY=no csql --sysadm --write-on-standby` runs the DDL on a `read_only=yes` server.
+  - In the TLA+ model, the lock is a variable that this abort clears, never a constant.
 
 ### Step 3b: Sanity Check (mandatory)
 
