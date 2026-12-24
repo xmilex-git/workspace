@@ -12,6 +12,8 @@ Model files: the three "Model TCs" of `test-perspectives.md`. For trace and conc
 - **Empty TC PR**: the bot closes it.
 - **`kill -INT`**: only on a pid that the TC saved with `$!` from its own `timeout -s INT … &`, with a comment that says why (rule 10).
 - **Timing**: no time or footprint check under `shell/` (rules 23, 25).
+- **Two sessions on fifos**: start the second one with `3>&-`. Else it inherits the write end of the first fifo, and the first session never
+  gets EOF.
 
 ## How CTP runs the script
 
