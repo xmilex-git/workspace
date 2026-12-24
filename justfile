@@ -942,6 +942,6 @@ hygiene-check:
     echo "=== 5. Auto-memory (warnings only) ==="
     bash "$root/tools/skills/check-memory.sh"
     echo "=== 6. .git_ignored_dir disk usage (top 5 scratch) ==="
-    du -sh "$root/.git_ignored_dir" 2>/dev/null || true
-    du -sh "$root/.git_ignored_dir/scratch"/* 2>/dev/null | sort -hr | head -n 5 || true
+    # information only: 20 s at most, a directory that is not counted by then is left out
+    timeout 20 du -sh "$root/.git_ignored_dir/scratch"/* 2>/dev/null | sort -hr | head -n 5 || true
     exit "$rc"
