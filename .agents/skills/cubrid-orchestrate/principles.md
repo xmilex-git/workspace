@@ -56,6 +56,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 ## Correctness and failure
 
+- **A setting that differs from the default follows the default.** A statement that works only with the plan cache off may give the error of
+  the default setting. A statement that works with the default setting continues to work. [user 12-24]
 - **A lifetime bug is fixed at the owner**, not at the path that missed the cleanup. [user 12-10]
 - **A shared function that can now fail**: audit and fix every caller in the same PR. The error goes up through the existing returns. No
   non-local exit, no design that hides the failure, no forced-failure test for each site. Optdebug trackers assert that a failed
