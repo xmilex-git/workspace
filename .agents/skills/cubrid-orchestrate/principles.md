@@ -62,7 +62,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **A lifetime bug is fixed at the owner**, not at the path that missed the cleanup. [user 12-10]
 - **A shared function that can now fail**: audit and fix every caller in the same PR. The error goes up through the existing returns. No
   non-local exit, no design that hides the failure, no forced-failure test for each site. Optdebug trackers assert that a failed
-  statement gave everything back. [user 12-23]
+  statement gave everything back. [user 12-23] A C++ library that cannot return a failure (rapidjson) can throw, if the exception stays
+  inside its wrapper module and each function there turns it into the error. After it, nobody reads the target object. [12-24]
 - **The server does not die.** When memory is short, spill first, then stop that one statement. "develop dies too" is no reason. The one
   exception is a condition in which Oracle dies too. This also holds when the OS refuses the memory. Correct such a path in the open PR
   on memory; do not ask whether to file it. [user 12-22, 12-24]
