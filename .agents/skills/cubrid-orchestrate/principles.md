@@ -18,7 +18,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
   smallest change. Open no second issue or PR. [user 12-21]
 - **A new cause of a known symptom** goes as a comment to the issue that owns the symptom. [user 12-08]
 - **A defect of the same feature and kind** that the session finds is fixed in the same ticket. Widen the body, the TC and the
-  attachments. [user 12-17]
+  attachments. This also holds when a case of our own ticket has a second cause that shows with the default setting: do not split.
+  [user 12-17, 12-24]
 - **A fix that only gives a failing statement its correct error**, on the same line as our fix, joins the ticket. [user 12-11]
 - **A crash that the tests of a ticket find on the same error path** (a server error while the client runs a statement) joins that
   ticket and its PR. Widen the body, also when the assignee is another member of our team.
