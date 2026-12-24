@@ -483,18 +483,18 @@ Detach(t) ==
                          concurrentPxOnce, killedWhileBusyOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce,
                          spareRecycledOnce>>
 
-\* end_query / KILL TRANSACTION from an unattached thread t:
+\* end_query / KILL TRANSACTION, or a thread t that is attached itself (it lets its cached shard go, the last user frees it).
+\* Destroyed here the context is freed and not parked: rtmem_qctx_destroy_internal (qctx, NULL). Only Detach parks it.
 \* atomic_exchange(destroy_pending, 1) == 0 -> fetch_sub(ctxRefs, 1):
 \* - ctxRefs = 1 (owner was last ref): safety-net bulk reclaim destroys query_ctx immediately
 \* - ctxRefs > 1: defer destruction until last attached thread drops ctxRefs to 0
 RequestDestroy(t) ==
-  /\ ~attached[t]
   /\ ctxState = "live"
   /\ ~destroyPending
   /\ IF ctxRefs = 1
      THEN /\ ctxState' = "absent"
           /\ ctxRefs' = 0
-          /\ spareParked' = TRUE
+          /\ spareParked' = (Mutant = "last_qctx_aba")
           /\ inlineUsed' = FALSE
           /\ inlineStaleOwner' = IF Mutant = "last_qctx_aba" THEN inlineStaleOwner ELSE "none"
           /\ lastCtxGen' = [lastCtxGen EXCEPT ![t] = 0]
@@ -538,7 +538,9 @@ RequestDestroy(t) ==
      ELSE /\ destroyPending' = TRUE
           /\ ctxRefs' = ctxRefs - 1
           /\ killedWhileBusyOnce' = TRUE
-          /\ UNCHANGED <<ctxState, cacheVars, accState, accRefs, extHolders, attached, shardOwner, shardLive, shardRemote,
+          /\ lastCtxGen' = [lastCtxGen EXCEPT ![t] = IF @ = ctxGen THEN 0 ELSE @]
+          /\ lastShard' = [lastShard EXCEPT ![t] = IF lastCtxGen[t] = ctxGen THEN "none" ELSE @]
+          /\ UNCHANGED <<ctxState, ctxGen, spareParked, inlineUsed, inlineStaleOwner, accState, accRefs, extHolders, attached, shardOwner, shardLive, shardRemote,
                          ctxMem, gQueryMem, uafDetected, shardRaceDetected,
                          handedOffOnce, concurrentPxOnce, adoptedOnce, remoteFreeOnce, accountOutlivedOnce,
                          spareRecycledOnce>>

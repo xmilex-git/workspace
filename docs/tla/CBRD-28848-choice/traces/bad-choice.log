@@ -1,0 +1,454 @@
+TLATRACE seq=0 now=0 a=Cancel lim=0 p=0
+TLATRACE seq=2 now=13 a=Begin p=1
+TLATRACE seq=3 now=13 a=Begin p=2
+TLATRACE seq=4 now=13 a=Begin p=3
+TLATRACE seq=5 now=13 a=Begin p=4
+TLATRACE seq=6 now=13 a=Begin p=5
+TLATRACE seq=7 now=13 a=Begin p=6
+TLATRACE seq=8 now=14 a=Total tot=84043586 lim=83886080 p=0
+TLATRACE seq=9 now=14 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=10 now=14 a=Read idle=30000001 call=3932160 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=6
+TLATRACE seq=11 now=14 a=Read idle=15000001 call=3932160 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=5
+TLATRACE seq=12 now=14 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=13 now=14 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=14 now=14 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=15 now=14 a=Dec d=mark p=2
+TLATRACE seq=16 now=14 a=Dec d=no p=6
+TLATRACE seq=17 now=14 a=Dec d=no p=5
+TLATRACE seq=18 now=14 a=Dec d=no p=1
+TLATRACE seq=19 now=14 a=Dec d=no p=4
+TLATRACE seq=20 now=14 a=Dec d=no p=3
+TLATRACE seq=21 now=14 a=Choose p=0 k=6
+TLATRACE seq=22 now=14 a=Look bytes=34849665 kib=33137 lim=83886080 p=6
+TLATRACE seq=23 now=14 a=Ask bytes=34849665 tot=88958786 lim=83886080 p=6
+TLATRACE seq=24 now=14 a=Look bytes=35832705 kib=34033 lim=83886080 p=6
+TLATRACE seq=25 now=14 a=Tell how=poll fail=1 p=6
+TLATRACE seq=26 now=14 a=End told=1 p=6
+TLATRACE seq=27 now=14 a=Begin p=6
+TLATRACE seq=28 now=15 a=Total tot=89089858 lim=83886080 p=0
+TLATRACE seq=29 now=15 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=30 now=15 a=Read idle=30000001 call=1769472 tun=0 age=2 size=33932288 told=0 asked=0 killed=0 det=0 elig=1 p=6
+TLATRACE seq=31 now=15 a=Read idle=15000001 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=5
+TLATRACE seq=32 now=15 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=33 now=15 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=34 now=15 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=35 now=15 a=Dec d=no p=2
+TLATRACE seq=36 now=15 a=Dec d=mark p=6
+TLATRACE seq=37 now=15 a=Dec d=no p=5
+TLATRACE seq=38 now=15 a=Dec d=no p=1
+TLATRACE seq=39 now=15 a=Dec d=no p=4
+TLATRACE seq=40 now=15 a=Dec d=no p=3
+TLATRACE seq=41 now=15 a=Choose p=0 k=6
+TLATRACE seq=42 now=15 a=Look bytes=32293761 kib=33137 lim=83886080 p=6
+TLATRACE seq=43 now=15 a=Look bytes=32686977 kib=33137 lim=83886080 p=6
+TLATRACE seq=44 now=16 a=Look bytes=33342337 kib=33137 lim=83886080 p=6
+TLATRACE seq=45 now=16 a=Total tot=94988098 lim=83886080 p=0
+TLATRACE seq=46 now=16 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=47 now=16 a=Read idle=30000001 call=3342336 tun=0 age=3 size=33932288 told=0 asked=0 killed=0 det=0 elig=1 p=6
+TLATRACE seq=48 now=16 a=Read idle=15000001 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=5
+TLATRACE seq=49 now=16 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=50 now=16 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=51 now=16 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=52 now=16 a=Dec d=no p=2
+TLATRACE seq=53 now=16 a=Dec d=int p=6
+TLATRACE seq=54 now=16 a=Dec d=mark p=5
+TLATRACE seq=55 now=16 a=Dec d=no p=1
+TLATRACE seq=56 now=16 a=Dec d=no p=4
+TLATRACE seq=57 now=16 a=Dec d=no p=3
+TLATRACE seq=58 now=16 a=Choose p=0 k=6
+TLATRACE seq=59 now=16 a=Look bytes=33342337 kib=32561 lim=83886080 p=6
+TLATRACE seq=60 now=16 a=Tell how=poll fail=1 p=6
+TLATRACE seq=61 now=16 a=End told=1 p=6
+TLATRACE seq=62 now=16 a=Begin p=6
+TLATRACE seq=63 now=16 a=Look bytes=22143425 kib=20345 lim=83886080 p=5
+TLATRACE seq=64 now=16 a=Ask bytes=22143425 tot=94136130 lim=83886080 p=5
+TLATRACE seq=65 now=16 a=Look bytes=22143425 kib=21625 lim=83886080 p=5
+TLATRACE seq=66 now=16 a=Tell how=poll fail=1 p=5
+TLATRACE seq=67 now=16 a=End told=1 p=5
+TLATRACE seq=68 now=16 a=Begin p=5
+TLATRACE seq=69 now=17 a=Total tot=90400578 lim=83886080 p=0
+TLATRACE seq=70 now=17 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=71 now=17 a=Read idle=30000001 call=1769472 tun=0 age=4 size=33342464 told=0 asked=0 killed=0 det=0 elig=1 p=6
+TLATRACE seq=72 now=17 a=Read idle=15000001 call=1769472 tun=0 age=2 size=20833280 told=0 asked=0 killed=0 det=0 elig=1 p=5
+TLATRACE seq=73 now=17 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=74 now=17 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=75 now=17 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=76 now=17 a=Dec d=no p=2
+TLATRACE seq=77 now=17 a=Dec d=int p=6
+TLATRACE seq=78 now=17 a=Dec d=mark p=5
+TLATRACE seq=79 now=17 a=Dec d=no p=1
+TLATRACE seq=80 now=17 a=Dec d=no p=4
+TLATRACE seq=81 now=17 a=Dec d=no p=3
+TLATRACE seq=82 now=17 a=Choose p=0 k=6
+TLATRACE seq=83 now=17 a=Look bytes=31769473 kib=31025 lim=83886080 p=6
+TLATRACE seq=84 now=17 a=Tell how=poll fail=1 p=6
+TLATRACE seq=85 now=17 a=End told=1 p=6
+TLATRACE seq=86 now=17 a=End told=0 p=4
+TLATRACE seq=87 now=17 a=Begin p=4
+TLATRACE seq=88 now=17 a=Begin p=7
+TLATRACE seq=89 now=18 a=Look bytes=19849665 kib=20345 lim=83886080 p=5
+TLATRACE seq=90 now=18 a=Look bytes=20832705 kib=20345 lim=83886080 p=5
+TLATRACE seq=91 now=18 a=Ask bytes=20832705 tot=101345090 lim=83886080 p=5
+TLATRACE seq=92 now=18 a=Look bytes=20832705 kib=20345 lim=83886080 p=5
+TLATRACE seq=93 now=18 a=Tell how=poll fail=1 p=5
+TLATRACE seq=94 now=18 a=End told=1 p=5
+TLATRACE seq=95 now=18 a=Begin p=5
+TLATRACE seq=96 now=18 a=Total tot=95708994 lim=83886080 p=0
+TLATRACE seq=97 now=18 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=98 now=18 a=Read idle=15000001 call=393216 tun=0 age=3 size=20833280 told=0 asked=0 killed=0 det=0 elig=1 p=5
+TLATRACE seq=99 now=18 a=Read idle=0 call=17301504 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=100 now=18 a=Read idle=30000001 call=393216 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=7
+TLATRACE seq=101 now=18 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=102 now=18 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=103 now=18 a=Dec d=no p=2
+TLATRACE seq=104 now=18 a=Dec d=int p=5
+TLATRACE seq=105 now=18 a=Dec d=mark p=1
+TLATRACE seq=106 now=18 a=Dec d=mark p=7
+TLATRACE seq=107 now=18 a=Dec d=no p=4
+TLATRACE seq=108 now=18 a=Dec d=no p=3
+TLATRACE seq=109 now=18 a=Choose p=0 k=6
+TLATRACE seq=110 now=18 a=Look bytes=15393217 kib=15033 lim=83886080 p=5
+TLATRACE seq=111 now=18 a=Tell how=poll fail=1 p=5
+TLATRACE seq=112 now=18 a=End told=1 p=5
+TLATRACE seq=113 now=18 a=Look bytes=30655361 kib=29681 lim=83886080 p=7
+TLATRACE seq=114 now=18 a=Ask bytes=30655361 tot=95782273 lim=83886080 p=7
+TLATRACE seq=115 now=18 a=Look bytes=30655361 kib=29937 lim=83886080 p=7
+TLATRACE seq=116 now=18 a=Tell how=poll fail=1 p=7
+TLATRACE seq=117 now=18 a=End told=1 p=7
+TLATRACE seq=118 now=18 a=Begin p=7
+TLATRACE seq=119 now=18 a=Begin p=8
+TLATRACE seq=120 now=19 a=Total tot=97019714 lim=83886080 p=0
+TLATRACE seq=121 now=19 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=122 now=19 a=Read idle=0 call=17301504 tun=0 age=2 size=17301504 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=123 now=19 a=Read idle=30000001 call=655360 tun=0 age=2 size=30393344 told=0 asked=0 killed=0 det=0 elig=1 p=7
+TLATRACE seq=124 now=19 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=125 now=19 a=Read idle=15000001 call=393216 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=126 now=19 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=127 now=19 a=Dec d=no p=2
+TLATRACE seq=128 now=19 a=Dec d=mark p=1
+TLATRACE seq=129 now=19 a=Dec d=mark p=7
+TLATRACE seq=130 now=19 a=Dec d=no p=4
+TLATRACE seq=131 now=19 a=Dec d=no p=8
+TLATRACE seq=132 now=19 a=Dec d=no p=3
+TLATRACE seq=133 now=19 a=Choose p=0 k=6
+TLATRACE seq=134 now=19 a=Look bytes=30983041 kib=29681 lim=83886080 p=7
+TLATRACE seq=135 now=19 a=Ask bytes=30983041 tot=97740610 lim=83886080 p=7
+TLATRACE seq=136 now=19 a=Look bytes=30983041 kib=30257 lim=83886080 p=7
+TLATRACE seq=137 now=19 a=Tell how=poll fail=1 p=7
+TLATRACE seq=138 now=19 a=End told=1 p=7
+TLATRACE seq=139 now=19 a=Begin p=7
+TLATRACE seq=140 now=20 a=Look bytes=17367040 kib=16896 lim=83886080 p=1
+TLATRACE seq=141 now=20 a=Ask bytes=17367040 tot=99772226 lim=83886080 p=1
+TLATRACE seq=142 now=20 a=Look bytes=29884416 kib=16960 lim=83886080 p=1
+TLATRACE seq=143 now=20 a=Tell how=refuse fail=1 p=1
+TLATRACE seq=144 now=20 a=End told=1 p=1
+TLATRACE seq=145 now=20 a=Begin p=1
+TLATRACE seq=146 now=20 a=Cancel lim=83886080 p=0
+TLATRACE seq=147 now=21 a=Total tot=87058242 lim=83886080 p=0
+TLATRACE seq=148 now=21 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=149 now=21 a=Read idle=30000001 call=1376256 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=7
+TLATRACE seq=150 now=21 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=151 now=21 a=Read idle=15000001 call=2293760 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=152 now=21 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=153 now=21 a=Dec d=no p=2
+TLATRACE seq=154 now=21 a=Dec d=mark p=7
+TLATRACE seq=155 now=21 a=Dec d=no p=4
+TLATRACE seq=156 now=21 a=Dec d=no p=8
+TLATRACE seq=157 now=21 a=Dec d=no p=3
+TLATRACE seq=158 now=21 a=Choose p=0 k=5
+TLATRACE seq=159 now=21 a=Look bytes=31769473 kib=30641 lim=83886080 p=7
+TLATRACE seq=160 now=21 a=Ask bytes=31769473 tot=87648066 lim=83886080 p=7
+TLATRACE seq=161 now=21 a=Look bytes=31769473 kib=31025 lim=83886080 p=7
+TLATRACE seq=162 now=21 a=Tell how=poll fail=1 p=7
+TLATRACE seq=163 now=21 a=End told=1 p=7
+TLATRACE seq=164 now=21 a=End told=0 p=4
+TLATRACE seq=165 now=21 a=Begin p=4
+TLATRACE seq=166 now=21 a=Begin p=9
+TLATRACE seq=167 now=22 a=End told=0 p=2
+TLATRACE seq=168 now=22 a=Total tot=88041282 lim=83886080 p=0
+TLATRACE seq=169 now=22 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=170 now=22 a=Read idle=30000001 call=393216 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=9
+TLATRACE seq=171 now=22 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=172 now=22 a=Read idle=15000001 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=173 now=22 a=Read idle=0 call=17301504 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=174 now=22 a=Dec d=no p=1
+TLATRACE seq=175 now=22 a=Dec d=mark p=9
+TLATRACE seq=176 now=22 a=Dec d=no p=4
+TLATRACE seq=177 now=22 a=Dec d=mark p=8
+TLATRACE seq=178 now=22 a=Dec d=no p=3
+TLATRACE seq=179 now=22 a=Choose p=0 k=5
+TLATRACE seq=180 now=22 a=Begin p=2
+TLATRACE seq=181 now=22 a=Look bytes=30655361 kib=29681 lim=83886080 p=9
+TLATRACE seq=182 now=22 a=Ask bytes=30655361 tot=88893250 lim=83886080 p=9
+TLATRACE seq=183 now=22 a=Look bytes=30655361 kib=29937 lim=83886080 p=9
+TLATRACE seq=184 now=22 a=Tell how=poll fail=1 p=9
+TLATRACE seq=185 now=22 a=End told=1 p=9
+TLATRACE seq=186 now=22 a=Begin p=9
+TLATRACE seq=187 now=23 a=Total tot=92628802 lim=83886080 p=0
+TLATRACE seq=188 now=23 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=189 now=23 a=Read idle=30000001 call=1376256 tun=0 age=2 size=30393344 told=0 asked=0 killed=0 det=0 elig=1 p=9
+TLATRACE seq=190 now=23 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=191 now=23 a=Read idle=15000001 call=12255232 tun=0 age=2 size=27255808 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=192 now=23 a=Read idle=0 call=17301504 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=193 now=23 a=Dec d=no p=1
+TLATRACE seq=194 now=23 a=Dec d=mark p=9
+TLATRACE seq=195 now=23 a=Dec d=no p=4
+TLATRACE seq=196 now=23 a=Dec d=mark p=8
+TLATRACE seq=197 now=23 a=Dec d=no p=3
+TLATRACE seq=198 now=23 a=Choose p=0 k=5
+TLATRACE seq=199 now=23 a=Look bytes=31769473 kib=29681 lim=83886080 p=9
+TLATRACE seq=200 now=23 a=Ask bytes=31769473 tot=93218626 lim=83886080 p=9
+TLATRACE seq=201 now=23 a=Look bytes=31769473 kib=31025 lim=83886080 p=9
+TLATRACE seq=202 now=23 a=Tell how=poll fail=1 p=9
+TLATRACE seq=203 now=23 a=End told=1 p=9
+TLATRACE seq=204 now=23 a=Begin p=9
+TLATRACE seq=205 now=24 a=Look bytes=30204353 kib=26617 lim=83886080 p=8
+TLATRACE seq=206 now=24 a=Ask bytes=30204353 tot=95774530 lim=83886080 p=8
+TLATRACE seq=207 now=24 a=Look bytes=30204353 kib=29497 lim=83886080 p=8
+TLATRACE seq=208 now=24 a=Tell how=poll fail=1 p=8
+TLATRACE seq=209 now=24 a=End told=1 p=8
+TLATRACE seq=210 now=24 a=Begin p=8
+TLATRACE seq=211 now=24 a=Total tot=84830018 lim=83886080 p=0
+TLATRACE seq=212 now=24 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=213 now=24 a=Read idle=30000001 call=1376256 tun=0 age=3 size=30393344 told=0 asked=0 killed=0 det=0 elig=1 p=9
+TLATRACE seq=214 now=24 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=215 now=24 a=Read idle=15000001 call=1769472 tun=0 age=3 size=27255808 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=216 now=24 a=Read idle=0 call=17301504 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=3
+TLATRACE seq=217 now=24 a=Dec d=no p=1
+TLATRACE seq=218 now=24 a=Dec d=int p=9
+TLATRACE seq=219 now=24 a=Dec d=no p=4
+TLATRACE seq=220 now=24 a=Dec d=no p=8
+TLATRACE seq=221 now=24 a=Dec d=no p=3
+TLATRACE seq=222 now=24 a=Choose p=0 k=5
+TLATRACE seq=223 now=24 a=Look bytes=31376257 kib=30641 lim=83886080 p=9
+TLATRACE seq=224 now=24 a=Tell how=poll fail=1 p=9
+TLATRACE seq=225 now=24 a=End told=1 p=9
+TLATRACE seq=226 now=24 a=End told=0 p=1
+TLATRACE seq=227 now=24 a=Begin p=1
+TLATRACE seq=228 now=25 a=End told=0 p=3
+TLATRACE seq=229 now=25 a=Begin p=3
+TLATRACE seq=230 now=25 a=Begin p=10
+TLATRACE seq=231 now=25 a=Total tot=84961090 lim=83886080 p=0
+TLATRACE seq=232 now=25 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=233 now=25 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=234 now=25 a=Read idle=30000001 call=655360 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=10
+TLATRACE seq=235 now=25 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=236 now=25 a=Read idle=15000001 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=237 now=25 a=Dec d=no p=2
+TLATRACE seq=238 now=25 a=Dec d=no p=1
+TLATRACE seq=239 now=25 a=Dec d=mark p=10
+TLATRACE seq=240 now=25 a=Dec d=no p=4
+TLATRACE seq=241 now=25 a=Dec d=no p=8
+TLATRACE seq=242 now=25 a=Choose p=0 k=5
+TLATRACE seq=243 now=25 a=Look bytes=30983041 kib=29937 lim=83886080 p=10
+TLATRACE seq=244 now=25 a=Ask bytes=30983041 tot=86533954 lim=83886080 p=10
+TLATRACE seq=245 now=25 a=Look bytes=30983041 kib=30257 lim=83886080 p=10
+TLATRACE seq=246 now=25 a=Tell how=poll fail=1 p=10
+TLATRACE seq=247 now=25 a=End told=1 p=10
+TLATRACE seq=248 now=25 a=Begin p=10
+TLATRACE seq=249 now=26 a=Total tot=95708994 lim=83886080 p=0
+TLATRACE seq=250 now=26 a=Read idle=0 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=2
+TLATRACE seq=251 now=26 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=1
+TLATRACE seq=252 now=26 a=Read idle=30000001 call=1376256 tun=0 age=2 size=30655488 told=0 asked=0 killed=0 det=0 elig=1 p=10
+TLATRACE seq=253 now=26 a=Read idle=0 call=16252928 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=4
+TLATRACE seq=254 now=26 a=Read idle=15000001 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=8
+TLATRACE seq=255 now=26 a=Dec d=no p=2
+TLATRACE seq=256 now=26 a=Dec d=no p=1
+TLATRACE seq=257 now=26 a=Dec d=mark p=10
+TLATRACE seq=258 now=26 a=Dec d=no p=4
+TLATRACE seq=259 now=26 a=Dec d=mark p=8
+TLATRACE seq=260 now=26 a=Choose p=0 k=5
+TLATRACE seq=261 now=26 a=Look bytes=23257537 kib=22649 lim=83886080 p=8
+TLATRACE seq=262 now=26 a=Ask bytes=23257537 tot=95971138 lim=83886080 p=8
+TLATRACE seq=263 now=26 a=Look bytes=28303809 kib=22713 lim=83886080 p=8
+TLATRACE seq=264 now=26 a=Tell how=refuse fail=1 p=8
+TLATRACE seq=265 now=26 a=End told=1 p=8
+TLATRACE seq=266 now=26 a=Begin p=8
+TLATRACE seq=267 now=26 a=End told=0 p=4
+TLATRACE seq=269 now=26 a=End told=0 p=1
+TLATRACE seq=271 now=27 a=Cancel lim=0 p=0
+TLATRACE seq=272 now=27 a=End told=0 p=2
+TLATRACE seq=273 now=27 a=Begin p=2
+TLATRACE seq=274 now=27 a=End told=0 p=10
+TLATRACE seq=275 now=27 a=Begin p=10
+TLATRACE seq=278 now=28 a=End told=0 p=10
+TLATRACE seq=279 now=28 a=End told=0 p=2
+TLATRACE seq=280 now=28 a=End told=0 p=8
+TLATRACE seq=281 now=28 a=Begin p=11
+TLATRACE seq=285 now=28 a=End told=0 p=3
+TLATRACE seq=286 now=28 a=Begin p=12
+TLATRACE seq=288 now=28 a=Begin p=3
+TLATRACE seq=289 now=28 a=Begin p=13
+TLATRACE seq=290 now=28 a=End told=0 p=11
+TLATRACE seq=291 now=28 a=Begin p=11
+TLATRACE seq=294 now=28 a=End told=0 p=13
+TLATRACE seq=295 now=28 a=Begin p=13
+TLATRACE seq=297 now=29 a=End told=0 p=3
+TLATRACE seq=298 now=29 a=Begin p=14
+TLATRACE seq=299 now=29 a=Begin p=15
+TLATRACE seq=300 now=29 a=End told=0 p=13
+TLATRACE seq=301 now=29 a=Begin p=13
+TLATRACE seq=302 now=29 a=End told=0 p=12
+TLATRACE seq=304 now=29 a=Begin p=12
+TLATRACE seq=305 now=29 a=Begin p=16
+TLATRACE seq=306 now=29 a=End told=0 p=11
+TLATRACE seq=307 now=29 a=Begin p=11
+TLATRACE seq=308 now=30 a=Total tot=87975746 lim=83886080 p=0
+TLATRACE seq=309 now=30 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=11
+TLATRACE seq=310 now=30 a=Read idle=0 call=11206656 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=311 now=30 a=Read idle=15000001 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=12
+TLATRACE seq=312 now=30 a=Read idle=30000001 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=13
+TLATRACE seq=313 now=30 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=314 now=30 a=Dec d=no p=11
+TLATRACE seq=315 now=30 a=Dec d=no p=15
+TLATRACE seq=316 now=30 a=Dec d=no p=12
+TLATRACE seq=317 now=30 a=Dec d=mark p=13
+TLATRACE seq=318 now=30 a=Dec d=no p=14
+TLATRACE seq=319 now=30 a=Choose p=0 k=5
+TLATRACE seq=320 now=31 a=Total tot=91842370 lim=83886080 p=0
+TLATRACE seq=321 now=31 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=11
+TLATRACE seq=322 now=31 a=Read idle=0 call=11206656 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=323 now=31 a=Read idle=15000001 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=12
+TLATRACE seq=324 now=31 a=Read idle=30000001 call=7143424 tun=0 age=2 size=37143552 told=0 asked=0 killed=0 det=0 elig=1 p=13
+TLATRACE seq=325 now=31 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=326 now=31 a=Dec d=no p=11
+TLATRACE seq=327 now=31 a=Dec d=no p=15
+TLATRACE seq=328 now=31 a=Dec d=no p=12
+TLATRACE seq=329 now=31 a=Dec d=mark p=13
+TLATRACE seq=330 now=31 a=Dec d=no p=14
+TLATRACE seq=331 now=31 a=Choose p=0 k=5
+TLATRACE seq=332 now=31 a=Look bytes=38192001 kib=36273 lim=83886080 p=13
+TLATRACE seq=333 now=31 a=Ask bytes=38192001 tot=94398274 lim=83886080 p=13
+TLATRACE seq=334 now=31 a=Look bytes=38192001 kib=37297 lim=83886080 p=13
+TLATRACE seq=335 now=31 a=Tell how=poll fail=1 p=13
+TLATRACE seq=336 now=31 a=End told=1 p=13
+TLATRACE seq=337 now=31 a=End told=0 p=12
+TLATRACE seq=338 now=31 a=Begin p=12
+TLATRACE seq=339 now=31 a=End told=0 p=11
+TLATRACE seq=340 now=31 a=Begin p=17
+TLATRACE seq=341 now=31 a=End told=0 p=16
+TLATRACE seq=342 now=31 a=Begin p=16
+TLATRACE seq=343 now=31 a=End told=0 p=15
+TLATRACE seq=344 now=31 a=Begin p=15
+TLATRACE seq=345 now=32 a=Begin p=18
+TLATRACE seq=346 now=32 a=Cancel lim=83886080 p=0
+TLATRACE seq=347 now=33 a=Total tot=88368962 lim=83886080 p=0
+TLATRACE seq=348 now=33 a=Read idle=15000001 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=12
+TLATRACE seq=349 now=33 a=Read idle=30000001 call=2686976 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=18
+TLATRACE seq=350 now=33 a=Read idle=0 call=17301504 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=351 now=33 a=Dec d=no p=12
+TLATRACE seq=352 now=33 a=Dec d=mark p=18
+TLATRACE seq=353 now=33 a=Dec d=no p=14
+TLATRACE seq=354 now=33 a=Choose p=0 k=3
+TLATRACE seq=355 now=33 a=Look bytes=33342337 kib=31921 lim=83886080 p=18
+TLATRACE seq=356 now=33 a=Ask bytes=33342337 tot=91121474 lim=83886080 p=18
+TLATRACE seq=357 now=33 a=Look bytes=33342337 kib=32561 lim=83886080 p=18
+TLATRACE seq=358 now=33 a=Tell how=poll fail=1 p=18
+TLATRACE seq=359 now=33 a=End told=1 p=18
+TLATRACE seq=360 now=33 a=Begin p=18
+TLATRACE seq=361 now=34 a=Total tot=94398274 lim=83886080 p=0
+TLATRACE seq=362 now=34 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=16
+TLATRACE seq=363 now=34 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=364 now=34 a=Read idle=15000001 call=15204352 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=12
+TLATRACE seq=365 now=34 a=Read idle=30000001 call=1769472 tun=0 age=2 size=32687104 told=0 asked=0 killed=0 det=0 elig=1 p=18
+TLATRACE seq=366 now=34 a=Read idle=0 call=17301504 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=367 now=34 a=Dec d=no p=16
+TLATRACE seq=368 now=34 a=Dec d=no p=15
+TLATRACE seq=369 now=34 a=Dec d=mark p=12
+TLATRACE seq=370 now=34 a=Dec d=mark p=18
+TLATRACE seq=371 now=34 a=Dec d=no p=14
+TLATRACE seq=372 now=34 a=Choose p=0 k=5
+TLATRACE seq=373 now=34 a=Look bytes=32293761 kib=31921 lim=83886080 p=18
+TLATRACE seq=374 now=35 a=Look bytes=31252929 kib=29497 lim=83886080 p=12
+TLATRACE seq=375 now=35 a=Ask bytes=31252929 tot=96888642 lim=83886080 p=12
+TLATRACE seq=376 now=35 a=Look bytes=31252929 kib=30521 lim=83886080 p=12
+TLATRACE seq=377 now=35 a=Tell how=poll fail=1 p=12
+TLATRACE seq=378 now=35 a=End told=1 p=12
+TLATRACE seq=379 now=35 a=Cancel lim=83886080 p=0
+TLATRACE seq=380 now=35 a=Begin p=19
+TLATRACE seq=381 now=36 a=End told=0 p=14
+TLATRACE seq=382 now=36 a=Begin p=14
+TLATRACE seq=383 now=37 a=Total tot=87975746 lim=83886080 p=0
+TLATRACE seq=384 now=37 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=16
+TLATRACE seq=385 now=37 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=17
+TLATRACE seq=386 now=37 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=387 now=37 a=Read idle=15000001 call=2293760 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=19
+TLATRACE seq=388 now=37 a=Read idle=30000001 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=18
+TLATRACE seq=389 now=37 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=390 now=37 a=Dec d=no p=16
+TLATRACE seq=391 now=37 a=Dec d=no p=17
+TLATRACE seq=392 now=37 a=Dec d=no p=15
+TLATRACE seq=393 now=37 a=Dec d=no p=19
+TLATRACE seq=394 now=37 a=Dec d=mark p=18
+TLATRACE seq=395 now=37 a=Dec d=no p=14
+TLATRACE seq=396 now=37 a=Choose p=0 k=6
+TLATRACE seq=397 now=38 a=Total tot=97412930 lim=83886080 p=0
+TLATRACE seq=398 now=38 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=16
+TLATRACE seq=399 now=38 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=17
+TLATRACE seq=400 now=38 a=Read idle=0 call=11206656 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=401 now=38 a=Read idle=15000001 call=3342336 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=19
+TLATRACE seq=402 now=38 a=Read idle=30000001 call=8192000 tun=0 age=2 size=38192128 told=0 asked=0 killed=0 det=0 elig=1 p=18
+TLATRACE seq=403 now=38 a=Read idle=0 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=404 now=38 a=Dec d=no p=16
+TLATRACE seq=405 now=38 a=Dec d=no p=17
+TLATRACE seq=406 now=38 a=Dec d=no p=15
+TLATRACE seq=407 now=38 a=Dec d=mark p=19
+TLATRACE seq=408 now=38 a=Dec d=mark p=18
+TLATRACE seq=409 now=38 a=Dec d=no p=14
+TLATRACE seq=410 now=38 a=Choose p=0 k=6
+TLATRACE seq=411 now=38 a=End told=0 p=16
+TLATRACE seq=412 now=38 a=Begin p=16
+TLATRACE seq=413 now=39 a=Total tot=89024322 lim=83886080 p=0
+TLATRACE seq=414 now=39 a=Read idle=0 call=10158080 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=17
+TLATRACE seq=415 now=39 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=416 now=39 a=Read idle=15000001 call=3342336 tun=0 age=2 size=18342912 told=0 asked=0 killed=0 det=0 elig=1 p=19
+TLATRACE seq=417 now=39 a=Read idle=30000001 call=8192000 tun=0 age=3 size=38192128 told=0 asked=0 killed=0 det=0 elig=1 p=18
+TLATRACE seq=418 now=39 a=Read idle=0 call=8192000 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=419 now=39 a=Dec d=no p=17
+TLATRACE seq=420 now=39 a=Dec d=no p=15
+TLATRACE seq=421 now=39 a=Dec d=no p=19
+TLATRACE seq=422 now=39 a=Dec d=int p=18
+TLATRACE seq=423 now=39 a=Dec d=no p=14
+TLATRACE seq=424 now=39 a=Choose p=0 k=5
+TLATRACE seq=425 now=39 a=Look bytes=38192001 kib=37297 lim=83886080 p=18
+TLATRACE seq=426 now=39 a=Tell how=poll fail=1 p=18
+TLATRACE seq=427 now=39 a=End told=1 p=18
+TLATRACE seq=428 now=39 a=Begin p=18
+TLATRACE seq=429 now=39 a=End told=0 p=15
+TLATRACE seq=430 now=39 a=Begin p=15
+TLATRACE seq=431 now=40 a=Total tot=94267202 lim=83886080 p=0
+TLATRACE seq=432 now=40 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=16
+TLATRACE seq=433 now=40 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=17
+TLATRACE seq=434 now=40 a=Read idle=0 call=5832704 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=15
+TLATRACE seq=435 now=40 a=Read idle=15000001 call=7143424 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=19
+TLATRACE seq=436 now=40 a=Read idle=30000001 call=5832704 tun=0 age=4 size=38192128 told=0 asked=0 killed=0 det=0 elig=1 p=18
+TLATRACE seq=437 now=40 a=Read idle=0 call=12255232 tun=0 age=0 size=0 told=0 asked=0 killed=0 det=0 elig=1 p=14
+TLATRACE seq=438 now=40 a=Dec d=no p=16
+TLATRACE seq=439 now=40 a=Dec d=no p=17
+TLATRACE seq=440 now=40 a=Dec d=no p=15
+TLATRACE seq=441 now=40 a=Dec d=mark p=19
+TLATRACE seq=442 now=40 a=Dec d=int p=18
+TLATRACE seq=443 now=40 a=Dec d=no p=14
+TLATRACE seq=444 now=40 a=Choose p=0 k=6
+TLATRACE seq=445 now=40 a=Look bytes=35832705 kib=34993 lim=83886080 p=18
+TLATRACE seq=446 now=40 a=Tell how=poll fail=1 p=18
+TLATRACE seq=447 now=40 a=End told=1 p=18
+TLATRACE seq=448 now=40 a=End told=0 p=17
+TLATRACE seq=449 now=40 a=Begin p=17
+TLATRACE seq=450 now=40 a=End told=0 p=15
+TLATRACE seq=451 now=40 a=Look bytes=30204353 kib=21625 lim=83886080 p=19
+TLATRACE seq=452 now=40 a=Ask bytes=30204353 tot=101491649 lim=83886080 p=19
+TLATRACE seq=453 now=40 a=Look bytes=30204353 kib=29497 lim=83886080 p=19
+TLATRACE seq=454 now=40 a=Tell how=poll fail=1 p=19
+TLATRACE seq=455 now=40 a=End told=1 p=19
+TLATRACE seq=456 now=40 a=Begin p=19
+TLATRACE seq=457 now=40 a=End told=0 p=14
+TLATRACE seq=458 now=40 a=Begin p=14
+TLATRACE seq=460 now=40 a=End told=0 p=16
+TLATRACE seq=461 now=41 a=End told=0 p=19
+TLATRACE seq=462 now=41 a=Begin p=19
+TLATRACE seq=463 now=41 a=Cancel lim=83886080 p=0
+TLATRACE seq=466 now=41 a=End told=0 p=17
+TLATRACE seq=469 now=42 a=End told=0 p=14
+TLATRACE seq=471 now=42 a=End told=0 p=19
+TLATRACE seq=472 now=43 a=Cancel lim=0 p=0

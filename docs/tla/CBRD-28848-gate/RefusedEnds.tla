@@ -77,6 +77,12 @@ Told(t) == /\ pc[t] = "run" /\ abort /\ over /\ ~noabort /\ hit' = TRUE
               \/ pc' = [pc EXCEPT ![t] = "error"] /\ null' = null
            /\ UNCHANGED <<over, abort, stay, result, stmt, cancelled, noabort, kept>>
 
+\* rtmem_heap_is_aborted_slow with is_told = FALSE (logtb_is_interrupted_tran () with clear = false, hjoin_ht0_build_stopped ()):
+\* no mark stays. Each caller of it sets an error and stops; none goes on.
+Seen(t) == /\ pc[t] = "run" /\ abort /\ over /\ ~noabort /\ hit' = TRUE
+           /\ pc' = [pc EXCEPT ![t] = IF Mutant = "seen_goes_on" THEN "run" ELSE "error"]
+           /\ UNCHANGED <<over, abort, mark, null, stay, result, stmt, cancelled, noabort, kept>>
+
 WorkerEnds == /\ pc["worker"] \in {"run", "error"}
               /\ pc' = [pc EXCEPT !["worker"] = IF pc["worker"] = "run" THEN "done" ELSE "failed"]
               /\ UNCHANGED <<over, abort, mark, null, hit, stay, result, stmt, cancelled, noabort, kept>>
@@ -87,13 +93,14 @@ SetNoAbort == /\ pc["leader"] = "run" /\ Joined /\ ~noabort /\ ~kept /\ pc' = [p
               /\ noabort' = (Mutant # "incr_abortable")
               /\ UNCHANGED <<over, abort, mark, null, hit, stay, result, stmt, cancelled, kept>>
 KeepIncr == /\ pc["leader"] = "incr"
-            /\ IF mark /\ Mutant # "incr_unchecked"
+            /\ IF (mark \/ pc["worker"] = "failed") /\ Mutant # "incr_unchecked"
                THEN pc' = [pc EXCEPT !["leader"] = "error"] /\ kept' = kept
                ELSE pc' = [pc EXCEPT !["leader"] = "run"] /\ kept' = TRUE
             /\ UNCHANGED <<over, abort, mark, null, hit, stay, result, stmt, cancelled, noabort>>
 \* qexec_must_fail, before xtran_server_end_topop.
 Check == /\ pc["leader"] = "run" /\ (Mutant = "check_before_join" \/ Joined)
-         /\ pc' = [pc EXCEPT !["leader"] = IF mark THEN "error" ELSE "checked"]
+         \* the error of a worker comes to the leader with the join, unless its caller dropped it (then the mark is there)
+         /\ pc' = [pc EXCEPT !["leader"] = IF mark \/ pc["worker"] = "failed" THEN "error" ELSE "checked"]
          /\ stay' = IF Mutant = "stay_before_check" THEN TRUE ELSE stay
          /\ UNCHANGED <<over, abort, mark, null, hit, result, stmt, cancelled, noabort, kept>>
 Keep == /\ pc["leader"] = "checked" /\ Joined      \* a worker that ended with an error has set the mark: IndInv
@@ -110,7 +117,7 @@ NextStatement ==
   /\ result' = "none" /\ cancelled' = FALSE /\ noabort' = FALSE /\ kept' = FALSE /\ UNCHANGED over
 
 Next == \/ Exceed \/ Stage2 \/ Recover \/ Cancel \/ WorkerEnds \/ SetNoAbort \/ KeepIncr \/ Check \/ Keep \/ Fail \/ NextStatement
-        \/ \E t \in Threads : SeeAbort(t) \/ Mark(t) \/ GiveBack(t) \/ Told(t)
+        \/ \E t \in Threads : SeeAbort(t) \/ Mark(t) \/ GiveBack(t) \/ Told(t) \/ Seen(t)
 \* A statement has an end: it is not refused for ever, so what is possible again and again happens.
 Fair == /\ SF_vars(Check) /\ WF_vars(Keep) /\ WF_vars(Fail) /\ SF_vars(WorkerEnds) /\ WF_vars(KeepIncr)
         /\ \A t \in Threads : WF_vars(Mark(t)) /\ WF_vars(GiveBack(t))
@@ -135,7 +142,8 @@ IndInv ==
   /\ noabort \in BOOLEAN /\ kept \in BOOLEAN
   /\ (noabort => Joined /\ pc["leader"] \in {"run", "incr", "error", "checked", "end"}) /\ (pc["leader"] = "incr" => noabort)
   /\ (kept => noabort /\ ~mark /\ pc["worker"] = "done" /\ pc["leader"] \in {"run", "checked", "end"})
-  /\ mark = hit /\ (null => hit) /\ (stay <=> result = "ok")
+  /\ (mark => hit) /\ (hit /\ ~mark => \E t \in Threads : pc[t] \in {"error", "failed"} \/ result = "error")
+  /\ ((null \/ \E t \in Threads : pc[t] = "refused") => mark) /\ (null => hit) /\ (stay <=> result = "ok")
   /\ (pc["leader"] = "end") <=> (result # "none")
   /\ pc["leader"] \in {"checked", "end"} => Joined
   /\ pc["leader"] = "checked" => ~mark /\ pc["worker"] = "done"

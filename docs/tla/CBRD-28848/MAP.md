@@ -178,6 +178,8 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 
 ## Result
 
+- 2026-12-24, engine 3d9efb336a, `QueryCtxHandoff*`: 0 failed (run dir `CBRD-28848-20261224-204933-3279387`): scale-1 PASS (35,542,994 states, 3,614,927 distinct, depth 27), 11 mutants caught, 7 witnesses reached, inductive invariant PASS (Apalache). Corrected to the code: a thread that is attached itself can destroy the context, and a context that is destroyed there is freed and not parked. One thread with several references is in `ShardOwners` (at the end of this file).
+
 - Date: 2026-12-23
   - `QueryCtxHandoff.tla` (sha256 be545b686196c0bf): a thread has one number for all its heaps (C24, `mutant-second-number`), and a shard gives its memory back (`mapped`, C23). main PASS (1,327,267 distinct), scale-1 PASS (2,288,519), 11 of 11 mutants caught, 7 of 7 witnesses reached, inductive invariant PASS.
   - `RuntimeMemManager.tla` (sha256 9ee8d577b039a0ee): the victim order, the manual grants under the limit and `FreeUntunable` (a running request gives an empty extent back). All cfgs PASS except scale-1, which did not end in 3600 s and showed no violation. The inductive invariant was checked conjunct by conjunct before `FreeUntunable` was added, not after.
@@ -197,3 +199,46 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
   - `ParallelRuntimeMem` (10/10 PASS, `CBRD-28848-20261221-143734-3969908`): main PASS (`101,561/15,368`, depth 26, 3s), `scale-1` PASS (`808,745/99,272`, depth 28, 7s), **4/4 mutants killed** (incl. `mutant-racy-parent-heap-read` → `C7_WorkerPoolClean` `142/64` depth 7, 1s), **3/3 witnesses reached** (incl. `witness-attach-during-heap-zero` → `NotAttachedDuringHeapZero` `131/60` depth 7, 1s), **`apalache-indinv` PASS (7s)**.
   - `QueryCtxHandoff` (18/18 PASS, unchanged from `CBRD-28848-20261220-074347-119630`): main PASS (`6,068,469/778,485`, depth 25, 57s), `scale-1` PASS (`12,179,165/1,492,615`, depth 25, 68s), **9/9 mutants killed**, **6/6 witnesses reached**, **`apalache-indinv` PASS (20s)**.
 - Note on `StateView`: `RuntimeMemManager.cfg` and `RuntimeMemManager.scale-1.cfg` use `VIEW StateView` to project out the 12 pure witness-only history booleans (`shrankOnce`, `abortedOnce`, `reclaimedOnce`, `policyToggledOnce`, `cursorBypassedOnce`, `sessionKilledOnce`, `ineligibleShieldedOnce`, `multiVictimSelectedOnce`, `unmarkCancelledOnce`, `detachedKillSafeOnce`, `disableLimitSafeOnce`, `reattachSafeOnce`); no safety invariant or transition guard reads them. All `witness-*.cfg` and `apalache-indinv.cfg` omit `VIEW StateView`.
+
+# ShardOwners: who may touch a shard, with nested references
+
+Engine 3d9efb336a, `runtime_memory.c`. QueryCtxHandoff lets a thread attach one time. The recorded runs show a thread with up to
+several references (a cursor fetch, a hash join and its exchange each take one), and a detach that lets every shard of the thread go while the thread
+keeps other references. This model has only the references and the owners, and it is checked against recorded runs.
+
+## Claim and sources (ShardOwners)
+
+| Claim | Sentence | Source |
+|---|---|---|
+| S1 | the count is exact: the last user frees the context, and nobody frees it while a thread holds a reference | `rtmem_qctx_attach ()`, `rtmem_qctx_detach ()`, `rtmem_qctx_destroy ()` |
+| S2 | a thread owns a shard only while it holds a reference | `rtmem_qctx_detach ()` |
+| S3 | nothing is owned in a context that is freed | the same |
+| S4 | no thread takes a shard from the one that uses it | the CAS on `owner_tid` in `rtmem_qctx_get_or_create_shard ()`, `rtmem_qctx_adopt_detached_shards ()` |
+
+## Refinement map (ShardOwners)
+
+| Model | Code | One step because |
+|---|---|---|
+| `Attach`, `Destroy` | the add and the subtract on `active_users` | one atomic |
+| `Claim` | the CAS on `owner_tid` from 0; a new shard is private until it is linked | one CAS |
+| `Let` | the store of 0 into `owner_tid` | one store, by the owner |
+| `StartDetach`, `Detach` | `rtmem_qctx_detach ()`: its shards one by one, then the subtract; the last one destroys | one atomic |
+
+Assumption: who attaches knows that a reference is held meanwhile (by the query, or by the thread that waits for it). The model states it in `Attach`.
+
+## Mutants and witnesses (ShardOwners)
+
+| cfg | claim | what it shows |
+|---|---|---|
+| mutant-destroy-now | S1 | the destroy frees the context while others use it |
+| mutant-keep-shard | S2, S3 | a detach that lets a shard not go |
+| mutant-take-owned | S4 | a claim without the CAS |
+| witness-nested, witness-adoptedback, witness-lastfrees | - | a detach of a thread that keeps a reference; a shard adopted after the query gave its reference back; the last user frees |
+
+## Result (ShardOwners)
+
+- 2026-12-24: main (2 threads, 2 shards, 3 references each) and scale-1 (3 threads) PASS, 3 of 3 mutants caught, 3 of 3 witnesses reached, inductive
+  invariant PASS (Apalache, 3 threads, 2 shards, 1 to 8 references).
+- Traces: three contexts of parallel hash joins of an instrumented optdebug build of 3d9efb336a (252 events, 3 threads, up to 7 shards) are accepted. Three
+  corrupted ones are refused: a let that is missing, a claim of an owned shard, a wrong count.
+- Not in the model: the memory of the shards, the remote frees and the caches (QueryCtxHandoff), and `use_system_malloc`.
