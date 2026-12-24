@@ -12,6 +12,7 @@ Step 4 of `SKILL.md` leads here. Each trap is a wrong verdict without a message,
 - A variable that is both assigned and in UNCHANGED narrows the action silently. After a bulk edit of UNCHANGED, check each action that assigns the variable. (P58)
 - Write `COUNT-star` in a comment, never `COUNT(*)`: `(*` opens a nested comment. (P60)
 - When the first of two things in one call restores a guard that the second removes, make them one action. A split gives an endless state space. A TLC depth several times that of the old model is this loop: stop the run. (P87)
+- TLC computes each constant definition without parameters at the start of every cfg that sees it. Put a large set of states (an `IndInit` for the inductive cfg) into a module of its own. A run that stays at "Starting..." is this. (P106)
 - When an operator reads a parameter more than once, give it a name, never a compound expression. Bind the expression in a LET at the call. (P72)
 
 **Apalache**
