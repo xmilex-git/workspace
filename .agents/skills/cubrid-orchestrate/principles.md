@@ -115,9 +115,10 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **One session verifies.** The others only investigate and write code (syntax check only) and hand over commits with a `verify.md`. The
   verifying session merges them one by one. The sql, medium and shell suites run on the PR with `/run all`, not here; also not as a
   subset. Only the fail-before of a new TC runs here. [user 12-22, 12-23]
-- **No TLC or Apalache for CBRD-28848.** The author writes `threads.md`: shared variables with readers, writers and guard, the
-  interleavings tried, every way out. The verifying session reads the code before it opens that file. Other work keeps ADR 0082.
-  [user 12-23]
+- **Several sessions on one change**: the author writes `threads.md`: shared variables with readers, writers and guard, the
+  interleavings tried, every way out. The verifying session reads the code before it opens that file. TLA+ comes after the push only when
+  speed was the order of the user; it is then owed (CBRD-28848 paid it on 12-24). [user 12-23, 12-24]
+- **A model finds a wrong order of threads.** It does not find a caller that ignores a failure: inject the failure and read the core. [12-24]
 - **Unit tests** exist only in the CAS fold and the executor EPIC. No PR carries TLA+ path tests. [user 12-10, 12-20, 12-21]
 
 ## Reviews
