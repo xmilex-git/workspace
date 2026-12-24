@@ -64,7 +64,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
   non-local exit, no design that hides the failure, no forced-failure test for each site. Optdebug trackers assert that a failed
   statement gave everything back. [user 12-23]
 - **The server does not die.** When memory is short, spill first, then stop that one statement. "develop dies too" is no reason. The one
-  exception is a condition in which Oracle dies too. [user 12-22]
+  exception is a condition in which Oracle dies too. This also holds when the OS refuses the memory. Correct such a path in the open PR
+  on memory; do not ask whether to file it. [user 12-22, 12-24]
 - **A statement stopped for a resource limit** gets the existing error code of that resource (memory: -3), no new code. [user 12-20]
 - **A SQL shorthand** (NATURAL JOIN, USING) gives the result and the error of its explicit form. [user 12-08]
 - **Row order without ORDER BY** is not a requirement. Compare results sorted, with the count of duplicates. Keep an order that a plan
