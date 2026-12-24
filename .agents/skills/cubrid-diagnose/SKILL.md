@@ -112,6 +112,8 @@ description: CUBRID companion to diagnosing-bugs — where to run a probe (SA vs
   - Run the probe again with `MALLOC_CHECK_=3 MALLOC_PERTURB_=165` in the environment of the server. For CTP: `CTP_ARGS="--env MALLOC_CHECK_=3 --env MALLOC_PERTURB_=165"`.
   - Also set `use_system_malloc=yes`, else memory from `db_private_alloc` stays invisible. Only optdebug and debug obey it; release ignores it silently.
   - Put that line into the conf of an install copy (`cp -al`, then `cp` + `mv` of the conf), never into a shared install.
+  - These settings do not report a write inside a freed block. For a use after a free, also run csql or the server under `valgrind --undef-value-errors=no` with `use_system_malloc=yes`. Compare with a develop build.
+  - A rollback to a savepoint frees each cached `SM_CLASS` of the client. If a change adds such a rollback or a new error before one, interrupt its statements under valgrind. Include foreign keys, partitions and CASCADE.
   - Bisect on archive builds with the same environment. Read the stack from `out/cubrid-log/coredump/*.coredump`, because the watchdog can cut a large core.
 - **Memory check of a change in query compilation** (parser, semantic check, XASL generation): also run statements that compile several times in one parser. (P27)
   - `CREATE TABLE ... PARTITION BY ... AS SELECT`, a function index, `INSERT ... VALUES` followed by `INSERT ... SELECT`, `ON DUPLICATE KEY UPDATE`, `ALTER ... ADD PARTITION`.
