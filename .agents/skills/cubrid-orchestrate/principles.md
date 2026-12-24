@@ -60,7 +60,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **A setting that differs from the default follows the default.** A statement that works only with the plan cache off may give the error of
   the default setting. A statement that works with the default setting continues to work. [user 12-24]
 - **A lifetime bug is fixed at the owner**, not at the path that missed the cleanup. [user 12-10]
-- **A shared function that can now fail**: audit and fix every caller in the same PR. The error goes up through the existing returns. No
+- **A shared function that can now fail, or an error that is now visible**: audit and fix every caller in the same PR, before the first
+  push. List also what the failure frees (workspace classes after a savepoint rollback) and what it leaves in a cache. Test with stored
+  values, not with "1 row affected". Two reviews in a row found such callers in PR 9330 and PR 9532. [12-25] The error goes up through the existing returns. No
   non-local exit, no design that hides the failure, no forced-failure test for each site. Optdebug trackers assert that a failed
   statement gave everything back. [user 12-23] A C++ library that cannot return a failure (rapidjson) can throw, if the exception stays
   inside its wrapper module and each function there turns it into the error. After it, nobody reads the target object. [12-24]
