@@ -37,6 +37,8 @@ Do not give a run the name of an operator of the spec. (P86)
 - `Logged`: `LET e == TraceLog[i + 1]` names an action. That action of process `e.p` fires, its outcome matches the fields of `e`, and `i' = i + 1`.
 - `Hidden`: actions that the build does not log fire with `UNCHANGED i`. Keep this set small.
 - `TraceNotDone == i < Len(TraceLog)`.
+- If a cfg replaces the log (`TraceLog <- TrRun`), define `Log == TraceLog` and read only `Log`. TLC evaluates a replaced operator again at
+  each use: 2,800 events went from no result in 100 s to a full search in 25 s.
 
 | cfg | Expectation | Meaning |
 |---|---|---|
