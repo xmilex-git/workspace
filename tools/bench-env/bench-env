@@ -73,7 +73,7 @@ check)
   [ "$n" -gt 0 ] || die "no CUBRID process runs in '$name'"
   exit $rc ;;
 close)
-  h=$(paste -sd, "$S/holders" 2> /dev/null); own=$([ -z "$h" ] || ps -o pid= -p "$h" --ppid "$h" | tr -d ' ')    # refuse before the holders are stopped
+  h=$(paste -sd, "$S/holders" 2> /dev/null); own=$([ -z "$h" ] || ps -o pid= -p "$h" --ppid "$h" | tr -d ' ' || true)    # refuse before the holders are stopped; ps fails when they are dead
   left=$(procs | grep -vxF -- "${own:-none}" || true); [ -z "$left" ] || die "still running in '$name': $(ps -o pid=,comm= -p "$(paste -sd, <<< "$left")" | tr '\n' ';')"
   [ -z "$own" ] || kill $own 2> /dev/null || true; sleep 2
   sudo -n find "$G" -depth -type d -exec rmdir {} +; echo "closed $name" ;;
