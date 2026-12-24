@@ -197,6 +197,9 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
 - The leader adopts a worker's error only after it waited for every worker, in its own thread (px_scan pattern: the worker moves the message into a holder, the leader swaps it in later). A swap from a worker into a running leader is a finding. (P5)
 - A PR can route a new shape onto a result that the leader made once (a CTE, a shared view, an uncorrelated list). Then compare with develop on a parallel scan (`parallel workers: N>1`) whose predicate subquery a worker runs again. A `px_scan` worker runs a fresh XASL clone and gets only what `pre_execution_info` hands over; any other leader result reads as empty. (P31)
 - A PR can change what an execution does after it gives up a shortcut (statistics, an index bound). Then run the fallback on a table that a parallel scan reads: workers add their part to a value that the leader already took. Compare the wrong runs with the runs that gave up on both builds, not with all runs. (P71)
+- A change that relies on a lock of the plan (a cache entry, a borrowed object, "the class is locked"): run each statement kind through JDBC
+  with autocommit, one PreparedStatement, two times or more. Include a subquery in ON DUPLICATE KEY UPDATE and in MERGE: their classes are
+  not in the lock list of the plan. csql PREPARE/EXECUTE compiles again and takes the lock, so it hides the case. (P72)
 
 ### Step 3b: Sanity Check (mandatory)
 

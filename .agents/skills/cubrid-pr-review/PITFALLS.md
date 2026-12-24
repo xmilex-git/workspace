@@ -340,3 +340,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P71 — a fallback was tested only on a table too small for a parallel scan
 - Case (2026-12-24, CUBRID/cubrid#9471 / CBRD-29073, work session cbrd-29073): the author's stress (20000 rows, 997 executions that gave up, 0 wrong) read the rows serially. On 100000 rows `max (a), count (*)` returned a doubled COUNT(*): the leader took it from the statistics, MAX gave up, and `finalize_node` added the counts of the workers. PR release 13 of 13 that gave up, develop release 2 of 227, because develop clears the plan flag at the first one. Per execution (8 and 5 of 150 against 1 and 1 of 150) the difference looked small.
 - Source: review session judgment
+
+### P72 — a borrowed cache object was tested only with statements that csql compiled again
+- Case (2026-12-24, CUBRID/cubrid#9482 / CBRD-29335, work session cbrd-29335): our review was a COMMENT without a blocking finding. SELECT, UPDATE, triggers, PL and partition DDL ran in csql, and the TLA+ model took the class lock as given. hornetmj then stopped the debug server with one PreparedStatement in autocommit: INSERT ... ON DUPLICATE KEY UPDATE v = (SELECT MAX (x) FROM p WHERE k = 3), second execution. The first execution still holds the lock of the compilation; `class_oid_list` does not have `p`, so the second one enters `partition_take_partition_predicate ()` without a lock. MERGE has the same hole.
+- Source: finding of another reviewer
