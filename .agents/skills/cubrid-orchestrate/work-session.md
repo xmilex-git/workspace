@@ -50,6 +50,7 @@ This file is written in ASD-STE100. You are a **work session**: the lead of one 
   - Keep a turn under 20 minutes. At its end, leave no server, container or bench-env alive.
   - Each test uses its own ports, database names, install and scratch directory. Two builds never share a worktree or install.
   - Run both arms of a comparison in one turn.
+  - A run script deletes its database when it has written the result. Keep a database only if a server stopped in it.
   - Reading, editing, `-fsyntax-only` of two files and one short csql need no turn.
   - Never remove a lock file. Never stop the job of another session.
 - Name each target of an `rm` as a literal absolute path. An `rm` over a variable, a glob or a loop blocks your session. Put a
