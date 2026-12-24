@@ -43,6 +43,7 @@ Use `rg` for a comment, a string, a regex, or a name that the index does not fin
 
 - **Never write scratch to `/tmp` or `$TMPDIR`**: they are in memory. Use `.git_ignored_dir/scratch/<task>/`.
 - **Keep the root clean**: never run `cubrid createdb`, `cubrid loaddb`, `cubrid server` or `csql` with the root as the working directory.
+  Delete a `csql.err` in the root without a question.
 - **Never commit** `.git_ignored_dir/`, `.claude/locale/*.so`, `__pycache__/`, `*.pyc` or stray root files. `just hygiene-check` looks for them.
 - **`rm -rf` takes only literal absolute paths**: no variable (also not `${X:?}`), no glob, no substitution, no loop, no `xargs`. For a
   directory of rootless podman, use `podman unshare rm -rf <literal path>`.
