@@ -134,6 +134,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 ## Merge and CI
 
+- **The approval of the assignee on the PR is not the confirmation of the issue.** The merge waits until the issue comes back to the user
+  in JIRA. Do not ask for the merge before that. [user 12-24]
 - **A PR of the user that `shparkcubrid` was asked to review** is not offered for merge before that review. [user 12-20]
 - **A hold of the user on a merge** stays until a new word of the user. Report new approvals; do not ask again. [user 12-23]
 - **Before each `/run all` and each push after a failed run**, sync the engine branch with develop. A `tc/pr-<N>` branch takes develop
