@@ -20,6 +20,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **A defect of the same feature and kind** that the session finds is fixed in the same ticket. Widen the body, the TC and the
   attachments. [user 12-17]
 - **A fix that only gives a failing statement its correct error**, on the same line as our fix, joins the ticket. [user 12-11]
+- **A crash that the tests of a ticket find on the same error path** (a server error while the client runs a statement) joins that
+  ticket and its PR. Widen the body, also when the assignee is another member of our team. [user 12-24]
 - **A form that my fix missed** reopens my issue. Do not file a new one. [user 12-10]
 - **My new issue already has a fix PR by its reporter.** Review that PR and give the assignee to its author. [user 12-11]
 - **A report that my change made something slower** is checked on code and traces and answered on the issue, also when no code
