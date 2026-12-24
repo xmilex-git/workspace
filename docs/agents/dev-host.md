@@ -45,7 +45,8 @@ accounts and private data are not here (this repository is public); they are in 
 - 04:00 `cubrid-repos-pull`: fast-forwards develop in the three main checkouts (`~/dev/{cubrid-worktree,cubrid-tc-worktree,cubrid-tc-ex-worktree}/develop`),
   no submodules. Never take one of them for a fixed baseline: pin a worktree. `cubrid-repos-pull --dry-run` shows what would
   move; its log is `sudo -n journalctl _SYSTEMD_USER_UNIT=cubrid-repos-pull.service`.
-- 05:00 `home-disk-prune`: deletes CTP runs over 7 days (their working copies over 2), CTP cores over 14, and scratch
+- 05:00 `home-disk-prune`: deletes CTP runs over 7 days (their working copies over 2), CTP cores over 14, crash cores of this
+  container in `/data/core` over 3, and scratch
   entries, TLA+ runs, `build_preset_*` directories and linked worktrees idle for 7 days (idle = no newer file in the tree). A
   dirty worktree is saved under `.git_ignored_dir/patches/` first. What must stay longer gets a line in
   `~/.config/home-disk-prune/keep`, with its reason and with what ends it. `DRY_RUN=1` lists only.
