@@ -47,6 +47,10 @@
   - Use values above the size from which the engine refuses.
   - Count the places that each statement reached. Report a statement with 0 places as not tested.
   - Judge the result, the tables and the next statement: a value that could not be copied is a NULL without an error.
+- **Every allocation of a standalone utility** (`loaddb -S`, thousands of runs): compare exit code and data with a run without a refusal. (P49)
+  - Stop when that reference run does not end with 0 and the expected number of rows. Else each refused run "equals" a broken reference.
+  - Mount the database in `unshare -Urm` as an overlay: lower layer = the snapshot, upper layer = a tmpfs of its own, option `volatile`.
+  - Copy a volume with `rsync --checksum`. The default skips a file with the same size and second.
 - **An error return on a release build with gdb**: `return` does not work in an inlined function, and `commands` ignores everything after `finish`. (P24)
   - Set a flag at the breakpoint of the inlined function. Then make its first out-of-line callee fail: `break pgbuf_fix_release if $flag == 1` with `return (PAGE_PTR) 0`.
   - Trace the frees after it with a conditional breakpoint on `db_private_free_release`.
