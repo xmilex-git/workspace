@@ -66,6 +66,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
   non-local exit, no design that hides the failure, no forced-failure test for each site. Optdebug trackers assert that a failed
   statement gave everything back. [user 12-23] A C++ library that cannot return a failure (rapidjson) can throw, if the exception stays
   inside its wrapper module and each function there turns it into the error. After it, nobody reads the target object. [12-24]
+- **Two reviews in a row find the same class of defect**: stop the correction of single places. Keep one PR. Open code-only sessions that audit
+  all call sites and all commits after the last approval, one area each, with a table of each place. One session verifies and pushes one
+  time. [user 12-25]
 - **The server does not die.** When memory is short, spill first, then stop that one statement. "develop dies too" is no reason. The one
   exception is a condition in which Oracle dies too. This also holds when the OS refuses the memory. The open PR on
   memory corrects it for the memory of a statement: plan, values, operators, result, the record that it reads. Memory of connections and
