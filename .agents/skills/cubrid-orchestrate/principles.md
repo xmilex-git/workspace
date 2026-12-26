@@ -110,8 +110,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **The executor EPIC has one memory budget: the work memory manager of CBRD-28848 (ADR 0099).** Each operator and each buffer of the new
   executor takes its grant there and counts in the account of its statement, as Oracle does. No second budget beside it. All its memory, existing and new, comes from
   `rtmem_*` or `workmem_*`: no `malloc`. The EPIC continues on the head of PR 9330 before that PR merges. [user 12-27]
-- **In the executor EPIC the number of workers changes while a statement runs.** The model with a number that is fixed at the start goes away.
-  New code reads the number of now. It keeps no degree of the start, no array or barrier of that size, no share made from it. [user 12-27]
+- **In the executor EPIC the number of workers is not fixed for the statement.** As in Oracle, each parallel section gets its workers when
+  it starts, by the load of that moment. Code outside a section reads the number of now and keeps no degree of the start. [user 12-27]
 - **An on/off rule for an optimization** follows the switching rule of the reference engine, not a tuned counter. [user 12-15]
 - **A scope question on an optimizer cost issue** is answered after an analysis of Oracle. The symptom that I reported stays in the
   completion condition, until the assignee shows with measurements that it is not a plan problem. [user 12-21]
