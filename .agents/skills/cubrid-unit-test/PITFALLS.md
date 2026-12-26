@@ -406,7 +406,10 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
   run reported 14 of 14 killed, and so were both controls: `ExecSaEnv` runs `cubrid createdb`, whose shell inherited
   `LD_PRELOAD`, so no test ran ("0 tests, listed below"). With a constructor in the `.so` that unsets `LD_PRELOAD` the
   controls passed and one mutant survived; it showed that a second domain rule in the code decided nothing.
-- Source: cbrd-28962
+- Case (2026-12-27, CBRD-28989): the changed source was compiled with the command of the library (`ninja -t commands`) and linked into the
+  test program, where its symbols stand before those of the library. No `LD_PRELOAD`, so `createdb` is not touched: 35 mutants, eight at a
+  time, with a green control. It works for a file whose functions the test calls itself, not for calls inside the library that bind there.
+- Source: cbrd-28962, cbrd-28989
 
 ### P66 — the test of a corrected defect passed also without the correction
 - Case (2026-12-27, CBRD-28932): a shrink of the work buffers could free the group of the row in work. The correction got a test, and the
