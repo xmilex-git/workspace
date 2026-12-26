@@ -267,3 +267,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 - Case (2026-12-25, PR 9330 / CBRD-28848, review 6507483516): `loaddb -S` of the corrected build ran once for each refused allocation. The summary said 0 false successes, but the run without a refusal already ended with 3: `rsync` without `--checksum` had skipped a volume with the same size and second, so the snapshot had no table for the last classes of the file. Only the number of places (129 instead of 1,105) showed it. The runner now stops there, and the repeated run had 5,945 refusals.
 - Case (same day): the first runner copied the volumes and took about 7 s a run at 90 processes: the disk wrote 650 MB/s. With the upper layer on a tmpfs, 200 runs took 7 s.
 - Source: scratch rtmem-gate/h6/li.sh
+
+### P50 — a cancel "in 5 ms" while the server ran on
+- Case (2026-12-27, CBRD-28985): `timeout -s INT 2 csql` ended 5 ms after the signal with no error text, and the table of stop times took it as the time of the server. On develop 60f8fbe6a6 one of these statements (a parallel scan with a correlated subquery) used the CPU for more than 90 s after the cancel. In the same script `killtran -i` got `1(ACTIVE)` as the index, printed its usage and ended nothing.
+- Source: scripts hang.sh and stop.sh of patches/CBRD-28985-scripts

@@ -100,6 +100,7 @@ description: CUBRID companion to diagnosing-bugs — where to run a probe (SA vs
   - A runner waits for a `printf "=== GDB READY\n"` that the command file prints before its first `continue`.
   - The frame line of an optdebug build can be a loop head near the real call.
 - Start gdb by its plain name, never the binary of the distribution. The name is a link to `scripts/gdb-safe`, which limits memory (`GDB_MEM_GB`, 16) and time (`GDB_TIMEOUT`, 600 s). Set no breakpoint in `memoize.cpp`: gdb never finishes with its debug information. (P47)
+- **To time a cancel**, send `KILL QUERY <tran index>` from a second csql and measure until the first client has its error and the server uses no CPU. The end of a client that got `^C` proves nothing. Take the index from `cubrid tranlist -s` as a bare number. (P50)
 - **Match a core by the pid that you own**, never by time and name. (P13)
   - Start csql with `&` and keep `$!`. `$!` of a `timeout` command is not the pid of csql.
   - Take the `cub_server` pid from `/proc/<pid>/exe` before the probe.
