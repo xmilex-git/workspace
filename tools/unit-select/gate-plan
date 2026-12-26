@@ -138,7 +138,7 @@ def main():
     elif not inc_has_engine:
         # Incoming touched zero src/ and zero build_cfg (unit_tests/ or docs/ only): libcubrid is bit-identical.
         reuse.append(
-            "optdebug/release install builds (`just incr`) — evidence: incoming engine_src=0, build_cfg=0 (diff --stat above)"
+            "optdebug/release install builds (`just build`) — evidence: incoming engine_src=0, build_cfg=0 (diff --stat above)"
         )
         reuse.append(
             "smoke + memory check (`MALLOC_CHECK_=3`) — evidence: engine binaries unchanged (libcubrid: %s)"
@@ -184,11 +184,11 @@ def main():
         why = "; ".join(reasons)
 
         if mine_has_engine:
-            rerun.append("`just incr optdebug` and `just incr release` — %s" % why)
+            rerun.append("`just build optdebug` and `just build release` — %s" % why)
             rerun.append("lane smoke + memory check on updated optdebug install — libcubrid changed (%s)" % why)
         else:
             reuse.append(
-                "non-unit `just incr` / smoke — lane's own diff (%s..%s) has 0 engine_src and 0 build_cfg files (unit-only change)"
+                "non-unit `just build` / smoke — lane's own diff (%s..%s) has 0 engine_src and 0 build_cfg files (unit-only change)"
                 % (new_base, head)
             )
         rerun.append("`just unit-build optdebug` and `just unit-build release` at rebased HEAD (cubrid-unit-test P43)")
