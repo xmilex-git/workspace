@@ -94,6 +94,7 @@ The unit build has its own tree and install, because `UNIT_TEST*` compiles hooks
 - Write a mutant that the compiler keeps: a pointer that escapes into a structure, a store through `volatile`. If a mutant passes, first check with `objdump -d` that it is in the code. (P60)
 - Feed an input that only the check under test refuses. Prove it with a mutant that removes only that check. (P62)
 - A script that runs mutants first runs the unchanged code through the same path. Its kills count only when that control passes. (P65)
+- When you correct a defect, add a mutant that removes the correction. The test counts only when it kills that mutant. (P66)
 - Run the changed items also as their `_mc` twins, or with `MEMCHECK=1 just unit-test`.
 
 ## Which items to run

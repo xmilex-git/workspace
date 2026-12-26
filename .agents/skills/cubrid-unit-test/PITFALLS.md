@@ -407,3 +407,8 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
   `LD_PRELOAD`, so no test ran ("0 tests, listed below"). With a constructor in the `.so` that unsets `LD_PRELOAD` the
   controls passed and one mutant survived; it showed that a second domain rule in the code decided nothing.
 - Source: cbrd-28962
+
+### P66 — the test of a corrected defect passed also without the correction
+- Case (2026-12-27, CBRD-28932): a shrink of the work buffers could free the group of the row in work. The correction got a test, and the
+  mutant without the correction survived it: the test did not reach the place. A changed test killed the mutant.
+- Source: cbrd-28932
