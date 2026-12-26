@@ -77,7 +77,7 @@ stamp="$(date +%Y%m%d-%H%M%S)"
 LOG="$LOGDIR/${action}${db:+-$db}-$stamp.log"
 TIMEOUT="${CUBRID_SERVER_CTL_TIMEOUT:-120}"
 
-# --- refuse the default master port (P2): `just incr` reinstalls the template conf, which has 1523 ---
+# --- refuse the default master port (P2): the template and the campaign conf have it ---
 if [ "$action" = start ] || [ "$action" = restart ]; then
   conf="$(dirname "$(dirname "$CUBRID_BIN")")/conf/cubrid.conf"
   port="$(sed -n 's/^[[:space:]]*cubrid_port_id[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$conf" 2>/dev/null | tail -1)"

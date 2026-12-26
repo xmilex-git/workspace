@@ -699,7 +699,7 @@ _Avoid_: 검증(범위가 넓음), 스모크(구현 루프의 리드 자체 확�
 _Avoid_: debug(plain debug 프리셋은 폐기됨), 모드
 
 **지문 (fingerprint)**:
-`sha256sum lib/libcubrid.so.11.5`(SA 는 `libcubridsa.so` 포함)로 두 빌드를 구별하는 값. `bin/cub_server`(런처)와 버전 문자열(`just incr` 는 `version.h` 를 다시 만들지 않음)은 지문이 아니다.
+`sha256sum lib/libcubrid.so.11.5`(SA 는 `libcubridsa.so` 포함)로 두 빌드를 구별하는 값. `bin/cub_server`(런처)와 버전 문자열(커밋하지 않은 변경을 보이지 않음)은 지문이 아니다.
 _Avoid_: cub_server 해시, cubrid_rel
 
 **엔진·TC 어긋남 (skew)**:

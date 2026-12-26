@@ -601,8 +601,8 @@ write_provenance() {
 # Install conf check (ctp-run P4). Every suite's server starts from the install's
 # conf/cubrid.conf ([common] for shell/HA, plus CTP's section for sql/medium), so a
 # session or smoke conf left there changes what the cases test. Accepted states:
-# cubrid.conf equal to the factory template of the build's own commit (what
-# `just incr` installs) or to the campaign conf (what `just build` applies), and
+# cubrid.conf equal to the factory template of the build's own commit (the
+# conf of an archive build) or to the campaign conf (what `just build` applies), and
 # cubrid_broker.conf equal to its factory template. Anything else is refused with
 # the differing lines; CTP_INSTALL_CONF=any runs with it and records that.
 #####################################################################
@@ -698,7 +698,7 @@ host_preflight() {
   case "$ARG_SUITE" in
     sql|medium|sql_by_cci)
       [ -e "$ARG_BUILD/jdbc/cubrid_jdbc.jar" ] \
-        || die "--build has no jdbc/cubrid_jdbc.jar: $ARG_BUILD (CTP $ARG_SUITE needs the JDBC driver; 'just build' or 'just incr' restores the cubrid-jdbc submodule and installs it)" ;;
+        || die "--build has no jdbc/cubrid_jdbc.jar: $ARG_BUILD (CTP $ARG_SUITE needs the JDBC driver; 'just build' restores the cubrid-jdbc submodule and installs it)" ;;
   esac
   if ! podman image exists "$ARG_IMAGE" 2>/dev/null; then
     info "image '$ARG_IMAGE' not present locally; pulling ..."

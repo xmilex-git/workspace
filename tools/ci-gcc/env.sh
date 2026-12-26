@@ -1,4 +1,4 @@
-# Sourced by the justfile's configure/build/incr/rebuild: compile with upstream PR CI's compiler,
+# Sourced by the justfile's configure and unit-build and by tools/build/build: compile with upstream PR CI's compiler,
 # devtoolset-8 GCC 8.3.1 (devtoolset8.nix), as the CI image does — its bin on PATH behind the ccache wrappers (as, ld, ar)
 # and CC/CXX for the 3rdparty autoconf/make builds, which read the environment, not CMake's cache.
 # CMake gets the resolved store path, so a changed pin is a changed compiler to CMake and ccache.

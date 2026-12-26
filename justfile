@@ -28,7 +28,7 @@
 #                                                          (for isolated builds while another session uses ~/CUBRID)
 #   WORKSPACE=<src> just debug | just release              aliases (default version)
 #   just use   [debug|release] [version]                   only repoint ~/CUBRID to an already-installed dir
-#   WORKSPACE=<src> just rebuild [mode] [version]          fresh configure + build + install + repoint
+#   WORKSPACE=<src> just rebuild [mode] [version]          the same in a build tree that is removed first
 #   just conf                                              copy repo-root cubrid.conf -> $CUBRID/conf/cubrid.conf
 #   just install-locale [dest]                             copy prebuilt locale files (lib+bin); auto-run by build/rebuild
 #   WORKSPACE=<src> just deploy [mode] [version]           stop server (if any) -> build -> conf
@@ -78,75 +78,22 @@ configure mode="debug" version=ver: _submodules
     ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
     ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX:-$HOME/$mode/CUBRID-{{version}}}" )
 
-# Build + install to ~/<mode>/CUBRID-<version>, copy locale files, then repoint ~/CUBRID -> there
-# (mirrors build_cubrid.sh + set_cubrid_ver.sh install-path + locale behavior).
+# The one way to build and install, incremental or full: tools/build/build. It configures only when something for it changed, compiles only
+# what changed, leaves the driver and the PL server out while their sources did not change, and puts a complete new install in the place of
+# INSTALL_PREFIX by a rename. Databases, log, var, tmp and changed conf files of the old install stay. It refuses an install that a process
+# uses, and a failed build leaves the old one as it is. The install says what it is in .build_info (commit, uncommitted changes, fingerprint).
+#   COMMIT=<ref>   check this commit out first (detached worktree)     CONF=<file>   the cubrid.conf of the install
+[doc("Build a worktree, compiling only what changed, and replace the install INSTALL_PREFIX (COMMIT=<ref> CONF=<file>)")]
 build mode="debug" version=ver: _submodules
     #!/usr/bin/env bash
     set -eu
     mode="{{mode}}"; if [ "$mode" = debug ]; then mode=optdebug; fi
-    [ -n "${HOME:-}" ] || { echo "ERROR: \$HOME not set." >&2; exit 1; }
-    ws="{{workspace}}"
-    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
-    [ -f "$ws/CMakePresets.json" ] || { echo "ERROR: '$ws' is not a CUBRID source checkout (no CMakePresets.json)." >&2; exit 1; }
     dest="${INSTALL_PREFIX:-$HOME/$mode/CUBRID-{{version}}}"
-    echo "install dest: $dest${INSTALL_PREFIX:+  (INSTALL_PREFIX override — ~/CUBRID untouched)}"
-    if [ -z "${INSTALL_PREFIX:-}" ]; then
-        if [ -d "$HOME/CUBRID" ] && [ ! -L "$HOME/CUBRID" ]; then
-            echo "ERROR: ~/CUBRID is a real directory (live databases/tmp/var of other sessions), not a symlink — it cannot be repointed. Pass INSTALL_PREFIX=<dedicated dir> (cubrid-build skill P2)." >&2; exit 1
-        fi
+    if [ -z "${INSTALL_PREFIX:-}" ] && [ -d "$HOME/CUBRID" ] && [ ! -L "$HOME/CUBRID" ]; then
+        echo "ERROR: ~/CUBRID is a real directory (live databases/tmp/var of other sessions), not a symlink — it cannot be repointed. Pass INSTALL_PREFIX=<dedicated dir> (cubrid-build skill P2)." >&2; exit 1
     fi
-    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
-    ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
-    mkdir -p "$dest"
-    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( ws_build_lock "$ws" && cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
-                && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
-    [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
-    [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
-    just install-locale "$dest"
-    # workspace#157: CMake's install step reinstalls conf/cubrid.conf from the
-    # source template on EVERY build, silently reverting whatever was there. The
-    # installed conf is a derived file (see `just conf`), so re-derive it here
-    # instead of leaving the factory template in place.
-    CUBRID="$dest" just conf || echo "WARNING: could not re-apply conf to $dest"
-    echo "installed $mode ($ws) -> $dest"
-    if [ -n "${INSTALL_PREFIX:-}" ]; then
-        echo "INSTALL_PREFIX set — ~/CUBRID symlink left untouched"
-    else
-        ln -sfn "$dest" "$HOME/CUBRID"
-        echo "~/CUBRID -> $(readlink "$HOME/CUBRID")"
-    fi
-
-# Incremental build + install into an already-configured preset tree — no locale copy,
-# ~/CUBRID symlink untouched. No reconfigure, except once for a tree that lacks the JDBC
-# targets (see below). The install prefix is whatever the tree was configured with
-# (check: grep CMAKE_INSTALL_PREFIX build_preset_<mode>/CMakeCache.txt).
-incr mode="release": _submodules
-    #!/usr/bin/env bash
-    set -eu
-    mode="{{mode}}"; if [ "$mode" = debug ]; then mode=optdebug; fi
-    ws="{{workspace}}"
-    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
-    [ -f "$ws/build_preset_$mode/CMakeCache.txt" ] || { echo "ERROR: '$ws/build_preset_$mode' is not configured — run 'just configure $mode' (or 'just build') first." >&2; exit 1; }
-    dest=$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' "$ws/build_preset_$mode/CMakeCache.txt")
-    echo "incremental install dest: $dest"
-    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
-    ci_gcc_drop_stale_tree "$ws/build_preset_$mode"
-    # A tree configured while cubrid-jdbc/src was missing has no JDBC targets
-    # (CMakeLists: if(WITH_JDBC AND EXISTS cubrid-jdbc/src)), and rebuilding it never
-    # adds them: it keeps installing without jdbc/. _submodules has restored the source,
-    # so configure the tree again, with its own prefix, to bring the driver back. The same for the manager
-    # server's cub_manager and cm_admin, which a tree configured while cubridmanager was empty lacks.
-    targets="$ws/build_preset_$mode/CMakeFiles/TargetDirectories.txt"
-    if ! grep -q '/cubrid-jdbc/' "$targets" 2>/dev/null || ! grep -q '/cubridmanager/server/' "$targets" 2>/dev/null; then
-        echo "build_preset_$mode has no JDBC or manager server targets (configured without their submodules, or dropped above) — configuring"
-        ( cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" )
-    fi
-    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( ws_build_lock "$ws" && cd "$ws" && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
-    [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing)." >&2; exit 1; }
-    [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
-    echo "installed (incremental) $mode ($ws) -> $dest"
+    JOBS="{{jobs}}" "{{justfile_directory()}}/tools/build/build" "{{workspace}}" "$mode" "$dest"
+    [ -n "${INSTALL_PREFIX:-}" ] || { ln -sfn "$dest" "$HOME/CUBRID"; echo "~/CUBRID -> $(readlink "$HOME/CUBRID")"; }
 
 # Convenience aliases (default version).
 debug: (build "debug")
@@ -167,37 +114,9 @@ use mode="debug" version=ver:
     ln -sfn "$dest" "$HOME/CUBRID"
     echo "~/CUBRID -> $(readlink "$HOME/CUBRID")"
 
-# Force a fresh configure + build + install (+ locale) + repoint.
-rebuild mode="debug" version=ver: _submodules
-    #!/usr/bin/env bash
-    set -eu
-    mode="{{mode}}"; if [ "$mode" = debug ]; then mode=optdebug; fi
-    ws="{{workspace}}"
-    [ -n "$ws" ] || { echo "ERROR: WORKSPACE not set — pass the CUBRID source dir." >&2; exit 1; }
-    [ -f "$ws/CMakePresets.json" ] || { echo "ERROR: '$ws' is not a CUBRID source checkout (no CMakePresets.json)." >&2; exit 1; }
-    dest="${INSTALL_PREFIX:-$HOME/$mode/CUBRID-{{version}}}"
-    echo "install dest: $dest${INSTALL_PREFIX:+  (INSTALL_PREFIX override — ~/CUBRID untouched)}"
-    if [ -z "${INSTALL_PREFIX:-}" ]; then
-        if [ -d "$HOME/CUBRID" ] && [ ! -L "$HOME/CUBRID" ]; then
-            echo "ERROR: ~/CUBRID is a real directory (live databases/tmp/var of other sessions), not a symlink — it cannot be repointed. Pass INSTALL_PREFIX=<dedicated dir> (cubrid-build skill P2)." >&2; exit 1
-        fi
-    fi
-    . "{{justfile_directory()}}/tools/ci-gcc/env.sh"
-    ( cd "$ws" && rm -rf "build_preset_$mode" )
-    mkdir -p "$dest"
-    eff_jobs="$("{{justfile_directory()}}/tools/load-jobs" build "{{jobs}}")"
-    ( ws_build_lock "$ws" && cd "$ws" && cmake --preset $mode $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest" \
-                && cmake --build "build_preset_$mode" -j "$eff_jobs" --target install )
-    [ -x "$dest/bin/cubrid" ] || { echo "ERROR: install did not land in $dest (bin/cubrid missing) — stale justfile copy or preset prefix override?" >&2; exit 1; }
-    [ -e "$dest/jdbc/cubrid_jdbc.jar" ] || { echo "ERROR: $dest has no jdbc/cubrid_jdbc.jar — CTP sql/medium cannot run on this install." >&2; exit 1; }
-    just install-locale "$dest"
-    echo "installed $mode ($ws) -> $dest"
-    if [ -n "${INSTALL_PREFIX:-}" ]; then
-        echo "INSTALL_PREFIX set — ~/CUBRID symlink left untouched"
-    else
-        ln -sfn "$dest" "$HOME/CUBRID"
-        echo "~/CUBRID -> $(readlink "$HOME/CUBRID")"
-    fi
+# `just build` in a build tree that is removed first.
+rebuild mode="debug" version=ver:
+    FRESH=1 just workspace="{{workspace}}" jobs="{{jobs}}" build {{mode}} {{version}}
 
 # Copy the prebuilt locale files into an install's lib/ & bin/ (build_cubrid.sh behavior).
 # Sourced from THIS repo's .claude/locale/ (resolved absolutely, so cwd does not matter).
@@ -241,10 +160,8 @@ install-copy src dst:
 #   - the campaign conf at this repo's root (the default), or
 #   - a session conf, `CONF=<file>` — which `just port-claim` generates for you
 #     with your claimed cubrid_port_id already substituted.
-# Hand edits to $CUBRID/conf/cubrid.conf are wiped by the next install (CMake
-# reinstalls the source template every build; `just build` re-applies this
-# afterwards) — which once silently reverted a worker's port + stored_procedure
-# edits and ran the gate on the factory port.
+# `just build` puts the campaign conf into a new install, and keeps the conf of an
+# install that it replaces when somebody chose another one (tools/build/build).
 #
 # So this warns, loudly but WITHOUT blocking (an unattended worker must not
 # stall), whenever it is about to overwrite an installed conf whose contents
@@ -324,7 +241,7 @@ unit-build mode="optdebug" MODULES="": _submodules
     dest="$HOME/$mode/CUBRID-$(basename "$ws")-unit"
     # the items' expectations are the CI compiler's: on the host gcc 8.5 test_fold_statics reads every file's
     # cubconn::statistics::worker_to_string as worker_to_string[abi:cxx11], which its list of shared names does not hold
-    [ "${CI_GCC:-}" != host ] || { echo "ERROR: unit trees build with the CI compiler; unset CI_GCC=host (a compiler A/B is for just build/incr)." >&2; exit 1; }
+    [ "${CI_GCC:-}" != host ] || { echo "ERROR: unit trees build with the CI compiler; unset CI_GCC=host (a compiler A/B is for just build)." >&2; exit 1; }
     opts=()
     # no module list: an existing tree keeps the modules it was configured with (gate-plan's rebuild at a rebased HEAD),
     # a new one gets all; a module list also turns UNIT_TESTS off, which the cache would otherwise keep ON

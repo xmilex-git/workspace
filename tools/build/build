@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# build: what `just build` and `just rebuild` run. Compiles only what changed in the build tree of a worktree and replaces an install by a
+# complete new one: the files go into a directory beside it, which takes its name by a rename when all of it is there.
+#   build <worktree> <release|optdebug> <install>
+#   COMMIT=<ref>   check this commit out first (the worktree is detached, or its branch is at that commit)
+#   FRESH=1        remove the build tree first
+#   CONF=<file>    this cubrid.conf goes into the install; without it, the one the install has if somebody changed it, else the campaign conf
+#   JOBS=<n>       compile jobs (heavy sets it)
+# The state of the old install stays: databases, log, var, tmp, each changed file of conf, each file that no build put there.
+set -euo pipefail
+ws=$(realpath "$1") mode=$2 dest=$(realpath -m "$3"); bt=$ws/build_preset_$mode; root=$(readlink -f "$(dirname "$(readlink -f "$0")")/../..")
+die () { echo "ERROR: $* The install $dest is as it was." >&2; exit 1; }
+lap () { local n; n=$(date +%s%N); [ -z "${1:-}" ] || laps+=" $1 $(((n - lap0) / 1000000000)).$((((n - lap0) / 100000000) % 10))s"; lap0=$n; }; laps=
+up=$(dirname "$dest") name=$(basename "$dest"); stage=$up/.build-$name.stage new=$up/.build-$name.new old=$up/.build-$name.old
+state=(databases log var tmp)
+[ ! -e "$dest" ] || [ -x "$dest/bin/cub_server" ] || [ -z "$(ls -A "$dest")" ] || die "$dest is not an install."
+lap
+
+# every file of an install, without the state
+files () { (cd "$1" && find . \( -path ./databases -o -path ./log -o -path ./var -o -path ./tmp \) -prune -o ! -type d -printf '%P\n' | LC_ALL=C sort); }
+
+# Give the new install the state of the old one, then the name. Each step can run again, so a killed build is finished by the next one.
+finish () {
+  local d f rec
+  for d in "${state[@]}"; do
+    [ -e "$old/$d" ] || continue
+    if [ -d "$new/$d" ]; then cp -an "$new/$d/." "$old/$d/"; rm -rf "${new:?}/$d"; fi
+    mv -T "$old/$d" "$new/$d"
+  done
+  if [ -d "$old/conf" ]; then
+    while IFS= read -r f; do
+      [ "$f" != cubrid.conf ] || ! grep -q '^conf_given=1$' "$new/.build_info" || continue
+      rec=$(awk -v f="$f" '$1 == "conf" && $3 == f { print $2 }' "$old/.build_info" 2> /dev/null || true)
+      # a file that nobody changed since the last build goes, but not the conf that a CONF= chose
+      [ "$rec" != "$(sha256sum < "$old/conf/$f" | cut -d' ' -f1)" ] || { [ "$f" = cubrid.conf ] && grep -q '^conf_given=1$' "$old/.build_info"; } || continue
+      ! cmp -s "$old/conf/$f" "$new/conf/$f" || continue
+      mkdir -p "$(dirname "$new/conf/$f")"; cp -a "$old/conf/$f" "$new/conf/$f"; echo "kept conf/$f: somebody chose it, a new install has another"
+    done < <(cd "$old/conf" && find . -type f -printf '%P\n')
+  fi
+  # what is left in the old one is a file of an earlier build, which goes, or of somebody else, which stays
+  LC_ALL=C comm -23 <(files "$old" | grep -v '^conf/') <(files "$new") \
+    | LC_ALL=C comm -23 - <(sed -n 's/^file //p' "$old/.build_info" 2> /dev/null | LC_ALL=C sort) | while IFS= read -r f; do
+    mkdir -p "$(dirname "$new/$f")"; mv -T "$old/$f" "$new/$f"; echo "kept $f: no build put it there"
+  done
+  mv -T "$new" "$dest"; rm -rf "$old"
+}
+
+# a process that runs from the install or maps a file of it, also through a mount of a container
+users () {
+  local target rel
+  grep -lsF " $dest/" /proc/[0-9]*/maps || true
+  target=$(findmnt -no TARGET -T "$dest" | tail -1); rel=$(awk -v t="$target" '$5 == t { r = $4 } END { print r == "/" ? "" : r }' /proc/self/mountinfo)${dest#"${target%/}"}
+  awk -v a="$rel" -v b="$dest" '$4 == a || index ($4, a "/") == 1 || index ($0, "=" b ":") || index ($0, "=" b ",") || index ($0, ":" b ":") || index ($0, ":" b ",") { print FILENAME; nextfile }' /proc/[0-9]*/mountinfo 2> /dev/null || true
+}
+free () {
+  local u; [ -d "$dest" ] || return 0
+  u=$(users | cut -d/ -f3 | sort -un | while read -r p; do echo "$p($(cat "/proc/$p/comm" 2> /dev/null))"; done | paste -sd' ')
+  [ -z "$u" ] || die "in use by $u. Stop them, or give another INSTALL_PREFIX."
+}
+
+# what the sources are: HEAD, the changes against it with those in the submodules, the files git does not know
+subs="cubrid-cci cubrid-jdbc cubridmanager"
+key () { { git -C "$1" rev-parse "HEAD${2:+:$2}"; git -C "$1" diff HEAD --submodule=diff -- "${2:-.}"; git -C "$1" ls-files -zo --exclude-standard -- "${2:-.}" | (cd "$1" && xargs -0r sha256sum); } | sha256sum | cut -d' ' -f1; }    # of a checkout, or of one directory in it
+
+# --- the sources
+. "$root/tools/ci-gcc/env.sh"
+ws_build_lock "$ws"
+free
+if [ -n "${COMMIT:-}" ]; then
+  c=$(git -C "$ws" rev-parse --verify -q "$COMMIT^{commit}") || die "no commit $COMMIT in $ws."
+  if [ "$c" != "$(git -C "$ws" rev-parse HEAD)" ]; then
+    [ -z "$(git -C "$ws" status --porcelain -uno --ignore-submodules=untracked)" ] || die "$ws has uncommitted changes, so COMMIT cannot be checked out."
+    ! git -C "$ws" symbolic-ref -q HEAD > /dev/null || die "$ws is on a branch at another commit. COMMIT needs a detached worktree."
+    git -C "$ws" checkout -q --detach "$c"
+  fi
+  # shellcheck disable=SC2086
+  ! git -C "$ws" submodule status $subs | grep -q '^[+-]' || git -C "$ws" submodule update --init $subs
+fi
+src=$(key "$ws"); head=$(git -C "$ws" rev-parse HEAD)
+changes=$(git -C "$ws" status --porcelain | wc -l); [ "$changes" = 0 ] && changes=none || changes="$changes paths, state ${src:0:12}"
+
+# --- the build tree
+[ -z "${FRESH:-}" ] || rm -rf "$bt"
+ci_gcc_drop_stale_tree "$bt"
+# A cache entry outlives the default that made it, so a change of a cmake file starts from an empty cache. A new or removed file does too:
+# cmake collects some files with a GLOB that ninja does not look at. The objects stay.
+conf_key=$({ echo "$CI_GCC_CMAKE_ARGS"; for d in "$ws" $(printf "$ws/%s " $subs); do (cd "$d" && { git ls-files -co --exclude-standard; git ls-files -d; git ls-files -z -- '*CMakeLists.txt' '*.cmake' CMakePresets.json | xargs -0r sha256sum 2> /dev/null; } || true); done; } | sha256sum)
+cache () { [ ! -f "$bt/CMakeCache.txt" ] || sha256sum < "$bt/CMakeCache.txt"; }
+read_key () { sed -n "$1p" "$bt/.build_key" 2> /dev/null || true; }
+if [ ! -f "$bt/build.ninja" ] || [ "$(read_key 1)" != "$conf_key" ] || [ "$(read_key 2)" != "$(cache)" ]; then
+  rm -f "$bt/CMakeCache.txt" "$bt/.build_key"
+  # cmake takes jni.h from the JDK that a build put here, else from the host. A full build configures before that JDK is there: hide it
+  jdk=$bt/vm/jdk8; [ ! -d "$jdk" ] || { rm -rf "$jdk.hidden"; mv -T "$jdk" "$jdk.hidden"; }; rc=0
+  # shellcheck disable=SC2086
+  (cd "$ws" && cmake --preset "$mode" $CI_GCC_CMAKE_ARGS -DCMAKE_INSTALL_PREFIX="$dest") || rc=$?
+  [ ! -d "$jdk.hidden" ] || mv -T "$jdk.hidden" "$jdk"
+  [ $rc = 0 ] || die "configure failed."
+elif [ "$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' "$bt/CMakeCache.txt")" != "$dest" ]; then
+  cmake -DCMAKE_INSTALL_PREFIX="$dest" "$bt" > /dev/null || die "configure failed."
+fi
+printf '%s\n%s\n' "$conf_key" "$(cache)" > "$bt/.build_key"
+# two outputs whose rules do not name all of their inputs
+[ -z "$(find "$ws/timezones/tzdata" -newer "$bt/timezones/tzlib/timezones.c" 2> /dev/null | head -1)" ] || rm -f "$bt/timezones/tzlib/timezones.c"
+[ ! "$ws/cmake/upgrade_bison_grammar.cmake" -nt "$bt/csql_grammar.yy" ] || rm -f "$bt/csql_grammar.yy"
+lap configure
+
+# --- compile. The driver and the PL server are built at each run of their targets, one after the other, for longer than the links take:
+# leave these targets out while their sources and their jars are those of the last build
+sums () { (cd "$1" && shift && sha256sum "$@" 2> /dev/null || true); }
+java_tools=$(readlink -f "$(command -v java)" "$(command -v ant)" 2> /dev/null || true)
+jdbc_key="$(key "$ws/cubrid-jdbc") $java_tools"; pl_key="$jdbc_key $(key "$ws" pl_engine)"
+jdbc_stamp () { echo "$jdbc_key"; sums "$ws/cubrid-jdbc" cubrid_jdbc.jar; }
+pl_stamp () { echo "$pl_key"; sums "$bt" pl_engine/libs/pl_server.jar pl_engine/resources/main/logging.properties vm/jdk8/release; }
+same () { [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]; }
+targets=(all) java=built
+if same "$ws/cubrid-jdbc/output/.build_key" "$(jdbc_stamp)" && same "$bt/pl_engine/.build_key" "$(pl_stamp)"; then
+  mapfile -t targets < <(ninja -C "$bt" -t query all | awk '/^  input/ { i = 1; next } /^  outputs/ { i = 0 } i && $NF != "pl_engine/all" { print $NF }')
+  [ "${#targets[@]}" -gt 10 ] || die "cannot read the targets of $bt."
+  java=unchanged
+fi
+jobs=$("$root/tools/load-jobs" build "${JOBS:-$(nproc)}")
+cmake --build "$bt" -j "$jobs" --target "${targets[@]}" -- -k 0 || die "the build failed."    # -k 0: every compile error in one run
+if [ $java = built ]; then jdbc_stamp > "$ws/cubrid-jdbc/output/.build_key"; pl_stamp > "$bt/pl_engine/.build_key"; fi
+[ "$src" = "$(key "$ws")" ] || die "the sources changed during the build."
+printf '%s\n%s\n' "$conf_key" "$(cache)" > "$bt/.build_key"
+lap "compile+link(-j$jobs,java-$java)"
+
+# --- the new install
+mkdir -p "$up"; exec 8< "$up"; flock 8    # one replacement at a time in this directory
+if [ -e "$old" ]; then    # a build was killed here
+  if [ -e "$dest" ]; then rm -rf "$old"; elif [ -e "$new" ]; then finish; else mv -T "$old" "$dest"; fi
+fi
+rm -rf "$stage" "$new"
+known=; if [ -f "$dest/.build_info" ]; then :; elif [ "$(head -c $((${#dest} + 1)) "$bt/install_manifest.txt" 2> /dev/null)" = "$dest/" ]; then known=$(sed "s|^$dest/|file |" "$bt/install_manifest.txt"); fi
+DESTDIR=$stage cmake --install "$bt" > "$bt/install.log" 2>&1 || { tail -5 "$bt/install.log"; die "cmake --install failed."; }
+mv -T "$stage$dest" "$new"; rm -rf "$stage"
+lap install
+[ -x "$new/bin/cubrid" ] || die "the build installed no bin/cubrid."
+[ -e "$new/jdbc/cubrid_jdbc.jar" ] || die "the build installed no jdbc/cubrid_jdbc.jar: CTP sql and medium need it."
+[ -x "$new/bin/cub_manager" ] || die "the build installed no bin/cub_manager."
+readelf -d "$new/bin/cub_server" | grep -qF "[$dest/lib]" || die "bin/cub_server has another RPATH than $dest/lib."
+cp -f "$root/.claude/locale/libcubrid_all_locales.so" "$new/lib/"; cp -f "$root/.claude/locale/make_locale.sh" "$new/bin/"
+cp -f "${CONF:-$root/cubrid.conf}" "$new/conf/cubrid.conf"
+print=$(sha256sum "$new/lib/libcubrid.so.11.5" | cut -d' ' -f1)
+{ printf 'commit=%s\nversion=%s\nmode=%s\nchanges=%s\nworktree=%s\nlibcubrid=%s\nconf_given=%s\n' "$head" "$(< "$bt/VERSION-DIST")" "$mode" "$changes" "$ws" "$print" "${CONF:+1}"
+  git -C "$ws" submodule status $subs | awk '{ print "submodule=" $2, $1 }'
+  (cd "$new/conf" && find . -type f -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum | sed 's/^\([0-9a-f]*\)  /conf \1 /')
+  files "$new" | sed 's/^/file /'; echo "file .build_info"; } > "$up/.build-$name.info"; mv "$up/.build-$name.info" "$new/.build_info"
+free
+trap '' INT TERM HUP
+if [ -d "$dest" ]; then [ -z "$known" ] || echo "$known" > "$dest/.build_info"; mv -T "$dest" "$old"; finish; else mv -T "$new" "$dest"; fi
+trap - INT TERM HUP
+lap replace
+
+lib=$(LD_LIBRARY_PATH='' ldd "$dest/bin/cub_server" | awk '$1 ~ /^libcubrid\.so/ { print $3 }')
+[ "$lib" = "$dest/lib/libcubrid.so.11.5" ] || { echo "ERROR: $dest/bin/cub_server loads '$lib'." >&2; exit 1; }
+rel=$(CUBRID=$dest LD_LIBRARY_PATH='' "$dest/bin/cubrid_rel" | grep .)
+[[ $rel == *"${head:0:7}"* ]] || { echo "ERROR: cubrid_rel of $dest does not name ${head:0:7}: $rel" >&2; exit 1; }
+echo "seconds:$laps"
+echo "$rel"
+echo "commit $head, uncommitted changes: $changes, libcubrid sha256 ${print:0:12}"
+git -C "$ws" submodule status $subs | awk '/^[+]/ { print "NOTE: submodule " $2 " is not at the commit that the engine records: " $1 }'
+echo "installed $mode ($ws) -> $dest"

@@ -36,7 +36,7 @@ description: CUBRID companion to diagnosing-bugs — where to run a probe (SA vs
 
 - **Use CS mode on an optdebug build**, unless the question is only about SA. `csql -S` cannot show a defect in execution again, value transfer, tracing or parallel scans, and its `show trace` is NULL. Read the trace directly after the query. (P1)
 - **A develop commit**: use its archive build, else a local `INSTALL_PREFIX=… just build`. (P2)
-  - `just build` writes the campaign conf. Copy the worktree's `conf/cubrid.conf` back and set the port.
+  - `just build` writes the campaign conf into a new install. Copy the worktree's `conf/cubrid.conf` back and set the port.
   - An archive binary has `RPATH=/home/CUBRID/lib`. Run it with `LD_LIBRARY_PATH=<inst>/lib` and confirm with `ldd`.
   - Keep `CUBRID_TMP` short: the socket path has 107 bytes at most.
   - Stop the master by the pid whose `/proc/<pid>/exe` is under the install. Never use `cubrid service stop` or `pkill`.

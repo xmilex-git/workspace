@@ -12,7 +12,8 @@ The `justfile` of this repository builds a target checkout through its `CMakePre
 - **optdebug**: optimized with asserts on. `just build debug` gives this mode. The "debug" slot of CI is this build.
 - **release**: `RelWithDebInfo`, asserts compiled out. `er_log_debug` does nothing.
 - **install**: the directory of a build (`bin/`, `lib/`, `conf/`, `jdbc/`).
-- **incremental build** (`just incr`): ninja on a configured tree, installed to the prefix of that tree. It copies no locale and does not apply the campaign conf.
+- **build tree**: `build_preset_<mode>` of the worktree. `just build` keeps it, so each build after the first is incremental.
+- **`.build_info`**: a file in the install with the commit, the uncommitted changes, the fingerprint and the file list of the build.
 - **fingerprint**: `sha256sum <install>/lib/libcubrid.so.11.5`, and `libcubridsa.so` for SA work.
 - **campaign conf**: the `cubrid.conf` of the repository root (`double_write_buffer_size=0`, `parallelism=24`, `log_buffer_size=256M`), applied by `just conf`.
 
@@ -21,27 +22,44 @@ The `justfile` of this repository builds a target checkout through its `CMakePre
 Run `just` from the root of this repository. `WORKSPACE` names the checkout; there is no default.
 
 ```bash
-INSTALL_PREFIX=~/optdebug/CUBRID-<ticket> WORKSPACE=~/dev/cubrid just build optdebug   # configure + build + install + locale + conf
-INSTALL_PREFIX=~/release/CUBRID-<ticket>  WORKSPACE=~/dev/cubrid just build release
+INSTALL_PREFIX=~/optdebug/CUBRID-<ticket> WORKSPACE=<worktree> just build optdebug     # compile what changed, replace the install
+INSTALL_PREFIX=~/release/CUBRID-<ticket>  WORKSPACE=<worktree> just build release
+COMMIT=<ref> INSTALL_PREFIX=<dir> WORKSPACE=<detached worktree> just build <mode>       # check a commit out first
+CONF=<file> INSTALL_PREFIX=<dir> WORKSPACE=<worktree> just build <mode>                 # with this cubrid.conf
 INSTALL_PREFIX=<dir> WORKSPACE=<src> just build <mode> <version-label>                  # explicit version label
-WORKSPACE=~/dev/cubrid just incr optdebug      # incremental: ninja + install into the tree's configured prefix
-INSTALL_PREFIX=<dir> WORKSPACE=<src> just rebuild <mode>   # wipe build_preset_<mode> first
+INSTALL_PREFIX=<dir> WORKSPACE=<src> just rebuild <mode>   # remove build_preset_<mode> first
 WORKSPACE=<src> just configure <mode>          # configure only (sets the tree's prefix)
 CUBRID=<install> just conf                     # copy the campaign conf into the install
 just install-locale <install>                  # copy the prebuilt locale files (build/rebuild do it)
 just install-copy <src> <dst>                  # a copy that runs its own libraries
 ```
 
+## What `just build` does
+
+`tools/build/build` is the one way to build and install. No other command is necessary for an incremental build. (P18)
+
+- It configures only when a cmake file, the file list, the compiler or the install directory changed.
+- It builds the JDBC driver and the PL server only when their sources changed.
+- It prints every compile error of the build in one run.
+- It makes a complete new install beside the old one, and gives it the name with a rename. Files that the build no longer has disappear.
+- It keeps `databases`, `log`, `var`, `tmp`, each changed file of `conf`, and each file that no build put there. It names what it keeps.
+- It refuses an install that a process or a container uses. A failed or killed build leaves the old install, or the next build completes the replacement.
+- It stops when the sources change during the build.
+- A new `INSTALL_PREFIX` on the same build tree compiles no engine file again. It only links again, because the libraries hold the path of the install. Two installs of one commit therefore have different fingerprints.
+- To keep a build for a comparison, build into a new name. A copy is not necessary.
+
+**Which build is gate evidence**: an install of `just build` counts as a full build, when `.build_info` says `changes=none`: then the sources and the submodules are those of the commit. Its content is equal to that of a full build of the same commit; only the date, the time and the build id differ. (P18) Use `just rebuild` only when you do not trust the build tree, for example after a `ninja` or a `cmake` by hand.
+
 ## Rules for a build
 
 - **Run each build yourself** as `tools/heavy/heavy build <command>` with `run_in_background`. Send its output to a log under `.git_ignored_dir/scratch/`.
-- **Give `INSTALL_PREFIX` a directory of its own** for each ticket or candidate, for every `just build` and `just rebuild`. Only `just incr` can run without it. `~/CUBRID` is a real directory with live databases of other sessions: never point it elsewhere. (P2)
+- **Give `INSTALL_PREFIX` a directory of its own** for each ticket or candidate, for every build. `~/CUBRID` is a real directory with live databases of other sessions: never point it elsewhere. (P2)
 - **A gate needs both modes**: optdebug for asserts and fault injection, release for large data and performance. Never put a large database on optdebug. (P1)
-- **The build is complete** when the last line of the log is `installed <mode> (<ws>) -> <prefix>` (or `installed (incremental) …`). Read `tail -3`, not the full log. Record the prefix, that line and the fingerprint. (P3)
-- **Tell two builds apart by the fingerprint**, never by `bin/cub_server` (a launcher) or the version string (`just incr` does not change `version.h`). (P3)
-- **After each build, read the conf of the install**: `cubrid_port_id`, `parallelism`, `data_buffer_size`, `stored_procedure`, `max_plan_cache_entries`. Every build installs the template again; only `build` then applies the campaign conf. Restore the conf of a gate install to its reference state. (P6)
+- **The build is complete** when the last line of the log is `installed <mode> (<ws>) -> <prefix>`. Read `tail -3`, not the full log. Record the prefix, that line and the fingerprint. (P3)
+- **Tell two builds apart by the fingerprint**, never by `bin/cub_server` (a launcher) or the version string, which does not show uncommitted changes. (P3)
+- **After each build, read the conf of the install**: `cubrid_port_id`, `parallelism`, `data_buffer_size`, `stored_procedure`, `max_plan_cache_entries`. A new install gets the campaign conf. An install that you replace keeps a conf that somebody changed. Restore the conf of a gate install to its reference state. (P6)
 - **One build at a time in one worktree**, also optdebug and release, normal and unit. The recipes take a lock for this; a `ninja` or `cmake` by hand does not. (P11)
-- **While a build runs on a worktree, change none of its sources.** Look with `ps` before you edit, checkout or patch. Keep a decision as a patch file until the `installed` line is there. (P10)
+- **While a build runs on a worktree, change none of its sources.** Look with `ps` before you edit, checkout or patch. Keep a decision as a patch file until the `installed` line is there. `just build` then refuses to install. (P10)
 - **Do not build an install that a measurement or comparison uses.**
 - When several sessions share an install, build each new candidate into its own directory, and keep the old one until their runs end.
 - Gate, CTP and performance installs come only from these recipes, never from `cmake --build` by hand. Unit tests have a tree and install of their own (`cubrid-unit-test`): a `UNIT_TEST*` option never goes into `build_preset_<mode>`.
@@ -51,6 +69,7 @@ just install-copy <src> <dst>                  # a copy that runs its own librar
 - A tree of another compiler is removed and configured again one time.
 - To check a build: `objdump -T lib/libcubrid.so.11.5` shows nothing above `GLIBC_2.12`, and `strings -a lib/libcubrid.so.11.5 | grep '^GCC: '` shows 8.3.1 and 4.4.7.
 - The host needs `cmake` 3.21 or newer, `ninja`, `ccache` and `nix-build`.
+- The limit of ccache must hold every build tree in use: about 7 GB for the two modes of one worktree (`ccache -s`). Two worktrees share no object, because the path of the source is in the object. (P18)
 
 **Submodules**
 
@@ -64,7 +83,7 @@ just install-copy <src> <dst>                  # a copy that runs its own librar
 
 ## Copies of an install
 
-Make a copy only with `just install-copy <src> <dst>`, never with `cp -a`. The binaries carry `DT_RPATH=<original>/lib`, which wins over `LD_LIBRARY_PATH`. A bare copy therefore runs the libraries that the original has now. (P4, P14)
+Build into a new `INSTALL_PREFIX` instead of a copy when you have the worktree. Make a copy only with `just install-copy <src> <dst>`, never with `cp -a`. The binaries carry `DT_RPATH=<original>/lib`, which wins over `LD_LIBRARY_PATH`. A bare copy therefore runs the libraries that the original has now. (P4, P14)
 
 - Before a comparison, read `readelf -d <copy>/bin/csql | grep RPATH`. Name each side in the log by a symbol that only it has: `strings <prefix>/lib/libcubrid.so.11.5 | grep -c '^<function>'`.
 - In a namespace job, a bind mount of the copy's `lib` over the RPATH directory also works. In a CTP container a copy is correct.

@@ -67,7 +67,7 @@ Write environment knobs before `just`. Write recipe parameters after the recipe 
 
 | Knob | Effect |
 |---|---|
-| `BUILD=<install>` | install to test (default `$CUBRID`). sql and medium need `<install>/jdbc/cubrid_jdbc.jar`; `just build`, `just rebuild` and `just incr` install it |
+| `BUILD=<install>` | install to test (default `$CUBRID`). sql and medium need `<install>/jdbc/cubrid_jdbc.jar`; `just build` installs it |
 | `SHARDS=<n>` | shard count |
 | `CONF=<file>` | engine parameters that go over the pinned values, for example `parallelism=24` for a PX stress run |
 | `CTP_PIN_PARAMS=0` | keep the parameters of the install (see below) |
