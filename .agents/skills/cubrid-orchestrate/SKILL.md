@@ -139,6 +139,17 @@ tell the user. If the action is a slash command, send only the command. (P5)
 
 3. Tell the user in one line: route, skill, trigger.
 
+- **Write the order so that the first attempt is right.** Better orders come before more prohibitions and before catching errors. (P58)
+  An order file `.git_ignored_dir/scratch/orchestrate/<topic>.txt` answers these questions:
+  1. What does the user want, in his words, and what decision does the result serve?
+  2. What is known, with file, commit and issue, and which part of it was only read and not run?
+  3. Which step comes first because the others depend on it, and what does its result change?
+  4. How does the session see that a step is done: the number, the table, the test?
+  5. What does it share with live sessions (lanes, quiet time for a measurement, worktrees), and whose turn is it?
+  6. At which points does it report?
+  When a session leaves the way, first look for the question that its order did not answer. Correct the order, then send it.
+- **Look at each live session** when a report or a notification arrives: is the step that runs the one that the result needs now? If it
+  has no progress or repeats a run, send the shortest way to the answer, not only a warning. (P58)
 - If a live session already works on the PR, give the new session one of two roles in the block. The verifying session
   builds, tests, measures and pushes. A code-only session reads, designs, and writes code with `-fsyntax-only`; it hands over
   its commits and a `verify.md`, and closes. (P56)

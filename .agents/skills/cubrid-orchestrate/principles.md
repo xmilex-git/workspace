@@ -6,6 +6,11 @@ cases, with the words of the user, are in `git show fe4a97a5:.agents/skills/cubr
 
 When a decision changes, rewrite the principle. Do not add a second one.
 
+## How to direct sessions
+
+- **Direct the work well from the start.** A clear order (goal, known facts, first step, sign of completion, whose turn) is worth more than
+  a list of prohibitions or a search for bad patterns. Watch the sessions, so that none hangs or does needless work. [user 12-26]
+
 ## Issues and JIRA
 
 - **Assignee of a new CBRD.** Work of our team goes to `shpark`: the optimizer, the query executor, or a regression of an issue

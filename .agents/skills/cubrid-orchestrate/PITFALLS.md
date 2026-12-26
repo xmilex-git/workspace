@@ -289,3 +289,8 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Applies at: Handoff
 - Case (2026-12-23): two full builds (`-j 24` and `-j 2`), three CTP containers, four servers under measurement and model checkers ran at once on 32 CPUs. A fresh build stood at 70 of 1,786 steps, and cycle counts of one build spread by up to 1.45 times. The orchestrator only asked single sessions to do less. Measured after the turns were set: this container used about 8 cores while the host's 64 CPUs were nearly all busy with other containers; that evening the user gave this container 16 CPUs of its own. With one lock for everything the container then used 1.2 of its 16 CPUs while a build waited 8 minutes for a test: "우리 이제 16코어랑 메모리 따로 받아서 적절히 병렬로 돌려도 되거든? 잘 효율적으로 오케스트레이션해". The limit is a daytime one: "지금의 cpu,메모리 제한은 한국기준 오전 7시~오후6시기 때문에, 이 시간 바깥이라면 더 많은 자원을 사용해도돼. ... 물론 현재 자원양 봐가면서." So the lanes are counted from what is free at each start, not fixed. The runner was first overwritten in place while jobs ran from it: bash reads a script as it goes, so a script in use is replaced with `mv` only. The user: "야 부하심한것들 오케스트레이션좀 해. 부하가 너무 심해 환경에."
 - Source: user feedback
+
+### P58 — two sessions measured at the same time, and one wrote code before its baseline
+- Case (2026-12-26): the order for `log-direct` named the steps, but not why the baseline came first and not whose turn it was to measure. The session wrote the engine code first. Its bench ran beside the A/B of `cbrd-28848` at a load of 94, and
+  the numbers of both were lost. A turn for each measurement and the reason of the order, sent later, put both right at once.
+- Words of the user: "안티패턴을 잡아내는것보다, 금지사항을 늘리는것보다 처음부터 일 잘하게 지시내리는걸 중요하게 생각해."
