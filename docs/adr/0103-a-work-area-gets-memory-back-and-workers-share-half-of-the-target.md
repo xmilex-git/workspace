@@ -1,0 +1,51 @@
+---
+status: accepted
+date: 2026-12-27
+---
+
+# A work area gets memory back, and the parallel workers of a statement share half of the target
+
+Scope: only the executor work (branch `CBRD-28929`, issue CBRD-28932). ADR 0099 describes PR 9330 (CBRD-28848) and stays as it is. This decision says what differs from it in `work_memory.[ch]` and in the operators.
+
+In PR 9330 the grant of a work area only goes down. After one short shortage an operator spills to its end, also when the memory is free again. And the area of a parallel worker has a full share of the target, so a statement with 16 workers weighs as 16 statements.
+
+## Decision (user, 2026-12-27)
+
+1. **A grant goes up again.** An operator that wants more than its grant gets up to `max (floor, min (its maximum, global_bound))`, when the target has room for a step of 256 KB, or for the rest up to that maximum. Before, `workmem_area_check_grant ()` only lowered it.
+   - Without that room the ask writes no shared word. An operator that spills asks at every row, and all of them would fight for the line of the counters just when memory is short.
+   - A buffer of fixed size (a sort, an index build) and an area that has ended its growth do not get more.
+   - A hash join asks again before a lane goes to disk, for each partition buffer, and for each partition that is read back. It no longer keeps the grant of its start.
+2. **The workers of a statement share half of `runtime_memory_target`.** The maximum of an area that a parallel worker acquired is `min (the maximum of the operator, target / 2 / workers)`, at least its floor. Fewer than two workers have no such limit.
+   - The number of workers is read at every ask from the account of the statement (`ref_and_bound` counts the threads that are bound to it; the leader is one of them). It is stored nowhere, because workers will come and go while a statement runs. More workers: the next ask gives less. Fewer: the next ask gives more.
+   - The leader of a parallel sort acquires the fixed buffers of its workers before they run, so it uses the number that it is about to start.
+   - An area of the leader, as the one of a hash join that its workers share, is one area with one share.
+3. **What an area cannot take goes to the others.** `global_bound` was target / areas. Now the areas whose own maximum is below an equal share take only that maximum, and the rest is shared again. Without this the half that the workers give up would stay unused. The areas are counted in five classes of their maximum, on the cache line that an acquire and a release write already.
+4. **`work_memory_policy=manual` does not change**: no raise, no limit for workers. The configured size counts.
+5. The statement has one account for all its threads, as in ADR 0099.
+6. **A hash GROUP BY measures its grant in the bytes that its groups take.** Before, it compared the grant with an estimate, which is about half of these bytes.
+   - `max_agg_hash_size` still limits the estimate. The maximum of the work area is that limit in real bytes, so a table with enough memory holds as many groups as before.
+   - A table over its budget asks before it evicts a group.
+   - When the grant falls below the work buffers of the table by more than one buffer and a twentieth, whole buffers are emptied and given back. The newest go first. A table that was dumped gives back all of them.
+
+## Not taken
+
+- A smaller maximum for serial areas as a part of the target: the administrator gave the size for one operator, and it stays valid.
+- A threshold for small changes of the grant: `global_bound` is made again only when the number of areas changed by a quarter, or the memory that cannot spill by 1 MiB.
+- The degree in the thread or in the area: it would be wrong as soon as workers come and go.
+
+## Consequences
+
+- A parallel statement alone gets half of the target for the areas of its workers, before all of it. This counts only where the maxima of its operators add up to more.
+- The next merge of PR 9330 or `develop` meets these differences. The list of functions is in the state file of the EPIC.
+- Statements stay in the target now, so a statement that took more than its part before is slower. Measured on release (target 256 MB, `max_agg_hash_size` 64 MB, GROUP BY of 12 million rows to 200,000 groups, 8 workers in the parallel one, medians of 3 rounds, PR 9330 against this branch):
+
+  | Statements at once | Time | Temp pages of one GROUP BY | Held in all, at most seen |
+  |---|---|---|---|
+  | 1 parallel, 4 serial: the parallel one | 1.06 to 1.21 s (+14 %) | 11,417 to 12,467 | 607 to 238 MB |
+  | 1 parallel, 4 serial: a serial one | 4.65 to 4.89 s (+5 %) | 3,600 to 9,200 | the same |
+  | 1 parallel, 1 serial: the parallel one | 1.20 to 1.18 s | 11,353 to 11,347 | 441 to 203 MB |
+  | 1 parallel, 1 serial: the serial one | 4.47 to 2.89 s (-35 %) | 3,623 to 4,466 | the same |
+  | 4 serial | 5.53 to 5.32 s | 3,700 to 12,000 | 412 to 236 MB |
+
+- With 8 workers and 4 serial areas the part of a worker (16 MB) is above an equal share (about 14 MB), so decision 2 takes nothing from the workers there. The cost comes from decision 6 alone.
+- The concurrency is verified in `docs/tla/CBRD-28932/` (C25 to C34).
