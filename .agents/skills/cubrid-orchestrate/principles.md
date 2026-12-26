@@ -63,6 +63,11 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **A TC workaround travels with the engine behavior that it works around.** The change that touches the behavior also revises
   those TCs. [user 12-08]
 
+## Reviewers
+
+- **A reviewer of another team who has approved is not asked again**, also when commits follow: no mention, no new review request. Tell only the
+  reviewers of our team what changed. [user 12-26]
+
 ## Correctness and failure
 
 - **A setting that differs from the default follows the default.** A statement that works only with the plan cache off may give the error of
