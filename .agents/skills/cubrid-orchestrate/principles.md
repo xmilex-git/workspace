@@ -10,6 +10,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 - **Direct the work well from the start.** A clear order (goal, known facts, first step, sign of completion, whose turn) is worth more than
   a list of prohibitions or a search for bad patterns. Watch the sessions, so that none hangs or does needless work. [user 12-26]
+- **Analyse before a long test.** First explain a difference from the code and from the data that exist, also by the amount of work: a build that does
+  more work meets a rare problem more often. Compare the rate for each unit of work. Then run only what decides between two named explanations.
+  [user 12-26]
 
 ## Issues and JIRA
 
