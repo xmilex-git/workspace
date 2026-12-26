@@ -101,7 +101,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 - **Runtime memory (CBRD-28848)** does what Oracle does. Read the full decompiled path and measure on Oracle Free before you decide.
   Write "unknown" for what you did not read. Web pages and memory are not evidence. If you offer a rule of our own, say first that it
-  departs from Oracle. [user 12-20, 12-22, 12-23]
+  departs from Oracle. Do not put off a difference that a comparison finds: correct it in the work that found it. A grant goes up again
+  when memory comes back, and the size of a parallel worker depends on the degree. [user 12-20, 12-22, 12-23, 12-27]
 - **Memory kept only to win back short statements that read values over 1 MB** is not kept. Oracle keeps 1 MiB, and so do we. "Not slower
   than develop" still binds ordinary values, long statements and throughput. [user 12-23]
 - **The executor EPIC and each design taken from Oracle**: the session reads the decompile itself and reports a table: Oracle, ours, why
