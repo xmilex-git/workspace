@@ -1,0 +1,23 @@
+#!/bin/bash
+# usage: tools/skills/check-private.sh — fails when a tracked or staged file of this PUBLIC repository holds a private value of
+# ~/mail-channel/.env or config.json. It reads the values at run time and prints only the file and the key, never the value.
+# Not looked for: the GitHub login, which is the owner of this repository, and settings that are the same for everybody.
+set -uo pipefail
+root=$(git rev-parse --show-toplevel) || exit 2
+dir="${MAIL_CHANNEL_DIR:-$HOME/mail-channel}"; rc=0
+[ -f "$dir/config.json" ] || [ -f "$dir/.env" ] || { echo "[OK] no private configuration on this host"; exit 0; }
+values() {  # key<TAB>value
+  sed -nE 's/^([A-Z_]+)=(.{4,})$/\1\t\2/p' "$dir/.env" 2>/dev/null
+  sed -nE 's/^(GMAIL_APP_PASSWORD)=(.*)$/\1\t\2/p' "$dir/.env" 2>/dev/null | tr -d ' '
+  jq -r '[["imap.user", .imap.user], ["tag_address", .tag_address], ["tag", (.tag_address | capture("[+](?<t>[^@]+)@").t)], ["jira.user", .jira.user], ["jira.name", .jira.name]][]
+    | select(.[1] != null and (.[1] | length) > 3) | @tsv' "$dir/config.json" 2>/dev/null || echo "config.json	"
+}
+while IFS=$'\t' read -r key value; do
+  [ -n "$value" ] || { echo "[WARN] $key is not readable"; rc=1; continue; }
+  # the value goes through a pipe, not onto a command line; --cached is what the next commit has
+  while IFS= read -r file; do
+    [ -n "$file" ] && { echo "[WARN] private value of $key in $file"; rc=1; }
+  done < <(git -C "$root" grep --cached -lIF -w -f <(printf '%s\n' "$value"))
+done < <(values | sort -u)
+[ "$rc" = 0 ] && echo "[OK] no private value of the mail channel in a tracked or staged file"
+exit $rc

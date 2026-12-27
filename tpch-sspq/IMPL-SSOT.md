@@ -56,7 +56,7 @@ the user directs it to.
 | Normative repository | `https://github.com/xmilex-git/workspace` |
 | Normative file | `tpch-sspq/IMPL-SSOT.md` |
 | Local control copy | `/Volumes/PSSD_T7/dev/workspace` |
-| Remote worker copy | SSH alias `34-ilhansong`, `~/dev/workspace` |
+| Remote worker copy | SSH alias `<host-34>`, `~/dev/workspace` |
 | Workspace HEAD at campaign start | `f66c5c6f84193d7934802f5498ff9cd7dada8701` |
 | Previous SSOT blob SHA (input evidence) | `510478846bff081d3223d3835069283a7cd2e47b` (`tpch-sspq/SSOT.md`) |
 | Improvement registry blob SHA (input evidence) | `c38591819f8b34f52b6832d7fda41bc54a0077ba` (`tpch-sspq/reports/improvement-registry.json`) |
@@ -297,7 +297,7 @@ scoring and the A/B procedure may use.
 
 ### 3-a. CPU affinity and NUMA contract
 
-#### Host topology (verified read-only on `34-ilhansong`)
+#### Host topology (verified read-only on `<host-34>`)
 
 | Fact | Value |
 |---|---|
@@ -1284,7 +1284,7 @@ including the possibility that the original evidence attribution was wrong.
 
 ### 8-b. Remote invocation contract
 
-- SSH alias: `34-ilhansong`.
+- SSH alias: `<host-34>`.
 - Binary: `~/.bun/bin/gjc`, invoked from a non-interactive shell.
 - Required environment:
 

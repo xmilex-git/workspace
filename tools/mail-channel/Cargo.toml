@@ -1,0 +1,18 @@
+[package]
+name = "mail-channel"
+version = "1.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+mail-parser = { version = "1.1", features = ["full_encoding"] }
+regex-lite = "0.1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = "1"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "s"

@@ -18,7 +18,7 @@ Use this only for an item that `SKILL.md` "What reaches JIRA" permits. `(P<n>)` 
 
 - Type ids: 40 Correct Error, 41 Improve, 47 Development Subject, 126 Internal Management, 171 Refactoring, 10500 Task, 5 Sub-task (with `"parent"`).
 - `versions` is Affects Version/s. `customfield_210565` is QA Scenario: "Not Yet" or "Required".
-- The assignee is the one that the user names; `ilhansong` only by default.
+- The assignee is the one that the user names; the login of the user only by default.
 - APIS (driver) tickets use the same ids and templates, with the unreleased version of the driver (JDBC-11.4.0, CCI-11.3.0) or `guava`.
 
 ## Links

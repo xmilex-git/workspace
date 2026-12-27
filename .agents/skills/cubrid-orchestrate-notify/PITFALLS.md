@@ -80,3 +80,15 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 - Case (reason): `collect.py` reads the mentions over the whole body and drops a comment that mentions only other people.
 - Case (2026-12-18): CBRD-28697 (assignee hulee, the issue of PR #9211 I had asked changes on). hulee's comment 4781777 (about 4,000 characters: a push-only build measured against develop and the PR, the carry decision as the cause of the wide-row gain) ends with "[~shpark] 판단 부탁드립니다." The event body stopped at 1,400 characters, so the notifier saw an analysis with no addressee and sent `확인 필요` ("해석이 맞는지 확인이 필요할 수 있습니다"). Replay with the issue's comment mark set before it: previous collector 1 event, new one 0.
 - Source: the orchestrator's routing miss
+
+### P17 — the notifier reads the text of strangers and ran with every tool
+- Case (reason): SendMessage from a session in another permission mode is held for approval (measured 2026-12-27: `dontAsk` to `--dangerously-skip-permissions`, not delivered), so the notifier keeps the mode of the orchestrator. The start limits it instead: `--tools` leaves Bash, Read, SendMessage and ToolSearch, and the PreToolUse hook `mail-channel hook pre` lets only the calls of the steps pass. The calls of 64 transcripts of the notifier (three days) are the list of the hook. A new step that needs another call changes that hook too.
+- Source: the user, to the orchestrator session
+
+### P18 — one comment would come two times, by mail and by the tick
+- Case (reason): the mail channel and `collect.py` write what they reported into `delivered.jsonl` of the state directory, and each leaves out what the other has written. GitHub items match by their number, a CI run by its number and result, a Jira comment by issue, author and time (180 s), because the mail does not name the comment id. A conflict stop and the stop comment of the TC bot never match: the mail does not show them.
+- Source: the user, to the orchestrator session
+
+### P19 — an event was lost because the notifier marked it before the message had arrived
+- Case (2026-12-27, test session): with the orchestrator session gone, the notifier called SendMessage and the tool that marks an event in one step. The send failed, the event was marked, and it did not come again. The mark now comes from `mail-channel hook sent`, the PostToolUse hook of SendMessage, which runs only for a call that succeeded and reads the event ids in the message.
+- Source: the work session mail-channel

@@ -122,11 +122,6 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Case (2026-12-09): CBRD-28680 (새 배정, `Confirmed`, assignee the user) went through grilling, a fix, draft PR #9053 and two CI rounds in session cbrd-28680 while its JIRA status stayed `Confirmed`; CBRD-28689, handled the same day, had been moved to `Develop` by hand. No skill said who moves the status before the merge (`cubrid-pr-merge` walks Start Develop only at the end). The orchestrator's audit noted it and left it. The user: "jira 이슈가 나한테 할당되고, triage 도 완료되어 confirmed 상태일때 ... 분석 단계면 analysis로 바꾸고, 구현을 시작한 경우 develop 으로 ... 세션들이 무조건 해당 규칙대로 기동하게". CBRD-28680 was moved `Confirmed` → `Develop` with the new script.
 - Source: the user, to the orchestrator session
 
-### P25 — the notifier was woken for ticks that had nothing to judge
-- Applies at: Terms (tick terminal), `scripts/tick.sh`
-- Case (2026-12-09): the user pasted a tick that ended "nothing new to report ... Watching: 2 of my PRs, 27 PRs under review, 4 bot TC PRs" and asked whether it checks too much, merged PRs included. Every search in `collect.py` is `is:open` (merged PR #9039 had left the list), and the count of watched PRs costs API calls, not tokens. The cost was elsewhere: 295 of 403 ticks since 2026-12-06 had no events, and each still cleared and prompted the haiku session — over the last 6 hours 37 ticks, median 4 assistant messages and 237,873 cache-read tokens per tick (10.3M in all) against a median output of 855 tokens. `tick.sh` now runs the diff itself and commits an empty tick without the model.
-- Source: the user, to the orchestrator session
-
 ### P26 — a grilling round asked only in the pane sat unseen
 - Applies at: work-session.md, Reports
 - Case (2026-12-09): `cbrd-28774` (CBRD-28774, started with `/mattpocock-skills:grill-with-docs`) wrote its grilling Q1–Q3 (pt_false_where fix site, ticket scope, JIRA body) and the bisect result into its own pane at 16:47–16:56 KST and went idle; it sent no SendMessage, so the orchestrator relayed nothing and the user asked at ~17:35 "28774 세션 왜 멈춰있음??". Its input box showed `Q1 예, Q2 예, Q3 예`, a prompt suggestion, not an answer (P10). The orchestrator answered Q1–Q3 from the rules.
@@ -196,11 +191,6 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 ### P38 — the orchestrator had to be a session named `orchestrator`
 - Applies at: Start and resume step 2, Terms (orchestrator file), Channels (Up), `scripts/claim.sh`, `scripts/tick.sh`, work-session.md, `cubrid-orchestrate-notify` Send
 - Case (2026-12-15): `/cubrid-orchestrate` invoked in session `workspace-79` (hc terminal `t1f`, started by teamclaude, not `hc-start.sh`) stopped at step 2 because neither name was `orchestrator`, and told the user to restart through `hc-start.sh`. The user: "orchestrator 대신, 현재 세션에 이름을 어딘가에 적어놓고 그것만 쓰고, 어떤 세션에서 이 스킬을 호출할 경우 그 세션이 이제 오케스트레이터인걸로 하게." The fixed name became the orchestrator file that `claim.sh` writes (ADR 0095).
-- Source: the user, to the orchestrator session
-
-### P39 — the tick terminal's collector crashed on the system python and the tick called it a repeated error
-- Applies at: Terms (tick terminal), `scripts/tick.sh`
-- Case (2026-12-15): the first hc tick at 18:01 logged `notifier=idle misses=0 collect error repeated (notifier not woken)` (the herdr-era tick at 17:52 the same), while a `collect.py diff` from a Claude Bash tool returned rc 0 with events (PR 9217 review by shparkcubrid). In the tick terminal `python3` was `/usr/bin/python3` 3.6.8 (`ModuleNotFoundError: No module named 'zoneinfo'`, traceback to stderr, stdout empty), and `jq -e '.repeat == true' <<<""` exits 0 under jq 1.6, so every tick took the crash for a repeat and the notifier slept. The user: "이런 보고가 있는데 잘 되는 중이냐??"
 - Source: the user, to the orchestrator session
 
 ### P40 — idle sessions waiting on CI were left open
@@ -294,3 +284,9 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Case (2026-12-26): the order for `log-direct` named the steps, but not why the baseline came first and not whose turn it was to measure. The session wrote the engine code first. Its bench ran beside the A/B of `cbrd-28848` at a load of 94, and
   the numbers of both were lost. A turn for each measurement and the reason of the order, sent later, put both right at once.
 - Words of the user: "안티패턴을 잡아내는것보다, 금지사항을 늘리는것보다 처음부터 일 잘하게 지시내리는걸 중요하게 생각해."
+
+### P59 — the start of the notifier shows a dialog
+- Applies at: Start and resume
+- Case (2026-12-27, measured with Claude Code 2.1.358): `--dangerously-load-development-channels server:mail` shows "WARNING: Loading development channels" with the list of the channels at each start. `open-session.sh` confirms it only when the list is exactly `server:mail`. The banner "server:mail · no MCP server configured with that name" also shows when the delivery works, because the server comes from `--mcp-config`.
+- Case (2026-12-27, measured): the queue of a session is first in, first out. A `/clear` that is typed while an event waits runs after that event, and an event after a `/clear` arrives. The mail server keeps an open event and gives it again after 5 minutes, then at growing intervals, and after a restart. It types the `/clear` one time a day, at 04:00 KST or when the session rests after it.
+- Source: the work session mail-channel

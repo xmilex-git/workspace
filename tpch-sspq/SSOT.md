@@ -67,7 +67,7 @@ provenance. It is never performance evidence and never seeds an improvement ID.
 | Normative repository | `https://github.com/xmilex-git/workspace` |
 | Repository subdirectory | `tpch-sspq/` |
 | Local control copy | `/Volumes/PSSD_T7/dev/workspace/tpch-sspq` |
-| Remote measurement copy | SSH alias `34-ilhansong`, `~/dev/workspace/tpch-sspq` |
+| Remote measurement copy | SSH alias `<host-34>`, `~/dev/workspace/tpch-sspq` |
 | Canonical CUBRID assets | `/home/cubrid/dev/cubrid/.vscode/TPC-H/scale10` |
 | Raw root | `/data/tpch-sspq/tpch-sspq-fk-r1-20260730` |
 | CUBRID source SHA | `607f1ee9fb2394de129e083602c84a6525fc685c` |
@@ -758,7 +758,7 @@ table as a correctness check before considering the write done.
 
 ## 22. GJC/tmux lifecycle
 
-Use SSH alias `34-ilhansong`, official `gjc session` and tmux. Do not use
+Use SSH alias `<host-34>`, official `gjc session` and tmux. Do not use
 remote-claude or Telegram for normal operation.
 
 Normal lifecycle:

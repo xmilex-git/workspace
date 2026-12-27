@@ -1,6 +1,6 @@
 ---
 name: cubrid-orchestrate
-description: Run this session as the orchestrator of CUBRID work sessions — keep the notifier ticking, route its notifications, open one hc-terminal work session per JIRA issue with a starting skill, answer their confirmation requests, close them when done, and improve the skills. Invoke again after clearing this session to resume.
+description: Run this session as the orchestrator of CUBRID work sessions — keep the notifier alive, route its notifications, open one hc-terminal work session per JIRA issue with a starting skill, answer their confirmation requests, close them when done, and improve the skills. Invoke again after clearing this session to resume.
 disable-model-invocation: true
 ---
 
@@ -16,15 +16,15 @@ O = `.agents/skills/cubrid-orchestrate/scripts`
 
 ## Terms
 
-`GLOSSARY.md` ("세션 오케스트레이션") defines: orchestrator session, notifier session (name `notifier`, model haiku),
+`GLOSSARY.md` ("세션 오케스트레이션") defines: orchestrator session, notifier session (name `notifier`),
 work session, 첫 리뷰 요청, 증분 리뷰 요청, 확인이 필요한 댓글, 머지 준비 완료, 동시성에 닿는 변경.
 
 - **route**: the name of a work session. A JIRA issue gives `cbrd-<n>`, a workspace issue `ws-<n>`. The route of a PR comes
   from the `[CBRD-<n>]` in its title. A PR without one gets `pr-<c|tc|pex>-<number>`. The maximum is 32 characters. (P45)
 - **orchestrator file**: `.git_ignored_dir/scratch/orchestrate/orchestrator` with the lines `session=`, `ref=`, `hc=`. The
   session that it names is the orchestrator. Each session reads it before each report. (P38)
-- **tick terminal**: the hc terminal `tick`. It runs `$O/tick.sh` every 10 minutes and wakes the notifier only when the
-  collection has an event, a baseline or a new error. (P25, P39)
+- **mail channel**: the program `tools/mail-channel` (ADR 0104), built into `~/mail-channel` with its private configuration. It holds
+  the mailbox open and gives GitHub and Jira mails to the notifier at once. No timer reads GitHub or JIRA.
 
 ## Channels
 
@@ -67,8 +67,11 @@ Do all steps at each invocation. A step does not change a part that is already a
 1. Do `test -n "$HC_TERMINAL_ID"`. If it fails, tell the user to start with `bash ~/dev/workspace/$O/hc-start.sh`, and stop.
 2. Claim: `bash $O/claim.sh <name> <ref>` with the first line of `ListAgents`. If it prints a `previous` holder, name it in
    your report. (P38)
-3. If `hc get notifier` shows no live terminal: `bash $O/open-session.sh notifier --model haiku`.
-4. If `hc get tick` shows no live terminal: `hc run --bg --outlive-parent --name tick --cwd "$PWD" bash $O/tick.sh`.
+3. If `hc get notifier` shows no live terminal: `bash $O/open-session.sh notifier`. The script starts it with the
+   mail channel and confirms the start dialog. If it ends with code 3, read the screen; do not confirm a dialog that you did not
+   read. (P59)
+4. Type the one read into the notifier: `HC_TERMINAL_ID= HC_SCOPE= hc send notifier "/cubrid-orchestrate-notify"`. It finds what no
+   mail brings (승인 대기, a TC PR without a mail) and what came while the mailbox was out of reach for more than a day.
 5. Send to each live session of `hc ls --label orch=session` except `notifier`:
    `오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 이번 턴의 마지막 보고로 다시 쓰고 SendMessage로도 보내라.`
 6. Start the watcher (P42).
@@ -88,6 +91,7 @@ tell the user. If the action is a slash command, send only the command. (P5)
 | Label | Action |
 |---|---|
 | CI 실패, CI green | session of the PR: `/ci-test-result-handle <N>` |
+| CI 취소 | nothing, when a newer run goes on; else tell the session of the PR |
 | CI 충돌 | session of the PR: `/cubrid-pr-sync <N>`, then `/run all` |
 | 첫 리뷰 요청 | new session: `/cubrid-pr-review <PR URL>` |
 | 증분 리뷰 요청 | `/cubrid-pr-review <PR URL>`; a new session reads `.claude/review/PR-<N>/` |
@@ -97,7 +101,7 @@ tell the user. If the action is a slash command, send only the command. (P5)
 | 미확정 배정 | new session, analysis only (P9) |
 | 승인 대기 | tell the user: PR, weekdays waited, reviewers. Ask whether to remind them (P30) |
 | 승인 뒤 변경 | see P52 below |
-| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`) |
+| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`; for `mail-channel`: the password in `~/mail-channel/.env`) |
 
 - **TC Merge Gate 막힘**: the session of the PR syncs and posts `/run all`. If the TC PRs already are `MERGEABLE`, it only
   reruns the gate job. **봇 TC 머지 실패**: the session merges TC develop into `tc/pr-<N>` for a conflict, and only reports a
@@ -207,12 +211,12 @@ Close with `hc kill <route>; hc rm <route>`. Close only sessions that this skill
 - If leftovers of closed work appear later, delete them yourself with literal absolute paths and report it. Before that, make
   sure that no process uses them, and save uncommitted work under `.git_ignored_dir/patches/` with a line in `INDEX.txt`. (P22)
 
-If the user stops the orchestration, remove `tick` and `notifier`. Keep the work sessions.
+If the user stops the orchestration, remove `notifier`. Keep the work sessions.
 
 ## Improving skills
 
 - Write a missed rule into the SKILL.md of the skill that missed it, and the incident into its `PITFALLS.md`. Commit file by
   file, `git pull --rebase origin main`, push. A session writes the lessons of its own skill.
-- For a wrong notifier line, correct `cubrid-orchestrate-notify`. If the user asks about notify cost, show
-  `.git_ignored_dir/scratch/orchestrate/ticks.log` and the `usage` sums of the haiku transcripts.
+- For a wrong notifier line, correct `cubrid-orchestrate-notify`. If the user asks about notify cost, show the `usage` sums of its
+  transcripts.
 - When you see a new gha-ci mode, delete the old rules from all skills immediately. (P35)

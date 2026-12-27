@@ -4,12 +4,28 @@
 # per such session; the orchestrator reads each screen, acts, and starts watch.sh again (P42). Really stopped: the
 # terminal exited, or hc shows it blocked or in error, or its turn ended (done/idle, or "N shell(s) still running",
 # P44) while no background shell of its own runs — a session waiting on its own build or test is left alone until
-# that shell ends (P46). The notifier and the tick terminal are left out.
+# that shell ends (P46). The notifier is not a work session: it is reported when its terminal is gone or blocked, when the
+# mail channel has no connection for 5 minutes, or when its daily /clear did not run (P59). A process of this
+# user above 40 GB is reported one time (cubrid-diagnose P47).
 set -uo pipefail
 test -n "${HC_TERMINAL_ID:-}" || { echo "watch: not inside hc" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
-seen="${ORCH_STATE_DIR:-$here/../../../../.git_ignored_dir/scratch/orchestrate}/watch-seen"
-touch "$seen"
+state="${ORCH_STATE_DIR:-$here/../../../../.git_ignored_dir/scratch/orchestrate}"; seen="$state/watch-seen"
+touch "$seen" "$state/notifier-seen" "$state/mem-seen"
+notifier() {  # one line when something is wrong that was not wrong at the last look
+  local st why="" mail
+  st=$(hc get notifier 2>/dev/null | jq -r 'if .state == "live" then (.status.state // "starting") else "gone" end'); [ -n "$st" ] || st=gone
+  mail=$("${MAIL_CHANNEL_BIN:-$HOME/mail-channel/target/release/mail-channel}" status 2>&1 | sed -n '1{/^ok$/!p}')
+  case "$st" in gone|blocked|error) why="terminal $st" ;; *) why="$mail" ;; esac
+  [ "$why" = "$(cat "$state/notifier-seen")" ] && return
+  printf '%s' "$why" > "$state/notifier-seen"; [ -z "$why" ] || echo "notifier - $why"
+}
+memory() {
+  ps -u "$(id -u)" -o pid=,rss=,comm= | awk '$2 > 40 * 1048576' | while read -r pid rss comm; do
+    /usr/bin/grep -qxF "$pid" "$state/mem-seen" && continue
+    echo "$pid" >> "$state/mem-seen"; echo "memory: pid $pid ($comm) holds $((rss / 1048576)) GB"
+  done
+}
 # Claude's Bash tool runs every command, foreground or background, as a shell that sources its shell snapshot
 bg_shells() {
   ps -e -o pid=,ppid=,args= | awk -v root="$1" 'BEGIN { s[root] = 1 }
@@ -18,9 +34,9 @@ bg_shells() {
           n = 0; for (i = 1; i <= NR; i++) if (s[pid[i]] && a[i] ~ /shell-snapshots\/snapshot-/) n++; print n }'
 }
 while true; do
-  out=""
+  out=$(notifier; memory); out=${out:+$out$'\n'}
   for t in $(hc ls --all --json | jq -r --arg p "$HC_TERMINAL_ID" \
-      '.terminals[] | select(type == "object" and .parent == $p and .name != "notifier" and .name != "tick") | .address'); do
+      '.terminals[] | select(type == "object" and .parent == $p and .name != "notifier") | .address'); do
     g=$(hc get "$t" 2>/dev/null) || continue
     kind=$(jq -r 'if .state != "live" then "exit"
         elif ((.status.state // "") | test("^(blocked|error)$")) then "alert"

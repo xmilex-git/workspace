@@ -856,9 +856,11 @@ hygiene-check:
     else
         echo "[OK] tools/fold-v2/harness/ absent"
     fi
-    echo "=== 5. Auto-memory (warnings only) ==="
+    echo "=== 5. Private values (this repository is public) ==="
+    bash "$root/tools/skills/check-private.sh" || rc=1
+    echo "=== 6. Auto-memory (warnings only) ==="
     bash "$root/tools/skills/check-memory.sh"
-    echo "=== 6. .git_ignored_dir disk usage (top 5 scratch) ==="
+    echo "=== 7. .git_ignored_dir disk usage (top 5 scratch) ==="
     # information only: 20 s at most, a directory that is not counted by then is left out
     timeout 20 du -sh "$root/.git_ignored_dir/scratch"/* 2>/dev/null | sort -hr | head -n 5 || true
     exit "$rc"

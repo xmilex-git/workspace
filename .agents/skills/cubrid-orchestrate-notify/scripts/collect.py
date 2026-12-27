@@ -2,7 +2,8 @@
 """Notifier collector: snapshot my open CUBRID PRs, the PRs I review, their bot TC PRs, my merged engine PRs whose
 bot TC PRs are still open, and my JIRA issues, and diff the snapshot against the state file.
 
-  collect.py diff              print {"baseline", "counts", "events"} (or {"error", "repeat"}), write state.next.json
+  collect.py diff              print {"baseline", "counts", "events"} (or {"error"}), write state.next.json
+  collect.py pr KEY [ID...]    print the events of one PR that I review for the comments with these ids (gh|<number>)
   collect.py commit [--sent N] promote state.next.json to state.json, append one line to ticks.log
 
 State lives in .git_ignored_dir/scratch/orchestrate/ of the tooling repo (ORCH_STATE_DIR overrides it).
@@ -19,7 +20,9 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = Path(os.environ.get("ORCH_STATE_DIR", ROOT / ".git_ignored_dir/scratch/orchestrate"))
 STATE, NEXT = STATE_DIR / "state.json", STATE_DIR / "state.next.json"
-LAST_ERROR, TICKS = STATE_DIR / "last_error.txt", STATE_DIR / "ticks.log"
+TICKS = STATE_DIR / "ticks.log"
+# One line {"id", "by": "mail"|"read", "at"} for each thing that the mail channel or this script has reported (P18).
+LEDGER = STATE_DIR / "delivered.jsonl"
 KST = ZoneInfo("Asia/Seoul")
 ORG = "org:CUBRID"
 BODY_MAX = 700
@@ -49,9 +52,9 @@ PR_FIELDS = """
     ... on CheckRun { name conclusion status detailsUrl }
     ... on StatusContext { context state targetUrl description }
   } } } } } }
-  reviews(last: 30) { nodes { id author { __typename login } state body submittedAt commit { oid } } }
-  comments(last: 30) { nodes { id author { __typename login } createdAt body } }
-  reviewThreads(last: 50) { nodes { comments(last: 10) { nodes { id author { __typename login } createdAt body path replyTo { author { login } } } } } }
+  reviews(last: 30) { nodes { id fullDatabaseId author { __typename login } state body submittedAt commit { oid } } }
+  comments(last: 30) { nodes { id fullDatabaseId author { __typename login } createdAt body } }
+  reviewThreads(last: 50) { nodes { comments(last: 10) { nodes { id fullDatabaseId pullRequestReview { fullDatabaseId } author { __typename login } createdAt body path replyTo { author { login } } } } } }
   reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }
 """
 
@@ -72,7 +75,7 @@ def graphql(query, **variables):
 
 TC_REPOS = ("cubrid-testcases", "cubrid-testcases-private-ex")
 PR_FRAGMENT = "fragment P on PullRequest {" + PR_FIELDS + "}"
-# What tells whether a PR changed since the last tick; a PR whose updatedAt stands still is not read again.
+# What tells whether a PR changed since the last read; a PR whose updatedAt stands still is not read again.
 LIGHT = "number url title updatedAt repository { nameWithOwner }"
 
 
@@ -106,7 +109,7 @@ def full_nodes(data, keys):
 def collect_github(prev_prs):
     """One GraphQL call for all three repositories: who I am, a light list of my open PRs and of the PRs I review,
     the bot TC PRs of my engine PRs, and my own PRs in full (their CI changes without moving updatedAt).
-    A second call reads in full only the PRs that are new, changed kind, or moved their updatedAt; a tick where
+    A second call reads in full only the PRs that are new, changed kind, or moved their updatedAt; a read where
     nothing moved costs the one call. A change that does not move updatedAt is not lost: events are found by id,
     so it comes out at the PR's next move."""
     # shortcut: first 50 PRs per search and the last 30 comments/reviews per PR; paginate when a search returns 50
@@ -160,17 +163,44 @@ def is_human(author, me):
     return bool(author) and author.get("__typename") != "Bot" and author.get("login") != me
 
 
+def read_ledger():
+    """The ids that the mail channel has reported."""
+    if not LEDGER.exists():
+        return set()
+    return {e["id"] for e in map(json.loads, filter(None, LEDGER.read_text().split("\n"))) if e.get("by") == "mail"}
+
+
+def jira_mailed(mailed, key, author, epoch):
+    # a mail does not name the id of the Jira comment: the issue, the author and the minute stand for it
+    return any(p[:3] == ["jira", key, author] and abs(int(p[3]) - epoch) <= 180 for p in (i.split("|") for i in mailed) if len(p) == 4)
+
+
+# The two routine comments of github-actions on a new PR; every other comment of it is news.
+ROUTINE = ("TC Branches Ready", "TC Merge Gate — Merge Allowed")
+
+
+def is_bot_news(author, ikind, body, extra):
+    """On my PR: a review or a new inline comment of a bot (its answer in a thread asks nothing), and what github-actions says."""
+    if not author or author.get("__typename") != "Bot":
+        return False
+    if ikind == "comment":
+        return author.get("login") == "github-actions" and not any(r in (body or "")[:200] for r in ROUTINE)
+    return not extra.get("reply_to")
+
+
 def items_of(pr):
     """Every review, comment and thread comment of a PR as (id, kind, author, created, body, extra)."""
     out = []
     for r in pr["reviews"]["nodes"]:
-        out.append((r["id"], "review", r["author"], r["submittedAt"], r["body"], {"state": r["state"]}))
+        out.append((r["id"], "review", r["author"], r["submittedAt"], r["body"],
+                    {"state": r["state"], "ids": [f'gh|{r["fullDatabaseId"]}']}))
     for c in pr["comments"]["nodes"]:
-        out.append((c["id"], "comment", c["author"], c["createdAt"], c["body"], {}))
+        out.append((c["id"], "comment", c["author"], c["createdAt"], c["body"], {"ids": [f'gh|{c["fullDatabaseId"]}']}))
     for t in pr["reviewThreads"]["nodes"]:
         for c in t["comments"]["nodes"]:
             out.append((c["id"], "thread", c["author"], c["createdAt"], c["body"],
-                        {"path": c["path"], "reply_to": ((c.get("replyTo") or {}).get("author") or {}).get("login")}))
+                        {"ids": [f'gh|{i["fullDatabaseId"]}' for i in (c, c.get("pullRequestReview")) if i],  # one mail holds a whole review
+                         "path": c["path"], "reply_to": ((c.get("replyTo") or {}).get("author") or {}).get("login")}))
     return out
 
 
@@ -204,7 +234,7 @@ def weekdays_between(a, b):
     return sum((a + timedelta(days=i)).weekday() < 5 for i in range(1, (b - a).days + 1))
 
 
-def pr_events(pr, kind, prev, me, baseline, events, now):
+def pr_events(pr, kind, prev, me, baseline, events, now, mailed):
     repo, num = pr["repository"]["nameWithOwner"], pr["number"]
     base = {"route": route_of(pr["title"], repo, num), "pr": f"{repo}#{num}", "url": pr["url"], "title": pr["title"], "kind": kind}
     items = items_of(pr)
@@ -227,9 +257,12 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
             if sig != prev.get("ci_sig") and not baseline:
                 failed = [c for c, s, _ in gha if s != "SUCCESS"]
                 result = "conflict" if conflict else "failed" if failed else "green"  # a conflict stop built nothing
-                events.append({**base, "type": "ci_finished", "result": result, "conflict": conflict,
-                               "failed_checks": failed, "other_failed_checks": other_failed,
-                               "runs": sorted({u for _, _, u in gha if u}), "head": pr["headRefOid"][:10]})
+                run_ids = [int(m.group(1)) for _, _, u in gha if (m := re.search(r"/actions/runs/(\d+)", u))]
+                ids = [f"run|{max(run_ids)}|{result}"] if run_ids and result != "conflict" else []
+                if not (ids and ids[0] in mailed):
+                    events.append({**base, "type": "ci_finished", "result": result, "conflict": conflict,
+                                   "failed_checks": failed, "other_failed_checks": other_failed, "ids": ids,
+                                   "runs": sorted({u for _, _, u in gha if u}), "head": pr["headRefOid"][:10]})
             rec["ci_sig"] = sig
         # the TC gate fails only when the bot could not merge a TC PR after this one (P12)
         gate_sig = json.dumps(gate_failed) if gate_failed else None
@@ -265,7 +298,9 @@ def pr_events(pr, kind, prev, me, baseline, events, now):
         if ikind == "comment" and BOT_STOP_MARK in (body or ""):  # TC Pin could not merge a TC PR after this one (P12)
             events.append({**base, "type": "tc_bot_merge_stopped", "created": created, "body": (body or "")[:BODY_MAX]})
             continue
-        if not is_human(author, me):
+        if any(i in mailed for i in extra["ids"]):
+            continue  # the mail channel has reported it
+        if not is_human(author, me) and not (kind == "mine" and is_bot_news(author, ikind, body, extra)):
             continue
         if ikind == "comment" and re.fullmatch(r"/run\b.*", (body or "").strip()):
             continue  # a CI command asks nothing; its result comes as ci_finished on my PRs (P2)
@@ -312,7 +347,7 @@ def jira_jql(jql, fields, max_n=100):
     return json.loads(out)["issues"]
 
 
-def jira_events(prev, now, baseline, events):
+def jira_events(prev, now, baseline, events, mailed):
     assigned = jira_jql("assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC", "summary,status,assignee,reporter")
     me = next((i["fields"]["assignee"]["name"] for i in assigned if i["fields"].get("assignee")), prev.get("me"))
     keys = {i["key"]: i["fields"]["summary"] for i in assigned}
@@ -343,9 +378,12 @@ def jira_events(prev, now, baseline, events):
                 is_new = cid > prev_max[k] if k in prev_max else created >= since - timedelta(minutes=5)
                 # mentions are read over the whole body: a long comment names its addressee after the cut (P16)
                 mentions = sorted(set(re.findall(r"\[~([^\]]+)\]", c.get("body") or "")))
-                if is_new and c["author"].get("name") != me and not (k not in keys and mentions and me not in mentions):
+                epoch, shown = int(created.timestamp()), c["author"].get("displayName", "")
+                if is_new and c["author"].get("name") != me and not (k not in keys and mentions and me not in mentions) \
+                        and not jira_mailed(mailed, k, shown, epoch):
                     events.append({"type": "jira_comment", "route": k.lower(), "issue": k, "summary": i["fields"]["summary"],
                                    "author": c["author"].get("name"), "created": c["created"], "mentions": mentions,
+                                   "ids": [f"jira|{k}|{shown}|{epoch}"],
                                    "body": (c.get("body") or "")[:BODY_MAX * 2],
                                    "url": f"https://jira.cubrid.org/browse/{k}?focusedCommentId={cid}"})
                 maxid[k] = max(maxid.get(k, 0), cid)
@@ -358,7 +396,7 @@ def diff():
     baseline = prev is None
     prev = prev or {"prs": {}, "jira": {}}
     now = datetime.now(KST)
-    events = []
+    events, mailed = [], read_ledger()
     try:
         me, groups, full = collect_github(prev["prs"])
         prs = {}
@@ -366,26 +404,43 @@ def diff():
             for light in group:
                 key = key_of(light)
                 if key in full:
-                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now)
-                else:  # nothing moved on it since the last tick
+                    prs[key] = pr_events(full[key], kind, prev["prs"].get(key, {}), me, baseline, events, now, mailed)
+                else:  # nothing moved on it since the last read
                     prs[key] = prev["prs"][key]
         mine, review, tc, landed = (g for _, g in groups)
-        jira = jira_events(prev["jira"], now, baseline, events)
+        jira = jira_events(prev["jira"], now, baseline, events, mailed)
     except (RuntimeError, subprocess.TimeoutExpired, KeyError, ValueError) as e:
         msg = str(e)[:400]
-        repeat = LAST_ERROR.exists() and LAST_ERROR.read_text() == msg
-        LAST_ERROR.write_text(msg)
-        print(json.dumps({"error": msg, "repeat": repeat}, ensure_ascii=False))
+        print(json.dumps({"error": msg}, ensure_ascii=False))
         return 2
-    LAST_ERROR.unlink(missing_ok=True)
     counts = {"mine": len(mine), "review": len(review), "tc": len(tc), "landed": len(landed), "jira_assigned": len(jira["assigned"])}
     by_type = {}
     for e in events:
         by_type[e["type"]] = by_type.get(e["type"], 0) + 1
-    NEXT.write_text(json.dumps({"prs": prs, "jira": jira, "at": now.isoformat(timespec="seconds"),
+    reported = [i for e in events for i in e.pop("ids", [])]
+    NEXT.write_text(json.dumps({"prs": prs, "jira": jira, "reported": reported, "at": now.isoformat(timespec="seconds"),
                                 "baseline": baseline, "by_type": by_type}, ensure_ascii=False))
     print(json.dumps({"baseline": baseline, "me": {"github": me, "jira": jira["me"]}, "counts": counts, "events": events},
                      ensure_ascii=False, indent=1))
+    return 0
+
+
+def one_pr(key, ids):
+    """The events of one PR that I review: called by the mail channel for the mails with these ids, never by a timer."""
+    data = graphql("query { viewer { login } " + "\n".join(full_aliases([key])) + "}\n" + PR_FRAGMENT)
+    pr, me = full_nodes(data, [key])[key], data["viewer"]["login"]
+    items = items_of(pr)
+    prev = json.loads(STATE.read_text())["prs"].get(key, {}) if STATE.exists() else {}
+    prev = {**prev, "seen": [i[0] for i in items if not set(i[5]["ids"]) & set(ids)], "requested": bool(ids)}
+    events = []
+    rec = pr_events(pr, "review", prev, me, False, events, datetime.now(KST), set())
+    if rec["approved_change_sent"] != prev.get("approved_change_sent") and STATE.exists():
+        state = json.loads(STATE.read_text())
+        state["prs"].setdefault(key, rec)["approved_change_sent"] = rec["approved_change_sent"]
+        STATE.write_text(json.dumps(state, ensure_ascii=False))
+    for e in events:
+        e.pop("ids", None)
+    print(json.dumps({"me": me, "events": events}, ensure_ascii=False))
     return 0
 
 
@@ -394,6 +449,9 @@ def commit(sent):
         print("no state.next.json: run diff first")
         return 1
     nxt = json.loads(NEXT.read_text())
+    if nxt.get("reported"):
+        with LEDGER.open("a") as f:
+            f.writelines(json.dumps({"id": i, "by": "read", "at": int(datetime.now().timestamp())}, ensure_ascii=False) + "\n" for i in nxt["reported"])
     NEXT.replace(STATE)
     found = ",".join(f"{k}={v}" for k, v in sorted(nxt["by_type"].items())) or "-"
     with TICKS.open("a") as f:
@@ -405,6 +463,8 @@ def commit(sent):
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "diff":
         sys.exit(diff())
+    if len(sys.argv) >= 3 and sys.argv[1] == "pr":
+        sys.exit(one_pr(sys.argv[2], sys.argv[3:]))
     if len(sys.argv) >= 2 and sys.argv[1] == "commit":
         sent = sys.argv[sys.argv.index("--sent") + 1] if "--sent" in sys.argv else "0"
         sys.exit(commit(sent))
