@@ -1,5 +1,5 @@
 //! What a mail is: the check of its origin, the filter of GitHub and Jira mails, and the text of the event.
-use crate::{App, Event, imap, now};
+use crate::{App, Cfg, Event, imap, now};
 use mail_parser::{Message, MessageParser};
 use regex_lite::Regex;
 use std::hash::{Hash, Hasher};
@@ -37,23 +37,20 @@ impl<'a> Mail<'a> {
         if from.len() != 1 || self.all("from").count() != 1 { return None; }
         from[0].address().map(|a| a.to_ascii_lowercase())
     }
-    /// The tag is a secret of the redirection rule: a header with it shows that the mail came through that rule.
-    pub fn tagged(&self, tag: &str) -> Option<&'static str> {
-        let tag = tag.to_ascii_lowercase();
-        ["delivered-to", "x-forwarded-to", "x-original-to", "envelope-to", "resent-to", "to", "cc", "received"].into_iter()
-            .find(|h| !tag.is_empty() && self.all(h).any(|v| v.to_ascii_lowercase().contains(&tag)))
-    }
-    /// Only the topmost header is of our own mail server: one below it came with the mail.
-    pub fn dkim(&self, server: &str) -> Vec<(String, String)> { dkim_results(self.first("authentication-results"), server) }
-    fn signed_by(&self, server: &str, domain: &str) -> bool { self.dkim(server).iter().any(|(r, d)| r == "pass" && d == domain) }
+    /// What the own mail server found: only the topmost header is of it, one below it came with the mail.
+    pub fn checks(&self, server: &str) -> Vec<Check> { auth_results(self.first("authentication-results"), server) }
+    fn passed(&self, c: &Cfg, method: &str, domain: &str) -> bool { self.checks(&c.auth_server).iter().any(|(m, r, d)| m == method && r == "pass" && d == domain) }
     pub fn header_names(&self) -> Vec<String> {
         let mut v: Vec<String> = self.headers.iter().map(|h| h.0.clone()).collect();
         v.sort(); v.dedup(); v
     }
 }
 
-/// The dkim results of an Authentication-Results value that `server` wrote; empty when it is not readable or of another server.
-fn dkim_results(value: &str, server: &str) -> Vec<(String, String)> {
+/// Method, result and domain of a check.
+type Check = (String, String, String);
+/// The results of spf and dkim in an Authentication-Results value; none when it is not readable or of another server.
+/// Exchange Online writes no server name: `server` is empty then, and the value starts with the first result.
+fn auth_results(value: &str, server: &str) -> Vec<Check> {
     let (mut plain, mut quoted, mut depth, mut chars) = (String::new(), false, 0, value.chars());
     while let Some(c) = chars.next() {
         match c {
@@ -68,12 +65,12 @@ fn dkim_results(value: &str, server: &str) -> Vec<(String, String)> {
             c => plain.push(c),
         }
     }
-    let mut parts = plain.split(';').map(str::trim);
-    if quoted || depth > 0 || !parts.next().and_then(|p| p.split(' ').next()).is_some_and(|s| s.eq_ignore_ascii_case(server)) { return vec![]; }
-    parts.filter_map(|p| {
-        let r = re!(r"(?i)^dkim=(\w+)").captures(p)?;
-        let d = re!(r"(?i)\bheader\.(?:i=\S*@|d=)([\w.-]+)").captures(p).map_or(String::new(), |d| d[1].to_ascii_lowercase());
-        Some((r[1].to_ascii_lowercase(), d))
+    let first = plain.trim_start().split([' ', ';']).next().unwrap_or("");
+    if quoted || depth > 0 || (if server.is_empty() { !first.contains('=') } else { !first.eq_ignore_ascii_case(server) }) { return vec![]; }
+    plain.split(';').filter_map(|p| {
+        let r = re!(r"(?i)^\s*(spf|dkim)=(\w+)").captures(p)?;
+        let d = if r[1].eq_ignore_ascii_case("spf") { re!(r"(?i)\bsmtp\.mailfrom=(?:\S*@)?([\w.-]+)").captures(p) } else { re!(r"(?i)\bheader\.(?:i=\S*@|d=)([\w.-]+)").captures(p) };
+        Some((r[1].to_ascii_lowercase(), r[2].to_ascii_lowercase(), d.map_or(String::new(), |d| d[1].to_ascii_lowercase())))
     }).collect()
 }
 
@@ -147,10 +144,9 @@ fn ci_mail(app: &App, m: &Mail) -> Verdict {
 
 fn github_mail(app: &App, m: &Mail) -> Verdict {
     let c = &app.cfg;
-    if m.tagged(&c.tag).is_none() {
-        if !m.signed_by(&c.auth_server, "github.com") { return out("github: no tag, and no dkim=pass of github.com by the mail server"); }
-        if !m.first("x-github-recipient").eq_ignore_ascii_case(&c.github_login) { return out("github: no tag, and X-GitHub-Recipient is not me"); }
-    }
+    // a mailbox can get the mails of another account, for every PR
+    if !m.first("x-github-recipient").eq_ignore_ascii_case(&c.github_login) { return out("github: X-GitHub-Recipient is not me"); }
+    if !m.passed(c, "dkim", "github.com") { return out("github: no dkim=pass of github.com by the mail server"); }
     // why GitHub sent it: "Author <author@noreply.github.com>" in Cc, and the same words in X-GitHub-Reason
     let cc = m.all("cc").collect::<Vec<_>>().join(" ").to_ascii_lowercase();
     let reasons = m.first("x-github-reason").to_ascii_lowercase();
@@ -197,8 +193,10 @@ pub struct Issue { pub assignee: String, pub reporter: String, pub status: Strin
 
 fn jira_mail(app: &App, m: &Mail) -> Verdict {
     let c = &app.cfg;
-    if m.tagged(&c.tag).is_none() { return out("jira: no tag"); }
-    if !c.jira_dkim.is_empty() && !m.signed_by(&c.auth_server, &c.jira_dkim) { return out("jira: no dkim=pass of its domain"); }
+    if c.jira_proof.is_empty() { return out("jira: config.json has no jira.proof"); }
+    // spf and dkim name a domain; every other key is a header that only the own mail server writes, with its value
+    let proof = |(k, v): &(String, String)| if k == "spf" || k == "dkim" { m.passed(c, k, v) } else { m.all(k).next().is_some() && m.all(k).all(|x| x.eq_ignore_ascii_case(v)) };
+    if let Some((k, _)) = c.jira_proof.iter().find(|p| !proof(p)) { return Out(format!("jira: the origin is not proven by {k}")); }
     let Some(s) = re!(r"^(?:Re: )?\[JIRA\] (?:([A-Z][A-Za-z ]+): )?\(([A-Z][A-Z0-9]*-\d+)\) (.*)$").captures(&m.subject) else { return out("jira: unknown subject") };
     let (action, key, title) = (s.get(1).map_or("Updated", |a| a.as_str()), &s[2], &s[3]);
     let name = m.name.trim_end_matches(" (JIRA)");
@@ -251,7 +249,7 @@ pub fn judge(app: &App, m: &Mail) -> Verdict {
 }
 
 pub fn jira_read(url: &str, key: &str, user: &str, pass: &str) -> Result<(u16, Option<Issue>), imap::Error> {
-    let (code, b) = imap::http_get(&format!("{url}/rest/api/2/issue/{key}?fields=assignee,reporter,status"), user, pass)?;
+    let (code, b) = imap::http(&format!("{url}/rest/api/2/issue/{key}?fields=assignee,reporter,status"), Some((user, pass)), None)?;
     let v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
     let f = &v["fields"];
     let s = |v: &serde_json::Value| v["name"].as_str().unwrap_or("").to_string();

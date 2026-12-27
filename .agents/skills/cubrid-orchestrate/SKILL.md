@@ -71,7 +71,7 @@ Do all steps at each invocation. A step does not change a part that is already a
    mail channel and confirms the start dialog. If it ends with code 3, read the screen; do not confirm a dialog that you did not
    read. (P59)
 4. Ask for the one read of GitHub and JIRA: `~/mail-channel/target/release/mail-channel catch-up`. It finds what no mail brings: JIRA
-   (the company does not permit the redirection of its mails), 승인 대기, a TC PR without a mail, and what came while the mailbox was
+   (its mails go to the company mailbox, which waits for the approval of an administrator), 승인 대기, a TC PR without a mail, and what came while the mailbox was
    out of reach. What it finds comes through the notifier.
 5. Send to each live session of `hc ls --label orch=session` except `notifier`:
    `오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 이번 턴의 마지막 보고로 다시 쓰고 SendMessage로도 보내라.`
@@ -102,7 +102,7 @@ tell the user. If the action is a slash command, send only the command. (P5)
 | 미확정 배정 | new session, analysis only (P9) |
 | 승인 대기 | tell the user: PR, weekdays waited, reviewers. Ask whether to remind them (P30) |
 | 승인 뒤 변경 | see P52 below |
-| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`; for `mail-channel`: the password in `~/mail-channel/.env`) |
+| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`; for `mail-channel`: what `mail-channel status` says, `mail-channel login` or the password in `~/mail-channel/.env`) |
 
 - **TC Merge Gate 막힘**: the session of the PR syncs and posts `/run all`. If the TC PRs already are `MERGEABLE`, it only
   reruns the gate job. **봇 TC 머지 실패**: the session merges TC develop into `tc/pr-<N>` for a conflict, and only reports a

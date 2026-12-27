@@ -10,8 +10,6 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::{self, sleep};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const PASS: &str = "abcd efgh ijkl mnop";
-const TAG: &str = "me+testtag1@mail.example";
 fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64 }
 fn ms(n: u64) -> Duration { Duration::from_millis(n) }
 fn until(most: u64, mut f: impl FnMut() -> bool) -> bool {
@@ -21,11 +19,11 @@ fn until(most: u64, mut f: impl FnMut() -> bool) -> bool {
 }
 
 // ---- an IMAP server with one read-only mailbox
-struct Imap { port: u16, mails: Mutex<Vec<(u64, i64, Vec<u8>)>>, next: AtomicU64, validity: AtomicU64, open: AtomicBool, mute: AtomicBool, conns: Mutex<Vec<TcpStream>>, said: Mutex<Vec<String>> }
+struct Imap { port: u16, mails: Mutex<Vec<(u64, i64, Vec<u8>)>>, next: AtomicU64, validity: AtomicU64, open: AtomicBool, mute: AtomicBool, conns: Mutex<Vec<TcpStream>>, said: Mutex<Vec<String>>, /** the access tokens that it takes */ tokens: Mutex<Vec<String>>, ended: AtomicU64 }
 impl Imap {
     fn start() -> Arc<Imap> {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        let s = Arc::new(Imap { port: l.local_addr().unwrap().port(), mails: Default::default(), next: 1.into(), validity: 7.into(), open: true.into(), mute: false.into(), conns: Default::default(), said: Default::default() });
+        let s = Arc::new(Imap { port: l.local_addr().unwrap().port(), mails: Default::default(), next: 1.into(), validity: 7.into(), open: true.into(), mute: false.into(), conns: Default::default(), said: Default::default(), tokens: Mutex::new(vec!["ACCESS0".into()]), ended: 0.into() });
         let me = s.clone();
         thread::spawn(move || for c in l.incoming().flatten() {
             if !me.open.load(SeqCst) || me.mute.load(SeqCst) { continue; } // a dead peer takes no new connection
@@ -37,6 +35,8 @@ impl Imap {
     fn put_at(&self, raw: Vec<u8>, date: i64) { let mut m = self.mails.lock().unwrap(); m.push((self.next.fetch_add(1, SeqCst), date, raw)); }
     fn put(&self, raw: Vec<u8>) { self.put_at(raw, now()) }
     fn cut(&self) { self.open.store(false, SeqCst); for c in self.conns.lock().unwrap().drain(..) { let _ = c.shutdown(Shutdown::Both); } }
+    /// Exchange ends the connections of a token that is too old.
+    fn expire(&self) { self.tokens.lock().unwrap().clear(); self.ended.fetch_add(1, SeqCst); }
     fn heal(&self) { self.open.store(true, SeqCst); self.mute.store(false, SeqCst) }
     fn line(&self, r: &mut TcpStream, buf: &mut Vec<u8>) -> std::io::Result<Option<String>> { // None: nothing in 5 ms
         loop {
@@ -47,24 +47,35 @@ impl Imap {
     }
     fn serve(&self, mut io: TcpStream) -> std::io::Result<()> {
         io.set_read_timeout(Some(ms(5)))?; io.set_nodelay(true)?;
-        let (mut buf, mut told) = (vec![], 0);
+        let (mut buf, mut told, born) = (vec![], 0, self.ended.load(SeqCst));
         write!(io, "* OK ready\r\n")?;
         loop {
             let Some(l) = self.line(&mut io, &mut buf)? else { continue };
             if self.mute.load(SeqCst) { continue; } // a dead peer: takes bytes and never answers
             let (tag, cmd) = l.split_once(' ').unwrap_or((&l, ""));
-            self.said.lock().unwrap().push(if cmd.starts_with("LOGIN") { "LOGIN".into() } else { cmd.into() });
+            self.said.lock().unwrap().push(if cmd.starts_with("LOGIN") { "LOGIN".into() } else if cmd.starts_with("AUTH") { "AUTHENTICATE".into() } else { cmd.into() });
             let mut o: Vec<u8> = vec![];
             if cmd == "IDLE" {
                 write!(io, "+ idling\r\n")?;
                 loop {
+                    if self.ended.load(SeqCst) != born { write!(io, "* BYE Session invalidated - AccessTokenExpired\r\n")?; return Ok(()); }
                     let n = self.mails.lock().unwrap().len();
                     if n != told && !self.mute.load(SeqCst) { told = n; write!(io, "* {n} EXISTS\r\n")?; }
                     if let Some(d) = self.line(&mut io, &mut buf)? { assert_eq!(d, "DONE"); break; }
                 }
                 if self.mute.load(SeqCst) { continue; }
-            } else if cmd.starts_with("LOGIN") {
-                if !cmd.contains(&format!("\"{}\"", PASS.replace(' ', ""))) { write!(io, "{tag} NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)\r\n")?; continue; }
+            } else if let Some(x) = cmd.strip_prefix("AUTHENTICATE XOAUTH2 ") {
+                if !self.tokens.lock().unwrap().iter().any(|t| x == base64(format!("user=me@corp.example\x01auth=Bearer {t}\x01\x01").as_bytes())) {
+                    write!(io, "+ eyJzdGF0dXMiOiI0MDAifQ==\r\n")?; while self.line(&mut io, &mut buf)?.is_none() {}
+                    write!(io, "{tag} NO AUTHENTICATE failed.\r\n")?; continue;
+                }
+            } else if cmd == "LIST \"\" \"*\"" {
+                write!(o, "* LIST (\\HasNoChildren) \"/\" INBOX\r\n* LIST (\\Noselect) \"/\" \"x\"\r\n* LIST (\\HasNoChildren) \"/\" \"Git Hub\"\r\n")?;
+            } else if let Some(f) = cmd.strip_prefix("UID SEARCH FROM ") {
+                let n = self.mails.lock().unwrap().iter().filter(|m| String::from_utf8_lossy(&m.2).contains(f.trim_matches('"'))).map(|m| format!(" {}", m.0)).collect::<String>();
+                write!(o, "* SEARCH{n}\r\n")?;
+            } else if cmd.starts_with("LOGIN ") {
+                if cmd != "LOGIN \"me@corp.example\" \"abcdefgh\"" { write!(io, "{tag} NO [AUTHENTICATIONFAILED] Invalid credentials\r\n")?; continue; }
             } else if cmd.starts_with("EXAMINE") {
                 told = self.mails.lock().unwrap().len();
                 write!(o, "* {told} EXISTS\r\n* OK [UIDVALIDITY {}] ok\r\n* OK [UIDNEXT {}] ok\r\n", self.validity.load(SeqCst), self.next.load(SeqCst))?;
@@ -79,7 +90,9 @@ impl Imap {
                 for (i, (uid, date, raw)) in m.iter().enumerate() {
                     if !(if set.ends_with(":*") { *uid >= from.min(last) } else { *uid == from }) { continue; } // "N:*" always holds the last mail
                     let text = String::from_utf8_lossy(raw);
-                    if what.contains("HEADER.FIELDS (FROM)") {
+                    if what.contains("HEADER.FIELDS (DATE") {
+                        let f = text.split("\r\n\r\n").next().unwrap(); write!(o, "* {} FETCH (UID {uid} BODY[] {{{}}}\r\n{f})\r\n", i + 1, f.len())?;
+                    } else if what.contains("HEADER.FIELDS (FROM)") {
                         let f = text.lines().take_while(|l| !l.is_empty()).filter(|l| l.starts_with("From:")).map(|l| format!("{l}\r\n")).collect::<String>() + "\r\n";
                         let d = mail_parser::DateTime::from_timestamp(*date);
                         let mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.month as usize - 1];
@@ -92,6 +105,42 @@ impl Imap {
             write!(o, "{tag} OK done\r\n")?; io.write_all(&o)?;
         }
     }
+}
+
+fn base64(b: &[u8]) -> String {
+    let t: Vec<char> = ('A'..='Z').chain('a'..='z').chain('0'..='9').chain(['+', '/']).collect();
+    b.chunks(3).map(|c| { let n = c.iter().fold(0usize, |n, x| n << 8 | *x as usize) << (8 * (3 - c.len())); (0..4).map(|i| if i <= c.len() { t[n >> (18 - 6 * i) & 63] } else { '=' }).collect::<String>() }).collect()
+}
+
+// ---- the login server of a tenant: gives tokens to the IMAP server, and a new refresh token each time
+struct Tenant { url: String, asked: Mutex<Vec<String>>, refuse: AtomicBool, wait: AtomicU64, n: AtomicU64, refresh: Mutex<String> }
+fn tenant(im: &Arc<Imap>) -> Arc<Tenant> {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let t = Arc::new(Tenant { url: format!("http://{}/corp", l.local_addr().unwrap()), asked: Default::default(), refuse: false.into(), wait: 0.into(), n: 0.into(), refresh: Mutex::new("REFRESH0".into()) });
+    let (me, im) = (t.clone(), im.clone());
+    thread::spawn(move || for mut c in l.incoming().flatten() {
+        let mut r = BufReader::new(c.try_clone().unwrap()); let (mut head, mut len) = (String::new(), 0);
+        let _ = r.read_line(&mut head);
+        loop { let mut l = String::new(); if r.read_line(&mut l).unwrap_or(0) < 3 { break; } if let Some(n) = l.strip_prefix("Content-Length: ") { len = n.trim().parse().unwrap(); } }
+        let mut b = vec![0; len]; r.read_exact(&mut b).unwrap(); let form = String::from_utf8(b).unwrap();
+        let get = |k: &str| form.split('&').find_map(|p| p.strip_prefix(&format!("{k}="))).unwrap_or("").to_string();
+        assert!(get("client_id") == "client-1" && head.starts_with("POST /corp/oauth2/v2.0/"));
+        me.asked.lock().unwrap().push(if head.contains("devicecode") { "devicecode".into() } else { get("grant_type") });
+        let no = |e: &str| (400, json!({"error": e, "error_description": format!("AADSTS70043: text about me@corp.example {e}")}));
+        let ok = match (head.contains("devicecode"), get("grant_type").as_str()) {
+            (true, _) => Some((200, json!({"device_code": "DEVICE", "user_code": "ABC-123", "verification_uri": "https://login.example/device", "interval": 0, "expires_in": 60}))),
+            _ if me.refuse.load(SeqCst) => Some(no("invalid_grant")),
+            (_, "refresh_token") => (get("refresh_token") != *me.refresh.lock().unwrap()).then(|| no("invalid_grant")),
+            _ if me.wait.load(SeqCst) > 0 => { me.wait.fetch_sub(1, SeqCst); Some(no("authorization_pending")) }
+            _ => None,
+        };
+        let (code, v) = ok.unwrap_or_else(|| {
+            let n = me.n.fetch_add(1, SeqCst) + 1; *me.refresh.lock().unwrap() = format!("REFRESH{n}"); im.tokens.lock().unwrap().push(format!("ACCESS{n}"));
+            (200, json!({"access_token": format!("ACCESS{n}"), "refresh_token": format!("REFRESH{n}"), "expires_in": 3600}))
+        });
+        let b = v.to_string(); let _ = write!(c, "HTTP/1.1 {code} x\r\nContent-Length: {}\r\n\r\n{b}", b.len());
+    });
+    t
 }
 
 // ---- a Jira that knows some issues: assignee, reporter, status
@@ -149,20 +198,21 @@ fn checks(pr: &mut Value, run: u64, state: &str, text: &str) {
 
 // ---- the binary
 struct Channel { dir: PathBuf, child: Child, stdin: ChildStdin, events: Arc<Mutex<Vec<(Value, Instant)>>>, answers: mpsc::Receiver<Value>, n: u64 }
-struct Setup<'a> { name: &'a str, port: u16, jira: &'a str, pass: &'a str, jira_pass: &'a str, on: bool, extra: Value, state: Option<Value> }
-fn setup<'a>(name: &'a str, i: &Imap, j: &'a str) -> Setup<'a> { Setup { name, port: i.port, jira: j, pass: PASS, jira_pass: "pw", on: true, extra: json!({}), state: None } }
+struct Setup<'a> { name: &'a str, port: u16, jira: &'a str, token: Option<Value>, jira_pass: &'a str, on: bool, extra: Value, state: Option<Value> }
+fn setup<'a>(name: &'a str, i: &Imap, j: &'a str) -> Setup<'a> { Setup { name, port: i.port, jira: j, token: Some(json!({"client_id": "client-1", "access_token": "ACCESS0", "until": now() + 86400, "refresh_token": "REFRESH0"})), jira_pass: "pw", on: true, extra: json!({}), state: None } }
 impl Channel {
     fn start(s: Setup) -> Channel {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(s.name);
         if s.state.is_some() || !dir.join("keep").exists() { let _ = fs::remove_dir_all(&dir); fs::create_dir_all(&dir).unwrap(); fs::write(dir.join("keep"), "").unwrap(); }
-        let mut c = json!({"imap": {"host": "127.0.0.1", "port": s.port, "secure": false, "user": "me"}, "auth_server": "mx.mail.example", "tag_address": TAG,
+        let mut c = json!({"mailbox": {"host": "127.0.0.1", "port": s.port, "secure": false, "user": "me@corp.example", "login": "oauth"}, "oauth": {"authority": "http://127.0.0.1:1/corp", "client_id": "client-1"},
             "github": {"login": "octo-me", "name": "Octo Me", "routine_comments": ["TC Branches Ready", "TC Merge Gate — Merge Allowed"], "ci_workflow": "gha-ci", "review_wait_seconds": 1},
-            "jira": {"url": s.jira, "from": "jira@tracker.example", "user": "me-jira", "name": "Me, Octo", "private_projects": ["SEC-"]},
+            "jira": {"url": s.jira, "from": "jira@tracker.example", "user": "me-jira", "name": "Me, Octo", "private_projects": ["SEC-"], "proof": {"X-MS-Exchange-Organization-AuthAs": "Internal"}},
             "settle_ms": 50, "reconnect_seconds": [0, 1]});
         for (k, v) in s.extra.as_object().unwrap() { c[k] = v.clone(); }
         fs::write(dir.join("config.json"), c.to_string()).unwrap();
         fake_gh(&dir);
-        fs::write(dir.join(".env"), format!("# c\nGMAIL_APP_PASSWORD={}\nJIRA_USER=me-jira\nJIRA_PASS={}\n", s.pass, s.jira_pass)).unwrap();
+        fs::write(dir.join(".env"), format!("# c\nJIRA_USER=me-jira\nJIRA_PASS={}\n", s.jira_pass)).unwrap();
+        if let Some(t) = s.token { fs::write(dir.join("token.json"), t.to_string()).unwrap(); }
         if let Some(st) = s.state { fs::write(dir.join("state.json"), st.to_string()).unwrap(); }
         let mut child = Command::new(env!("CARGO_BIN_EXE_mail-channel")).arg("serve").env("MAIL_CHANNEL_DIR", &dir).env("MAIL_CHANNEL", if s.on { "1" } else { "" }).env("HC_TERMINAL_ID", "t9").env("PATH", format!("{}:/usr/bin:/bin", dir.display()))
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(OpenOptions::new().append(true).create(true).open(dir.join("stderr.log")).unwrap()).spawn().unwrap();
@@ -193,7 +243,7 @@ impl Channel {
 }
 
 // ---- mails
-const GOOD: &str = "mx.mail.example; dkim=pass header.i=@github.com header.s=pf2026 header.b=abc; spf=pass (mail.example: domain of noreply@github.com designates 192.0.2.1 as permitted sender) smtp.mailfrom=noreply@github.com";
+const GOOD: &str = "spf=pass (sender IP is 192.0.2.1) smtp.mailfrom=github.com; dkim=pass (signature was verified) header.d=github.com;dmarc=pass action=none header.from=github.com;compauth=pass reason=100";
 static SEQ: AtomicU64 = AtomicU64::new(7000);
 #[derive(Clone)]
 struct M { ar: Vec<String>, from: String, cc: &'static str, subject: String, text: String, html: String, id: String, head: Vec<String> }
@@ -226,10 +276,9 @@ fn ci(who: &str, subject: &str, n: u64, jobs: &[&str]) -> M {
         html: format!("<h2>{t}: Some jobs were not successful</h2><table>{}</table>", jobs.iter().map(|j| format!("<tr><td>{t} / <b>{j}</b></td></tr>")).collect::<String>()),
         id: format!("CUBRID/cubrid/check-suites/CS_{id}/1@github.com"), head: vec!["X-GitHub-Recipient: octo-me".into(), "X-GitHub-Sender: somebody-else".into()] }
 }
-fn tagged() -> String { format!("Received: from out.example (out.example [192.0.2.9])\r\n        by mx.mail.example with ESMTPS id x1\r\n        for <{TAG}>;\r\n        Sat, 27 Dec 2026 00:00:00 -0800 (PST)") }
 fn jm(who: &str, action: &str, key: &str, text: &str) -> M {
-    M { ar: vec!["mx.mail.example; dkim=fail header.i=@tracker.example; spf=pass smtp.mailfrom=jira@tracker.example".into()], from: format!("\"{who} (JIRA)\" <jira@tracker.example>"), cc: "", subject: format!("[JIRA] {action}: ({key}) =?UTF-8?B?7Leo7IaM?= of a\r\n query"),
-        text: format!("    [ https://tracker.example/browse/{key}?page=x&token=SECRETTOKEN ]\r\n\r\n{text}\r\n\r\n--\r\nThis message was sent by Atlassian JIRA\r\n(v8)"), html: String::new(), id: format!("j{}@tracker.example", SEQ.fetch_add(1, SeqCst)), head: vec![tagged()] }
+    M { ar: vec!["dkim=none (message not signed) header.d=none;dmarc=none action=none header.from=tracker.example;".into()], from: format!("\"{who} (JIRA)\" <jira@tracker.example>"), cc: "", subject: format!("[JIRA] {action}: ({key}) =?UTF-8?B?7Leo7IaM?= of a\r\n query"),
+        text: format!("    [ https://tracker.example/browse/{key}?page=x&token=SECRETTOKEN ]\r\n\r\n{text}\r\n\r\n--\r\nThis message was sent by Atlassian JIRA\r\n(v8)"), html: String::new(), id: format!("j{}@tracker.example", SEQ.fetch_add(1, SeqCst)), head: vec!["X-MS-Exchange-Organization-AuthAs: Internal".into()] }
 }
 fn has(m: &Value, k: &str, v: &str) -> bool { m[k] == v }
 type Check = fn(&str, &Value) -> bool;
@@ -242,10 +291,7 @@ fn filter() {
     let mut bad = vec![];
     let ar = |s: &str| vec![s.to_string()];
     let broken = GOOD.replace("dkim=pass", "dkim=fail");
-    let red = gh(9500, "kim", AUTHOR, "one").with(|m| { m.ar = vec![broken.clone()]; m.head = vec![tagged()]; });
-    let red_direct = red.clone().with(|m| { m.ar = vec![GOOD.into()]; m.head = vec!["X-GitHub-Recipient: octo-me".into()]; });
-    let two = gh(9500, "kim", AUTHOR, "two");
-    let two_red = two.clone().with(|m| { m.ar = vec![broken.clone()]; m.head = vec![tagged()]; m.id = "new@out.example".into(); });
+    let again = gh(9500, "kim", AUTHOR, "one");
     let jobs = ["gate succeeded", "nightly batch skipped", "test_shell / shard 3 failed", "build (release) timed out"];
     let jc = jm("Lee, Hyun", "Commented", "CBRD-500", "Is the plan fixed?");
     let y: Check = |_, _| true;
@@ -267,18 +313,15 @@ fn filter() {
         ("a CI command on my PR", gh(9500, "kim", AUTHOR, "/run all").raw(), None),
         ("a push to my PR", gh(9500, "kim", AUTHOR, "pushed 1 commit").with(|m| m.id = "CUBRID/cubrid/pull/9500/push/5@github.com".into()).raw(), None),
         ("another person with my shown name", gh(9500, "Octo Me", AUTHOR, "x").with(|m| m.head[1] = "X-GitHub-Sender: evil".into()).raw(), Some(|_, m| has(m, "author", "evil"))),
-        ("forged Authentication-Results below the real one", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = vec!["mx.mail.example; dkim=none; spf=pass smtp.mailfrom=a@evil.example".into(), GOOD.into()]).raw(), None),
+        ("forged Authentication-Results below the real one", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = vec!["spf=pass smtp.mailfrom=evil.example; dkim=none header.d=none".into(), GOOD.into()]).raw(), None),
         ("dkim=fail", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar(&broken)).raw(), None),
-        ("dkim=pass of another domain", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar(&GOOD.replace("@github.com header", "@evil-github.com header"))).raw(), None),
-        ("dkim=pass hidden in a comment and in quotes", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar("mx.mail.example; spf=pass (x; dkim=pass header.i=@github.com) smtp.mailfrom=\"a; dkim=pass header.i=@github.com; b\"@evil.example")).raw(), None),
-        ("topmost header of another server", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar(&GOOD.replace("mx.mail", "mx.evil"))).raw(), None),
+        ("dkim=pass of another domain", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar(&GOOD.replace("header.d=github.com", "header.d=evil-github.com"))).raw(), None),
+        ("dkim=pass hidden in a comment and in quotes", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar("spf=pass (x; dkim=pass header.d=github.com) smtp.mailfrom=\"a; dkim=pass header.d=github.com; b\"@evil.example")).raw(), None),
+        ("topmost header of another server", gh(9500, "kim", AUTHOR, "x").with(|m| m.ar = ar(&format!("mx.evil.example; {GOOD}"))).raw(), None),
         ("mail for another GitHub account", gh(9500, "kim", AUTHOR, "x").with(|m| m.head[0] = "X-GitHub-Recipient: other".into()).raw(), None),
         ("two senders in From", gh(9500, "kim", AUTHOR, "x").with(|m| m.from += ", a@evil.example").raw(), None),
-        ("redirected GitHub mail: tag, broken DKIM", red.raw(), Some(|t, _| t.contains("one"))),
-        ("the same mail directly (same Message-ID)", red_direct.raw(), None),
-        ("a mail directly", two.raw(), Some(y)),
-        ("the same mail redirected with a new Message-ID", two_red.raw(), None),
-        ("the same short text in a new comment", gh(9500, "kim", AUTHOR, "two").raw(), Some(y)),
+        ("a mail", again.raw(), Some(y)),
+        ("the same mail again (same Message-ID)", again.raw(), None),
         ("failed CI of my PR", ci("Octo Me", "Run failed: gha-ci - develop (60f8fbe)", 9500, &jobs).raw(), Some(|t, m| has(m, "kind", "ci") && has(m, "result", "failed") && has(m, "key", "CUBRID/cubrid#9500") && has(m, "route", "cbrd-500") && has(m, "mine", "yes") && m["url"].as_str().unwrap().contains("/actions/runs/5200") && t.contains("- test_shell / shard 3: failed") && t.contains("- build (release): timed out") && !t.contains("gate") && !t.contains("nightly"))),
         ("failed CI, attempt 2", ci("Octo Me", "Run failed: gha-ci, Attempt #2 - develop (5f7c613)", 9500, &jobs).raw(), Some(|_, m| has(m, "attempt", "2") && has(m, "workflow", "gha-ci"))),
         ("CI stopped by a conflict", ci("Octo Me", "Run failed: gha-ci - develop (5f7c613)", 9500, &["gate succeeded", "merge failed", "plan skipped"]).raw(), Some(|_, m| has(m, "merge_conflict", "yes"))),
@@ -296,7 +339,9 @@ fn filter() {
         ("Jira issue of another", jm("Lee", "Commented", "CBRD-2", "x").raw(), None),
         ("a comment that names me on the issue of another", jm("Lee", "Commented", "CBRD-2", "[~me-jira] please look").raw(), Some(|_, m| has(m, "mine", "no") && has(m, "names_me", "yes"))),
         ("my own Jira comment", jm("Me, Octo", "Commented", "CBRD-1", "x").raw(), None),
-        ("Jira mail without the tag", jm("Lee", "Commented", "CBRD-1", "no tag").with(|m| m.head.clear()).raw(), None),
+        ("Jira mail whose origin is not proven", jm("Lee", "Commented", "CBRD-1", "no proof").with(|m| m.head.clear()).raw(), None),
+        ("Jira mail from outside with a second header", jm("Lee", "Commented", "CBRD-1", "no proof").with(|m| m.head.insert(0, "X-MS-Exchange-Organization-AuthAs: Anonymous".into())).raw(), None),
+        ("Jira mail from outside", jm("Lee", "Commented", "CBRD-1", "no proof").with(|m| m.head = vec!["X-MS-Exchange-Organization-AuthAs: Anonymous".into()]).raw(), None),
         ("issue assigned to me, not confirmed", jm("Lee", "Assigned", "CBRD-1", "Assignee: Me, Octo").raw(), Some(|_, m| has(m, "action", "Assigned") && has(m, "status", "Open"))),
         ("issue assigned to another", jm("Lee", "Assigned", "CBRD-2", "Assignee: A").raw(), None),
         ("my issue becomes Confirmed", jm("Lee", "Updated", "CBRD-3", "    Status: Confirmed  (was: Open)").raw(), Some(|_, m| has(m, "status", "Confirmed"))),
@@ -337,8 +382,8 @@ fn filter() {
     assert!(seen.iter().all(|x| x.1), "Jira is never asked without the login");
     assert_eq!(seen.iter().filter(|x| x.0 == "CBRD-2").count(), 2, "the issue of a comment is asked one time, a new assignee again: {seen:?}");
     let said = im.said.lock().unwrap().clone();
-    assert!(said.iter().all(|x| ["LOGIN", "EXAMINE", "UID FETCH", "IDLE"].iter().any(|k| x.starts_with(k))), "read-only, and no question at an interval: {said:?}");
-    assert!(!fs::read_to_string(c.dir.join("stderr.log")).unwrap().contains("abcdefgh"), "no password in the log");
+    assert!(said.iter().all(|x| ["AUTHENTICATE", "EXAMINE", "UID FETCH", "IDLE"].iter().any(|k| x.starts_with(k))), "read-only, and no question at an interval: {said:?}");
+    assert!(!fs::read_to_string(c.dir.join("stderr.log")).unwrap().contains("ACCESS"), "no token in the log");
     assert!(c.stop());
     assert!(bad.is_empty(), "{bad:#?}");
 }
@@ -437,6 +482,9 @@ fn connection() {
     let c = Channel::start(s()).connected(); sleep(ms(1300)); assert_eq!(c.len(), 0); println!("ok   a restart without new mail gives nothing"); c.stop();
     im.validity.store(8, SeqCst); im.put(gh(9500, "kim", AUTHOR, "after the change").raw());
     let c = Channel::start(s()).connected(); assert!(until(3000, || c.len() == 1)); sleep(ms(300)); assert!(c.len() == 1 && c.event(0).0.contains("after the change")); println!("ok   new uidValidity: only the mail that nobody has seen"); c.stop();
+    im.put_at(gh(9500, "kim", AUTHOR, "before the time").raw(), now() - 7200); im.put_at(gh(9500, "kim", AUTHOR, "after the time").raw(), now() - 1800);
+    let c = Channel::start(Setup { state: Some(json!({"readFrom": now() - 3600})), ..setup("read-from", &im, &ji.url) }).connected(); assert!(until(3000, || c.len() == 1 || c.len() > 1)); sleep(ms(300));
+    let t: Vec<String> = (0..c.len()).map(|i| c.event(i).0).collect(); assert!(t.iter().any(|t| t.contains("after the time")) && !t.iter().any(|t| t.contains("before the time") || t.contains("two days old")), "{t:?}"); println!("ok   the first connection reads back to a time, not before it"); c.stop();
 }
 
 /// Mails at every moment around the end of an IDLE: none is lost, none comes two times.
@@ -466,17 +514,26 @@ fn again() {
 #[test]
 fn logins() {
     let (im, ji) = (Imap::start(), jira());
-    let mut c = Channel::start(Setup { state: Some(json!({})), pass: "wrong-pass", ..setup("login-mail", &im, &ji.url) });
-    assert!(until(5000, || c.status()["connection"].as_str().unwrap().contains("check the app password"))); assert!(until(3000, || c.len() == 1) && c.event(0).1["kind"] == "status");
-    println!("ok   wrong app password: {}", c.status()["connection"]); assert!(!c.status().to_string().contains("wrong-pass"));
-    let env = fs::read_to_string(c.dir.join(".env")).unwrap(); fs::write(c.dir.join(".env"), env.replace("wrong-pass", PASS)).unwrap();
-    assert!(until(6000, || c.status()["connection"] == "connected")); println!("ok   a corrected .env connects without a restart"); c.stop();
+    let mut c = Channel::start(Setup { state: Some(json!({})), token: None, ..setup("login-none", &im, &ji.url) });
+    assert!(until(5000, || c.status()["connection"] == "waits for the login: run mail-channel login")); sleep(ms(2300)); assert_eq!(c.len(), 0);
+    let o = Command::new(env!("CARGO_BIN_EXE_mail-channel")).arg("status").env("MAIL_CHANNEL_DIR", &c.dir).output().unwrap(); assert!(String::from_utf8_lossy(&o.stdout).starts_with("stuck: mailbox: waits for the login: run mail-channel login\n"));
+    let o = Command::new(env!("CARGO_BIN_EXE_mail-channel")).arg("catch-up").env("MAIL_CHANNEL_DIR", &c.dir).output().unwrap(); assert!(o.status.success() && String::from_utf8_lossy(&o.stderr).contains("asked;"), "{o:?}");
+    println!("ok   without a login: it says so, no event, no request");
+    im.put_at(gh(9500, "kim", AUTHOR, "yesterday").raw(), now() - 2 * 86400); c.stop();
+    // a mailbox with a password, and a mail server that writes its name
+    let gm = |pass: &str, state| Setup { state, token: None, extra: json!({"mailbox": {"host": "127.0.0.1", "port": im.port, "secure": false, "user": "me@corp.example", "login": "password", "auth_server": "mx.mail.example"}}), jira_pass: Box::leak(format!("x\nGMAIL_APP_PASSWORD={pass}").into_boxed_str()), ..setup("login-password", &im, &ji.url) };
+    let mut c = Channel::start(gm("wrong-pass", Some(json!({"mailbox": "old me INBOX", "uidValidity": 7, "lastUid": 99}))));
+    assert!(until(5000, || c.status()["connection"] == "login failed: set GMAIL_APP_PASSWORD in .env")); assert!(until(3000, || c.len() == 1) && c.event(0).1["kind"] == "status" && !c.status().to_string().contains("wrong-pass"));
+    let named = |t: &str, server: &str| gh(9500, "kim", AUTHOR, t).with(|m| m.ar = vec![format!("{server}; dkim=pass header.i=@github.com header.s=pf2026 header.b=abc; spf=pass (mail.example: domain of noreply@github.com) smtp.mailfrom=noreply@github.com")]).raw();
+    im.put(named("another server", "mx.evil.example")); im.put(gh(9500, "kim", AUTHOR, "no name").raw()); im.put(named("the right server", "mx.mail.example"));
+    let env = fs::read_to_string(c.dir.join(".env")).unwrap(); fs::write(c.dir.join(".env"), env.replace("wrong-pass", "abcd efgh")).unwrap();
+    assert!(until(6000, || c.status()["connection"] == "connected")); assert!(until(3000, || c.len() == 2)); sleep(ms(300)); assert!(c.len() == 2 && c.event(1).0.contains("the right server"));
+    println!("ok   a mailbox with a password: refused, corrected without a restart; after a change of the mailbox its last day is read"); c.stop();
     let mut c = Channel::start(Setup { state: Some(json!({})), jira_pass: "wrong", ..setup("login-jira", &im, &ji.url) }).connected();
     let n = ji.seen.lock().unwrap().len();
     im.put(jm("Lee", "Commented", "CBRD-1", "a").raw()); im.put(jm("Lee", "Commented", "CBRD-3", "b").raw()); assert!(until(4000, || c.len() == 2));
     assert!((0..2).all(|i| c.event(i).0.starts_with("내 이슈인지 확인 못 함"))); assert_eq!(ji.seen.lock().unwrap().len(), n + 1); assert!(c.status()["jira_login"].as_str().unwrap().contains("401"));
     println!("ok   refused Jira login: delivered with the note, one request, {}", c.status()["jira_login"]); c.stop();
-    let mut c = Channel::start(Setup { state: Some(json!({})), pass: "", ..setup("login-empty", &im, &ji.url) }); assert!(until(3000, || c.status()["connection"].as_str().unwrap().contains("empty"))); c.stop();
     let k = im.said.lock().unwrap().len();
     let mut c = Channel::start(Setup { state: Some(json!({})), on: false, ..setup("off", &im, &ji.url) }); sleep(ms(500));
     assert!(c.status()["connection"].as_str().unwrap().starts_with("off") && im.said.lock().unwrap().len() == k); println!("ok   without MAIL_CHANNEL=1 it does not connect"); c.stop();
@@ -501,7 +558,7 @@ fn hooks() {
     fs::create_dir_all(&skill).unwrap(); fs::create_dir_all(&orch).unwrap(); fs::write(skill.join("SKILL.md"), "x").unwrap(); fs::write(dir.join("secret"), "x").unwrap();
     fs::write(orch.join("orchestrator"), "session=the lead\nref=ab12cd\nhc=t1\n").unwrap();
     let p = |f: &str| dir.join(f).display().to_string();
-    fs::write(dir.join("config.json"), json!({"imap": {"host": "h", "user": "u"}, "auth_server": "a", "tag_address": "t", "github": {"login": "l", "name": "n"}, "jira": {"url": "u", "from": "f", "user": "u", "name": "n"}}).to_string()).unwrap();
+    fs::write(dir.join("config.json"), json!({"mailbox": {"host": "h", "user": "u", "login": "oauth"}, "oauth": {"authority": "a", "client_id": "c"}, "github": {"login": "l", "name": "n"}, "jira": {"url": "u", "from": "f", "user": "u", "name": "n"}}).to_string()).unwrap();
     let run = |what: &str, input: &str, root: &str| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_mail-channel")).args(["hook", what, root]).env("MAIL_CHANNEL_DIR", &dir).stdin(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
         let _ = c.stdin.take().unwrap().write_all(input.as_bytes()); c.wait().unwrap().code().unwrap()
@@ -545,6 +602,43 @@ fn daily_clear() {
     im.put(gh(9500, "kim", AUTHOR, "just before the clear").raw()); assert!(until(3000, || c.len() == 2)); fs::write(dir.join("rest"), "idle").unwrap(); sleep(ms(6500)); assert_eq!(typed(), "", "an event came before the /clear");
     c.sent(1); assert!(until(9000, || typed() == "send t9 /clear|\n"), "{}", typed()); println!("ok   then one /clear");
     fs::write(dir.join("marks"), "clear\n").unwrap(); assert!(until(3000, || c.status()["events_since_clear"] == 0)); sleep(ms(2500)); assert_eq!(typed().lines().count(), 1); println!("ok   and not a second one"); c.stop();
+}
+
+#[test]
+fn tokens() {
+    use std::os::unix::fs::PermissionsExt;
+    let (ex, ji) = (Imap::start(), jira()); let te = tenant(&ex);
+    // the stored access token is refused: a new one comes with the refresh token
+    ex.tokens.lock().unwrap()[0] = "nobody".into();
+    let mut c = Channel::start(Setup { state: Some(json!({})), extra: json!({"oauth": {"authority": te.url, "client_id": "client-1"}}), ..setup("tokens", &ex, &ji.url) }).connected(); let dir = c.dir.clone();
+    assert_eq!(te.n.load(SeqCst), 1); println!("ok   a refused access token: a new one at once");
+    let uid = |c: &mut Channel| c.status()["last_uid"].as_u64().unwrap();
+    ex.put(gh(9500, "kim", AUTHOR, "for the bot").with(|m| m.head[0] = "X-GitHub-Recipient: ci-bot".into()).raw()); assert!(until(3000, || uid(&mut c) == 1)); assert_eq!(c.len(), 0); println!("ok   a mail for another GitHub account: out");
+    ex.expire(); assert!(until(6000, || te.n.load(SeqCst) == 2)); ex.put(gh(9500, "kim", AUTHOR, "after the end of the token").raw()); assert!(until(6000, || c.len() == 1), "{}", c.status()); assert_eq!(uid(&mut c), 2); println!("ok   the token ends in IDLE: a new one, no mail lost");
+    let f = dir.join("token.json"); let t: Value = serde_json::from_str(&fs::read_to_string(&f).unwrap()).unwrap(); assert!(t["refresh_token"] == "REFRESH2" && fs::metadata(&f).unwrap().permissions().mode() & 0o777 == 0o600); println!("ok   the new refresh token is stored, mode 600");
+    assert!(ex.said.lock().unwrap().iter().all(|x| ["AUTHENTICATE", "EXAMINE", "UID FETCH", "IDLE", "NOOP"].iter().any(|k| x.starts_with(k)) && (!x.contains("BODY[")) ), "read-only, and every text with PEEK");
+    // refused: said one time, asked one time
+    te.refuse.store(true, SeqCst); let asked = te.asked.lock().unwrap().len(); ex.expire();
+    assert!(until(8000, || c.status()["connection"] == "login failed: run mail-channel login")); assert!(until(3000, || c.len() == 2) && c.event(1).0.contains("run mail-channel login") && c.event(1).0.contains("invalid_grant AADSTS70043") && !c.event(1).0.contains("me@corp"));
+    sleep(ms(2500)); assert_eq!(te.asked.lock().unwrap().len(), asked + 1); assert_eq!(c.len(), 2);
+    let run = |a: &[&str]| Command::new(env!("CARGO_BIN_EXE_mail-channel")).args(a).env("MAIL_CHANNEL_DIR", &dir).stdin(Stdio::null()).output().unwrap();
+    let o = run(&["status"]); assert!(o.status.code() == Some(1) && String::from_utf8_lossy(&o.stdout).starts_with("stuck: mailbox: login failed: run mail-channel login\n"), "{o:?}");
+    println!("ok   a refused token: said one time, asked one time");
+    // the user signs in again: no restart
+    te.refuse.store(false, SeqCst); te.wait.store(2, SeqCst); let o = run(&["login"]); let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(o.status.success() && text.contains("https://login.example/device") && text.contains("ABC-123") && text.contains("The mailbox opens"), "{text}"); assert!(!text.contains("ACCESS") && !text.contains("REFRESH") && !text.contains("DEVICE"));
+    assert!(until(6000, || c.status()["connection"] == "connected")); println!("ok   login with a code, and the server goes on without a restart");
+    let o = run(&["find"]); let t = String::from_utf8_lossy(&o.stdout); assert!(o.status.success() && t.contains("folder \"INBOX\"") && t.contains("folder \"Git Hub\""), "{o:?}"); println!("ok   find: folders and the origin of the newest mail");
+    let log = fs::read_to_string(dir.join("stderr.log")).unwrap() + &c.status().to_string(); assert!(!log.contains("ACCESS") && !log.contains("REFRESH") && !log.contains("me@corp")); c.stop();
+}
+
+/// The login server gives tokens, but the mail server takes none of them (IMAP is off for the account): no loop of questions.
+#[test]
+fn token_without_mailbox() {
+    let (ex, other, ji) = (Imap::start(), Imap::start(), jira()); let te = tenant(&other); ex.tokens.lock().unwrap().clear();
+    let mut c = Channel::start(Setup { state: Some(json!({})), extra: json!({"oauth": {"authority": te.url, "client_id": "client-1"}}), ..setup("tokens-refused", &ex, &ji.url) });
+    assert!(until(5000, || c.status()["connection"] == "login failed: run mail-channel login")); sleep(ms(5000));
+    let n = te.asked.lock().unwrap().len(); assert_eq!((n, c.len()), (1, 1), "one renewal, one event"); println!("ok   the mail server takes no token: one renewal, one event"); c.stop();
 }
 
 /// Servers for a session that a person starts: MAIL_CHANNEL_DIR=<target/tmp/by-hand>. Each line of `trigger` there is the text of a mail on my PR; `stop` ends it.

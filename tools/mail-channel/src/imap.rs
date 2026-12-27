@@ -85,17 +85,23 @@ pub struct Imap { io: Box<dyn Rw>, buf: Vec<u8>, tag: u32, /** an EXISTS came th
 const ANSWER: Duration = Duration::from_secs(60);
 const LITERAL_MAX: usize = 1 << 26;
 
+pub enum Login<'a> { Password(&'a str), Bearer(&'a str) }
+pub fn quote(s: &str) -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) }
+
 impl Imap {
-    pub fn open(host: &str, port: u16, secure: bool, user: &str, pass: &str) -> Res<Imap> {
+    pub fn open(host: &str, port: u16, secure: bool, user: &str, login: &Login) -> Res<Imap> {
         let mut c = Imap { io: connect(host, port, secure)?, buf: vec![], tag: 0, news: false };
         let hello = c.response(Instant::now() + ANSWER)?.ok_or(Error::Other("no greeting".into()))?;
         if !hello.text.starts_with("* OK") { return other(format!("greeting: {}", hello.text)); }
-        let quote = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
-        match c.command(&format!("LOGIN {} {}", quote(user), quote(pass))) {
+        let (secret, r) = match login {
+            Login::Password(p) => (*p, c.command(&format!("LOGIN {} {}", quote(user), quote(p)))),
+            Login::Bearer(t) => (*t, c.command(&format!("AUTHENTICATE XOAUTH2 {}", base64(format!("user={user}\x01auth=Bearer {t}\x01\x01").as_bytes())))),
+        };
+        match r {
             Ok(_) => Ok(c),
-            // a server that is busy also says NO: only the other refusals are about the password
-            Err(Error::Other(s)) if s.starts_with("NO") && !["UNAVAILABLE", "LIMIT", "INUSE"].iter().any(|w| s.contains(w)) => Err(Error::Login(s.replace(pass, "***"))),
-            Err(e) => other(e.to_string().replace(pass, "***")),
+            // a server that is busy also says NO: only the other refusals are about the login
+            Err(Error::Other(s)) if s.starts_with("NO") && !["UNAVAILABLE", "LIMIT", "INUSE"].iter().any(|w| s.contains(w)) => Err(Error::Login(s.replace(secret, "***"))),
+            Err(e) => other(e.to_string().replace(secret, "***")),
         }
     }
 
@@ -148,6 +154,8 @@ impl Imap {
                 let rest = rest.trim_start();
                 return if rest.starts_with("OK") { Ok(all) } else { other(rest) };
             }
+            // the reason of a refused XOAUTH2 comes as a question; an empty line ends it
+            if r.text.starts_with('+') { self.write("\r\n")?; }
             all.push(r);
         }
     }
@@ -189,15 +197,17 @@ fn base64(b: &[u8]) -> String {
     }).collect()
 }
 
-/// GET with a login; HTTP/1.0, so that the body comes in one piece. Follows no redirection.
-pub fn http_get(url: &str, user: &str, pass: &str) -> Res<(u16, Vec<u8>)> {
+/// GET with a login, or POST of a form; HTTP/1.0, so that the body comes in one piece. Follows no redirection.
+pub fn http(url: &str, login: Option<(&str, &str)>, form: Option<&str>) -> Res<(u16, Vec<u8>)> {
     let (scheme, rest) = url.split_once("://").ok_or(Error::Other("not a URL".into()))?;
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
     let secure = scheme == "https";
     let (name, port) = host.split_once(':').map_or((host, if secure { 443 } else { 80 }), |(h, p)| (h, p.parse().unwrap_or(0)));
     let mut io = connect(name, port, secure)?;
-    let login = base64(format!("{user}:{pass}").as_bytes());
-    io.write_all(format!("GET /{path} HTTP/1.0\r\nHost: {host}\r\nAuthorization: Basic {login}\r\nAccept: application/json\r\nConnection: close\r\n\r\n").as_bytes())?;
+    let login = login.map_or(String::new(), |(u, p)| format!("Authorization: Basic {}\r\n", base64(format!("{u}:{p}").as_bytes())));
+    let kind = form.map_or(String::new(), |f| format!("Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n", f.len()));
+    let verb = if form.is_some() { "POST" } else { "GET" };
+    io.write_all(format!("{verb} /{path} HTTP/1.0\r\nHost: {host}\r\n{login}{kind}Accept: application/json\r\nConnection: close\r\n\r\n{}", form.unwrap_or("")).as_bytes())?;
     io.flush()?;
     let (end, mut all, mut chunk) = (Instant::now() + Duration::from_secs(10), vec![], [0; 16384]);
     loop {

@@ -227,7 +227,7 @@ fn jql(app: &App, q: &str, fields: &str) -> Res<Vec<Value>> {
     let (env, _) = app.env();
     let (Some(u), Some(p)) = (env.get("JIRA_USER").filter(|u| !u.is_empty()), env.get("JIRA_PASS").filter(|p| !p.is_empty())) else { return Err("jira: no login in .env".into()) };
     let q: String = q.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-    let (code, b) = imap::http_get(&format!("{}/rest/api/2/search?maxResults=100&fields={fields}&jql={q}", app.cfg.jira_url), u, p).map_err(|e| format!("jira: {e}"))?;
+    let (code, b) = imap::http(&format!("{}/rest/api/2/search?maxResults=100&fields={fields}&jql={q}", app.cfg.jira_url), Some((u, p)), None).map_err(|e| format!("jira: {e}"))?;
     if code != 200 { return Err(format!("jira: HTTP {code}")); }
     let v: Value = serde_json::from_slice(&b).map_err(|e| format!("jira: {e}"))?;
     Ok(list(&v, "/issues").to_vec())

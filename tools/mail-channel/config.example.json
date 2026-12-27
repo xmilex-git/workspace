@@ -1,12 +1,15 @@
 {
-  "imap": {
-    "host": "imap.mail.example",
-    "port": 993,
-    "user": "me@mail.example",
-    "mailbox": "INBOX"
+  "mailbox": {
+    "host": "outlook.office365.com",
+    "user": "me@corp.example",
+    "folder": "INBOX",
+    "login": "oauth",
+    "auth_server": ""
   },
-  "auth_server": "mx.mail.example",
-  "tag_address": "me+some-secret-tag@mail.example",
+  "oauth": {
+    "authority": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000",
+    "client_id": "00000000-0000-0000-0000-000000000000"
+  },
   "github": {
     "login": "octo-me",
     "name": "Octo Me",
@@ -22,9 +25,11 @@
     "from": "jira@tracker.example",
     "user": "me-jira",
     "name": "Me, Octo",
-    "dkim_domain": "",
     "private_projects": [
       "SEC-"
-    ]
+    ],
+    "proof": {
+      "X-MS-Exchange-Organization-AuthAs": "Internal"
+    }
   }
 }
