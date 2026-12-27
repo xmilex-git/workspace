@@ -89,6 +89,8 @@ Read the code at the exact sha (`tools/code-index/code-index <worktree> body|cal
 - One step is the code between two acquire/release points of the protection.
   - An access without protection is its own step.
   - An atomic operation is one step. A CAS is one, a load and then a store are two.
+  - If callers of one function must do two things in an order, make them two steps and list every caller in the map. One step hides the caller with the wrong order. Add a mutant with that order. (P107)
+  - For each variable that other code reads, write a property about what that reader does with it, not only about who sets it. (P107)
   - A condition wait is two steps: release and sleep, wake and acquire again.
   - A step that is too coarse hides races. Justify each boundary in the column "One step because".
 - Name each row at `file:function` and symbol. A row without a place in the code is an invention: delete it or make it a claim.

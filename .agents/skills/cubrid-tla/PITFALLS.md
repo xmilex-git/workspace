@@ -403,3 +403,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P106 — the state set of the inductive cfg stopped every other cfg at "Starting..."
 - Case (reason): TLC evaluates constant-level definitions of arity 0 before the initial states, also those that the cfg never uses.
 - Case (2026-12-24, PR #9418 holder-list): `HLists` and `WLists`, the lists of every IndInv state, stood in `LockHolders.tla`. The main cfg had finished in 22 s before; with them it stayed at "Starting..." for more than 90 s, and so did three other cfgs. In `LockHoldersInd.tla`, which EXTENDS the spec, only the inductive cfg pays for them (80 s), and the main cfg takes 4 s.
+
+### P107 — a model passed twice while the build had a defect in the state it modeled
+- Case (reason): a step that joins two actions cannot show their wrong order, and a variable without a property about its reader can stay wrong.
+- Case (2026-12-27, CBRD-29448, PR #9574): the model had `kept` (`lock_group::m_interrupted`), but no property said that it refuses locks. After an error that a function handled, it stayed set and later rows got wrong values (0823fcacd9). The step `O_close` also took the worker's error and closed the section in one step. `parallel_scan_merge_multi ()` closed first, and the next statement was cancelled in 23 of 23 runs (07d9927c44). A reviewer found both. `NoRefusalWithoutInterrupt` and the step `O_take`, with a mutant for each, reject both heads.

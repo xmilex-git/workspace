@@ -26,7 +26,7 @@ NestDone == pc[Nest] = "Done"
 Hidden == /\ UNCHANGED i
           /\ \/ ~NestDone /\ (N_start \/ N_open \/ N_join \/ N_clear \/ N_close \/ N_report \/ \E w \in Inner : I_start(w) \/ I_look(w))
              \/ NestDone /\ \E w \in Workers \ {Nest} : W_start(w) \/ (W_look(w) /\ ~Found(w))
-             \/ O_wait \/ (NestDone /\ O_join)
+             \/ O_wait \/ (NestDone /\ (O_join \/ O_take))
 TSpec == TInit /\ [][Logged \/ Hidden]_TVars
 TraceNotDone == i < Len(Log)
 =============================================================================

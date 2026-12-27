@@ -35,7 +35,7 @@ CONSTANTS Workers, Inner, Nest, Opener, User, Units, MaxCancel, Mutant
 ASSUME Assm == /\ Nest \in Workers
                /\ Mutant \in {"none", "first_clears", "never_clears", "always_clears", "clears_before_join",
                               "inner_clears", "clears_unanswered", "cancel_hides_error", "no_done_on_cancel",
-                              "nested_clears"}
+                              "nested_clears", "mark_stays", "closes_first"}
 
 (* --algorithm PxCancel
 variables
@@ -72,11 +72,12 @@ define
                     /\ kept \/ Mutant = "always_clears"
                     /\ failed \/ Mutant \in {"clears_unanswered", "always_clears"}
                     /\ Mutant # "never_clears"
-  Failed == ~ended /\ \E w \in Workers : res[w] \in {"intr", "real"}
   EveryLookStops == ~ranOn
   NoLostCancel == ~lost
   NoStaleCancel == ~stale
   RealErrorStays == pc[Opener] = "O_next" /\ (\E w \in Workers : res[w] = "real") /\ ~ended => err = "real"
+  \* lock_group::abort_reason () refuses each lock request while kept holds: only while there is an interrupt
+  NoRefusalWithoutInterrupt == kept => intr
   Finishes == <>(pc[Opener] = "Done")
   \* witnesses: each must be reachable
   NotAllStopped == ~(\A w \in All : res[w] = "intr")
@@ -97,6 +98,18 @@ macro section_look() begin
     if live then ranOn := TRUE end if;
     left[self] := left[self] - 1;
     if left[self] = 0 then res[self] := "ok" end if;
+  end if;
+end macro;
+
+\* the first error of the workers becomes the opener's, unless it ended the scan early
+macro take_error() begin
+  if ~ended then
+    if (\E w \in Workers : res[w] = "real")
+       /\ (Mutant = "cancel_hides_error" => \A w \in Workers : res[w] # "intr") then
+      err := "real";
+    elsif \E w \in Workers : res[w] = "intr" then
+      err := "intr";
+    end if;
   end if;
 end macro;
 
@@ -127,13 +140,15 @@ begin
     await \A w \in Inner : res[w] # "run";
   \* task_manager::clear_interrupt () and run_jobs () step 6 below an outer section: an error of its own raised the
   \* interrupt and is answered here; a cancel is for the outer section too. A cancel that comes after the own error and
-  \* before this step cannot be told from it, and goes with it (as on develop): live ends.
+  \* before this step cannot be told from it, and goes with it (as on develop): live ends. The mark goes too
+  \* (lock_group::clear_interrupt ()): the function may handle the error and go on, and the mark refuses its locks.
   N_clear:
     if innerErr = "real" then
       intr := FALSE;
       live := FALSE;
-    elsif innerErr = "intr" then
-      if Mutant = "nested_clears" then intr := FALSE else kept := TRUE end if;
+      if Mutant # "mark_stays" then kept := FALSE end if;
+    elsif innerErr = "intr" /\ Mutant = "nested_clears" then
+      intr := FALSE;
     end if;
   \* dead-ok: a nested close is never the last (the opener joins this thread first): `intr' = FALSE` is `mutant-inner-clears` only
   N_close:
@@ -179,23 +194,22 @@ begin
     if Mutant # "clears_before_join" then
       await \A w \in Workers : res[w] # "run" /\ (Mutant = "no_done_on_cancel" => res[w] # "intr");
     end if;
+  \* the opener takes the error of a worker into its own context (parallel_scan::manager::next (), the statistics scan)
+  O_take:
+    if Mutant # "closes_first" then take_error () end if;
   \* dead-ok: the opener's close is always the last (px_worker_manager.cpp release_workers () after wait_workers ()): no other branch for kept
   O_close:
-    if Clears (Failed) \/ (jobs /\ \E w \in Workers : res[w] = "real") then
+    \* a worker found the interrupt of an inner error, and no look found a cancel that came after it: the end of the
+    \* statement clears that one (qexec_execute_query ()), as one that comes after the close
+    if err = "intr" /\ intr /\ ~kept then fresh := TRUE end if;
+    if Clears (err # "none") \/ (jobs /\ \E w \in Workers : res[w] = "real") then
       intr := FALSE;                      \* the section's end, or run_jobs () step 6
     end if;
+    if err # "none" then live := FALSE end if;     \* answered by the error
     if sections = 1 then kept := FALSE end if;
     sections := sections - 1;
-    if ~ended then
-      if (\E w \in Workers : res[w] = "real")
-         /\ (Mutant = "cancel_hides_error" => \A w \in Workers : res[w] # "intr") then
-        err := "real";
-        live := FALSE;
-      elsif \E w \in Workers : res[w] = "intr" then
-        err := "intr";
-        live := FALSE;
-      end if;
-    end if;
+    \* dead-ok: `mutant-closes-first` only: the statistics scan before the correction
+    if Mutant = "closes_first" then take_error () end if;
   \* the opener's next look: the cleanup of a failed statement, or more rows of one that goes on
   \* dead-ok: `stale' = TRUE` and `lost' = TRUE`: the ghosts of the violations of C2 and C3; dead because both hold
   O_look:
@@ -254,11 +268,12 @@ Clears(failed) == /\ sections = 1 \/ Mutant = "inner_clears"
                   /\ kept \/ Mutant = "always_clears"
                   /\ failed \/ Mutant \in {"clears_unanswered", "always_clears"}
                   /\ Mutant # "never_clears"
-Failed == ~ended /\ \E w \in Workers : res[w] \in {"intr", "real"}
 EveryLookStops == ~ranOn
 NoLostCancel == ~lost
 NoStaleCancel == ~stale
 RealErrorStays == pc[Opener] = "O_next" /\ (\E w \in Workers : res[w] = "real") /\ ~ended => err = "real"
+
+NoRefusalWithoutInterrupt == kept => intr
 Finishes == <>(pc[Opener] = "Done")
 
 NotAllStopped == ~(\A w \in All : res[w] = "intr")
@@ -361,16 +376,15 @@ N_clear == /\ pc[Nest] = "N_clear"
            /\ IF innerErr = "real"
                  THEN /\ intr' = FALSE
                       /\ live' = FALSE
-                      /\ kept' = kept
-                 ELSE /\ IF innerErr = "intr"
-                            THEN /\ IF Mutant = "nested_clears"
-                                       THEN /\ intr' = FALSE
-                                            /\ kept' = kept
-                                       ELSE /\ kept' = TRUE
-                                            /\ intr' = intr
+                      /\ IF Mutant # "mark_stays"
+                            THEN /\ kept' = FALSE
                             ELSE /\ TRUE
-                                 /\ UNCHANGED << intr, kept >>
-                      /\ live' = live
+                                 /\ kept' = kept
+                 ELSE /\ IF innerErr = "intr" /\ Mutant = "nested_clears"
+                            THEN /\ intr' = FALSE
+                            ELSE /\ TRUE
+                                 /\ intr' = intr
+                      /\ UNCHANGED << kept, live >>
            /\ pc' = [pc EXCEPT ![Nest] = "N_close"]
            /\ UNCHANGED << jobs, sections, started, innerOpen, innerErr, left, 
                            res, ended, err, cancels, ranOn, lost, stale, fresh >>
@@ -467,36 +481,64 @@ O_join == /\ pc[Opener] = "O_join"
           /\ IF Mutant # "clears_before_join"
                 THEN /\ \A w \in Workers : res[w] # "run" /\ (Mutant = "no_done_on_cancel" => res[w] # "intr")
                 ELSE /\ TRUE
-          /\ pc' = [pc EXCEPT ![Opener] = "O_close"]
+          /\ pc' = [pc EXCEPT ![Opener] = "O_take"]
           /\ UNCHANGED << jobs, intr, kept, sections, started, innerOpen, 
                           innerErr, left, res, ended, err, live, cancels, 
                           ranOn, lost, stale, fresh >>
 
+O_take == /\ pc[Opener] = "O_take"
+          /\ IF Mutant # "closes_first"
+                THEN /\ IF ~ended
+                           THEN /\ IF (\E w \in Workers : res[w] = "real")
+                                      /\ (Mutant = "cancel_hides_error" => \A w \in Workers : res[w] # "intr")
+                                      THEN /\ err' = "real"
+                                      ELSE /\ IF \E w \in Workers : res[w] = "intr"
+                                                 THEN /\ err' = "intr"
+                                                 ELSE /\ TRUE
+                                                      /\ err' = err
+                           ELSE /\ TRUE
+                                /\ err' = err
+                ELSE /\ TRUE
+                     /\ err' = err
+          /\ pc' = [pc EXCEPT ![Opener] = "O_close"]
+          /\ UNCHANGED << jobs, intr, kept, sections, started, innerOpen, 
+                          innerErr, left, res, ended, live, cancels, ranOn, 
+                          lost, stale, fresh >>
+
 O_close == /\ pc[Opener] = "O_close"
-           /\ IF Clears (Failed) \/ (jobs /\ \E w \in Workers : res[w] = "real")
+           /\ IF err = "intr" /\ intr /\ ~kept
+                 THEN /\ fresh' = TRUE
+                 ELSE /\ TRUE
+                      /\ fresh' = fresh
+           /\ IF Clears (err # "none") \/ (jobs /\ \E w \in Workers : res[w] = "real")
                  THEN /\ intr' = FALSE
                  ELSE /\ TRUE
                       /\ intr' = intr
+           /\ IF err # "none"
+                 THEN /\ live' = FALSE
+                 ELSE /\ TRUE
+                      /\ live' = live
            /\ IF sections = 1
                  THEN /\ kept' = FALSE
                  ELSE /\ TRUE
                       /\ kept' = kept
            /\ sections' = sections - 1
-           /\ IF ~ended
-                 THEN /\ IF (\E w \in Workers : res[w] = "real")
-                            /\ (Mutant = "cancel_hides_error" => \A w \in Workers : res[w] # "intr")
-                            THEN /\ err' = "real"
-                                 /\ live' = FALSE
-                            ELSE /\ IF \E w \in Workers : res[w] = "intr"
-                                       THEN /\ err' = "intr"
-                                            /\ live' = FALSE
-                                       ELSE /\ TRUE
-                                            /\ UNCHANGED << err, live >>
+           /\ IF Mutant = "closes_first"
+                 THEN /\ IF ~ended
+                            THEN /\ IF (\E w \in Workers : res[w] = "real")
+                                       /\ (Mutant = "cancel_hides_error" => \A w \in Workers : res[w] # "intr")
+                                       THEN /\ err' = "real"
+                                       ELSE /\ IF \E w \in Workers : res[w] = "intr"
+                                                  THEN /\ err' = "intr"
+                                                  ELSE /\ TRUE
+                                                       /\ err' = err
+                            ELSE /\ TRUE
+                                 /\ err' = err
                  ELSE /\ TRUE
-                      /\ UNCHANGED << err, live >>
+                      /\ err' = err
            /\ pc' = [pc EXCEPT ![Opener] = "O_look"]
            /\ UNCHANGED << jobs, started, innerOpen, innerErr, left, res, 
-                           ended, cancels, ranOn, lost, stale, fresh >>
+                           ended, cancels, ranOn, lost, stale >>
 
 O_look == /\ pc[Opener] = "O_look"
           /\ IF intr
@@ -526,7 +568,8 @@ O_next == /\ pc[Opener] = "O_next"
                           innerErr, left, res, ended, err, live, cancels, 
                           ranOn, lost, stale, fresh >>
 
-opener == O_open \/ O_wait \/ O_join \/ O_close \/ O_look \/ O_next
+opener == O_open \/ O_wait \/ O_join \/ O_take \/ O_close \/ O_look
+             \/ O_next
 
 U_cancel == /\ pc[User] = "U_cancel"
             /\ IF cancels < MaxCancel
@@ -572,15 +615,16 @@ Termination == <>(\A self \in ProcSet: pc[self] = "Done")
 \* END TRANSLATION
 
 \* ---- the inductive invariant (step 6) ----
-Open == pc[Opener] \in {"O_wait", "O_join", "O_close"}
+Open == pc[Opener] \in {"O_wait", "O_join", "O_take", "O_close"}
 Closed == pc[Opener] \in {"O_look", "O_next", "Done"}
+Taken == pc[Opener] = "O_close" \/ Closed
 NestOpen == pc[Nest] \in {"N_join", "N_clear", "N_close"}
 PcOK == /\ pc \in [ProcSet -> {"W_start", "W_look", "N_start", "N_open", "N_join", "N_clear", "N_close", "N_report", "I_start",
-                              "I_look", "O_open", "O_wait", "O_join", "O_close", "O_look", "O_next", "U_cancel", "Done"}]
+                              "I_look", "O_open", "O_wait", "O_join", "O_take", "O_close", "O_look", "O_next", "U_cancel", "Done"}]
         /\ \A w \in Workers \ {Nest} : pc[w] \in {"W_start", "W_look", "Done"}
         /\ pc[Nest] \in {"N_start", "N_open", "N_join", "N_clear", "N_close", "N_report", "Done"}
         /\ \A w \in Inner : pc[w] \in {"I_start", "I_look", "Done"}
-        /\ pc[Opener] \in {"O_open", "O_wait", "O_join", "O_close", "O_look", "O_next", "Done"}
+        /\ pc[Opener] \in {"O_open", "O_wait", "O_join", "O_take", "O_close", "O_look", "O_next", "Done"}
         /\ pc[User] \in {"U_cancel", "Done"}
 SectionsOK == sections = (IF Open THEN 1 ELSE 0) + (IF NestOpen THEN 1 ELSE 0)
 StartedOK == /\ started <=> pc[Opener] # "O_open"
@@ -595,19 +639,18 @@ WorkersOK == /\ \A w \in All : pc[w] \in {"W_start", "I_start"} => res[w] = "run
              /\ innerErr = "none" <=> \A w \in Inner : res[w] \in {"run", "ok"}
              /\ innerErr # "none" => \E w \in Inner : res[w] = innerErr
 JoinOK == /\ pc[Nest] \in {"N_clear", "N_close", "N_report", "Done"} => \A w \in Inner : res[w] # "run"
-          /\ (pc[Opener] = "O_close" \/ Closed) => \A w \in Workers : res[w] # "run"
+          /\ (pc[Opener] \in {"O_take", "O_close"} \/ Closed) => \A w \in Workers : res[w] # "run"
 EndedOK == /\ jobs => ~ended
            /\ pc[Opener] \in {"O_open", "O_wait"} => ~ended
-ErrOK == /\ ~Closed => err = "none"
-         /\ pc[Opener] = "O_look" /\ ended => err = "none"
-         /\ Closed /\ ~ended /\ (\E w \in Workers : res[w] = "real") => err = "real"
-         /\ pc[Opener] = "O_look" /\ err = "none" /\ ~ended => \A w \in Workers : res[w] = "ok"
+ErrOK == /\ ~(Taken) => err = "none"
+         /\ pc[Opener] \in {"O_close", "O_look"} /\ ended => err = "none"
+         /\ Taken /\ ~ended /\ (\E w \in Workers : res[w] = "real") => err = "real"
+         /\ pc[Opener] \in {"O_close", "O_look"} /\ err = "none" /\ ~ended => \A w \in Workers : res[w] = "ok"
 CancelOK == /\ live /\ (Open \/ pc[Opener] = "O_look") => intr
             /\ live => pc[Opener] # "O_open"
             /\ fresh => Closed
             /\ pc[Opener] = "O_look" /\ err = "intr" /\ intr => fresh
-KeptOK == /\ kept => Open
-          /\ Open /\ (\E w \in All : res[w] = "intr") => kept
+KeptOK == kept => Open
 IndInv ==
   /\ TypeOK
   /\ PcOK
@@ -623,6 +666,7 @@ IndInv ==
   /\ NoLostCancel
   /\ NoStaleCancel
   /\ RealErrorStays
+  /\ NoRefusalWithoutInterrupt
 CInit == /\ Workers = {"w1", "w2", "n"} /\ Inner = {"x1", "x2"} /\ Nest = "n" /\ Opener = "L" /\ User = "u"
          /\ Units = 2 /\ MaxCancel = 2 /\ Mutant = "none"
 =============================================================================
