@@ -36,7 +36,12 @@ numbers, conditions, collections, regular expressions, serials and session varia
 - **D5. Templates for loops.** One body of a loop. The type, "can be NULL", "is constant" and the operation are template parameters, chosen one time before the first row.
   No macro makes a function. Bodies stay in the source file with a list of the instances; a header holds a body only when it must be inlined.
   For a row there is no virtual call, no pointer to a function and no test of what is the same in all rows.
-  Many instances are only for the loops that a measurement shows to be hot (the scan of a page, the load of a hash table). An ordinary function has two bodies: one row and a batch.
+  Many instances are only for the loops that a measurement shows to be hot: the scan of a page, the load and the probe of a hash table, the hash of a key.
+  An ordinary function has two bodies: one row and a batch.
+  - The instances are an explicit list of the combinations that occur. One general loop serves all others, so a missing instance costs time, never a result.
+  - The choice is made one time, at the link or at the open, and stands as a pointer in the state.
+  - A constant is brought to the right side before the loop (`5 < a` runs as `a > 5`), so no loop exists for a constant on the left where the operation allows it.
+  - "Can be NULL" is no parameter for cells of a fixed size: a word of rows is computed and the NULL bits are joined after it.
 - **D6. A row source is one file.** `rs_<name>.c` has its spec, its state, its functions and its row; a large one is cut into `rs_<name>_<part>.c`. It knows its children only as row sources. What two of them need (a hash table, sorted
   runs, a spill, a key as bytes) is a module of its own.
 - **D7. No abstraction for one user.** A part becomes a module, a parameter or a template when a second user is there or its issue is the next one. Else the plain code stays.
