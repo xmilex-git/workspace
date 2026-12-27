@@ -271,3 +271,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P50 — a cancel "in 5 ms" while the server ran on
 - Case (2026-12-27, CBRD-28985): `timeout -s INT 2 csql` ended 5 ms after the signal with no error text, and the table of stop times took it as the time of the server. On develop 60f8fbe6a6 one of these statements (a parallel scan with a correlated subquery) used the CPU for more than 90 s after the cancel. In the same script `killtran -i` got `1(ACTIVE)` as the index, printed its usage and ended nothing.
 - Source: scripts hang.sh and stop.sh of patches/CBRD-28985-scripts
+
+### P51 — a cancel was lost at a place that the list of the clears did not have
+- Case (2026-12-27, PR 9574 / CBRD-29448): the list of the places that clear `tdes->interrupt` came from a search for `logtb_set_tran_index_interrupt`. Its wrapper `xlogtb_set_interrupt (thread_p, false)` in `qexec_execute_query ()` was not in it. The TLA+ model had the same gap and passed. After the correction of the two listed places, 3 of 5 cancels on release still did not end. A `watch -l` on the flag showed the third place in its first run.
+- Source: scripts watch.sh and cancel.sh of patches/px-cancel-scripts
