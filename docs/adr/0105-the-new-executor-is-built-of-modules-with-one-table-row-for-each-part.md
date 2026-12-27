@@ -1,0 +1,46 @@
+# ADR 0105: the new executor is built of modules, with one table row for each part
+
+Date: 2026-12-27. Status: accepted (user, 2026-12-27). Scope: EPIC CBRD-28929, `src/query/exec` and what it adds elsewhere.
+
+## Context
+
+The user wants a structure in which a part can be changed or added in its place and the rest works on, so that the code is easy to maintain.
+
+Measured on the branch at edb29f352d. A function over a batch takes one loop and one row of a table: good. A step of a condition (`REX_LIKE`) is
+named in seven files: the enumerator, its shape, its check, its link, its emission, its two forms and its name in the dump. The walk over the wanted
+rows exists three times. Loops for the types are made by macros in one file and by templates in another. `rowset_expr_kernels.c` has 2,330 lines with
+numbers, conditions, collections, regular expressions, serials and session variables.
+
+## Decision
+
+- **D1. One job for a module.** A module is one header and its sources. The header says what the module does, who owns the memory and what a caller keeps
+  to. A caller reads the header only. A file has one reason to change; when a family of functions grows, it gets a file of its own.
+- **D2. Layers, in one direction.** formats of values (`rowset`) -> functions over a batch (`rowset_fn_*`, `rowset_numeric`, `rowset_string`) -> programs of
+  expressions (`rowset_expr*`) -> row sources (`rs_*`) -> the run of a statement (`qexec_*`). The plan (`xasl_plan_*`) stands beside them and knows only its
+  own bytes. No module includes one above it. The core of a function knows neither a rowset nor a plan.
+- **D3. One row for each part.** A type, a function, a step and a row source type are each described in one row of one table: what it takes and gives, its check,
+  its flags, its loops, its name in a dump, its words in a trace. All others read the row: the check of a plan, the link, the dump, the trace, the
+  compiler. There is no second `switch` over the same enumeration. A missing row stops the build.
+- **D4. One description of a type.** What the engine must know of a type in a batch stands in one traits structure: its format, how a cell is read and written, equality,
+  order, hash, sort key, the bytes of a list file. Joins, sorts, aggregates and spills take it from there and have no `switch` over types.
+- **D5. Templates for loops.** One body of a loop. The type, "can be NULL", "is constant" and the operation are template parameters, chosen one time before the first row.
+  No macro makes a function. Bodies stay in the source file with a list of the instances; a header holds a body only when it must be inlined.
+  For a row there is no virtual call, no pointer to a function and no test of what is the same in all rows.
+- **D6. A row source is one file.** `rs_<name>.c` has its spec, its state, its functions and its row. It knows its children only as row sources. What two of them need (a hash table, sorted
+  runs, a spill, a key as bytes) is a module of its own.
+- **D7. No abstraction for one user.** A part becomes a module, a parameter or a template when a second user is there or its issue is the next one. Else the plain code stays.
+- **D8. The structure costs no speed.** The instructions of the measured programs stay within 1 % when code moves. If they do not, the structure is corrected, not the number.
+
+## How it is checked
+
+- A unit item reads the includes of `src/query/exec` and fails when a module includes one above it (D2).
+- `static_assert` fixes the count of each table (D3).
+- **The proof of the structure**: a patch, kept with the tests, that adds one test function, one test type of step and one test row source. Each touches one source file, one
+  table row and the build list, and nothing else. A review counts the files that a new part touched; more than that is a finding.
+
+## Consequences
+
+The steps, the loops made by macros and the large kernel file are moved into this form before a second session writes functions, and before the first row source (CBRD-28934)
+is written: each later part copies what it finds. Moves are commits without a change of behavior.
+
+This replaces the rule of the first design that forbids templates and makes loops by including a macro file.

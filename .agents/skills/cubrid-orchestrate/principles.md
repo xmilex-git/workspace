@@ -116,6 +116,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **The new executor has no DB_VALUE at all.** Each type has a raw format, also NUMERIC, JSON, collections, LOB and objects, made
   after the way Oracle holds a value between operators, unless a fact or a measurement of CUBRID speaks against it. Each function has a batch form on raw values: no fetch, no DB_VALUE built and no allocation for a row. The one exception: the bind values of the request
   become raw values one time, at the open. A function with DB_VALUEs is a shell around the raw core, for the old executor until M7. [user 12-27]
+- **The structure of the new executor is ADR 0105**: layers in one direction, one table row for each type, function, step and row source, templates for
+  loops, no abstraction for one user. Each handoff names it; a review counts the files that a new part touched. [user 12-27]
 - **The trace of the new executor prints what Oracle prints**: the table of `DBMS_XPLAN.DISPLAY_CURSOR` with `ALLSTATS LAST`, with the same words,
   columns and definitions but without OMem and 1Mem, and below it "Tuning Info" in the shape of the SQL Monitor report. A row source is defined as in Oracle, so that
   the words fit. A cell whose number has another meaning stays empty. A statement on the old executor keeps the old trace. [user 12-27]
