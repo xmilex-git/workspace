@@ -118,6 +118,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
   become raw values one time, at the open. A function with DB_VALUEs is a shell around the raw core, for the old executor until M7. [user 12-27]
 - **The stored form of a value, temp and the hash of a key follow Oracle too, not only the executor**: one string of bytes for a value everywhere,
   comparable and hashable as it lies. Index, sort, join and grouping weigh more than arithmetic. Results and the display of a value do not change. [user 12-28]
+- **Measure a borrowed form in the way its origin uses it.** NUMERIC in base 100 looked slow only while the old executor turned it into binary and back. Without that it
+  won, and the user chose it. Unload and load is no argument against a change on disk before 11.5 is released. [user 12-28]
 - **The structure of the new executor is ADR 0105**: layers in one direction, one table row for each type, function, step and row source, templates for
   loops, no abstraction for one user. Each handoff names it; a review counts the files that a new part touched. [user 12-27]
 - **The trace of the new executor prints what Oracle prints**: the table of `DBMS_XPLAN.DISPLAY_CURSOR` with `ALLSTATS LAST`, with the same words,
