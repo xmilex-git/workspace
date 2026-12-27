@@ -108,6 +108,8 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
   every item while their call line in `oos_insert` (2404) ran 65 times in `test_oos` alone: GCC inlined them and gcov
   8 attributed nothing to their bodies. A planted line in `oos_insert_across_pages` first came out uncovered; through
   its call sites it selects 37 of 99 items.
+- Correction (2026-12-27): the notes files of both functions hold `.isra` clones, so P67 explains these counts. The call sites stay as the
+  way for a function that really has no counts of its own.
 
 ### P26 — fold items run on the ports of their lane
 - Case (2026-12-11, #697): `unit_tests/fold/CMakeLists.txt` has default ports (21500 / 22000) for a build that names
@@ -415,3 +417,11 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 - Case (2026-12-27, CBRD-28932): a shrink of the work buffers could free the group of the row in work. The correction got a test, and the
   mutant without the correction survived it: the test did not reach the place. A changed test killed the mutant.
 - Source: cbrd-28932
+
+### P67 — the coverage map lost the function clones of GCC
+- Case (2026-12-27, CBRD-28933, engine 82c27c06aa): GCC 8 marks a clone that it makes before the profile pass (`f.isra.0`) as artificial,
+  and gcov 8.3 leaves such a function out. The source function stays in the notes with the count 0, although its clone ran. The full unit
+  tree had 11,003 of them. In a map of six exec items, 203 functions of 191 source files were missing. The call sites (P22) hid it for
+  most: `rs_equal_to_constant` got its 4 items. For 6 functions the selection was wrong: `eval_compare_resolved` got 2 items through its
+  call sites, and 4 items run it. `unit-map` now clears the mark in the `.gcno` files before it runs the items.
+- Source: cbrd-28933

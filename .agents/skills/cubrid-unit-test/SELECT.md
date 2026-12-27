@@ -6,11 +6,12 @@ The tool is `tools/unit-select/unit-select`; the recipes are `just unit-map` and
 
 - `JOBS=8 WORKSPACE=<wt> just unit-build coverage` makes `build_unit_coverage`: optdebug code with `--coverage -fPIE`. Do not use the coverage preset: its `-O0` makes items time out, and a killed item writes no counters. (P17)
 - `WORKSPACE=<wt> just unit-map` runs `UNIT_JOBS` (8) items at a time. Each item writes its counters under its own `GCOV_PREFIX`. A fixture setup counts for each item that needs the fixture. (P39)
+- `just unit-map` counts a clone of GCC (`f.isra.0`, `f.part.0`) as its source function `f`. A map without the key `counted` is older and lost the clones: make a new full map. (P67)
 - A map stays usable for later commits: `just unit-select` takes the newest map of an ancestor of `<base>` and moves its line numbers through the diffs.
 
 ## The selection
 
-The tool compares `<base>` with the working tree and prints the count of each case (`cases: test N, data N, cmake N, coverage N, boot N, unmapped N`):
+The tool compares `<base>` with the working tree and prints the count of each case (`cases: test N, data N, cmake N, coverage N, boot N, unknown N, unmapped N`):
 
 | Case | Changed | Selected |
 |---|---|---|
@@ -24,10 +25,12 @@ The tool compares `<base>` with the working tree and prints the count of each ca
 | boot | a hunk that more than `BOOT_SHARE` (30 %) of the items reach | one item for each label: one that executed the changed lines first, then the fastest, a `_mc` twin last |
 | unmapped | an engine change while the build has items that the map lacks | those items |
 | - | comments, blank space, `.md` | nothing |
-| exit 2 | a function that no item executed, in a file that items execute | add a test |
+| unknown | `NOT KNOWN`: a function without a count in the map and without an executed call site (newer than the map, not compiled), or one that no item of a map without `counted` executed | every item of the modules that execute the file (P67) |
+| exit 2 | a function with the count 0 in every item and without an executed call site | add a test |
 | - | a file that no item executes (broker, cas, utilities) | reported; CTP covers it |
 | exit 3 | a `CMakeLists.txt` outside a `unit_tests` module, `*.cmake`, `CMakePresets.json` | the full suite |
 
+- `NOT KNOWN` does not prove a test. Run `just unit-map -R '<items>'` on the commit and select again: the function then has its items or exit 2.
 - Exit 2 has two exceptions (P57):
   - Many functions can repeat one macro line with other arguments. That line is covered when an item executes the body of the macro. A mechanical check must also show that the arguments of every site are correct. Put its output into the report.
   - A changed function that nothing calls is only reported. List it.

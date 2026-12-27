@@ -29,7 +29,10 @@
 #           - boot: a coverage hunk that more than BOOT_SHARE of the items executes runs one item per label (the
 #             fastest, not a memory-check twin); the ticket's last commit runs them all;
 #           - unmapped: on an engine change, the items the map has not measured;
-#           - a changed function no item executed, in a file some item executed: uncovered (exit 2, add a test);
+#           - a changed function without a count in the map and without an executed call site (newer than the map, not
+#             compiled), or that no item of a map without "counted" executed: NOT KNOWN, every item of the modules that
+#             execute the file;
+#           - a changed function whose count is 0 in every item, also at its call sites: uncovered (exit 2, add a test);
 #             a file no item executed (broker, cas): reported only.
 #         Comment-only and blank-space-only hunks are no change. The map's line numbers are carried to <base> and to
 #         the working tree through git diffs, so the map of an ancestor commit still applies.
@@ -42,6 +45,7 @@ import multiprocessing
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -89,10 +93,42 @@ def gcda_dirs(root):
     return dirs
 
 
+CLONE = re.compile(rb"\.(isra|constprop|part|cold)\b")
+
+
+def count_clones(build):
+    """clears the "artificial" mark of each function clone (f.isra.0, f.part.0) in the .gcno files of the build tree:
+    gcov 8 leaves an artificial function out, so the lines of f would stay at 0 although its clone ran"""
+    n = 0
+    for d, _, files in os.walk(build):
+        for f in files:
+            if not f.endswith(".gcno"):
+                continue
+            with open(os.path.join(d, f), "r+b") as fh:
+                b = bytearray(fh.read())
+                if b[:8] != b"oncgR38A":
+                    sys.exit(f"unit-select: {d}/{f} is not of gcov 8.3: read its format before you change this")
+                at, before = 16, n  # after magic, version, stamp and one flag; a record is tag, words, words * 4 bytes
+                while at < len(b):
+                    tag, words = struct.unpack_from("<II", b, at)
+                    if tag == 0x01000000:  # function: ident, two checksums, name (words, text), artificial, ...
+                        name = at + 24
+                        mark = name + 4 * struct.unpack_from("<I", b, at + 20)[0]
+                        if b[mark] and CLONE.search(b[name:mark]):
+                            b[mark] = 0
+                            n += 1
+                    at += 8 + 4 * words
+                if n > before:
+                    fh.seek(0)
+                    fh.write(b)
+    return n
+
+
 def executed_lines(prefix, src_root):
-    """{source file relative to src_root: sorted executed lines} from the .gcda files an item wrote under its
-    GCOV_PREFIX (the object's absolute path below <prefix>; its .gcno is linked in from the build tree)"""
-    lines = {}
+    """({source file relative to src_root: sorted executed lines}, the same of all lines with a count, also 0) from the
+    .gcda files an item wrote under its GCOV_PREFIX (the object's absolute path below <prefix>; its .gcno is linked in
+    from the build tree)"""
+    lines, counted = {}, {}
     for d, files in gcda_dirs(prefix).items():
         obj = d[len(prefix):]
         for f in files:
@@ -114,10 +150,11 @@ def executed_lines(prefix, src_root):
                             cur = None  # generated or fetched code of the build tree (GoogleTest, parsers)
                     elif cur and line.startswith("lcount:"):
                         n, c = line[7:].split(",")[:2]
+                        counted.setdefault(cur, set()).add(int(n))
                         if c != "0":
                             lines.setdefault(cur, set()).add(int(n))
     shutil.rmtree(prefix, ignore_errors=True)
-    return {k: sorted(v) for k, v in lines.items()}
+    return {k: sorted(v) for k, v in lines.items()}, {k: sorted(v) for k, v in counted.items()}
 
 
 def run_alone(build, name, prefix):
@@ -140,7 +177,9 @@ def cmd_map(build, out, regex):
     src_root = re.search(r"^CMAKE_HOME_DIRECTORY:INTERNAL=(.*)$", cache, re.M).group(1)
     commit = sh(["git", "-C", src_root, "rev-parse", "HEAD"]).stdout.strip()
     items, fixtures = ctest_items(build, regex)
-    res = {"commit": commit, "workspace": src_root, "build": build, "items": {}, "seconds": {}, "failed": []}
+    res = {"commit": commit, "workspace": src_root, "build": build, "items": {}, "seconds": {}, "failed": [],
+           "counted": {}}
+    print(f"{count_clones(build)} function clones count as their source function", flush=True)
     # counters a run without GCOV_PREFIX left in the build tree belong to no item
     for d, files in gcda_dirs(build).items():
         for f in files:
@@ -173,7 +212,9 @@ def cmd_map(build, out, regex):
                 proc.wait()
                 if proc.returncode != 0:
                     res["failed"].append(name)
-                fixture_lines[f] = merge(fixture_lines.get(f, {}), executed_lines(os.path.join(root, "fixture"), src_root))
+                lines, counted = executed_lines(os.path.join(root, "fixture"), src_root)
+                fixture_lines[f] = merge(fixture_lines.get(f, {}), lines)
+                res["counted"] = merge(res["counted"], counted)
                 print(f"fixture {name} rc={proc.returncode}", flush=True)
 
     fixture_items(0)
@@ -188,7 +229,8 @@ def cmd_map(build, out, regex):
     def collect(block):
         for fut in [f for f in reading if block or f.done()]:
             name = reading.pop(fut)
-            res["items"][name] = fut.result()
+            res["items"][name], counted = fut.result()
+            res["counted"] = merge(res["counted"], counted)
             print(f"[{len(res['items'])}/{len(items)}] {name} {res['seconds'][name]}s "
                   f"files={len(res['items'][name])}", flush=True)
 
@@ -317,14 +359,16 @@ def outline(ws, path):
 
 
 def load_maps(files):
-    """the full map with every partial map laid over it, newest last: item -> (map commit, {file: lines}), seconds"""
+    """the full map with every partial map laid over it, newest last: item -> (map commit, {file: lines}), seconds,
+    [(map commit, {file: lines with a count})], and the items of a map without "counted", which lost the function clones"""
     maps = [json.load(open(f)) for f in files]
-    items, seconds = {}, {}
+    items, seconds, blind = {}, {}, set()
     for mp in maps:
+        (blind.difference_update if "counted" in mp else blind.update)(mp["items"])
         for name, fl in mp["items"].items():
             items[name] = (mp["commit"], fl)
             seconds[name] = mp["seconds"].get(name, 0)
-    return maps[0]["commit"], items, seconds
+    return maps[0]["commit"], items, seconds, [(mp["commit"], mp.get("counted", {})) for mp in maps], blind
 
 
 def callers(ws, name):
@@ -452,7 +496,7 @@ def token_re(key):
 
 
 def cmd_select(ws, base, build, map_files, as_json):
-    full_commit, entries, seconds = load_maps(map_files)
+    full_commit, entries, seconds, counted, blind = load_maps(map_files)
     m = {"commit": full_commit, "items": {n: fl for n, (_, fl) in entries.items()}, "seconds": seconds}
     item_commit = {n: c for n, (c, _) in entries.items()}
     ws, build = os.path.abspath(ws), os.path.abspath(build)
@@ -462,8 +506,8 @@ def cmd_select(ws, base, build, map_files, as_json):
     files = [f for f in sh(["git", "-C", ws, "diff", "--name-only", base]).stdout.split() if f]
     files += [f for f in sh(["git", "-C", ws, "ls-files", "--others", "--exclude-standard"]).stdout.split()
               if f.startswith(("src/", "unit_tests/"))]  # new files of the change
-    cases = {k: set() for k in ("test", "data", "cmake", "coverage", "boot", "unmapped")}
-    reasons, uncovered, unreached, full, boot = [], [], [], [], []
+    cases = {k: set() for k in ("test", "data", "cmake", "coverage", "boot", "unknown", "unmapped")}
+    reasons, uncovered, unreached, full, boot, unknown = [], [], [], [], [], set()
     head_cache = {}
 
     def executed_at_head(path):
@@ -615,19 +659,30 @@ def cmd_select(ws, base, build, map_files, as_json):
                 continue
             if ents is None:
                 ents = outline(ws, path)
+                counts = {l for c, fl in counted if path in fl for l in carry(hunks(ws, c, path), fl[path])}
             new_rng = range(ns, ns + nc) if nc else range(ns, ns + 1)
             old_rng = set(range(os_, os_ + oc))
             here = [e for e in ents if any(e[0] <= l <= e[1] for l in new_rng)]
             funcs = [e for e in here if e[2] in ("function", "method")]
             hit = {i for i in file_items if old_rng & base_lines[i]}
-            for f in funcs:
-                hit |= {i for i in file_items if any(f[0] <= l <= f[1] for l in head_lines[i])}
             name = funcs[0][3] if funcs else (f"{here[0][2]} {here[0][3]}" if here else "file scope")
             via = ""
-            if not hit and funcs:
-                for f in funcs:
-                    hit |= via_call_sites(ws, f[3], executed_at_head)
-                via = " (through its call sites: inlined)" if hit else ""
+            for f in funcs:  # each alone: the items of its neighbours in the hunk say nothing about it
+                own = {i for i in file_items if any(f[0] <= l <= f[1] for l in head_lines[i])}
+                lost = blind & file_items and not own & blind
+                if not own:
+                    own = via_call_sites(ws, f[3], executed_at_head)
+                    via = " (through its call sites: inlined)" if own else via
+                no_count = not own and file_items and not any(f[0] <= l <= f[1] for l in counts)
+                if (lost or no_count) and (path, f[3]) not in unknown:
+                    unknown.add((path, f[3]))
+                    mods = {module_of(p) for i in file_items & items.keys() for p, _ in items[i]["frames"]
+                            if p.startswith("unit_tests/")}
+                    all_of = {n for mod in mods for n in module_items(mod)}
+                    cases["unknown"] |= all_of
+                    reasons.append(f"{path}:{f[0]}: {f[3]} NOT KNOWN (no count in the map) -> all {len(all_of)} items "
+                                   "of the modules that execute the file")
+                hit |= own
             if not hit and not funcs and HEADER.search(path):
                 # a header outside a function: the items that executed a file compiling it, and the test binaries
                 # that include it
@@ -648,6 +703,9 @@ def cmd_select(ws, base, build, map_files, as_json):
                     cases["coverage"] |= hit
                     reasons.append(desc)
             elif funcs:
+                name = next((f[3] for f in funcs if (path, f[3]) not in unknown), None)
+                if name is None:
+                    continue  # its modules run
                 (uncovered if file_items else unreached).append(
                     f"{path}:{ns}: {name} ({'no item executes it' if file_items else 'no item executes this file'})")
             elif file_items:
@@ -668,7 +726,7 @@ def cmd_select(ws, base, build, map_files, as_json):
             per.setdefault(items[i]["label"], i)
         cases["boot"] |= set(per.values())
         reasons.append(f"BOOT PATH {desc}: sample of {len(per)} (one per label)")
-    if cases["coverage"] or boot or uncovered:
+    if cases["coverage"] or cases["unknown"] or boot or uncovered:
         # an engine change, and items the map has not measured: they run until a map has them
         cases["unmapped"] = set(items) - set(m["items"])
     selected = set().union(*cases.values()) & items.keys()

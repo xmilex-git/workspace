@@ -101,6 +101,7 @@ The unit build has its own tree and install, because `UNIT_TEST*` compiles hooks
 
 - **On each commit**: `just unit-select <base>`, and nothing else. The tool alone decides; do not add or remove items.
 - **Exit 2**: a changed function that no item executes. Add a test for it in the same change, commit, run `just unit-map -R '<items>'`, and select again. Never cover it by a full run. (P57)
+- **`NOT KNOWN`**: the map has no count for a changed function, so all items of its modules run. Run `just unit-map -R '<items>'` and select again. (P67)
 - **Exit 3**: a build file outside a `unit_tests` module changed. The full suite runs.
 - **The full suite** (`just unit-test`) runs only at the last commit of a ticket, on exit 3, before a new map, and at the start of a final gate. A fix round inside the final gate runs only its selected items (`just unit-select <last pushed head>`), then goes to sync, push and `/run all`. (P59)
 - **After a rebase before landing**: follow the output of `just gate-plan` word for word. Paste `[REUSE + EVIDENCE]` into the landing report.
