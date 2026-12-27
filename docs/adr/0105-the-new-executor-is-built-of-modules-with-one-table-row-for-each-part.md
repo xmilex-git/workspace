@@ -23,9 +23,12 @@ numbers, conditions, collections, regular expressions, serials and session varia
 - **D2. Layers, in one direction.** formats of values (`rowset`) -> functions over a batch (`rowset_fn_*`, `rowset_numeric`, `rowset_string`) -> programs of
   expressions (`rowset_expr*`) -> row sources (`rs_*`) -> the run of a statement (`qexec_*`). The plan (`xasl_plan_*`) stands beside them and knows only its
   own bytes. No module includes one above it. The core of a function knows neither a rowset nor a plan.
+  The context of a run (`qexec_ctx`) stands below the row sources, for they include it; a program of expressions knows only `exec_run.h`. The client checks, dumps and lays out a plan, so four includes go up;
+  each has its reason in the test.
 - **D3. One row for each part.** A function, a step and a row source type are each described in one row of one table: what it takes and gives, its check,
   its flags, its loop for a row and its loop for a batch, its name in a dump, its words in a trace. All others read the row: the check of a plan, the link,
   the dump, the trace, the compiler. There is no second `switch` over the same enumeration. A missing row stops the build.
+  - An exception is a fact that two or three rows have and all others would leave empty: it stays a `switch` in one function.
   - The table may be a list macro when two libraries read different columns: the client has the check and the dump, only the server has the loops.
   - A faster variant of a row source (a unique key, a row by its address) is a row of its own, chosen by the compiler, not a test in the loop.
   - A row has no empty entry: a part that does nothing names the default function, so a caller tests nothing.
@@ -53,7 +56,7 @@ numbers, conditions, collections, regular expressions, serials and session varia
 - A unit item reads the includes of `src/query/exec` and fails when a module includes one above it (D2).
 - `static_assert` fixes the count of each table (D3).
 - **The proof of the structure**: a patch, kept with the tests, that adds one test function, one test type of step and one test row source. Each touches one source file with its loops, one
-  table row and the build list, and nothing else; a step with a check of its own also adds that check in the file that both libraries have. A review counts the files that a new part touched; more than that is a finding.
+  table row, one declaration in the header of the module and the source list of each library, and nothing else; a step with a check of its own also adds that check in the file that both libraries have. A review counts the files that a new part touched; more than that is a finding.
 
 ## Checked against a mature engine
 
