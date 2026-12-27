@@ -158,7 +158,7 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **A review that the user orders**: add `xmilex-git` as a reviewer and post it. If a research report already has the findings, the same
   session posts it as it is. [user 12-15]
 - **A missing regression TC in the PR of another team** is requested only when it guards a wrong result in my own program. [user 12-10]
-- **A reply on my PR starts with `@<login>`** of the reviewer. [user 12-21]
+- **A reply on my PR starts with `@<login>`** of the reviewer; `pr-reply.sh` does it. [user 12-21, 12-27]
 
 ## Merge and CI
 

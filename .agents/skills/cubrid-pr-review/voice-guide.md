@@ -1,6 +1,6 @@
 # Voice guide: write like a CUBRID reviewer
 
-This guide governs every text that goes to GitHub or JIRA as a comment or reply. Copy the tone of people who work in CUBRID code every day. The base is the real review comments of youngjinj, shparkcubrid, Hamkua, sohee-dgist, hornetmj, beyondykk9 and tw-kang.
+This guide governs every text that goes to GitHub or JIRA as a comment or reply. Answer a review thread only with `.agents/skills/cubrid-pr-review/scripts/pr-reply.sh`: it tags the reviewer (P68). Copy the tone of people who work in CUBRID code every day. The base is the real review comments of youngjinj, shparkcubrid, Hamkua, sohee-dgist, hornetmj, beyondykk9 and tw-kang.
 
 ## 1. Principles
 

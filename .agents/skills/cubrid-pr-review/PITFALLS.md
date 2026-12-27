@@ -327,6 +327,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 
 ### P68 — replies on the user's PR did not tag the reviewer
 - Case (2026-12-21, CUBRID/cubrid#9330 / CBRD-28848, agy cbrd-28848; CUBRID/cubrid#9349 / CBRD-29127): 15 replies on 9330 (5 to shparkcubrid, 8 to soheejung-cs, 2 to hornetmj) and 2 on 9349 (shparkcubrid) went out with no mention, the session reporting "@멘션 0건" as a virtue. The user: "리뷰 답변할때 리뷰한사람 태그해서 답변해야지 저렇게하면 누가아냐". soheejung-cs and hornetmj had re-reviewed; shparkcubrid had not, so the orchestrator posted 7906505458 (9330) and 7906506043 (9349) tagging him.
+- Case (2026-12-27, CUBRID/cubrid#9574): the user saw untagged replies again. The order of the orchestrator named only `voice-guide.md`, which did not have the rule; the session never read SKILL.md. So `pr-reply.sh` sets the tag now, and the voice guide names it.
 - Source: the user, to the orchestrator session
 
 ### P69 — a rule hinged on a VM daily setting nobody had checked
