@@ -1,6 +1,11 @@
-# ADR 0105: the new executor is built of modules, with one table row for each part
+---
+status: accepted
+date: 2026-12-27
+---
 
-Date: 2026-12-27. Status: accepted (user, 2026-12-27). Scope: EPIC CBRD-28929, `src/query/exec` and what it adds elsewhere.
+# The new executor is built of modules, with one table row for each part
+
+Decided by the user, 2026-12-27. Scope: EPIC CBRD-28929, `src/query/exec` and what it adds elsewhere.
 
 ## Context
 
