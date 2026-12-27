@@ -20,6 +20,11 @@ In PR 9330 the grant of a work area only goes down. After one short shortage an 
    - The leader of a parallel sort acquires the fixed buffers of its workers before they run, so it uses the number that it is about to start.
    - An area of the leader, as the one of a hash join that its workers share, is one area with one share.
 3. **What an area cannot take goes to the others.** `global_bound` was target / areas. Now the areas whose own maximum is below an equal share take only that maximum, and the rest is shared again. Without this the half that the workers give up would stay unused. The areas are counted in five classes of their maximum, on the cache line that an acquire and a release write already.
+   - **One thread at a time makes `global_bound`** (corrected 2026-12-27). Before, each thread that changed the areas stored a bound without an order. One that looked first could store last, and its bound stayed until the next change: 20 MB for an area whose share was 32 MB.
+   - The first mark in a shared word is the ownership. A thread that finds an owner leaves a mark and goes on; nobody waits. The owner leaves by a CAS that fails when a mark has come, and looks again.
+   - One owner has 8 rounds at most: 64 threads that came and went without a pause kept one for 1,144 rounds and 14 ms. When it leaves with a mark there, the lowest bit of the bound says that it is old. The next thread that changes something makes the bound, or the next operator that asks. An operator that asks leaves no mark, as it has changed nothing.
+   - An area is counted by one write. The number of areas is the sum of the classes. The areas above the largest class are in a sixth word.
+   - The bound is made again when a quarter of the areas changed, **or a quarter of what they may take**. With the number alone, a large area that ended beside many small ones left its part to nobody.
 4. **`work_memory_policy=manual` does not change**: no raise, no limit for workers. The configured size counts.
 5. The statement has one account for all its threads, as in ADR 0099.
 6. **A hash GROUP BY measures its grant in the bytes that its groups take.** Before, it compared the grant with an estimate, which is about half of these bytes.
@@ -31,6 +36,8 @@ In PR 9330 the grant of a work area only goes down. After one short shortage an 
 
 - A smaller maximum for serial areas as a part of the target: the administrator gave the size for one operator, and it stays valid.
 - A threshold for small changes of the grant: `global_bound` is made again only when the number of areas changed by a quarter, or the memory that cannot spill by 1 MiB.
+- No stored bound, but a division at each ask: an operator that spills asks at every row, and would read the line that all areas write.
+- A mutex, or a wait for the owner: an acquire would stop while the owner is not on a CPU.
 - The degree in the thread or in the area: it would be wrong as soon as workers come and go.
 
 ## Consequences
@@ -48,4 +55,5 @@ In PR 9330 the grant of a work area only goes down. After one short shortage an 
   | 4 serial | 5.53 to 5.32 s | 3,700 to 12,000 | 412 to 236 MB |
 
 - With 8 workers and 4 serial areas the part of a worker (16 MB) is above an equal share (about 14 MB), so decision 2 takes nothing from the workers there. The cost comes from decision 6 alone.
-- The concurrency is verified in `docs/tla/CBRD-28932/` (C25 to C34).
+- The order of the bound costs an acquire and its release 2,173 instructions, before 1,232 (0.35 and 0.21 microseconds, one thread, median of 5). With 16 threads that do only this the pair takes 6.9 microseconds, before 7.7; with 64 on 16 cores 33, before 34. An ask of a running operator has 79 instructions, before 76.
+- The concurrency is verified in `docs/tla/CBRD-28932/` (C25 to C38).

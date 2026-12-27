@@ -51,6 +51,9 @@ Unit tests add to the builds, CTP, runtime checks and the memory check of the sm
 3. a crash in a forked child and the restart in the next child,
 4. a poll of the visible result until a deadline (`wait_for_vacuum (pred, timeout)`). Never use a bare `sleep` before an assertion.
 
+- A failure that comes one time in thousands: repeat the item in one boot (`--gtest_repeat=300`), 8 processes at once beside threads that use the CPUs. Do not boot a server for each try. Print the state behind the number, then force the order with a hook. (P68)
+- An assertion that needs two threads at one moment makes that moment itself. That they run in the same round is not enough. (P68)
+
 **Special cases**
 
 - To change a system parameter in the test process, use `prm_set_<type>_value ()` and put the old value back. `sysprm_set_force ()` acts only at the next parameter load. (P63)

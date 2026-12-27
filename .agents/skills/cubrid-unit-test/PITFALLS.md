@@ -425,3 +425,11 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
   most: `rs_equal_to_constant` got its 4 items. For 6 functions the selection was wrong: `eval_compare_resolved` got 2 items through its
   call sites, and 4 items run it. `unit-map` now clears the mark in the `.gcno` files before it runs the items.
 - Source: cbrd-28933
+
+### P68 — an item failed one time in thousands, and another one in one run of ten
+- Case (2026-12-27, CBRD-28932): `WorkMemory.WorkersShareHalfOfTheTarget` failed one time, then passed 40 of 40. With a boot for each try,
+  400 tries took minutes. With `--gtest_repeat` it failed 1 of 2,400 (release) and 1 of 4,000 (optdebug) in about a minute each. The
+  printed fields gave the number by calculation: the engine stored an old value, the test was right.
+- The same loop showed `WorkMemory.LanesAskAtOnce` failing in about 10 % of its runs. It wanted a grant to move while other areas were
+  there, and the lanes could all ask before or after that time. The thread that holds the other areas now asks too.
+- Source: cbrd-28932
