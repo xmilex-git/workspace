@@ -1,0 +1,7 @@
+TLATRACE seq=1 a=Open p=L sections=1
+TLATRACE seq=2 a=Cancel p=u
+TLATRACE seq=3 a=Found p=w1 sections=1
+TLATRACE seq=4 a=Found p=w2 sections=1
+TLATRACE seq=5 a=Found p=w3 sections=1
+TLATRACE seq=6 a=Close p=L sections=0 kept=1 intr=1 err=-4 cleared=1
+TLATRACE seq=7 a=Found p=w4 sections=1
