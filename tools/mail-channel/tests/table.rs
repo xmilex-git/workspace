@@ -408,6 +408,8 @@ fn catch_up() {
     println!("ok   catch-up: {} events of {} rules, one subscription", got.len(), want.len());
     for i in 0..c.len() { c.sent(i); } let n = c.len(); sleep(ms(1500)); run(&c); sleep(ms(2500)); assert_eq!(c.len(), n, "{:?}", (n..c.len()).map(|i| c.event(i)).collect::<Vec<_>>()); println!("ok   a second read finds nothing");
     im.put(gh(2, "kim", AUTHOR, "a question").with(|m| { m.id = "CUBRID/cubrid/pull/2/c21@github.com".into(); m.text = "a question".into(); }).raw()); sleep(ms(700)); assert_eq!(c.len(), n); println!("ok   nor does a mail bring what the read has told");
+    fs::write(c.dir.join("status.json"), "{\"pid\":0}").unwrap(); let (f, own) = (c.dir.join("status.json"), json!({"pid": c.child.id(), "connection": "connected", "since": now(), "cleared_at": now()}).to_string());
+    thread::spawn(move || { sleep(ms(1500)); fs::write(f, own).unwrap(); }); let t = Instant::now(); run(&c); assert!(t.elapsed() >= ms(1000)); println!("ok   catch-up waits for a server that starts");
     fs::write(c.dir.join("gh"), "#!/bin/bash\necho no >&2; exit 1\n").unwrap(); run(&c); assert!(until(4000, || c.len() == n + 1)); assert!(c.event(n).1["kind"] == "status" && c.event(n).0.contains("gh: no")); println!("ok   a read that fails says so"); c.stop();
 }
 

@@ -476,6 +476,7 @@ fn main() {
         ["hook", what, root] => end(session::hook(&dir.join("marks"), what, root), String::new()),
         ["catch-up"] => {
             session::mark(&dir.join("marks"), "catch-up\n");
+            for _ in 0..30 { if session::alive(&dir) { break; } thread::sleep(Duration::from_secs(1)); } // right after the start of the session
             let code = session::status(&dir);
             end(code, if code == 0 { "asked; what it finds comes through the notifier" } else { "the read waits until the server runs" }.into())
         }

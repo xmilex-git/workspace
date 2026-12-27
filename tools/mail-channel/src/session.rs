@@ -102,13 +102,16 @@ pub fn clear() -> Result<(), String> {
     if o.status.success() { Ok(()) } else { Err("hc send failed".into()) }
 }
 
+pub fn alive(dir: &Path) -> bool {
+    json_file(&dir.join("status.json")).and_then(|s| s["pid"].as_u64()).is_some_and(|p| PathBuf::from(format!("/proc/{p}")).exists())
+}
+
 /// First line: `ok` or `stuck: <why>`; the exit code says the same.
 pub fn status(dir: &Path) -> i32 {
     let s = json_file(&dir.join("status.json")).unwrap_or_default();
-    let alive = s["pid"].as_u64().is_some_and(|p| PathBuf::from(format!("/proc/{p}")).exists());
     let (c, cleared) = (s["connection"].as_str().unwrap_or("no status"), (crate::now() - s["cleared_at"].as_i64().unwrap_or(0)) / 3600);
     let away = crate::now() - s["since"].as_i64().unwrap_or(0);
-    let why = if !alive { "the server does not run".into() } else if c != "connected" && away > 300 { format!("mailbox: {c}") } else if cleared > 26 { format!("no /clear for {cleared} hours") } else { String::new() };
+    let why = if !alive(dir) { "the server does not run".into() } else if c != "connected" && away > 300 { format!("mailbox: {c}") } else if cleared > 26 { format!("no /clear for {cleared} hours") } else { String::new() };
     println!("{}\nconnection: {c} for {away} s\nopen events: {}\nlast /clear: {cleared} hours ago", if why.is_empty() { "ok".into() } else { format!("stuck: {why}") }, s["open"]);
     i32::from(!why.is_empty())
 }
