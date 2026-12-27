@@ -1,14 +1,30 @@
 {
-  "imap": { "host": "imap.mail.example", "port": 993, "user": "me@mail.example", "mailbox": "INBOX" },
+  "imap": {
+    "host": "imap.mail.example",
+    "port": 993,
+    "user": "me@mail.example",
+    "mailbox": "INBOX"
+  },
   "auth_server": "mx.mail.example",
   "tag_address": "me+some-secret-tag@mail.example",
   "github": {
-    "login": "octo-me", "name": "Octo Me", "ci_workflow": "gha-ci",
-    "routine_comments": ["TC Branches Ready", "TC Merge Gate — Merge Allowed"],
-    "review_cmd": ["python3", ".agents/skills/cubrid-orchestrate-notify/scripts/collect.py", "pr"], "review_wait_seconds": 60
+    "login": "octo-me",
+    "name": "Octo Me",
+    "ci_workflow": "gha-ci",
+    "routine_comments": [
+      "TC Branches Ready",
+      "TC Merge Gate — Merge Allowed"
+    ],
+    "review_wait_seconds": 60
   },
-  "jira": { "url": "https://tracker.example", "from": "jira@tracker.example", "user": "me-jira", "name": "Me, Octo", "dkim_domain": "", "private_projects": ["SEC-"] },
-  "skill": ".agents/skills/cubrid-orchestrate-notify/SKILL.md",
-  "ledger": ".git_ignored_dir/scratch/orchestrate/delivered.jsonl",
-  "sent": ".git_ignored_dir/scratch/orchestrate/mail-sent"
+  "jira": {
+    "url": "https://tracker.example",
+    "from": "jira@tracker.example",
+    "user": "me-jira",
+    "name": "Me, Octo",
+    "dkim_domain": "",
+    "private_projects": [
+      "SEC-"
+    ]
+  }
 }

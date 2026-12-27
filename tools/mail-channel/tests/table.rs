@@ -28,7 +28,7 @@ impl Imap {
         let s = Arc::new(Imap { port: l.local_addr().unwrap().port(), mails: Default::default(), next: 1.into(), validity: 7.into(), open: true.into(), mute: false.into(), conns: Default::default(), said: Default::default() });
         let me = s.clone();
         thread::spawn(move || for c in l.incoming().flatten() {
-            if !me.open.load(SeqCst) { continue; }
+            if !me.open.load(SeqCst) || me.mute.load(SeqCst) { continue; } // a dead peer takes no new connection
             me.conns.lock().unwrap().push(c.try_clone().unwrap());
             let me = me.clone(); thread::spawn(move || { let _ = me.serve(c); });
         });
@@ -107,11 +107,44 @@ fn jira() -> Arc<Jira> {
         let key = head.split("/issue/").nth(1).and_then(|k| k.split('?').next()).unwrap_or("").to_string();
         let login = all.contains("Authorization: Basic bWUtamlyYTpwdw=="); // me-jira:pw
         me.seen.lock().unwrap().push((key.clone(), all.contains("Authorization:")));
+        if head.contains("/search?") {
+            let who = |n: &str| json!({"name": n, "displayName": n});
+            let b = if head.contains("resolution") { json!({"issues": [{"key": "CBRD-1", "fields": {"summary": "a", "status": {"name": "Confirmed"}, "reporter": who("x")}}, {"key": "CBRD-3", "fields": {"summary": "b", "status": {"name": "Open"}, "reporter": who("x")}}, {"key": "CBRD-4", "fields": {"summary": "c", "status": {"name": "Open"}, "reporter": who("me-jira")}}]}) }
+                else { json!({"issues": [{"key": "CBRD-1", "fields": {"summary": "a", "comment": {"comments": [{"id": "10", "author": who("Kim"), "created": "2026-12-01T09:00:00.000+0900", "body": "old"}, {"id": "11", "author": who("Kim"), "created": "2026-12-02T09:00:00.000+0900", "body": "new"}, {"id": "12", "author": who("me-jira"), "created": "2026-12-02T09:00:00.000+0900", "body": "mine"}, {"id": "13", "author": who("Lee"), "created": "2026-12-02T10:00:00.000+0900", "body": "mailed"}]}}},
+                    {"key": "CBRD-9", "fields": {"summary": "d", "comment": {"comments": [{"id": "20", "author": who("Kim"), "created": "2026-12-02T09:00:00.000+0900", "body": "[~other] look"}, {"id": "21", "author": who("Kim"), "created": "2026-12-02T09:00:00.000+0900", "body": "[~other] [~me-jira] look"}]}}}]}) };
+            let _ = write!(c, "HTTP/1.0 {} x\r\n\r\n{b}", if login { 200 } else { 401 }); continue;
+        }
         let i = match key.as_str() { "CBRD-1" => Some(("me-jira", "x", "Open")), "CBRD-2" => Some(("a", "b", "Open")), "CBRD-3" => Some(("me-jira", "x", "Confirmed")), "CBRD-4" => Some(("me-jira", "me-jira", "Open")), "CBRD-500" => Some(("lee", "me-jira", "Open")), "SEC-7" => Some(("me-jira", "x", "Open")), _ => None };
         let (code, b) = if !login { (401, json!({})) } else if let Some((a, r, s)) = i { (200, json!({"fields": {"assignee": {"name": a}, "reporter": {"name": r}, "status": {"name": s}}})) } else { (404, json!({})) };
         let _ = write!(c, "HTTP/1.0 {code} x\r\nContent-Type: application/json\r\n\r\n{b}");
     });
     j
+}
+
+// ---- a gh that answers from files: pr-<number>.json for a full PR, search.json, tc.json; `gh.log` has the queries
+fn fake_gh(dir: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let d = dir.display();
+    fs::write(dir.join("gh"), format!(r#"#!/bin/bash
+q="$*"; echo "${{q//$'\n'/ }}" >> {d}/gh.log
+case "$q" in *mutation*) echo '{{"data":{{}}}}'; exit;; *search\(*) cat {d}/search.json; exit;; *headRefName:*) cat {d}/tc.json; exit;; esac
+out=""
+while read -r f n; do [ -f "{d}/pr-$n.json" ] || exit 1; out+=",\"$f\":{{\"pullRequest\":$(cat {d}/pr-$n.json)}}"; done < <(grep -oE 'f[0-9]+: repository\([^)]*\) \{{ pullRequest\(number: [0-9]+' <<<"$q" | sed -E 's/^(f[0-9]+):.*number: /\1 /')
+echo "{{\"data\":{{${{out#,}}}}}}"
+"#)).unwrap();
+    fs::set_permissions(dir.join("gh"), fs::Permissions::from_mode(0o755)).unwrap();
+}
+fn person(login: &str) -> Value { json!({"__typename": if login.contains("bot") || login == "github-actions" { "Bot" } else { "User" }, "login": login}) }
+fn note(id: u64, who: &str, body: &str) -> Value { json!({"id": format!("N{id}"), "fullDatabaseId": id.to_string(), "author": person(who), "createdAt": "2026-12-01T00:00:00Z", "body": body}) }
+fn inline(id: u64, who: &str, body: &str, reply_to: Option<&str>) -> Value { let mut c = note(id, who, body); c["path"] = json!("a.c"); c["pullRequestReview"] = json!({"fullDatabaseId": (id + 1).to_string()}); c["replyTo"] = reply_to.map_or(Value::Null, |r| json!({"author": {"login": r}})); json!({"comments": {"nodes": [c]}}) }
+fn verdict(id: u64, who: &str, state: &str, oid: &str, body: &str) -> Value { let mut r = note(id, who, body); r["state"] = json!(state); r["submittedAt"] = r["createdAt"].clone(); r["commit"] = json!({"oid": oid}); r }
+fn full(repo: &str, n: u64, author: &str) -> Value {
+    json!({"id": format!("PR{n}"), "number": n, "title": format!("[CBRD-{n}] t"), "url": format!("https://github.com/CUBRID/{repo}/pull/{n}"), "headRefOid": "head", "updatedAt": "u2", "isDraft": false, "createdAt": "2026-12-01T00:00:00Z", "state": "OPEN", "viewerSubscription": "SUBSCRIBED",
+        "timelineItems": {"nodes": []}, "author": {"login": author}, "repository": {"nameWithOwner": format!("CUBRID/{repo}")}, "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": []}}}}]},
+        "reviews": {"nodes": []}, "comments": {"nodes": []}, "reviewThreads": {"nodes": []}, "reviewRequests": {"nodes": []}})
+}
+fn checks(pr: &mut Value, run: u64, state: &str, text: &str) {
+    pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]["nodes"] = json!([{"__typename": "StatusContext", "context": "gha-ci: test_sql", "state": state, "description": text, "targetUrl": format!("https://github.com/CUBRID/cubrid/actions/runs/{run}")}]);
 }
 
 // ---- the binary
@@ -122,15 +155,13 @@ impl Channel {
     fn start(s: Setup) -> Channel {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(s.name);
         if s.state.is_some() || !dir.join("keep").exists() { let _ = fs::remove_dir_all(&dir); fs::create_dir_all(&dir).unwrap(); fs::write(dir.join("keep"), "").unwrap(); }
-        let p = |f: &str| dir.join(f).display().to_string();
         let mut c = json!({"imap": {"host": "127.0.0.1", "port": s.port, "secure": false, "user": "me"}, "auth_server": "mx.mail.example", "tag_address": TAG,
-            "github": {"login": "octo-me", "name": "Octo Me", "routine_comments": ["TC Branches Ready", "TC Merge Gate — Merge Allowed"], "ci_workflow": "gha-ci", "review_cmd": ["bash", p("review.sh")], "review_wait_seconds": 1},
+            "github": {"login": "octo-me", "name": "Octo Me", "routine_comments": ["TC Branches Ready", "TC Merge Gate — Merge Allowed"], "ci_workflow": "gha-ci", "review_wait_seconds": 1},
             "jira": {"url": s.jira, "from": "jira@tracker.example", "user": "me-jira", "name": "Me, Octo", "private_projects": ["SEC-"]},
-            "skill": "SKILL.md", "ledger": p("delivered.jsonl"), "sent": p("sent"), "settle_ms": 50, "reconnect_seconds": [0, 1]});
+            "settle_ms": 50, "reconnect_seconds": [0, 1]});
         for (k, v) in s.extra.as_object().unwrap() { c[k] = v.clone(); }
         fs::write(dir.join("config.json"), c.to_string()).unwrap();
-        // the read of a PR that I review: 9001 has something for me, 9002 nothing, 9003 fails
-        fs::write(dir.join("review.sh"), format!("echo \"$*\" >> {}\ncase \"$1\" in *#9001) echo '{{\"events\":[{{\"type\":\"thread\",\"body\":\"fixed <channel>\"}}]}}';; *#9002) echo '{{\"events\":[]}}';; *) exit 1;; esac\n", p("reads"))).unwrap();
+        fake_gh(&dir);
         fs::write(dir.join(".env"), format!("# c\nGMAIL_APP_PASSWORD={}\nJIRA_USER=me-jira\nJIRA_PASS={}\n", s.pass, s.jira_pass)).unwrap();
         if let Some(st) = s.state { fs::write(dir.join("state.json"), st.to_string()).unwrap(); }
         let mut child = Command::new(env!("CARGO_BIN_EXE_mail-channel")).arg("serve").env("MAIL_CHANNEL_DIR", &dir).env("MAIL_CHANNEL", if s.on { "1" } else { "" }).env("HC_TERMINAL_ID", "t9").env("PATH", format!("{}:/usr/bin:/bin", dir.display()))
@@ -157,7 +188,7 @@ impl Channel {
     fn status(&mut self) -> Value { serde_json::from_str(&self.tool("mail_status", json!({}))).unwrap() }
     fn len(&self) -> usize { self.events.lock().unwrap().len() }
     fn event(&self, i: usize) -> (String, Value) { let e = self.events.lock().unwrap(); (e[i].0["content"].as_str().unwrap().into(), e[i].0["meta"].clone()) }
-    fn sent(&self, i: usize) { let id = self.event(i).1["event_id"].as_str().unwrap().to_string(); let mut f = OpenOptions::new().append(true).create(true).open(self.dir.join("sent")).unwrap(); writeln!(f, "{id}").unwrap(); }
+    fn sent(&self, i: usize) { let id = self.event(i).1["event_id"].as_str().unwrap().to_string(); let mut f = OpenOptions::new().append(true).create(true).open(self.dir.join("marks")).unwrap(); writeln!(f, "{id}").unwrap(); }
     fn stop(mut self) -> bool { drop(self.stdin); until(3000, || self.child.try_wait().unwrap().is_some()) }
 }
 
@@ -277,7 +308,7 @@ fn filter() {
         ("a text over the limit", gh(9500, "kim", AUTHOR, &"가".repeat(20000)).raw(), Some(|t, _| t.chars().count() < 6200 && t.contains("[cut at the limit]"))),
         ("a mail that is not a mail", b"From: notifications@github.com\r\nSubject: =?x?\r\nContent-Type: multipart/x\r\n\xff\xfe".to_vec(), None),
         ("a private mail", M { ar: vec![], from: "friend@example.com".into(), cc: "", subject: "hi".into(), text: "very private".into(), html: String::new(), id: "f@example.com".into(), head: vec![] }.raw(), None),
-        ("a comment that the collector has told", { fs::write(c.dir.join("delivered.jsonl"), "{\"id\":\"gh|4242\",\"by\":\"read\"}\n").unwrap(); gh(9500, "kim", AUTHOR, "told").with(|m| m.id = "CUBRID/cubrid/pull/9500/review/4242@github.com".into()).raw() }, None),
+        ("a comment that the collector has told", { fs::write(c.dir.join("delivered.jsonl"), "{\"id\":\"gh|4242\"}\n").unwrap(); gh(9500, "kim", AUTHOR, "told").with(|m| m.id = "CUBRID/cubrid/pull/9500/review/4242@github.com".into()).raw() }, None),
     ];
     assert_eq!(c.len(), 0, "first start: the old mail stays out");
     for (name, raw, want) in rows {
@@ -316,17 +347,68 @@ fn filter() {
 fn reviews() {
     let (im, ji) = (Imap::start(), jira());
     let mut c = Channel::start(Setup { state: Some(json!({})), ..setup("reviews", &im, &ji.url) }).connected();
-    for (n, t) in [(9001, "a"), (9002, "b"), (9001, "c"), (9003, "d"), (9001, "/run all")] { im.put(gh(n, "kim", REVIEW, t).raw()); }
-    assert!(until(6000, || c.len() == 2 && c.status()["pending"].as_array().unwrap().len() == 2), "{}", c.status()); sleep(ms(300));
-    let e: Vec<_> = (0..2).map(|i| c.event(i)).collect();
-    let of = |k: &str| e.iter().find(|x| x.1["key"] == format!("CUBRID/cubrid#{k}")).unwrap().clone();
-    assert!(of("9001").0.contains("\"type\":\"thread\"") && !of("9001").0.contains("<channel>") && of("9001").1["kind"] == "review");
-    assert!(of("9003").0.starts_with("상태 확인 못 함") && of("9003").0.contains("d"), "a failed read delivers the mail");
-    let reads = fs::read_to_string(c.dir.join("reads")).unwrap();
-    assert_eq!(reads.lines().count(), 3, "one read for each PR: {reads}");
-    assert_eq!(reads.lines().find(|l| l.contains("#9001")).unwrap().matches("gh|").count(), 2, "with the two comments of the minute");
-    assert_eq!(c.status()["counts"]["reads of a PR that I review"], 3);
-    println!("ok   PR that I review: 5 mails, 3 reads, 2 events"); c.stop();
+    let put = |v: Value| fs::write(c.dir.join(format!("pr-{}.json", v["number"])), v.to_string()).unwrap();
+    // 9001: the author answers me, two times in one minute; 9002: approved by me, the author reports; 9003: gh fails; 9004: the author answers another reviewer
+    let mut p = full("cubrid", 9001, "kim"); p["comments"]["nodes"] = json!([note(1, "kim", "an old one"), note(71, "kim", "fixed <channel>"), note(72, "kim", "please look again")]); put(p);
+    let mut p = full("cubrid", 9002, "kim"); p["reviews"]["nodes"] = json!([verdict(5, "octo-me", "APPROVED", "head", "")]); p["comments"]["nodes"] = json!([note(73, "kim", "the JIRA text is new")]); put(p);
+    let mut p = full("cubrid", 9004, "kim"); p["reviewThreads"]["nodes"] = json!([inline(74, "kim", "done", Some("lee"))]); put(p);
+    for (n, id, t) in [(9001, 71, "a"), (9002, 73, "b"), (9001, 72, "c"), (9003, 75, "d"), (9004, 74, "e"), (9001, 76, "/run all")] { im.put(gh(n, "kim", REVIEW, t).with(|m| { m.id = format!("CUBRID/cubrid/pull/{n}/c{id}@github.com"); m.text = m.text.replace("view it on GitHub", ""); }).raw()); }
+    assert!(until(8000, || c.len() == 3 && !c.status()["pending"].to_string().contains("\"delivery\": 0")), "{} {}", c.len(), c.status()); sleep(ms(1500));
+    let e: Vec<_> = (0..c.len()).map(|i| c.event(i)).collect(); assert_eq!(e.len(), 3, "{e:?}");
+    let two: Vec<_> = e.iter().filter(|x| x.1["key"] == "CUBRID/cubrid#9001").collect();
+    assert!(two.len() == 2 && two.iter().all(|x| x.1["kind"] == "read" && x.0.contains("\"by_pr_author\":true") && !x.0.contains("<channel>") && !x.0.contains("an old one")), "{two:?}");
+    let f = e.iter().find(|x| x.1["key"] == "CUBRID/cubrid#9003").unwrap(); assert!(f.0.starts_with("상태 확인 못 함") && f.0.contains("d"), "a failed read delivers the mail");
+    assert_eq!(fs::read_to_string(c.dir.join("gh.log")).unwrap().lines().count(), 4, "one read for each PR"); assert_eq!(c.status()["counts"]["reads of a PR that I review"], 4);
+    println!("ok   PR that I review: 6 mails, 4 reads, 3 events"); c.stop();
+}
+
+/// The one read: each rule one time, and nothing that a mail has brought.
+#[test]
+fn catch_up() {
+    let (im, ji) = (Imap::start(), jira());
+    let mut c = Channel::start(Setup { state: Some(json!({})), ..setup("catch-up", &im, &ji.url) }).connected();
+    let put = |v: &Value| fs::write(c.dir.join(format!("pr-{}.json", v["number"])), v.to_string()).unwrap();
+    let light = |v: &Value| v.clone();
+    // 1 waits for an approval; 2 failed CI and comments; 3 conflict; 4 a run that a mail has told; 5 is merged with an open TC PR
+    let mut p1 = full("cubrid", 1, "octo-me"); checks(&mut p1, 101, "SUCCESS", "");
+    let mut p2 = full("cubrid", 2, "octo-me"); checks(&mut p2, 102, "FAILURE", "");
+    p2["comments"]["nodes"] = json!([note(20, "kim", "seen before"), note(21, "kim", "a question"), note(22, "kim", "/run all"), note(23, "octo-me", "my own"), note(24, "github-actions", "## TC Branches Ready"), note(25, "github-actions", "## TC Merge Gate — Merge Blocked"), note(26, "sum-bot", "summary"), note(27, "kim", "told by a mail")]);
+    p2["reviews"]["nodes"] = json!([verdict(30, "review-bot", "COMMENTED", "head", "a defect"), verdict(31, "kim", "COMMENTED", "head", "")]);
+    p2["reviewThreads"]["nodes"] = json!([inline(40, "review-bot", "new finding", None), inline(43, "review-bot", "withdrawn", Some("octo-me"))]);
+    let mut p3 = full("cubrid", 3, "octo-me"); checks(&mut p3, 103, "FAILURE", "conflict with develop abc in cubrid");
+    let mut p4 = full("cubrid", 4, "octo-me"); checks(&mut p4, 104, "SUCCESS", ""); p4["isDraft"] = json!(true);
+    let mut p5 = full("cubrid", 5, "octo-me"); p5["state"] = json!("MERGED"); p5["comments"]["nodes"] = json!([note(50, "tc-bot", "<!-- tc-pin stopped x -->conflict")]);
+    // reviews: 6 a first request; 7 approved by me, the head moved; 8 another reviewer; 9 stands still
+    let mut p6 = full("cubrid", 6, "kim"); p6["reviewRequests"]["nodes"] = json!([{"requestedReviewer": {"login": "octo-me"}}]); p6["comments"]["nodes"] = json!([note(60, "kim", "history")]);
+    let mut p7 = full("cubrid", 7, "kim"); p7["reviews"]["nodes"] = json!([verdict(70, "octo-me", "APPROVED", "older", "")]); p7["comments"]["nodes"] = json!([note(71, "kim", "fixed for lee")]);
+    let mut p8 = full("cubrid", 8, "kim"); p8["comments"]["nodes"] = json!([note(80, "lee", "@octo-me what do you think?")]);
+    let p9 = full("cubrid", 9, "kim");
+    let mut t2 = full("cubrid-testcases", 62, "tc-sync"); t2["viewerSubscription"] = json!("UNSUBSCRIBED"); t2["comments"]["nodes"] = json!([note(90, "kim", "a TC question")]);
+    let t5 = full("cubrid-testcases", 65, "tc-sync");
+    for p in [&p1, &p2, &p3, &p4, &p5, &p6, &p7, &p8, &t2, &t5] { put(p); }
+    let n = |v: Vec<&Value>| json!({"nodes": v.into_iter().map(light).collect::<Vec<_>>()});
+    fs::write(c.dir.join("search.json"), json!({"data": {"mine": n(vec![&p1, &p2, &p3, &p4]), "req": n(vec![&p6]), "rev": n(vec![&p7, &p8, &p9, &t2])}}).to_string()).unwrap();
+    fs::write(c.dir.join("tc.json"), json!({"data": {"t2_0": {"pullRequests": n(vec![&t2])}, "t5_0": {"pullRequests": n(vec![&t5])}}}).to_string()).unwrap();
+    let old = |kind: &str| json!({"kind": kind, "seen": [], "updated": "u1"});
+    let mut prs = json!({"CUBRID/cubrid#1": old("mine"), "CUBRID/cubrid#2": old("mine"), "CUBRID/cubrid#3": old("mine"), "CUBRID/cubrid#4": old("mine"), "CUBRID/cubrid#5": old("mine"), "CUBRID/cubrid#7": old("review"), "CUBRID/cubrid#8": old("review"), "CUBRID/cubrid#9": old("review"), "CUBRID/cubrid-testcases#62": old("tc"), "CUBRID/cubrid-testcases#65": old("tc")});
+    prs["CUBRID/cubrid#2"]["seen"] = json!(["N20"]); prs["CUBRID/cubrid#9"]["updated"] = json!("u2");
+    let t = |s: &str| mail_parser::DateTime::parse_rfc3339(s).unwrap().to_timestamp();
+    fs::write(c.dir.join("read.json"), json!({"prs": prs, "jira": {"assigned_status": {}, "since_ts": t("2026-12-01T00:00:00Z"), "comment_max": {"CBRD-1": 10}}}).to_string()).unwrap();
+    fs::write(c.dir.join("delivered.jsonl"), format!("{{\"id\":\"gh|27\"}}\n{{\"id\":\"run|101|green\"}}\n{{\"id\":\"run|104|green\"}}\n{{\"id\":\"jira|CBRD-1|Lee|{}\"}}\n", t("2026-12-02T10:00:40+09:00"))).unwrap();
+    let run = |c: &Channel| { let o = Command::new(env!("CARGO_BIN_EXE_mail-channel")).arg("catch-up").env("MAIL_CHANNEL_DIR", &c.dir).output().unwrap(); assert!(o.status.success(), "{o:?}"); };
+    run(&c); assert!(until(8000, || c.status()["last_catch_up"].as_str().unwrap().contains("events"))); assert!(until(3000, || c.status()["pending"].as_array().unwrap().iter().all(|p| p["delivery"] == 1)));
+    let mut got: Vec<String> = (0..c.len()).map(|i| { let (t, m) = c.event(i); let v: Value = serde_json::from_str(&t).unwrap_or(json!({"type": t})); assert_eq!(m["kind"], "read", "{t}");
+        format!("{} {} {}", m["key"].as_str().unwrap(), v["type"].as_str().unwrap(), v["result"].as_str().or(v["status"].as_str()).or(v["body"].as_str()).unwrap_or("")) }).collect();
+    got.sort();
+    let mut want = vec!["CUBRID/cubrid#1 approval_wait ", "CUBRID/cubrid#2 ci_finished failed", "CUBRID/cubrid#2 comment a question", "CUBRID/cubrid#2 comment ## TC Merge Gate — Merge Blocked", "CUBRID/cubrid#2 review a defect", "CUBRID/cubrid#2 thread new finding",
+        "CUBRID/cubrid#3 ci_finished conflict", "CUBRID/cubrid#5 tc_bot_merge_stopped <!-- tc-pin stopped x -->conflict".into(), "CUBRID/cubrid#6 review_request ", "CUBRID/cubrid#7 approved_changed fixed for lee", "CUBRID/cubrid#8 comment @octo-me what do you think?", "CUBRID/cubrid-testcases#62 comment a TC question",
+        "CBRD-1 jira_assigned Confirmed", "CBRD-1 jira_comment new", "CBRD-3 jira_assigned_unconfirmed Open", "CBRD-9 jira_comment [~other] [~me-jira] look"];
+    want.sort(); assert_eq!(got.iter().map(|g| g.replace('‹', "<")).collect::<Vec<_>>(), want);
+    let log = fs::read_to_string(c.dir.join("gh.log")).unwrap(); assert_eq!(log.lines().filter(|l| l.contains("mutation")).count(), 1); assert!(log.contains("subscribableId: \"PR62\"") && !log.contains("number: 9)"), "one subscription, and no read of a PR that stands still");
+    println!("ok   catch-up: {} events of {} rules, one subscription", got.len(), want.len());
+    for i in 0..c.len() { c.sent(i); } let n = c.len(); sleep(ms(1500)); run(&c); sleep(ms(2500)); assert_eq!(c.len(), n, "{:?}", (n..c.len()).map(|i| c.event(i)).collect::<Vec<_>>()); println!("ok   a second read finds nothing");
+    im.put(gh(2, "kim", AUTHOR, "a question").with(|m| { m.id = "CUBRID/cubrid/pull/2/c21@github.com".into(); m.text = "a question".into(); }).raw()); sleep(ms(700)); assert_eq!(c.len(), n); println!("ok   nor does a mail bring what the read has told");
+    fs::write(c.dir.join("gh"), "#!/bin/bash\necho no >&2; exit 1\n").unwrap(); run(&c); assert!(until(4000, || c.len() == n + 1)); assert!(c.event(n).1["kind"] == "status" && c.event(n).0.contains("gh: no")); println!("ok   a read that fails says so"); c.stop();
 }
 
 #[test]
@@ -376,7 +458,7 @@ fn again() {
     im.put(gh(9500, "kim", AUTHOR, "x").raw()); assert!(until(5000, || c.len() == 2));
     let (a, b) = (c.event(0).1, c.event(1).1); assert!(a["event_id"] == b["event_id"] && b["delivery"] == "2"); println!("ok   an open event comes again");
     let id = a["event_id"].clone(); assert!(c.tool("skip", json!({"event_ids": [id]})).contains("still open: none")); let n = c.len(); sleep(ms(3500)); assert_eq!(c.len(), n); println!("ok   after skip it does not");
-    assert_eq!(c.status()["events_since_clear"], n); fs::write(c.dir.join("sent"), "clear\n").unwrap(); assert!(until(3000, || c.status()["events_since_clear"] == 0)); println!("ok   a clear sets the count back"); c.stop();
+    assert_eq!(c.status()["events_since_clear"], n); fs::write(c.dir.join("marks"), "clear\n").unwrap(); assert!(until(3000, || c.status()["events_since_clear"] == 0)); println!("ok   a clear sets the count back"); c.stop();
 }
 
 #[test]
@@ -417,32 +499,30 @@ fn hooks() {
     fs::create_dir_all(&skill).unwrap(); fs::create_dir_all(&orch).unwrap(); fs::write(skill.join("SKILL.md"), "x").unwrap(); fs::write(dir.join("secret"), "x").unwrap();
     fs::write(orch.join("orchestrator"), "session=the lead\nref=ab12cd\nhc=t1\n").unwrap();
     let p = |f: &str| dir.join(f).display().to_string();
-    fs::write(dir.join("config.json"), json!({"imap": {"host": "h", "user": "u"}, "auth_server": "a", "tag_address": "t", "github": {"login": "l", "name": "n"}, "jira": {"url": "u", "from": "f", "user": "u", "name": "n"}, "skill": "s", "ledger": "l", "sent": "sent"}).to_string()).unwrap();
+    fs::write(dir.join("config.json"), json!({"imap": {"host": "h", "user": "u"}, "auth_server": "a", "tag_address": "t", "github": {"login": "l", "name": "n"}, "jira": {"url": "u", "from": "f", "user": "u", "name": "n"}}).to_string()).unwrap();
     let run = |what: &str, input: &str, root: &str| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_mail-channel")).args(["hook", what, root]).env("MAIL_CHANNEL_DIR", &dir).stdin(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
         let _ = c.stdin.take().unwrap().write_all(input.as_bytes()); c.wait().unwrap().code().unwrap()
     };
     let root = dir.display().to_string();
     let pre = |tool: &str, key: &str, v: &str| run("pre", &json!({"tool_name": tool, "tool_input": {key: v}}).to_string(), &root);
-    let c = "python3 .agents/skills/cubrid-orchestrate-notify/scripts/collect.py";
-    let (cd, orch_file, up) = (format!("cd {root} && {c} diff"), p(".git_ignored_dir/scratch/orchestrate/orchestrator"), p(".agents/skills/cubrid-orchestrate-notify/../../../secret"));
-    for (code, tool, key, v) in [(0, "Bash", "command", format!("{c} diff")), (0, "Bash", "command", cd.clone()), (0, "Bash", "command", format!("{c} commit --sent 12")), (0, "Bash", "command", "cat .git_ignored_dir/scratch/orchestrate/orchestrator".into()),
-        (2, "Bash", "command", format!("{c} diff; id")), (2, "Bash", "command", format!("{c} commit --sent 1 && id")), (2, "Bash", "command", format!("{c} commit --sent 1\nid")), (2, "Bash", "command", format!("cat {}", p("secret"))), (2, "Bash", "command", "gh pr comment 1".into()), (2, "Bash", "command", "".into()),
-        (0, "Read", "file_path", p(".agents/skills/cubrid-orchestrate-notify/SKILL.md")), (0, "Read", "file_path", orch_file), (2, "Read", "file_path", p("secret")), (2, "Read", "file_path", up), (2, "Read", "file_path", "".into()),
+    let (orch_file, up) = (p(".git_ignored_dir/scratch/orchestrate/orchestrator"), p(".agents/skills/cubrid-orchestrate-notify/../../../secret"));
+    for (code, tool, key, v) in [(2, "Bash", "command", "ls".to_string()), (2, "Bash", "command", format!("cat {orch_file}")), (2, "Bash", "command", "".into()),
+        (0, "Read", "file_path", p(".agents/skills/cubrid-orchestrate-notify/SKILL.md")), (0, "Read", "file_path", orch_file.clone()), (2, "Read", "file_path", p("secret")), (2, "Read", "file_path", up), (2, "Read", "file_path", "".into()),
         (0, "SendMessage", "to", "the lead".into()), (0, "SendMessage", "to", "the lead [ab12cd]".into()), (2, "SendMessage", "to", "the lead [000000]".into()), (2, "SendMessage", "to", "other".into()), (2, "SendMessage", "to", "".into()),
         (0, "mcp__mail__skip", "x", "".into()), (0, "ToolSearch", "query", "x".into()), (2, "mcp__other__x", "x", "".into()), (2, "Write", "file_path", p("secret")), (2, "", "x", "".into())] {
         assert_eq!(pre(tool, key, &v), code, "{tool} {v}");
     }
     assert_eq!(run("pre", "not json", &root), 2); assert_eq!(run("pre", "", &root), 2); assert_eq!(run("pre", "{}", "/nowhere"), 2); assert_eq!(run("other", "{}", &root), 2);
-    println!("ok   hook pre: 29 calls");
-    let sent = |r: Value| { run("sent", &json!({"tool_input": {"message": "[notify] x [cbrd-1]\n[a] b [m12-0a1b2c]\n[m3-ffffff] [m4-zz]"}, "tool_response": r}).to_string(), &root); fs::read_to_string(dir.join("sent")).unwrap_or_default() };
+    println!("ok   hook pre: 22 calls");
+    let sent = |r: Value| { run("sent", &json!({"tool_input": {"message": "[notify] x [cbrd-1]\n[a] b [m12-0a1b2c]\n[m3-ffffff] [m4-zz]"}, "tool_response": r}).to_string(), &root); fs::read_to_string(dir.join("marks")).unwrap_or_default() };
     assert_eq!(sent(json!({"success": false})), ""); assert_eq!(sent(Value::Null), "");
     assert_eq!(sent(json!({"success": true})), "m12-0a1b2c\nm3-ffffff\n"); assert_eq!(sent(json!([{"type": "text", "text": "{\"success\":true}"}])).lines().count(), 4);
     println!("ok   hook sent: marks only after a message that arrived");
     let start = |source: &str| { let mut c = Command::new(env!("CARGO_BIN_EXE_mail-channel")).args(["hook", "start", &root]).env("MAIL_CHANNEL_DIR", &dir).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         c.stdin.take().unwrap().write_all(json!({"source": source}).to_string().as_bytes()).unwrap(); String::from_utf8(c.wait_with_output().unwrap().stdout).unwrap() };
-    let n = fs::read_to_string(dir.join("sent")).unwrap().lines().count();
-    assert_eq!(start("compact"), "x"); assert_eq!(fs::read_to_string(dir.join("sent")).unwrap().lines().count(), n); assert_eq!(start("clear"), "x"); assert!(fs::read_to_string(dir.join("sent")).unwrap().ends_with("clear\n"));
+    let n = fs::read_to_string(dir.join("marks")).unwrap().lines().count();
+    assert_eq!(start("compact"), "x"); assert_eq!(fs::read_to_string(dir.join("marks")).unwrap().lines().count(), n); assert_eq!(start("clear"), "x"); assert!(fs::read_to_string(dir.join("marks")).unwrap().ends_with("clear\n"));
     println!("ok   hook start: gives the skill, and tells of a /clear only");
 }
 
@@ -462,7 +542,7 @@ fn daily_clear() {
     c.sent(0); sleep(ms(2500)); assert_eq!(typed(), "", "the session works"); println!("ok   04:00 in a turn: no /clear");
     im.put(gh(9500, "kim", AUTHOR, "just before the clear").raw()); assert!(until(3000, || c.len() == 2)); fs::write(dir.join("rest"), "idle").unwrap(); sleep(ms(6500)); assert_eq!(typed(), "", "an event came before the /clear");
     c.sent(1); assert!(until(9000, || typed() == "send t9 /clear|\n"), "{}", typed()); println!("ok   then one /clear");
-    fs::write(dir.join("sent"), "clear\n").unwrap(); assert!(until(3000, || c.status()["events_since_clear"] == 0)); sleep(ms(2500)); assert_eq!(typed().lines().count(), 1); println!("ok   and not a second one"); c.stop();
+    fs::write(dir.join("marks"), "clear\n").unwrap(); assert!(until(3000, || c.status()["events_since_clear"] == 0)); sleep(ms(2500)); assert_eq!(typed().lines().count(), 1); println!("ok   and not a second one"); c.stop();
 }
 
 /// Servers for a session that a person starts: MAIL_CHANNEL_DIR=<target/tmp/by-hand>. Each line of `trigger` there is the text of a mail on my PR; `stop` ends it.
@@ -473,7 +553,6 @@ fn by_hand() {
     let mut s = setup("by-hand", &im, &ji.url); s.state = Some(json!({"mine": []}));
     let c = Channel::start(s); let dir = c.dir.clone(); c.stop(); let _ = fs::remove_file(dir.join("state.json"));
     let mut v: Value = serde_json::from_str(&fs::read_to_string(dir.join("config.json")).unwrap()).unwrap();
-    for (k, x) in [("skill", ".agents/skills/cubrid-orchestrate-notify/SKILL.md"), ("ledger", ".git_ignored_dir/scratch/orchestrate/delivered.jsonl"), ("sent", ".git_ignored_dir/scratch/orchestrate/mail-sent")] { v[k] = json!(x); }
     v["settle_ms"] = json!(3000); v["redeliver_seconds"] = json!(25);
     fs::write(dir.join("config.json"), v.to_string()).unwrap(); fs::write(dir.join("state.json"), "{\"mine\":[]}").unwrap(); fs::write(dir.join("trigger"), "").unwrap();
     let mut n = 0;

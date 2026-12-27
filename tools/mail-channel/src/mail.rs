@@ -99,8 +99,8 @@ fn strip_html(h: &str) -> String {
     let t = re!(r"&#(\d+);").replace_all(&t, |c: &regex_lite::Captures| c[1].parse().ok().and_then(char::from_u32).unwrap_or(' ').to_string()).into_owned();
     one(&t.replace("&nbsp;", " ").replace("&middot;", "·").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&"))
 }
-/// An hc terminal name of at most 32 characters, as in collect.py.
-fn route(title: &str, repo: &str, n: &str) -> String {
+/// An hc terminal name of at most 32 characters.
+pub fn route(title: &str, repo: &str, n: &str) -> String {
     if let Some(m) = re!(r"(?i)\bCBRD-(\d+)").captures(title) { return format!("cbrd-{}", &m[1]); }
     let r = repo.rsplit('/').next().unwrap_or(repo);
     let r = match r { "cubrid" => "c", "cubrid-testcases" => "tc", "cubrid-testcases-private-ex" => "pex", r => r };
@@ -190,7 +190,7 @@ fn github_mail(app: &App, m: &Mail) -> Verdict {
         content: format!("{}\n\n{}", no_tags(title), cut(&text, BODY_MAX)),
         meta: vec![("mine".into(), if mine { "yes" } else { "no" }.into()), ("answer".into(), if quotes { "yes" } else { "no" }.into()), ("pr_kind".into(), if tc_of.is_some() { "tc" } else if mine { "mine" } else { "review" }.into())],
         // the state of a PR that I review is not in the mail: one read for all its mails of a minute
-        check: review && !c.review_cmd.is_empty(), next: if review { now() + c.review_wait } else { 0 }, ids, ..Default::default() }))
+        check: review, next: if review { now() + c.review_wait } else { 0 }, ids, ..Default::default() }))
 }
 
 pub struct Issue { pub assignee: String, pub reporter: String, pub status: String }

@@ -82,11 +82,11 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 - Source: the orchestrator's routing miss
 
 ### P17 — the notifier reads the text of strangers and ran with every tool
-- Case (reason): SendMessage from a session in another permission mode is held for approval (measured 2026-12-27: `dontAsk` to `--dangerously-skip-permissions`, not delivered), so the notifier keeps the mode of the orchestrator. The start limits it instead: `--tools` leaves Bash, Read, SendMessage and ToolSearch, and the PreToolUse hook `mail-channel hook pre` lets only the calls of the steps pass. The calls of 64 transcripts of the notifier (three days) are the list of the hook. A new step that needs another call changes that hook too.
+- Case (reason): SendMessage from a session in another permission mode is held for approval (measured 2026-12-27: `dontAsk` to `--dangerously-skip-permissions`, not delivered), so the notifier keeps the mode of the orchestrator. The start limits it instead: `--tools` leaves Read, SendMessage and ToolSearch, and the PreToolUse hook `mail-channel hook pre` lets only the calls of the steps pass. A new step that needs another call changes that hook too.
 - Source: the user, to the orchestrator session
 
-### P18 — one comment would come two times, by mail and by the tick
-- Case (reason): the mail channel and `collect.py` write what they reported into `delivered.jsonl` of the state directory, and each leaves out what the other has written. GitHub items match by their number, a CI run by its number and result, a Jira comment by issue, author and time (180 s), because the mail does not name the comment id. A conflict stop and the stop comment of the TC bot never match: the mail does not show them.
+### P18 — one comment would come two times, by mail and by the read
+- Case (reason): the program writes what it reported into `delivered.jsonl`, and neither a mail nor the one read brings it again. GitHub items match by their number, a CI run by its number and result, a Jira comment by issue, author and time (180 s), because the mail does not name the comment id. A conflict stop and the stop comment of the TC bot never match: the mail does not show them.
 - Source: the user, to the orchestrator session
 
 ### P19 — an event was lost because the notifier marked it before the message had arrived
