@@ -113,9 +113,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **In the executor EPIC the number of workers is not fixed for the statement.** As in Oracle, each parallel section gets its workers when
   it starts, by the load of that moment. Code outside a section reads the number of now and keeps no degree of the start. [user 12-27]
 - **An on/off rule for an optimization** follows the switching rule of the reference engine, not a tuned counter. [user 12-15]
-- **The new executor evaluates raw values.** A column or a step holds a number, or a pointer and a length, with null bits. No fetch, no
-  DB_VALUE built and no allocation for a row. Each function that ordinary statements use has a batch form of its own. A step that calls a
-  body with DB_VALUEs is only the boundary for JSON, collections, LOB, objects and rare functions. Never order it as the goal. [user 12-27]
+- **The new executor has no DB_VALUE at all.** Each type has a raw format, also NUMERIC, JSON, collections, LOB and objects. Each function
+  has a batch form on raw values: no fetch, no DB_VALUE built and no allocation for a row. The one exception: the bind values of the request
+  become raw values one time, at the open. A function with DB_VALUEs is a shell around the raw core, for the old executor until M7. [user 12-27]
 - **The trace of the new executor prints what Oracle prints**: the table of `DBMS_XPLAN.DISPLAY_CURSOR` with `ALLSTATS LAST`, with the same words,
   columns and definitions but without OMem and 1Mem, and below it "Tuning Info" in the shape of the SQL Monitor report. A row source is defined as in Oracle, so that
   the words fit. A cell whose number has another meaning stays empty. A statement on the old executor keeps the old trace. [user 12-27]
