@@ -26,7 +26,7 @@ Read this before you change the runner, the split, the exclusions or the image. 
 bash .agents/skills/ctp-run/test/run_tests.sh
 ```
 
-It covers the split, the runtime conf, the exclusions, invalid options and the HA hooks. `test/image_contract_test.sh`, `test/locale_staging_test.sh`, `test/crash_loop_watchdog_test.sh`, `test/tc_worktree_repo_key_test.sh` and `test/ha_shell_test.sh` use fixtures only.
+It covers the split, the runtime conf, the exclusions, invalid options and the HA hooks. `test/image_contract_test.sh`, `test/locale_staging_test.sh`, `test/crash_loop_watchdog_test.sh`, `test/podman_locked_test.sh`, `test/tc_worktree_repo_key_test.sh` and `test/ha_shell_test.sh` use fixtures only.
 
 After an image update, fixtures are not sufficient. Also run small real sql, shell and HA subsets with `just ctp`:
 

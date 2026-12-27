@@ -110,6 +110,7 @@ A gate is evidence only when everything except the change equals the baseline ru
 
 - Run a CTP run as `tools/heavy/heavy test just ctp ...` with `run_in_background`.
 - The run is finished when the runner prints `[ctp-run] RESULT:` or when its pid is gone. Do not wait on a loose pattern such as `rc=`. Start two parallel runs from one `bash <script>` that waits on each pid. (P20)
+- When the runner says `podman did not answer`, the result of that shard is not known. It is not a crash and not a pass. Run the shard's cases again. (P28)
 - Report these facts from the logs, not from a summary:
   - the run dir and the first line of `provenance.txt` (install, TC ref, `pinned=`), with the build type,
   - OK and NOK counts for each suite from the log lines of CTP (P7), and `failed.list`,

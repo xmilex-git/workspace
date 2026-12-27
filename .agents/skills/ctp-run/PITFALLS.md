@@ -125,6 +125,11 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 - Case (2026-11-04, PR #8056 review): a `( just ctp sql … ; echo "sql rc=$?" ) & ( just ctp shell … ) & wait` pair under zsh reported completion within seconds while both runners kept going; an `until grep -q 'rc='` wait then matched `ref-src=--pr 8056` in the provenance line, and a duplicate shell run was started and had to be stopped and its container removed. The runners' `RESULT: PASSED` lines (sql 12/12, shell 1/1) were the real end.
 - Source: session 2026-11-04
 
+### P28 — podman gives up while its database is locked
+- Case (reason): under load a podman command ends with `Error: database is locked`. This says nothing about the container. `podman wait` then gave rc 255, and `podman logs` wrote the error into `console.log`, so the counts of the shard became 0. The runner now repeats both commands (`CTP_PODMAN_TRIES`, `CTP_PODMAN_PAUSE_SECS`).
+- Case (2026-12-28, CBRD-28986): `sql-20261227T195431Z-3371565` said "one or more shards crashed" with 18,320 of 18,320 cases passed and no core: shards 0 and 1 had rc 255. `sql-20261227T200039Z-3690985` lost shard 0 (1,050 cases), and `medium-20261227T200037Z-3690984` lost all its cases.
+- Source: work sessions cbrd-28986-dates and cbrd-28986, 2026-12-28
+
 ### P27 — a PR's whole suite runs in its CI
 - Case (2026-12-06, user decision with the orchestration skills, ADR 0081): one work session per issue now shares this host with the others, and a 16-shard whole suite of one session starves the builds and smokes of the rest, while the PR's gha-ci `/run all` runs the same suites off this host. The user: "pr이 있는경우 여기서 테스트하지말고 ci run all 에 맡기라고 적어놓자."
 - Source: cubrid-orchestrate grilling session, 2026-12-06

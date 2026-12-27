@@ -2145,23 +2145,50 @@ stop_core_watchdog() {
 #####################################################################
 # Wait, collect, aggregate.
 #####################################################################
+# Under load each podman command can give up with "database is locked", which says
+# nothing about the container: repeat it (P28).
+PODMAN_TRIES="${CTP_PODMAN_TRIES:-60}"
+PODMAN_PAUSE_SECS="${CTP_PODMAN_PAUSE_SECS:-5}"
+# podman_read <file> <podman args...>: the output of the command in the file.
+# Returns the rc of podman, or 75 when its database stayed locked.
+podman_read() {
+  local out="$1" n rc; shift
+  for (( n=1; ; n++ )); do
+    rc=0; podman "$@" > "$out" 2>&1 || rc=$?
+    [ "$rc" -ne 0 ] || return 0
+    tail -n 3 "$out" | grep -q 'database is locked' || return "$rc"
+    [ "$n" -lt "$PODMAN_TRIES" ] || return 75
+    sleep "$PODMAN_PAUSE_SECS"
+  done
+}
+
 declare -a SHARD_NAMES
 declare -a SHARD_RC
+declare -a SHARD_SILENT   # the podman commands that got no answer about the shard
 wait_shards() {
-  local i
+  local i rc
   for (( i=0; i<NSHARDS; i++ )); do
     local name="${SHARD_NAMES[i]}" d="$OUT/shard_${i}"
+    SHARD_SILENT[i]=""
     info "waiting on shard $i ($name) ..."
-    SHARD_RC[i]="$(podman wait "$name" 2>/dev/null || echo 255)"
-    podman logs "$name" > "$d/console.log" 2>&1 || :
+    rc=0; podman_read "$WORK/wait_${i}" wait "$name" || rc=$?
+    SHARD_RC[i]=255
+    [ "$rc" -ne 0 ] || SHARD_RC[i]="$(grep -E '^-?[0-9]+$' "$WORK/wait_${i}" | tail -1 || echo 255)"
+    [ "$rc" -ne 75 ] || SHARD_SILENT[i]="wait"
+    rc=0; podman_read "$d/console.log" logs "$name" || rc=$?
+    [ "$rc" -ne 75 ] || SHARD_SILENT[i]+=" logs"
     # The same output with podman's own per-line timestamps: the only record of
     # where a shard's setup time goes (see write_timing).
-    podman logs --timestamps "$name" > "$d/console.ts.log" 2>&1 || :
+    podman_read "$d/console.ts.log" logs --timestamps "$name" || :
     if [ "$SUITE_HA" -eq 1 ] && [ -n "${HA_SLAVE_NAMES[i]:-}" ]; then
-      podman logs "${HA_SLAVE_NAMES[i]}" > "$d/console.slave.log" 2>&1 || :
+      podman_read "$d/console.slave.log" logs "${HA_SLAVE_NAMES[i]}" || :
       podman stop -t 5 "${HA_SLAVE_NAMES[i]}" >/dev/null 2>&1 || :
     fi
-    info "shard $i finished rc=${SHARD_RC[i]}"
+    if [ -n "${SHARD_SILENT[i]}" ]; then
+      err "shard $i: podman did not answer (${SHARD_SILENT[i]# }): its database stayed locked."
+    else
+      info "shard $i finished rc=${SHARD_RC[i]}"
+    fi
   done
 }
 
@@ -2311,7 +2338,7 @@ emit_failed_list() {
   fi
 }
 aggregate() {
-  local i tot_fail=0 tot_succ=0 tot_total=0 tot_cores=0 any_crash=0
+  local i tot_fail=0 tot_succ=0 tot_total=0 tot_cores=0 any_crash=0 any_silent=0
   info "==================== AGGREGATE ===================="
   printf '  %-7s %-8s %-8s %-8s %-8s %-8s %s\n' "shard" "rc" "fail" "success" "total" "cores" "expected"
   for (( i=0; i<NSHARDS; i++ )); do
@@ -2324,8 +2351,11 @@ aggregate() {
     # crash. Only call it CRASHED when the shard produced no counters at all —
     # that is the shape of a container/CTP startup failure, and it is the case
     # that must not be mistaken for "0 failures".
+    # A shard about which podman gave no answer is neither passed nor crashed.
     local note=""
-    if [ "${SHARD_RC[i]}" != "0" ] && [ "$t" -eq 0 ]; then
+    if [ -n "${SHARD_SILENT[i]:-}" ]; then
+      note="PODMAN-DID-NOT-ANSWER"; any_silent=1
+    elif [ "${SHARD_RC[i]}" != "0" ] && [ "$t" -eq 0 ]; then
       note="CRASHED"; any_crash=1
     elif [ "${SHARD_RC[i]}" != "0" ] && [ "$f" -eq 0 ]; then
       note="rc!=0,NO-FAILURES-PARSED"; any_crash=1
@@ -2342,7 +2372,7 @@ aggregate() {
   # (testcase_exclude_by_macro=LINUX_NOT_SUPPORTED) and by its own skip rules, so
   # executed < assigned is normal there and must not fail an otherwise-green run.
   local fail=0
-  if [ "$tot_total" -ne "$SURVIVING_SQL" ]; then
+  if [ "$tot_total" -ne "$SURVIVING_SQL" ] && [ "$any_silent" -eq 0 ]; then
     if [ "$SUITE_STYLE" = "status" ]; then
       warn "executed=$tot_total != assigned=$SURVIVING_SQL (macro/skip exclusions; not a split error)"
       [ "$tot_total" -eq 0 ] && { err "INVARIANT VIOLATED: nothing executed at all"; fail=1; }
@@ -2365,6 +2395,7 @@ aggregate() {
     err "those shards' results are PARTIAL; rerun their remaining cases once the crash is fixed."
     fail=1
   fi
+  [ "$any_silent" -ne 0 ] && { err "podman did not answer for one or more shards ($PODMAN_TRIES tries): their result is not known. Run them again."; fail=1; }
   [ "$any_crash" -ne 0 ] && { err "one or more shards crashed."; fail=1; }
   [ "$tot_cores" -ne 0 ] && { err "$tot_cores core dump(s) captured (see shard_*/cores/)."; fail=1; }
   [ "$tot_fail" -ne 0 ] && { err "$tot_fail test failure(s) across all shards."; fail=1; }
