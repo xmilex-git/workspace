@@ -91,6 +91,9 @@ cubrid-testkit의 `TESTKIT_SLOT_VOLATILE`과 같은 방식이다. rootful podman
 - **되돌리기:** `CTP_VOLATILE=0` 또는 `--no-volatile`로 이전의 plain bind로 돌아간다.
   entrypoint 포크는 여전히 HA 보완 두 건만 가진다(D2). 이 기능은 별도 래퍼다.
 
+2026-12-27부터 컨테이너의 루트도 volatile이다(`podman --storage-opt overlay.mountopt=nodev,volatile run`). 그렇지 않으면 컨테이너가
+끝날 때마다 `/home` 전체를 동기화하고, 그동안 podman의 잠금을 쥐어 다른 컨테이너가 모두 기다린다. 끄는 시간은 17.6초에서 1.5초가 됐다.
+
 **D8 — CTP 서버 파라미터는 엔진 기본값으로 고정한다 (2026-09-24).** `just conf`는 캠페인 conf를
 모든 설치본에 넣는다. 거기에는 `parallelism=24`(엔진 기본 4) 같은 튜닝값이 있다. CTP conf에는 이
 키들이 없어서, 그동안 CTP 서버는 캠페인 값으로 돌았다. 그래서 CTP run은 엔진 기본값을 고정한다.

@@ -1819,6 +1819,14 @@ setup_core_capture() {
 #####################################################################
 # Launch one shard container (detached, NOT --rm).
 #####################################################################
+# The root of a container is volatile too: without it the end of each container syncs all of /home, holds the lock of
+# podman for that time, and every other container waits (2026-12-27: 10 minutes beside builds; 17.6 s against 1.5 s alone).
+podman_run() {
+  local opt=()
+  [ "$ARG_VOLATILE" -eq 0 ] || opt=(--storage-opt overlay.mountopt=nodev,volatile)
+  podman "${opt[@]}" run "$@"
+}
+
 SHM_SIZE="2g"
 
 # Where shard core dumps are kept. Runs live on the NVMe home disk, cores stay on
@@ -1917,7 +1925,7 @@ launch_ha_slave() {
   local -a args=(); mapfile -t args < <(shard_common_args)
   local -a mounts=(); mapfile -t mounts < <(shard_mounts "$d" slave)
   local -a envs=(); mapfile -t envs < <(shard_envs)
-  podman run -d --name "$slave" --hostname haslave \
+  podman_run -d --name "$slave" --hostname haslave \
     --network "$HA_NET" \
     "${args[@]}" "${envs[@]}" \
     -e "TEST_SUITE=${SUITE_CAT}" -e "HA_NODE_PASSWORD=${HA_NODE_PASSWORD}" \
@@ -1953,7 +1961,7 @@ launch_shard() {
   fi
 
   info "shard $i: launching container $name (image $ARG_IMAGE, ctp.sh ${SUITE_CAT}) ..."
-  podman run -d --name "$name" \
+  podman_run -d --name "$name" \
     "${net[@]}" \
     "${args[@]}" \
     "${envs[@]}" \

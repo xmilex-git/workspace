@@ -77,7 +77,7 @@ Write environment knobs before `just`. Write recipe parameters after the recipe 
 | `CTP_KEEP_COPIES=1` | keep the shard working copies |
 | `NO_ABORT_ON_CORE=1` | do not stop all shards at the first core. `CTP_CRASH_LOOP_CORES` (5) and `CTP_MAX_SHARD_CORES` (20) still stop one shard |
 | `CTP_HANG_SECS=<s>` | seconds without output before a shard counts as hung. The default is 300 for sql and medium, and off for shell and HA |
-| `CTP_VOLATILE=0` | databases on a plain bind instead of the volatile overlay |
+| `CTP_VOLATILE=0` | databases on a plain bind instead of the volatile overlay, and a container root that syncs at its end |
 | `CTP_SYNC=0` | do not update the host CTP checkouts first |
 | `TESTCASES_ROOT=<dir>` | root of the testcases checkouts |
 | `CTP_ARGS="…"` | other runner options. Shell timeout and NOK reruns: `--env CTP_SHELL_TIMEOUT=<s> --env CTP_SHELL_RETRY=<n>` (default 720 and 1) |
