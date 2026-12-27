@@ -3,13 +3,13 @@
 //!   mail-channel serve                      the MCP server of the session; stdout carries only JSON-RPC, logs go to stderr
 //!   mail-channel notifier <root> [args...]  start the notifier session in this terminal, with the server and the hooks
 //!   mail-channel hook pre|sent|start <root>   the hooks of that session
-//!   mail-channel login                     sign in to the mailbox with oauth: a code to type on a page of Microsoft
-//!   mail-channel find                      the folders with mails of the two senders, and what proves the origin of the newest one
+//!   mail-channel login                     sign in to the mailbox: a code to type on a page of Microsoft
+//!   mail-channel find                      the folders with mails of the two senders, by the names that config.json takes
 //!   mail-channel catch-up                  asks the running server for the one read of GitHub and Jira: what no mail brings
 //!   mail-channel status                     `ok` or `stuck: <why>`, and the numbers behind it
 //!
 //! The private part is outside of this public repository, in ~/mail-channel: config.json (see config.example.json), .env
-//! (mode 600: GMAIL_APP_PASSWORD for a mailbox with a password, JIRA_USER, JIRA_PASS), token.json, the state files and target/. $MAIL_CHANNEL_DIR names another directory.
+//! (mode 600: JIRA_USER, JIRA_PASS), token.json, the state files and target/. $MAIL_CHANNEL_DIR names another directory.
 //! Build or test in this directory with the pinned toolchain (.cargo/config.toml has the linker):
 //!   P=github:NixOS/nixpkgs/a70507a5bf7d2cf17e49402ec3da4471a4d2867d
 //!   nix --extra-experimental-features 'nix-command flakes' shell $P#cargo $P#rustc -c cargo build --release --locked --target-dir ~/mail-channel/target
@@ -18,7 +18,7 @@ mod mail;
 mod oauth;
 mod read;
 mod session;
-use imap::{Error, Imap, Login};
+use imap::{Error, Imap};
 use mail::{Issue, Mail, Verdict};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -35,33 +35,26 @@ fn log(s: impl std::fmt::Display) { eprintln!("{} {s}", stamp(now())); }
 const DAY: i64 = 86400;
 
 pub struct Cfg {
-    host: String, port: u16, secure: bool, user: String, pub folder: String, /** XOAUTH2, else a password */ pub oauth: Option<oauth::Conf>,
-    /** the name in the Authentication-Results of the own mail server; empty when it writes none */ pub auth_server: String, /** what shows that a Jira mail is real */ pub jira_proof: Vec<(String, String)>,
+    host: String, port: u16, secure: bool, user: String, pub folders: Vec<String>, pub oauth: oauth::Conf,
     pub github_login: String, pub github_name: String, pub routine: Vec<String>, pub ci_workflow: String, pub review_wait: i64,
     pub jira_url: String, pub jira_from: String, pub jira_user: String, pub jira_name: String,
     pub private: Vec<String>,
     idle: u64, again: i64, pauses: Vec<u64>, settle: u64, /** second of the UTC day for the daily /clear */ clear_at: i64, compact: u64,
 }
 impl Cfg {
-    fn place(&self) -> String { format!("{} {} {}", self.host, self.user, self.folder) }
+    fn place(&self, folder: &str) -> String { format!("{} {} {folder}", self.host, self.user) }
     fn read(dir: &Path) -> Result<Cfg, String> {
         let v: Value = serde_json::from_str(&fs::read_to_string(dir.join("config.json")).map_err(|e| format!("config.json: {e}"))?).map_err(|e| format!("config.json: {e}"))?;
         let s = |p: &str| v.pointer(p).and_then(Value::as_str).unwrap_or("").to_string();
         let l = |p: &str| v.pointer(p).and_then(Value::as_array).map_or(vec![], |a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>());
         let n = |p: &str, d: u64| v.pointer(p).and_then(Value::as_u64).unwrap_or(d);
-        for p in ["/mailbox/host", "/mailbox/user", "/github/login", "/github/name", "/jira/url", "/jira/from", "/jira/user", "/jira/name"] {
+        for p in ["/mailbox/host", "/mailbox/user", "/oauth/authority", "/oauth/client_id", "/github/login", "/github/name", "/jira/url", "/jira/from", "/jira/user", "/jira/name"] {
             if s(p).is_empty() { return Err(format!("config.json: {p} is missing")); }
         }
-        let oauth = match s("/mailbox/login").as_str() {
-            "password" => None,
-            "oauth" if !s("/oauth/authority").is_empty() && !s("/oauth/client_id").is_empty() => Some(oauth::Conf { authority: s("/oauth/authority"), client_id: s("/oauth/client_id") }),
-            _ => return Err("config.json: /mailbox/login is password, or oauth with /oauth/authority and /oauth/client_id".into()),
-        };
         Ok(Cfg {
             host: s("/mailbox/host"), port: n("/mailbox/port", 993) as u16, secure: v.pointer("/mailbox/secure") != Some(&json!(false)), user: s("/mailbox/user"),
-            folder: Some(s("/mailbox/folder")).filter(|m| !m.is_empty()).unwrap_or("INBOX".into()), auth_server: s("/mailbox/auth_server"),
-            oauth,
-            jira_proof: v.pointer("/jira/proof").and_then(Value::as_object).map_or(vec![], |o| o.iter().map(|(k, v)| (k.to_ascii_lowercase(), v.as_str().unwrap_or("").into())).collect()),
+            folders: Some(l("/mailbox/folders")).filter(|f| !f.is_empty()).unwrap_or(vec!["INBOX".into()]),
+            oauth: oauth::Conf { authority: s("/oauth/authority"), client_id: s("/oauth/client_id") },
             github_login: s("/github/login"), github_name: s("/github/name"), routine: l("/github/routine_comments"), ci_workflow: s("/github/ci_workflow"),
             review_wait: n("/github/review_wait_seconds", 60) as i64,
             jira_url: s("/jira/url"), jira_from: s("/jira/from").to_ascii_lowercase(), jira_user: s("/jira/user"), jira_name: s("/jira/name"),
@@ -94,23 +87,35 @@ impl Event {
     }
 }
 struct Seen { id: String, hash: u64, at: i64 }
+/// One folder of the mailbox, with its own connection.
+#[derive(Default)]
+struct Folder { uid_validity: u64, last_uid: u64, connection: String, since: i64, last_error: String, alerted: bool }
 
 #[derive(Default)]
 struct State {
     // kept in state.json
-    uid_validity: u64, last_uid: u64, /** a mail from before this time stays out */ read_from: i64, seq: u64, mine: BTreeSet<String>, watch: BTreeMap<String, bool>, pending: Vec<Event>, seen: Vec<Seen>, firsts: serde_json::Map<String, Value>, since_clear: u64,
+    folders: Vec<Folder>, /** a mail from before this time stays out */ read_from: i64, seq: u64, mine: BTreeSet<String>, watch: BTreeMap<String, bool>, pending: Vec<Event>, seen: Vec<Seen>, firsts: serde_json::Map<String, Value>, since_clear: u64,
     // of this process
-    ready: bool, connection: String, since: i64, last_error: String, alerted: bool, last_mail: i64, counts: BTreeMap<String, u64>, left_out: Vec<Value>,
+    ready: bool, last_mail: i64, counts: BTreeMap<String, u64>, left_out: Vec<Value>,
     jira: HashMap<String, (String, String, String, i64)>, jira_refused: i64, jira_note: String, last_read: String, cleared_day: i64, cleared_at: i64, clear_typed: i64,
 }
 
-pub struct App { dir: PathBuf, on: bool, pub cfg: Cfg, st: Mutex<State> }
+impl State {
+    /// The connection that is worst, and since when: all folders count.
+    fn connection(&self) -> (&str, i64) {
+        self.folders.iter().find(|f| f.connection != "connected").map_or(("connected", self.folders.iter().map(|f| f.since).max().unwrap_or(0)), |f| (&f.connection, f.since))
+    }
+}
 
-pub fn write_file(path: &Path, text: &str) {
+pub struct App { dir: PathBuf, on: bool, pub cfg: Cfg, st: Mutex<State>, /** one mail or one turn of the events at a time */ turn: Mutex<()> }
+
+/// A new file takes the place of the old one: no moment has a half file. `sync`: also not after a power failure.
+pub fn write_file(path: &Path, text: &str, sync: bool) -> bool {
     use std::os::unix::fs::OpenOptionsExt;
     let tmp = path.with_extension("tmp");
-    let r = fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(text.as_bytes())).and_then(|_| fs::rename(&tmp, path));
-    if let Err(e) = r { log(format!("{}: {e}", path.display())); }
+    let r = fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| if sync { f.sync_all() } else { Ok(()) })).and_then(|_| fs::rename(&tmp, path));
+    if let Err(e) = &r { log(format!("{}: {e}", path.display())); }
+    r.is_ok()
 }
 /// One message on stdout; the end of the session ends the server.
 fn send(v: Value) {
@@ -125,30 +130,40 @@ fn same_id(a: &str, b: &str) -> bool {
 
 impl App {
     fn new(dir: PathBuf, on: bool, cfg: Cfg) -> App {
-        let mut st = State { connection: if on { "starting" } else { "off: MAIL_CHANNEL is not 1" }.into(), since: now(), jira_note: "not asked yet".into(), last_read: "none in this process".into(), cleared_day: (now() - cfg.clear_at).div_euclid(DAY), cleared_at: now(), ..Default::default() };
+        let mut st = State { jira_note: "not asked yet".into(), last_read: "none in this process".into(), cleared_day: (now() - cfg.clear_at).div_euclid(DAY), cleared_at: now(), ..Default::default() };
+        let mut old = Value::Null;
         if let Ok(text) = fs::read_to_string(dir.join("state.json")) {
             let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| { log(format!("state.json is not readable, a new one starts: {e}")); Value::Null });
             let arr = |k: &str| v[k].as_array().cloned().unwrap_or_default();
-            st.uid_validity = v["uidValidity"].as_u64().unwrap_or(0); st.last_uid = v["lastUid"].as_u64().unwrap_or(0); st.read_from = v["readFrom"].as_i64().unwrap_or(0);
-            if v["mailbox"].as_str().is_some_and(|m| m != cfg.place()) { st.uid_validity = u64::MAX; } // the UIDs are of another mailbox: read its last day
+            st.read_from = v["readFrom"].as_i64().unwrap_or(0);
             st.seq = v["seq"].as_u64().unwrap_or(0);
             st.mine = arr("mine").iter().filter_map(|x| x.as_str().map(String::from)).collect();
             st.watch = v["watch"].as_object().map_or(Default::default(), |o| o.iter().map(|(k, b)| (k.clone(), b == true)).collect());
             st.pending = arr("pending").iter().map(Event::load).collect();
             st.seen = arr("seen").iter().map(|s| Seen { id: s["id"].as_str().unwrap_or("").into(), hash: s["hash"].as_u64().unwrap_or(0), at: s["at"].as_i64().unwrap_or(0) }).collect();
             st.firsts = v["firsts"].as_object().cloned().unwrap_or_default();
+            old = v["folders"].clone();
         }
-        App { dir, on, cfg, st: Mutex::new(st) }
+        // a folder that is new here, beside others that are known: read its last day
+        let new = if old.as_object().is_some_and(|o| !o.is_empty()) { u64::MAX } else { 0 };
+        st.folders = cfg.folders.iter().map(|f| {
+            let o = &old[cfg.place(f)];
+            Folder { uid_validity: o[0].as_u64().unwrap_or(new), last_uid: o[1].as_u64().unwrap_or(0), connection: if on { "starting" } else { "off: MAIL_CHANNEL is not 1" }.into(), since: now(), ..Default::default() }
+        }).collect();
+        App { dir, on, cfg, st: Mutex::new(st), turn: Mutex::new(()) }
     }
     fn st(&self) -> MutexGuard<'_, State> { self.st.lock().unwrap_or_else(|e| e.into_inner()) }
+    fn turn(&self) -> MutexGuard<'_, ()> { self.turn.lock().unwrap_or_else(|e| e.into_inner()) }
     fn save(&self, s: &State) {
-        let v = json!({"mailbox": self.cfg.place(), "uidValidity": s.uid_validity, "lastUid": s.last_uid, "readFrom": s.read_from, "seq": s.seq, "mine": s.mine, "watch": s.watch, "firsts": s.firsts,
+        let folders: serde_json::Map<String, Value> = self.cfg.folders.iter().zip(&s.folders).map(|(n, f)| (self.cfg.place(n), json!([f.uid_validity, f.last_uid]))).collect();
+        let v = json!({"folders": folders, "readFrom": s.read_from, "seq": s.seq, "mine": s.mine, "watch": s.watch, "firsts": s.firsts,
             "seen": s.seen.iter().map(|x| json!({"id": x.id, "hash": x.hash, "at": x.at})).collect::<Vec<_>>(), "pending": s.pending.iter().map(Event::save).collect::<Vec<_>>()});
-        write_file(&self.dir.join("state.json"), &v.to_string());
+        write_file(&self.dir.join("state.json"), &v.to_string(), false);
     }
     /// What watch.sh reads: it cannot ask the server.
     fn publish(&self, s: &State) {
-        write_file(&self.dir.join("status.json"), &json!({"pid": std::process::id(), "connection": s.connection, "since": s.since, "open": s.pending.len(), "cleared_at": s.cleared_at}).to_string());
+        let (connection, since) = s.connection();
+        write_file(&self.dir.join("status.json"), &json!({"pid": std::process::id(), "connection": connection, "since": since, "open": s.pending.len(), "cleared_at": s.cleared_at, "counts": s.counts}).to_string(), false);
     }
     fn env(&self) -> (HashMap<String, String>, i64) {
         let f = self.dir.join(".env");
@@ -171,7 +186,7 @@ impl App {
     pub fn remember(&self, m: &Mail, kind: &str, key: &str, text: &str) {
         let mut s = self.st();
         s.seen.push(Seen { id: m.id().into(), hash: mail::hash(key, text), at: now() });
-        s.firsts.entry(kind.to_string()).or_insert_with(|| json!({"at": stamp(now()), "checks": m.checks(&self.cfg.auth_server), "headers": m.header_names()}));
+        s.firsts.entry(kind.to_string()).or_insert_with(|| json!({"at": stamp(now()), "headers": m.header_names()}));
     }
     /// One read for the issue of a mail, with the login; kept for 10 minutes. A refused login is not sent again: the account could be locked.
     pub fn jira_issue(&self, key: &str, fresh: bool) -> Option<Issue> {
@@ -212,11 +227,14 @@ impl App {
         s.pending.push(e); self.save(&s);
     }
     fn tell(&self, text: String) { self.enqueue(Event { kind: "status".into(), route: "mail-channel".into(), key: "mail-channel".into(), author: "mail-channel".into(), content: text, ..Default::default() }); }
-    /// One event for each time that the mailbox is out of reach.
-    fn alert(&self, text: String) { if !std::mem::replace(&mut self.st().alerted, true) { self.tell(format!("mail-channel: {text}")); } }
-    fn connection(&self, c: &str) {
+    /// One event for each time that the mailbox is out of reach, not one for each folder.
+    fn alert(&self, i: usize, text: String) {
+        let told = { let mut s = self.st(); let t = s.folders.iter().any(|f| f.alerted); s.folders[i].alerted = true; t };
+        if !told { self.tell(format!("mail-channel: {text}")); }
+    }
+    fn connection(&self, i: usize, c: &str) {
         let mut s = self.st();
-        if s.connection != c { log(format!("connection: {c}")); s.connection = c.into(); s.since = now(); self.publish(&s); }
+        if s.folders[i].connection != c { log(format!("connection {i}: {c}")); s.folders[i].connection = c.into(); s.folders[i].since = now(); self.publish(&s); }
     }
     fn handled(&self, ids: &[String]) -> String {
         let mut s = self.st();
@@ -251,17 +269,20 @@ impl App {
             let ids: Vec<String> = group.iter().flat_map(|p| p.ids.clone()).collect();
             let r = read::one_pr(self, &key, &ids);
             self.count("reads of a PR that I review");
+            let reasons = group.iter().flat_map(|p| &p.meta).filter(|m| m.0 == "reason").map(|m| m.1.as_str()).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(" ");
+            let unread = |p: &[Event]| Event { content: format!("상태 확인 못 함\n{}", p.iter().map(|g| g.content.as_str()).collect::<Vec<_>>().join("\n\n---\n\n")), ids: p.iter().flat_map(|p| p.ids.clone()).collect(), check: false, next: 0, ..p[0].clone() };
             let mut s = self.st();
             s.pending.retain(|p| !group.iter().any(|g| g.id == p.id));
             drop(s);
             match r {
-                Ok(e) if e.is_empty() => self.count("review: the read of the PR found nothing for me"),
-                Ok(e) => self.give(e),
-                Err(e) => { // the mails themselves, in one event
-                    log(format!("read of {key}: {e}"));
-                    let content = format!("상태 확인 못 함\n{}", group.iter().map(|g| g.content.as_str()).collect::<Vec<_>>().join("\n\n---\n\n"));
-                    self.enqueue(Event { content, ids, check: false, next: 0, ..group[0].clone() });
+                Ok((e, known)) => {
+                    // the read holds only the last comments of a PR: a mail about another one goes out itself
+                    let lost: Vec<Event> = group.iter().filter(|g| !g.ids.is_empty() && !g.ids.iter().any(|i| known.contains(i))).cloned().collect();
+                    if e.is_empty() && lost.is_empty() { self.count(&format!("review: the read of the PR found nothing for me [{reasons}]")); }
+                    self.give(e);
+                    if !lost.is_empty() { self.enqueue(unread(&lost)); }
                 }
+                Err(e) => { log(format!("read of {key}: {e}")); self.enqueue(unread(&group)); } // the mails themselves, in one event
             }
             s = self.st();
             self.save(&s);
@@ -277,6 +298,7 @@ impl App {
         if let Err(e) = session::clear() { log(format!("daily /clear: {e}")); self.st().clear_typed = now() - 55; }
     }
     fn flush(&self) {
+        let _turn = self.turn();
         self.read_sent();
         if !self.st().ready { return; }
         self.check_reviews();
@@ -306,11 +328,13 @@ impl App {
             Ok(Some((Verdict::Give(e), _))) if !e.rerun && self.told().iter().any(|t| e.ids.iter().any(|i| same_id(i, t))) => { self.count("already reported"); log(format!("left out: {uid} already reported")); }
             Ok(Some((Verdict::Give(e), _))) => { self.count(&format!("delivered {}", e.kind)); self.enqueue(*e); }
             Ok(Some((Verdict::Out(why), m))) => {
+                // the way of the mail server can change: that must not be silent
+                if why.starts_with(mail::NO_DKIM) && !self.st().counts.keys().any(|k| k.starts_with(mail::NO_DKIM)) { self.tell(format!("mail-channel left out a GitHub mail to me (uid {uid}): its header does not say dkim=pass; more of them are only counted")); }
                 self.count(&why); log(format!("left out: {uid} {why}"));
                 let private = self.cfg.private.iter().any(|p| m.subject.contains(p.as_str()));
                 let mut s = self.st();
                 s.left_out.push(json!({"uid": uid, "why": why, "subject": if private { "[private]".into() } else { m.subject.chars().take(120).collect::<String>() },
-                    "headers": if why.contains("dkim") || why.contains("Recipient") || why.contains("proof") || why.contains("proven") { json!(m.header_names()) } else { Value::Null }}));
+                    "headers": if why.contains("dkim") { json!(m.header_names()) } else { Value::Null }}));
                 if s.left_out.len() > 8 { s.left_out.remove(0); }
             }
             Ok(None) | Err(_) => {
@@ -319,63 +343,61 @@ impl App {
             }
         }
     }
-    fn drain(&self, c: &mut Imap, validity: u64, uid_next: u64) -> Result<(), Error> {
+    fn drain(&self, i: usize, c: &mut Imap, validity: u64, uid_next: u64) -> Result<(), Error> {
         c.news = false;
-        let (known, last, read_from) = { let s = self.st(); (s.uid_validity, s.last_uid, s.read_from) };
-        let keep = |validity: u64, uid: u64| { let mut s = self.st(); (s.uid_validity, s.last_uid) = (validity, uid); self.save(&s); };
+        let (known, last, read_from) = { let s = self.st(); (s.folders[i].uid_validity, s.folders[i].last_uid, s.read_from) };
+        let keep = |uid: u64, save: bool| { let mut s = self.st(); (s.folders[i].uid_validity, s.folders[i].last_uid) = (validity, uid); if save { self.save(&s); } };
         let mut from = last + 1;
-        if known == 0 && read_from == 0 { keep(validity, uid_next - 1); return Ok(()); } // first start: from now on
+        if known == 0 && read_from == 0 { keep(uid_next - 1, true); return Ok(()); } // first start: from now on
         if known != validity { // the UIDs are new: take the last day
             let d = mail_parser::DateTime::from_timestamp(now() - DAY);
             let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(d.month as usize).clamp(1, 12) - 1];
             let r = c.command(&format!("UID SEARCH SINCE {}-{month}-{}", d.day, d.year))?;
             let first = r.iter().filter_map(|r| r.text.strip_prefix("* SEARCH")).flat_map(|t| t.split_whitespace().filter_map(|n| n.parse().ok()).collect::<Vec<u64>>()).min();
-            from = first.unwrap_or(uid_next); keep(validity, from - 1);
-            log("a new uidValidity");
+            from = first.unwrap_or(uid_next); keep(from - 1, true);
+            log(format!("folder {i}: its last day is read"));
         }
-        // only the sender of a mail is read here; the text only of a mail of the two senders
-        let mut list: Vec<(u64, bool, bool)> = c.command(&format!("UID FETCH {from}:* (UID INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM)])"))?.iter().filter_map(|r| {
+        // only the sender, the recipient and the subject are read here; the text only of a mail for me
+        let mut list: Vec<(u64, bool, Option<&str>)> = c.command(&format!("UID FETCH {from}:* (UID INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM X-GITHUB-RECIPIENT SUBJECT)])"))?.iter().filter_map(|r| {
             let uid: u64 = r.text.split_once("UID ")?.1.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()?;
             let date = r.text.split_once("INTERNALDATE \"").and_then(|(_, d)| d.split('"').next()).map(|d| d.trim().replacen('-', " ", 2));
             let old = date.and_then(|d| mail_parser::DateTime::parse_rfc822(&d)).is_some_and(|d| d.to_timestamp() < read_from.max(now() - DAY));
-            let sender = r.literals.first().map(|l| String::from_utf8_lossy(l).to_ascii_lowercase()).unwrap_or(r.text.to_ascii_lowercase());
-            (uid >= from).then(|| (uid, old, sender.contains(mail::GITHUB_FROM) || sender.contains(&self.cfg.jira_from))) // "N:*" also gives the last old mail
+            (uid >= from).then(|| (uid, old, r.literals.first().and_then(|h| Mail::parse(h)).map_or(Some("other mail"), |m| mail::not_for_me(&self.cfg, &m)))) // "N:*" also gives the last old mail
         }).collect();
         list.sort();
-        for (uid, old, ours) in list {
-            if !ours { self.count("other mail"); } else if old { self.count("too old"); } else {
+        let last = list.last().map(|l| l.0);
+        for (uid, old, why) in list {
+            let get = !old && why.is_none();
+            if old { self.count("too old"); } else if let Some(why) = why { self.count(why); } else {
                 let r = c.command(&format!("UID FETCH {uid} (UID BODY.PEEK[]<0.2097152>)"))?;
                 self.st().last_mail = now();
-                if let Some(raw) = r.into_iter().flat_map(|r| r.literals).next() { self.read_mail(&raw, uid); }
+                if let Some(raw) = r.into_iter().flat_map(|r| r.literals).next() { let _turn = self.turn(); self.read_mail(&raw, uid); }
             }
-            keep(validity, uid);
+            keep(uid, get || Some(uid) == last);
         }
         self.flush();
+        self.publish(&self.st());
         Ok(())
     }
-    /// A connection that is logged in, and the end of its token (a password has none).
+    /// A connection that is logged in, and the end of its token.
     pub fn open(&self, new: bool) -> Result<(Imap, i64), Error> {
         let f = &self.cfg;
-        let go = |login: Login| Imap::open(&f.host, f.port, f.secure, &f.user, &login);
-        let Some(o) = &f.oauth else {
-            let pass: String = self.env().0.get("GMAIL_APP_PASSWORD").map_or(String::new(), |p| p.split_whitespace().collect());
-            return if pass.is_empty() { Err(Error::Login(oauth::NONE.into())) } else { Ok((go(Login::Password(&pass))?, i64::MAX)) };
-        };
-        let (t, until) = oauth::access(&self.dir, o, new).map_err(|e| match e { oauth::Fail::Login(e) => Error::Login(e), oauth::Fail::Net(e) => Error::Other(e) })?;
-        match go(Login::Bearer(&t)) {
+        let (t, until) = oauth::access(&self.dir, &f.oauth, new).map_err(|e| match e { oauth::Fail::Login(e) => Error::Login(e), oauth::Fail::Net(e) => Error::Other(e) })?;
+        match Imap::open(&f.host, f.port, f.secure, &f.user, &t) {
             Err(Error::Login(_)) if !new => self.open(true), // the stored token can be refused before its end
+            Err(Error::Login(e)) => Err(Error::Login(format!("{}: {e}", oauth::REFUSED))),
             r => Ok((r?, until)),
         }
     }
     /// Ok: the token of this connection ends soon, a new connection takes a new one.
-    fn session(&self, new: bool) -> Result<(), Error> {
+    fn session(&self, i: usize, new: bool) -> Result<(), Error> {
         let (mut c, until) = self.open(new)?;
-        let r = c.command(&format!("EXAMINE {}", imap::quote(&self.cfg.folder)))?;
+        let r = c.command(&format!("EXAMINE {}", imap::quote(&self.cfg.folders[i])))?;
         let num = |k: &str| r.iter().find_map(|r| r.text.split_once(k)?.1.split(']').next()?.trim().parse::<u64>().ok()).ok_or(Error::Other(format!("no {k}in the answer to EXAMINE")));
         let (validity, next) = (num("[UIDVALIDITY ")?, num("[UIDNEXT ")?);
-        self.drain(&mut c, validity, next)?;
-        self.connection("connected");
-        { let mut s = self.st(); s.last_error.clear(); s.alerted = false; }
+        self.drain(i, &mut c, validity, next)?;
+        self.connection(i, "connected");
+        { let mut s = self.st(); s.folders[i].last_error.clear(); s.folders[i].alerted = false; }
         loop {
             if !c.news {
                 let left = until - 300 - now();
@@ -383,43 +405,40 @@ impl App {
                 c.idle(Duration::from_secs(self.cfg.idle.min(left as u64)))?;
                 if !c.news { c.command("NOOP")?; }
             }
-            if c.news { self.drain(&mut c, validity, next)?; }
+            if c.news { self.drain(i, &mut c, validity, next)?; }
         }
     }
-    fn mailbox(&self) {
+    fn mailbox(&self, i: usize) {
         let (mut tries, mut down, mut new) = (0, 0, false);
-        let oauth = self.cfg.oauth.is_some();
-        let (file, hint) = if oauth { ("token.json", oauth::HINT) } else { (".env", "set GMAIL_APP_PASSWORD in .env") };
-        let stamp = || fs::metadata(self.dir.join(file)).and_then(|m| m.modified()).ok();
+        let stamp = || fs::metadata(self.dir.join("token.json")).and_then(|m| m.modified()).ok();
         loop {
             let began = now();
-            let r = catch_unwind(AssertUnwindSafe(|| self.session(new))).unwrap_or(Err(Error::Other("internal error".into())));
+            let r = catch_unwind(AssertUnwindSafe(|| self.session(i, new))).unwrap_or(Err(Error::Other("internal error".into())));
             new = false;
             let Err(e) = r else { continue };
-            let good = { let mut s = self.st(); s.last_error = e.to_string().chars().take(300).collect(); s.connection == "connected" };
+            let good = { let f = &mut self.st().folders[i]; f.last_error = e.to_string().chars().take(300).collect(); f.connection == "connected" };
             if let Error::Login(e) = e {
-                if e == oauth::NONE { self.connection(&format!("waits for the login: {}", hint)); } else {
-                    self.connection(&format!("login failed: {hint}"));
-                    self.alert(format!("the login to the mailbox failed ({}): {}", e.chars().take(120).collect::<String>(), hint));
-                }
-                // nothing is sent again before the user changes the login; a password that was refused one time in 15 minutes
+                let what = if e.starts_with(oauth::REFUSED) { format!("{}, next attempt in 15 minutes", oauth::REFUSED) } else { format!("{}: {}", if e == oauth::NONE { "waits for the login" } else { "login failed" }, oauth::HINT) };
+                self.connection(i, &what);
+                if e != oauth::NONE { self.alert(i, format!("{what} ({})", e.chars().take(120).collect::<String>())); }
+                // a refusal can pass by itself: asked again after 15 minutes, or when the user has signed in
                 let (at, mut n) = (stamp(), 0); // after the attempt: a renewal writes the file too
-                while stamp() == at && (oauth || e == oauth::NONE || n < 450) { thread::sleep(Duration::from_secs(2)); n += 1; }
+                while stamp() == at && n < 450 { thread::sleep(Duration::from_secs(2)); n += 1; }
                 continue;
             }
             new = e.to_string().contains("AccessTokenExpired");
             if new && good && now() - began > 60 { continue; } // Exchange ends a connection with its token
             if good || down == 0 { down = now(); }
             if good && now() - began > 120 { tries = 0; }
-            self.connection(&format!("reconnecting: {e}"));
-            if now() - down > 600 { self.alert(format!("no connection to the mailbox for 10 minutes: {e}")); }
+            self.connection(i, &format!("reconnecting: {e}"));
+            if now() - down > 600 { self.alert(i, format!("no connection to a folder of the mailbox for 10 minutes: {e}")); }
             let p = &self.cfg.pauses;
             thread::sleep(Duration::from_secs(p.get(tries).or(p.last()).copied().unwrap_or(60)));
             tries += 1;
         }
     }
 
-    /// `mail-channel find`: in which folder the mails of the two senders are, and what the newest one says about its origin.
+    /// `mail-channel find`: in which folder the mails of the two senders are, and the headers of the newest one that the filter reads.
     fn find(&self) -> Result<(), Error> {
         let (mut c, _) = self.open(false)?;
         for r in c.command("LIST \"\" \"*\"")? {
@@ -430,7 +449,7 @@ impl App {
                 let uids: Vec<u64> = c.command(&format!("UID SEARCH FROM {}", imap::quote(from)))?.iter().filter_map(|r| r.text.strip_prefix("* SEARCH")).flat_map(|t| t.split_whitespace().filter_map(|n| n.parse().ok()).collect::<Vec<_>>()).collect();
                 let Some(last) = uids.iter().max() else { continue };
                 println!("== folder {folder:?}: {} mails from {from}, the newest:", uids.len());
-                let r = c.command(&format!("UID FETCH {last} (BODY.PEEK[HEADER.FIELDS (DATE AUTHENTICATION-RESULTS X-MS-EXCHANGE-ORGANIZATION-AUTHAS X-MS-EXCHANGE-CROSSTENANT-AUTHAS X-GITHUB-RECIPIENT X-GITHUB-REASON)])"))?;
+                let r = c.command(&format!("UID FETCH {last} (BODY.PEEK[HEADER.FIELDS (DATE AUTHENTICATION-RESULTS X-GITHUB-RECIPIENT X-GITHUB-REASON)])"))?;
                 for l in r.iter().flat_map(|r| &r.literals) { println!("{}", String::from_utf8_lossy(l).trim_end()); }
             }
         }
@@ -440,7 +459,7 @@ impl App {
     // ---- MCP
     fn status(&self) -> Value {
         let s = self.st();
-        json!({"on": self.on, "connection": s.connection, "since": stamp(s.since), "last_error": s.last_error, "last_uid": s.last_uid, "last_mail": if s.last_mail > 0 { stamp(s.last_mail) } else { "none".into() },
+        json!({"on": self.on, "connection": s.connection().0, "since": stamp(s.connection().1), "folders": s.folders.iter().map(|f| json!({"connection": f.connection, "since": stamp(f.since), "last_error": f.last_error, "last_uid": f.last_uid})).collect::<Vec<_>>(), "last_mail": if s.last_mail > 0 { stamp(s.last_mail) } else { "none".into() },
             "cleared_at": stamp(s.cleared_at), "events_since_clear": s.since_clear, "counts": s.counts, "left_out": s.left_out, "my_prs": s.mine.len(), "watch": s.watch, "jira_login": s.jira_note, "last_catch_up": s.last_read, "first_mails": s.firsts,
             "pending": s.pending.iter().map(|p| json!({"event_id": p.id, "kind": p.kind, "key": p.key, "delivery": p.attempt, "at": stamp(p.at)})).collect::<Vec<_>>()})
     }
@@ -493,8 +512,8 @@ My GitHub login is ".to_string() + &self.cfg.github_login + ", my Jira login " +
 
 fn serve(app: &'static App, on: bool) {
     if on {
-        let forever = |f: fn(&App), pause: u64| thread::spawn(move || loop { let _ = catch_unwind(AssertUnwindSafe(|| f(app))); thread::sleep(Duration::from_secs(pause)); });
-        forever(App::mailbox, 5); forever(App::flush, 1);
+        for i in 0..app.cfg.folders.len() { thread::spawn(move || loop { let _ = catch_unwind(AssertUnwindSafe(|| app.mailbox(i))); thread::sleep(Duration::from_secs(5)); }); }
+        thread::spawn(move || loop { let _ = catch_unwind(AssertUnwindSafe(|| app.flush())); thread::sleep(Duration::from_secs(1)); });
     }
     for line in std::io::stdin().lock().split(b'\n') {
         let Ok(line) = line else { break };

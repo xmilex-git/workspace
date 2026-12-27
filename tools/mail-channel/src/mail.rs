@@ -8,6 +8,7 @@ macro_rules! re {
     ($s:expr) => {{ static R: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new($s).unwrap()); &*R }};
 }
 pub const GITHUB_FROM: &str = "notifications@github.com";
+pub const NO_DKIM: &str = "github: no dkim=pass of github.com by the mail server";
 const BODY_MAX: usize = 6000;
 pub enum Verdict { Out(String), Give(Box<Event>) }
 use Verdict::*;
@@ -37,20 +38,22 @@ impl<'a> Mail<'a> {
         if from.len() != 1 || self.all("from").count() != 1 { return None; }
         from[0].address().map(|a| a.to_ascii_lowercase())
     }
-    /// What the own mail server found: only the topmost header is of it, one below it came with the mail.
-    pub fn checks(&self, server: &str) -> Vec<Check> { auth_results(self.first("authentication-results"), server) }
-    fn passed(&self, c: &Cfg, method: &str, domain: &str) -> bool { self.checks(&c.auth_server).iter().any(|(m, r, d)| m == method && r == "pass" && d == domain) }
+    fn jira_name(&self) -> &str { self.name.trim_end_matches(" (JIRA)") }
+    /// Why GitHub sent this mail: X-GitHub-Reason, or the words that Cc holds.
+    fn reason(&self) -> String {
+        let r = self.first("x-github-reason").to_ascii_lowercase();
+        if !r.is_empty() { return r; }
+        re!(r"([\w-]+)@noreply\.github\.com").captures(&self.all("cc").collect::<Vec<_>>().join(" ").to_ascii_lowercase()).map_or("no reason".into(), |c| c[1].to_string())
+    }
     pub fn header_names(&self) -> Vec<String> {
         let mut v: Vec<String> = self.headers.iter().map(|h| h.0.clone()).collect();
         v.sort(); v.dedup(); v
     }
 }
 
-/// Method, result and domain of a check.
-type Check = (String, String, String);
-/// The results of spf and dkim in an Authentication-Results value; none when it is not readable or of another server.
-/// Exchange Online writes no server name: `server` is empty then, and the value starts with the first result.
-fn auth_results(value: &str, server: &str) -> Vec<Check> {
+/// Does the topmost Authentication-Results say dkim=pass for this domain? It is of the own mail server; one below it came with the mail.
+/// Exchange Online starts the value with its name, and one time in some hundred mails with the first result.
+fn signed(value: &str, domain: &str) -> bool {
     let (mut plain, mut quoted, mut depth, mut chars) = (String::new(), false, 0, value.chars());
     while let Some(c) = chars.next() {
         match c {
@@ -59,19 +62,15 @@ fn auth_results(value: &str, server: &str) -> Vec<Check> {
             _ if quoted => {} // the sender chooses quoted text and comments
             '"' => { quoted = true; plain.push('_') }
             '(' => depth += 1,
-            ')' if depth == 0 => return vec![],
+            ')' if depth == 0 => return false,
             ')' => depth -= 1,
             _ if depth > 0 => {}
             c => plain.push(c),
         }
     }
     let first = plain.trim_start().split([' ', ';']).next().unwrap_or("");
-    if quoted || depth > 0 || (if server.is_empty() { !first.contains('=') } else { !first.eq_ignore_ascii_case(server) }) { return vec![]; }
-    plain.split(';').filter_map(|p| {
-        let r = re!(r"(?i)^\s*(spf|dkim)=(\w+)").captures(p)?;
-        let d = if r[1].eq_ignore_ascii_case("spf") { re!(r"(?i)\bsmtp\.mailfrom=(?:\S*@)?([\w.-]+)").captures(p) } else { re!(r"(?i)\bheader\.(?:i=\S*@|d=)([\w.-]+)").captures(p) };
-        Some((r[1].to_ascii_lowercase(), r[2].to_ascii_lowercase(), d.map_or(String::new(), |d| d[1].to_ascii_lowercase())))
-    }).collect()
+    if quoted || depth > 0 || !(first.contains('=') || first.eq_ignore_ascii_case("mx.microsoft.com")) { return false; }
+    plain.split(';').any(|p| re!(r"(?i)^\s*dkim=pass\b.*\bheader\.d=([\w.-]+)").captures(p).is_some_and(|d| d[1].eq_ignore_ascii_case(domain)))
 }
 
 fn no_tags(s: &str) -> String { re!(r"(?i)<(\s*/?\s*(?:channel|system-reminder)\b)").replace_all(s, "‹$1").into_owned() }
@@ -105,7 +104,7 @@ pub fn route(title: &str, repo: &str, n: &str) -> String {
 }
 
 fn ci_mail(app: &App, m: &Mail) -> Verdict {
-    let Some(s) = re!(r"(?i)^(?:Re: )?\[([\w.-]+/[\w.-]+)\] (?:PR )?Run ([^:]+): (.+)$").captures(&m.subject) else { return out("ci: unknown subject") };
+    let Some(s) = re!(r"(?i)^(?:Re: )?\[([\w.-]+/[\w.-]+)\] (?:PR )?Run ([^:]+): (.+)$").captures(&m.subject) else { return unknown(m, "github", "ci", &m.name) };
     let (repo, result) = (&s[1], s[2].to_ascii_lowercase());
     let w = re!(r"^(.*?)(?:, Attempt #(\d+))? - (.+) \([0-9a-f]+\)$").captures(&s[3]);
     let (workflow, attempt, branch) = w.as_ref().map_or((&s[3], 1, ""), |w| (w.get(1).unwrap().as_str(), w.get(2).map_or(1, |a| a.as_str().parse().unwrap_or(1)), w.get(3).unwrap().as_str()));
@@ -142,23 +141,39 @@ fn ci_mail(app: &App, m: &Mail) -> Verdict {
         ids: run.filter(|_| main).map(|r| format!("run|{}|{}", &r[1], if good { "green" } else { "failed" })).into_iter().collect(), rerun: attempt > 1, ..Default::default() }))
 }
 
+/// What only the sender and the recipient decide: the text of such a mail is never fetched. A mailbox can get the mails of another
+/// GitHub account, for every PR.
+pub fn not_for_me(c: &Cfg, m: &Mail) -> Option<&'static str> {
+    match m.sender() {
+        Some(a) if a == GITHUB_FROM => (!m.first("x-github-recipient").eq_ignore_ascii_case(&c.github_login)).then_some("github: X-GitHub-Recipient is not me"),
+        Some(a) if a == c.jira_from => if !m.subject.contains("[JIRA]") { Some("other mail") } else { (m.jira_name() == c.jira_name).then_some("jira: my own activity") },
+        _ => Some("other mail"),
+    }
+}
+
+/// A mail for me that no rule knows: the notifier judges it.
+fn unknown(m: &Mail, kind: &str, repo: &str, author: &str) -> Verdict {
+    let key = re!(r"\b[A-Z][A-Z0-9]*-\d+\b").find(&m.subject).map_or(repo, |k| k.as_str());
+    Give(Box::new(Event { kind: kind.into(), route: key.rsplit('/').next().unwrap_or(key).to_ascii_lowercase().chars().take(32).collect(), key: key.into(), author: author.into(),
+        content: format!("{}\n\n{}", no_tags(&m.subject), cut(&body(&m.text), BODY_MAX)), meta: vec![("mine".into(), "unknown".into())], ..Default::default() }))
+}
+
 fn github_mail(app: &App, m: &Mail) -> Verdict {
     let c = &app.cfg;
-    // a mailbox can get the mails of another account, for every PR
-    if !m.first("x-github-recipient").eq_ignore_ascii_case(&c.github_login) { return out("github: X-GitHub-Recipient is not me"); }
-    if !m.passed(c, "dkim", "github.com") { return out("github: no dkim=pass of github.com by the mail server"); }
+    if !signed(m.first("authentication-results"), "github.com") { return out(NO_DKIM); }
     // why GitHub sent it: "Author <author@noreply.github.com>" in Cc, and the same words in X-GitHub-Reason
     let cc = m.all("cc").collect::<Vec<_>>().join(" ").to_ascii_lowercase();
     let reasons = m.first("x-github-reason").to_ascii_lowercase();
     let because = |r: &str| cc.contains(&format!("{r}@noreply.github.com")) || reasons.split(';').any(|x| x.trim() == r);
     if because("ci_activity") || re!(r"(?i)^(?:Re: )?\[[^\]]+\] (?:PR )?Run [^:]+: ").is_match(&m.subject) { return ci_mail(app, m); }
-    let Some(s) = re!(r"(?i)^(Re: )?\[([\w.-]+/[\w.-]+)\] (.*) \(PR #(\d+)\)$").captures(&m.subject) else { return out("github: not a PR mail") };
-    let (repo, title, n) = (&s[2], &s[3], &s[4]);
-    let key = format!("{repo}#{n}");
     // a shown name can be chosen by anybody: the login decides when the mail has it
     let login = m.first("x-github-sender");
     let author = if login.is_empty() { m.name.as_str() } else { login };
-    if if login.is_empty() { m.name == c.github_name } else { login.eq_ignore_ascii_case(&c.github_login) } {
+    let by_me = if login.is_empty() { m.name == c.github_name } else { login.eq_ignore_ascii_case(&c.github_login) };
+    let Some(s) = re!(r"(?i)^(Re: )?\[([\w.-]+/[\w.-]+)\] (.*) \(PR #(\d+)\)$").captures(&m.subject) else { return if by_me { out("github: my own activity") } else { unknown(m, "github", re!(r"^(?:Re: )?\[([\w.-]+/[\w.-]+)\]").captures(&m.subject).map_or("github", |r| r.get(1).unwrap().as_str()), author) } };
+    let (repo, title, n) = (&s[2], &s[3], &s[4]);
+    let key = format!("{repo}#{n}");
+    if by_me {
         if s.get(1).is_none() { app.add_mine(&key); }
         return out("github: my own activity");
     }
@@ -172,8 +187,7 @@ fn github_mail(app: &App, m: &Mail) -> Verdict {
     let watched = app.watched(&key);
     if watched == Some(false) { return out("github: PR of another"); }
     let mine = app.is_mine(&key) || tc_of.as_ref().is_some_and(|k| app.is_mine(k));
-    let review = !mine && ["review_requested", "mention", "comment"].iter().any(|r| because(r));
-    if !mine && !review { return out("github: PR of another"); }
+    let review = !mine; // GitHub mails me about the PR of another only when I take part in it: the read of that PR decides
     if mine && m.id().contains("/issue_event/") { return out("github: a change of state asks nothing"); }
     // a new inline comment quotes the diff from its "@@" line on, an answer in a thread quotes it without that line
     let quotes = m.text.lines().any(|l| l.starts_with("> ")) && !m.text.lines().any(|l| l.starts_with("> @@"));
@@ -184,7 +198,7 @@ fn github_mail(app: &App, m: &Mail) -> Verdict {
     Give(Box::new(Event { kind: if review { "review" } else { "github" }.into(), route: route(title, repo, n), key, author: author.into(),
         url: format!("https://github.com/{repo}/pull/{n}{}", anchor.as_ref().map_or("", |a| a.get(1).unwrap().as_str())),
         content: format!("{}\n\n{}", no_tags(title), cut(&text, BODY_MAX)),
-        meta: vec![("mine".into(), if mine { "yes" } else { "no" }.into()), ("answer".into(), if quotes { "yes" } else { "no" }.into()), ("pr_kind".into(), if tc_of.is_some() { "tc" } else if mine { "mine" } else { "review" }.into())],
+        meta: vec![("mine".into(), if mine { "yes" } else { "no" }.into()), ("answer".into(), if quotes { "yes" } else { "no" }.into()), ("pr_kind".into(), if tc_of.is_some() { "tc" } else if mine { "mine" } else { "review" }.into()), ("reason".into(), m.reason())],
         // the state of a PR that I review is not in the mail: one read for all its mails of a minute
         check: review, next: if review { now() + c.review_wait } else { 0 }, ids, ..Default::default() }))
 }
@@ -193,21 +207,16 @@ pub struct Issue { pub assignee: String, pub reporter: String, pub status: Strin
 
 fn jira_mail(app: &App, m: &Mail) -> Verdict {
     let c = &app.cfg;
-    if c.jira_proof.is_empty() { return out("jira: config.json has no jira.proof"); }
-    // spf and dkim name a domain; every other key is a header that only the own mail server writes, with its value
-    let proof = |(k, v): &(String, String)| if k == "spf" || k == "dkim" { m.passed(c, k, v) } else { m.all(k).next().is_some() && m.all(k).all(|x| x.eq_ignore_ascii_case(v)) };
-    if let Some((k, _)) = c.jira_proof.iter().find(|p| !proof(p)) { return Out(format!("jira: the origin is not proven by {k}")); }
-    let Some(s) = re!(r"^(?:Re: )?\[JIRA\] (?:([A-Z][A-Za-z ]+): )?\(([A-Z][A-Z0-9]*-\d+)\) (.*)$").captures(&m.subject) else { return out("jira: unknown subject") };
+    let Some(s) = re!(r"^(?:Re: )?\[JIRA\] (?:([A-Z][A-Za-z ]+): )?\(([A-Z][A-Z0-9]*-\d+)\) (.*)$").captures(&m.subject) else { return unknown(m, "jira", "jira", &m.name) };
     let (action, key, title) = (s.get(1).map_or("Updated", |a| a.as_str()), &s[2], &s[3]);
-    let name = m.name.trim_end_matches(" (JIRA)");
-    if name == c.jira_name { return out("jira: my own activity"); }
+    let name = m.jira_name();
     let text = body(&m.text);
     if let Some(why) = app.seen_before(m, key, &text) { return Out(why); } // before Jira is asked
-    let comment = action == "Commented";
+    let comment = ["Commented", "Comment Edited"].contains(&action);
     let names_me = text.contains(&c.jira_name) || text.contains(&format!("[~{}]", c.jira_user));
-    // an update is news only when it makes me the assignee or confirms the issue
+    // an update is news only when it changes the assignee, confirms the issue, or names me
     let status_line = re!(r"(?m)^\W*Status:.*\bConfirmed\b").is_match(&text);
-    if !comment && !["Assigned", "Created"].contains(&action) && !(re!(r"(?m)^\W*Assignee:").is_match(&text) || status_line) { return out("jira: an update that asks nothing"); }
+    if !comment && !["Assigned", "Created"].contains(&action) && !(re!(r"(?m)^\W*Assignee:").is_match(&text) || status_line || names_me) { return out("jira: an update that asks nothing"); }
     let issue = app.jira_issue(key, !comment);
     let watched = app.watched(key);
     let mine = match (&issue, watched) {
@@ -216,7 +225,7 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
         (Some(i), _) => Some(i.assignee == c.jira_user),
         (None, _) => None,
     };
-    if mine == Some(false) && !(comment && names_me && watched.is_none()) { return out("jira: issue of another"); }
+    if mine == Some(false) && !(names_me && watched.is_none()) { return out("jira: issue of another"); }
     let status = issue.as_ref().map_or("", |i| i.status.as_str());
     if !comment && issue.as_ref().is_some_and(|i| i.reporter == c.jira_user) && status != "Confirmed" { return out("jira: my own issue before its triage"); }
     let private = c.private.iter().any(|p| key.starts_with(p.as_str()));
@@ -234,12 +243,10 @@ pub fn hash(key: &str, text: &str) -> u64 {
 }
 
 pub fn judge(app: &App, m: &Mail) -> Verdict {
-    let r = match m.sender() {
-        None => out("more than one sender"),
-        Some(a) if a == GITHUB_FROM => github_mail(app, m),
-        Some(a) if a == app.cfg.jira_from => jira_mail(app, m),
-        Some(_) => out("another sender"),
-    };
+    if let Some(why) = not_for_me(&app.cfg, m) { return out(why); }
+    let github = m.sender().is_some_and(|a| a == GITHUB_FROM);
+    let r = if github { github_mail(app, m) } else { jira_mail(app, m) };
+    if github && let Out(why) = r { return Out(format!("{why} [{}]", m.reason())); }
     if let Give(e) = &r {
         let text = body(&m.text);
         if e.kind != "jira" && let Some(why) = app.seen_before(m, &e.key, &text) { return Out(why); }

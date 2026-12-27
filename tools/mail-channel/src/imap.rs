@@ -85,23 +85,18 @@ pub struct Imap { io: Box<dyn Rw>, buf: Vec<u8>, tag: u32, /** an EXISTS came th
 const ANSWER: Duration = Duration::from_secs(60);
 const LITERAL_MAX: usize = 1 << 26;
 
-pub enum Login<'a> { Password(&'a str), Bearer(&'a str) }
 pub fn quote(s: &str) -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) }
 
 impl Imap {
-    pub fn open(host: &str, port: u16, secure: bool, user: &str, login: &Login) -> Res<Imap> {
+    pub fn open(host: &str, port: u16, secure: bool, user: &str, token: &str) -> Res<Imap> {
         let mut c = Imap { io: connect(host, port, secure)?, buf: vec![], tag: 0, news: false };
         let hello = c.response(Instant::now() + ANSWER)?.ok_or(Error::Other("no greeting".into()))?;
         if !hello.text.starts_with("* OK") { return other(format!("greeting: {}", hello.text)); }
-        let (secret, r) = match login {
-            Login::Password(p) => (*p, c.command(&format!("LOGIN {} {}", quote(user), quote(p)))),
-            Login::Bearer(t) => (*t, c.command(&format!("AUTHENTICATE XOAUTH2 {}", base64(format!("user={user}\x01auth=Bearer {t}\x01\x01").as_bytes())))),
-        };
-        match r {
+        match c.command(&format!("AUTHENTICATE XOAUTH2 {}", base64(format!("user={user}\x01auth=Bearer {token}\x01\x01").as_bytes()))) {
             Ok(_) => Ok(c),
             // a server that is busy also says NO: only the other refusals are about the login
-            Err(Error::Other(s)) if s.starts_with("NO") && !["UNAVAILABLE", "LIMIT", "INUSE"].iter().any(|w| s.contains(w)) => Err(Error::Login(s.replace(secret, "***"))),
-            Err(e) => other(e.to_string().replace(secret, "***")),
+            Err(Error::Other(s)) if s.starts_with("NO") && !["UNAVAILABLE", "LIMIT", "INUSE"].iter().any(|w| s.contains(w)) => Err(Error::Login(s.replace(token, "***"))),
+            Err(e) => other(e.to_string().replace(token, "***")),
         }
     }
 
@@ -147,9 +142,9 @@ impl Imap {
     }
     fn write(&mut self, s: &str) -> Res<()> { self.io.write_all(s.as_bytes())?; self.io.flush()?; Ok(()) }
     fn answer(&mut self, tag: &str) -> Res<Vec<Resp>> {
-        let (end, mut all) = (Instant::now() + ANSWER, vec![]);
+        let mut all = vec![];
         loop {
-            let r = self.response(end)?.ok_or(Error::Other("no answer".into()))?;
+            let r = self.response(Instant::now() + ANSWER)?.ok_or(Error::Other("no answer".into()))?;
             if let Some(rest) = r.text.strip_prefix(tag) {
                 let rest = rest.trim_start();
                 return if rest.starts_with("OK") { Ok(all) } else { other(rest) };

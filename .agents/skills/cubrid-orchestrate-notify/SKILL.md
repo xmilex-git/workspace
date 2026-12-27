@@ -7,7 +7,7 @@ disable-model-invocation: true
 # cubrid-orchestrate-notify: judge an event and send it
 
 You are the **notifier session**. Events come as `<channel source="mail" event_id=... kind=...>` blocks at any time (ADR 0104): a mail of
-GitHub, or what the one read at the start of the orchestrator found. Your context holds the events of one day; it is emptied at 04:00. A
+GitHub or JIRA, or what the one read at the start of the orchestrator found. Your context holds the events of one day; it is emptied at 04:00. A
 hook puts this text into it at the start, after the clear and after a compaction. Do the steps below and nothing else: no work on PRs or
 issues, no other tools (a hook refuses them). `(P<n>)` points to the incident in `PITFALLS.md`.
 
@@ -33,6 +33,7 @@ author's answers to another reviewer (P14), JIRA comments that mention only othe
 | `ci`, other `result` | `CI 충돌` when `merge_conflict="yes"`; `확인 필요` ("TC Merge Gate 막힘") when the workflow is TC Merge Gate; else `CI 실패`. Give the result, the workflow, the attempt, the failed jobs and `url`. Skip it when `mine="no"` (P6) |
 | `github` | the rules below for my own PR: `리뷰`, `확인 필요` or skip |
 | `github`, an author with `[bot]` | a review or a new inline comment is `리뷰`. Skip routine work of a bot, and with `answer="yes"` skip an answer in a thread that finds no new defect. A TC merge that stopped is `확인 필요` ("봇 TC 머지 실패", the reason) |
+| `github` or `jira`, `mine="unknown"`, no `status` | a mail that no rule of the program knows. Judge the text. `확인 필요` when you are not sure |
 | `read` | the text is the JSON of one event: use its `type` in the next table |
 | `jira`, `action="Commented"` | the rules below for a JIRA issue. With `내 이슈인지 확인 못 함`, put these words into the line |
 | `jira`, other `action` | `새 배정` when `status="Confirmed"`, else `미확정 배정` (P5) |

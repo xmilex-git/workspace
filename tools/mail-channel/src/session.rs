@@ -21,7 +21,7 @@ pub fn notifier(dir: &Path, compact: u64, root: &str, args: &[String]) -> String
         let o = Command::new("gh").args(["search", "prs", "--author", "@me", "--state", "open", "--owner", "CUBRID", "--limit", "200", "--json", "number,repository"]).output();
         let Some(Value::Array(prs)) = o.ok().filter(|o| o.status.success()).and_then(|o| serde_json::from_slice(&o.stdout).ok()) else { return "gh did not give my open PRs".into() };
         let mine: Vec<String> = prs.iter().map(|p| format!("{}#{}", p["repository"]["nameWithOwner"].as_str().unwrap_or(""), p["number"])).collect();
-        crate::write_file(&dir.join("state.json"), &json!({"mine": mine}).to_string());
+        crate::write_file(&dir.join("state.json"), &json!({"mine": mine}).to_string(), false);
     }
     // a guard that cannot run must refuse: every other exit code than 0 becomes 2
     let hook = |matcher: &str, what: &str, end: &str| json!([{"matcher": matcher, "hooks": [{"type": "command", "command": format!("'{exe}' hook {what} '{root}'{end}")}]}]);
@@ -115,5 +115,6 @@ pub fn status(dir: &Path) -> i32 {
     let why = if !alive(dir) { "the server does not run".into() } else if c != "connected" && (away > 300 || c.contains("login")) { format!("mailbox: {c}") } else if cleared > 26 { format!("no /clear for {cleared} hours") } else { String::new() };
     println!("{}\nconnection: {c} for {away} s", if why.is_empty() { "ok".into() } else { format!("stuck: {why}") });
     println!("open events: {}\nlast /clear: {cleared} hours ago", s["open"]);
+    for (what, n) in s["counts"].as_object().into_iter().flatten() { println!("{n:>6} {what}"); }
     i32::from(!why.is_empty())
 }

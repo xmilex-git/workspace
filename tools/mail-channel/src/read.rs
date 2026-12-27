@@ -159,10 +159,10 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
 }
 
 fn load(app: &App) -> Value { std::fs::read_to_string(app.dir.join("read.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({"prs": {}, "jira": {}})) }
-fn store(app: &App, v: &Value) { crate::write_file(&app.dir.join("read.json"), &v.to_string()); }
+fn store(app: &App, v: &Value) { crate::write_file(&app.dir.join("read.json"), &v.to_string(), false); }
 
-/// The events of one PR for the comments with these ids.
-pub fn one_pr(app: &App, key: &str, ids: &[String]) -> Res<Vec<Event>> {
+/// The events of one PR for the comments with these ids, and all ids that the read has seen.
+pub fn one_pr(app: &App, key: &str, ids: &[String]) -> Res<(Vec<Event>, BTreeSet<String>)> {
     let (_, pr) = read_full(&[key.to_string()])?.pop().ok_or("the PR is not readable")?;
     let mut state = load(app);
     let mut prev = state["prs"][key].clone();
@@ -175,7 +175,7 @@ pub fn one_pr(app: &App, key: &str, ids: &[String]) -> Res<Vec<Event>> {
         if !state["prs"][key].is_object() { state["prs"][key] = rec.clone(); }
         state["prs"][key]["approved_change_sent"] = rec["approved_change_sent"].clone(); store(app, &state);
     }
-    Ok(out)
+    Ok((out, items(&pr).into_iter().flat_map(|i| i.ids).collect()))
 }
 
 fn github(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<Event>) -> Res<String> {

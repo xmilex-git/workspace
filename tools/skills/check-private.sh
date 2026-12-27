@@ -8,8 +8,7 @@ dir="${MAIL_CHANNEL_DIR:-$HOME/mail-channel}"; rc=0
 [ -f "$dir/config.json" ] || [ -f "$dir/.env" ] || { echo "[OK] no private configuration on this host"; exit 0; }
 values() {  # key<TAB>value
   sed -nE 's/^([A-Z_]+)=(.{4,})$/\1\t\2/p' "$dir/.env" 2>/dev/null
-  sed -nE 's/^(GMAIL_APP_PASSWORD)=(.*)$/\1\t\2/p' "$dir/.env" 2>/dev/null | tr -d ' '
-  jq -r '[["mailbox.user", .mailbox.user], ["oauth.client_id", .oauth.client_id], ["oauth.tenant", (.oauth.authority // "" | sub(".*/"; ""))], ["jira.user", .jira.user], ["jira.name", .jira.name]][]
+  jq -r '[["mailbox.user", .mailbox.user], ["oauth.client_id", .oauth.client_id], ["oauth.tenant", (.oauth.authority // "" | sub(".*/"; ""))], ["jira.user", .jira.user], ["jira.name", .jira.name], (.mailbox.folders[]? | select(. != "INBOX") | ["mailbox.folders", .])][]
     | select(.[1] != null and (.[1] | length) > 3) | @tsv' "$dir/config.json" 2>/dev/null || echo "config.json	"
   [ ! -f "$dir/token.json" ] || jq -r 'to_entries[] | select(.key | endswith("_token")) | ["token.json " + .key, .value] | @tsv' "$dir/token.json" 2>/dev/null || echo "token.json	"
 }

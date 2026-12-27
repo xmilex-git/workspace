@@ -24,7 +24,7 @@ work session, 첫 리뷰 요청, 증분 리뷰 요청, 확인이 필요한 댓�
 - **orchestrator file**: `.git_ignored_dir/scratch/orchestrate/orchestrator` with the lines `session=`, `ref=`, `hc=`. The
   session that it names is the orchestrator. Each session reads it before each report. (P38)
 - **mail channel**: the program `tools/mail-channel` (ADR 0104), built into `~/mail-channel` with its private configuration. It holds
-  the mailbox open and gives the mails of GitHub to the notifier at once. No timer reads GitHub or JIRA.
+  the company mailbox open and gives the mails of GitHub and JIRA to the notifier at once. No timer reads GitHub or JIRA.
 
 ## Channels
 
@@ -70,9 +70,8 @@ Do all steps at each invocation. A step does not change a part that is already a
 3. If `hc get notifier` shows no live terminal: `bash $O/open-session.sh notifier`. The script starts it with the
    mail channel and confirms the start dialog. If it ends with code 3, read the screen; do not confirm a dialog that you did not
    read. (P59)
-4. Ask for the one read of GitHub and JIRA: `~/mail-channel/target/release/mail-channel catch-up`. It finds what no mail brings: JIRA
-   (its mails go to the company mailbox, which waits for the approval of an administrator), 승인 대기, a TC PR without a mail, and what came while the mailbox was
-   out of reach. What it finds comes through the notifier.
+4. Ask for the one read of GitHub and JIRA: `~/mail-channel/target/release/mail-channel catch-up`. It finds what no mail brings:
+   승인 대기, a TC PR without a mail, and what came while the mailbox was out of reach. What it finds comes through the notifier.
 5. Send to each live session of `hc ls --label orch=session` except `notifier`:
    `오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 이번 턴의 마지막 보고로 다시 쓰고 SendMessage로도 보내라.`
 6. Start the watcher (P42).
@@ -102,7 +101,7 @@ tell the user. If the action is a slash command, send only the command. (P5)
 | 미확정 배정 | new session, analysis only (P9) |
 | 승인 대기 | tell the user: PR, weekdays waited, reviewers. Ask whether to remind them (P30) |
 | 승인 뒤 변경 | see P52 below |
-| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`; for `mail-channel`: what `mail-channel status` says, `mail-channel login` or the password in `~/mail-channel/.env`) |
+| 수집 실패 | tell the user (`gh auth status`, `cubrid-jira`; for `mail-channel`: what `mail-channel status` says, the user runs `mail-channel login` only when that line says so) |
 
 - **TC Merge Gate 막힘**: the session of the PR syncs and posts `/run all`. If the TC PRs already are `MERGEABLE`, it only
   reruns the gate job. **봇 TC 머지 실패**: the session merges TC develop into `tc/pr-<N>` for a conflict, and only reports a

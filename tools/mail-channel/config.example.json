@@ -2,9 +2,7 @@
   "mailbox": {
     "host": "outlook.office365.com",
     "user": "me@corp.example",
-    "folder": "INBOX",
-    "login": "oauth",
-    "auth_server": ""
+    "folders": ["INBOX", "Git Hub"]
   },
   "oauth": {
     "authority": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000",
@@ -27,9 +25,6 @@
     "name": "Me, Octo",
     "private_projects": [
       "SEC-"
-    ],
-    "proof": {
-      "X-MS-Exchange-Organization-AuthAs": "Internal"
-    }
+    ]
   }
 }
