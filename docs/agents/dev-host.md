@@ -7,9 +7,9 @@ accounts and private data are not here (this repository is public); they are in 
 ## CPU and memory change with the time of day
 
 - From 07:00 to 18:00 KST the container is held to a few CPUs and one memory node; outside those hours it may use more, by
-  what is free. Read the state now: `nproc`, `/sys/fs/cgroup/cpuset/cpuset.{cpus,mems}`,
+  what is free. At weekends the whole host is ours: use all of its CPUs and memory. Read the state now: `nproc`, `/sys/fs/cgroup/cpuset/cpuset.{cpus,mems}`,
   `/sys/fs/cgroup/memory/memory.{limit,usage}_in_bytes`.
-- `tools/heavy/heavy` sizes its lanes by that state at each start (`heavy status`). Numbers taken by day and by night are not
+- `tools/heavy/heavy` sizes its lanes by that state at each start (`heavy status`): up to 4 on a weekday, up to 8 at a weekend. Numbers taken by day and by night are not
   compared with each other: both arms of a comparison run in one turn.
 - `/proc/loadavg`, `/proc/stat`, `top` and `free` show the whole physical host, on which about 20 other containers run. Our
   own CPU use is the growth of `/sys/fs/cgroup/cpu,cpuacct/cpuacct.usage`.
