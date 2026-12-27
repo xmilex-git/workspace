@@ -70,6 +70,7 @@ Do all steps at each invocation. A step does not change a part that is already a
 3. If `hc get notifier` shows no live terminal: `bash $O/open-session.sh notifier`. The script starts it with the
    mail channel and confirms the start dialog. If it ends with code 3, read the screen; do not confirm a dialog that you did not
    read. (P59)
+   Only the orchestrator starts and stops it: after a new build of the mail channel, the work session asks you for the restart.
 4. Ask for the one read of GitHub and JIRA: `~/mail-channel/target/release/mail-channel catch-up`. It finds what no mail brings:
    승인 대기, a TC PR without a mail, and what came while the mailbox was out of reach. What it finds comes through the notifier.
 5. Send to each live session of `hc ls --label orch=session` except `notifier`:

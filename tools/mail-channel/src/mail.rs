@@ -205,6 +205,19 @@ fn github_mail(app: &App, m: &Mail) -> Verdict {
 
 pub struct Issue { pub assignee: String, pub reporter: String, pub status: String }
 
+/// The changed fields of a Jira mail: name, old value, new value. Each is a row; the parts of a value are marked by their class.
+fn changes(html: &str) -> Vec<(String, String, String)> {
+    re!(r"(?is)<th[^>]*>\s*([^<:]+):\s*</th>\s*<td[^>]*>(.*?)</td>").captures_iter(html).filter(|r| &r[1] != "Change By").map(|r| {
+        let side = |not: &str| one(&re!(r#"(?is)<span class="diff(\w+)"[^>]*>(.*?)</span>"#).captures_iter(&r[2]).filter(|s| &s[1] != not).map(|s| strip_html(&s[2])).collect::<Vec<_>>().join(" "));
+        (r[1].to_string(), side("addedchars"), side("removedchars"))
+    }).collect()
+}
+/// To Open or Confirmed from a later status, or from Resolved and later back to the work. A status that is not known here counts as back.
+fn went_back(old: &str, new: &str) -> bool {
+    let rank = |s: &str| ["Open", "Reopened", "Confirmed", "Analysis", "Develop", "Handover", "Resolved", "Test", "Tested", "Closed"].iter().position(|x| *x == s);
+    match (rank(old), rank(new)) { (Some(o), Some(n)) => (n <= 2 && o > n) || (o >= 6 && n <= 5) || (new == "Reopened" && o != n), _ => old != new }
+}
+
 fn jira_mail(app: &App, m: &Mail) -> Verdict {
     let c = &app.cfg;
     let Some(s) = re!(r"^(?:Re: )?\[JIRA\] (?:([A-Z][A-Za-z ]+): )?\(([A-Z][A-Z0-9]*-\d+)\) (.*)$").captures(&m.subject) else { return unknown(m, "jira", "jira", &m.name) };
@@ -214,20 +227,22 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
     if let Some(why) = app.seen_before(m, key, &text) { return Out(why); } // before Jira is asked
     let comment = ["Commented", "Comment Edited"].contains(&action);
     let names_me = text.contains(&c.jira_name) || text.contains(&format!("[~{}]", c.jira_user));
-    // an update is news only when it changes the assignee, confirms the issue, or names me
-    let status_line = re!(r"(?m)^\W*Status:.*\bConfirmed\b").is_match(&text);
-    if !comment && !["Assigned", "Created"].contains(&action) && !(re!(r"(?m)^\W*Assignee:").is_match(&text) || status_line || names_me) { return out("jira: an update that asks nothing"); }
+    // of the updates: a new assignee, Confirmed, my name; and for an issue that I have or reported, an end without a fix, a way back, a change that has no row
+    let (fields, plain) = (changes(&m.m.body_html(0).unwrap_or_default()), ["Assigned", "Created"].contains(&action));
+    let field = |f: &str| fields.iter().find(|c| c.0 == f);
+    let turn = !comment && (field("Status").is_some_and(|s| went_back(&s.1, &s.2)) || field("Resolution").is_some_and(|r| !["", "Fixed", "Unresolved"].contains(&r.2.as_str())) || (!plain && fields.is_empty()));
+    if !comment && !plain && !turn && !names_me && field("Assignee").is_none() && field("Status").is_none_or(|s| s.2 != "Confirmed") { return out("jira: an update that asks nothing"); }
     let issue = app.jira_issue(key, !comment);
     let watched = app.watched(key);
     let mine = match (&issue, watched) {
         (_, Some(w)) => Some(w),
-        (Some(i), _) if comment => Some(i.assignee == c.jira_user || i.reporter == c.jira_user),
+        (Some(i), _) if comment || turn => Some(i.assignee == c.jira_user || i.reporter == c.jira_user),
         (Some(i), _) => Some(i.assignee == c.jira_user),
         (None, _) => None,
     };
     if mine == Some(false) && !(names_me && watched.is_none()) { return out("jira: issue of another"); }
     let status = issue.as_ref().map_or("", |i| i.status.as_str());
-    if !comment && issue.as_ref().is_some_and(|i| i.reporter == c.jira_user) && status != "Confirmed" { return out("jira: my own issue before its triage"); }
+    if !comment && !turn && issue.as_ref().is_some_and(|i| i.reporter == c.jira_user) && status != "Confirmed" { return out("jira: my own issue before its triage"); }
     let private = c.private.iter().any(|p| key.starts_with(p.as_str()));
     let when = m.m.date().map_or_else(now, |d| d.to_timestamp());
     let content = format!("{}{}{}\n\n{}", if mine.is_none() { "내 이슈인지 확인 못 함\n" } else { "" }, if private { "PRIVATE: unpublished security matter\n" } else { "" }, no_tags(title), cut(&text, BODY_MAX));

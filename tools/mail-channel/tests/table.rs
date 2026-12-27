@@ -282,7 +282,7 @@ fn ci(who: &str, subject: &str, n: u64, jobs: &[&str]) -> M {
 fn jm(who: &str, action: &str, key: &str, text: &str) -> M {
     M { ar: vec!["mx.microsoft.com 1; spf=fail (sender IP is 192.0.2.9) smtp.mailfrom=tracker.example; dkim=none (message not signed) header.d=none;dmarc=none action=none header.from=tracker.example;".into()], from: format!("\"{who} (JIRA)\" <jira@tracker.example>"), cc: "", subject: format!("[JIRA] {action}: ({key}) =?UTF-8?B?7Leo7IaM?= of a\r\n query"),
         text: String::new(), id: format!("j{}@tracker.example", SEQ.fetch_add(1, SeqCst)), head: vec![],
-        html: format!("<html><body><table><tr><td><a href=\"https://tracker.example/x?token=SECRETTOKEN\">{who}</a> <strong>{action}</strong> {key}</td></tr>{}<tr><td><a href=\"x\">Add Comment</a></td></tr><tr><td>This message was sent by Atlassian JIRA (v8)</td></tr></table></body></html>", text.lines().map(|l| match l.split_once(": ") { Some((k, v)) => format!("<tr><td>{k}:</td> <td>{v}</td></tr>"), None => format!("<tr><td><p>{l}</p></td></tr>") }).collect::<String>()) }
+        html: format!("<html><body><table><tr><td><a href=\"https://tracker.example/x?token=SECRETTOKEN\">{who}</a> <strong>{action}</strong> {key}</td></tr>{}<tr><td><a href=\"x\">Add Comment</a></td></tr><tr><td>This message was sent by Atlassian JIRA (v8)</td></tr></table></body></html>", text.lines().map(|l| match l.split_once(": ") { Some((k, v)) => { let (a, b) = v.split_once(" -> ").unwrap_or(("", v)); let s = |c: &str, t: &str| if t.is_empty() { String::new() } else { format!("<span class=\"diff{c}chars\" style=\"x\">{t}</span>") }; format!("<tr> <th style=\"x\">{k}:</th> <td style=\"x\"> {} {} </td> </tr>", s("removed", a), s("added", b)) } None => format!("<tr><td><p>{l}</p></td></tr>") }).collect::<String>()) }
 }
 fn has(m: &Value, k: &str, v: &str) -> bool { m[k] == v }
 type Check = fn(&str, &Value) -> bool;
@@ -354,8 +354,16 @@ fn filter() {
         ("a Jira mail of an unknown form", jm("Lee", "Commented", "CBRD-1", "a digest").with(|m| m.subject = "[JIRA] Digest of CBRD-1".into()).raw(), Some(|t, m| t.contains("a digest") && has(m, "kind", "jira") && has(m, "key", "CBRD-1") && has(m, "mine", "unknown"))),
         ("issue assigned to me, not confirmed", jm("Lee", "Assigned", "CBRD-1", "Assignee: Me, Octo").raw(), Some(|_, m| has(m, "action", "Assigned") && has(m, "status", "Open"))),
         ("issue assigned to another", jm("Lee", "Assigned", "CBRD-2", "Assignee: A").raw(), None),
-        ("my issue becomes Confirmed", jm("Lee", "Updated", "CBRD-3", "Change By: Lee\nStatus: Open Confirmed").raw(), Some(|_, m| has(m, "status", "Confirmed"))),
+        ("my issue becomes Confirmed", jm("Lee", "Updated", "CBRD-3", "Change By: Lee\nStatus: Open -> Confirmed").raw(), Some(|_, m| has(m, "status", "Confirmed"))),
         ("another update of my issue", jm("Lee", "Updated", "CBRD-3", "Change By: Lee\nPriority: Major").raw(), None),
+        ("an issue that I reported ends as Won't Do", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Confirmed -> Resolved\nResolution: Won't Do").raw(), Some(|t, m| has(m, "mine", "yes") && t.contains("Won't Do"))),
+        ("an issue that I reported goes back from Test to Develop", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Test -> Develop").raw(), Some(|_, m| has(m, "mine", "yes"))),
+        ("my issue goes back to Open", jm("Lee", "Updated", "CBRD-1", "Change By: Lee\nStatus: Develop -> Open").raw(), Some(|_, m| has(m, "mine", "yes"))),
+        ("a change without a row on an issue that I reported", jm("Lee", "Updated", "CBRD-500", "a new description").raw(), Some(|t, _| t.contains("a new description"))),
+        ("an end without a fix of an issue of another", jm("Lee", "Updated", "CBRD-2", "Change By: Lee\nResolution: Duplicate").raw(), None),
+        ("an issue that I reported goes on: Test to Tested", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Test -> Tested").raw(), None),
+        ("an issue that I reported is Resolved as Fixed", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Handover -> Resolved\nFix Version/s: x\nResolution: Fixed").raw(), None),
+        ("an issue that I reported gets another developer", jm("Lee", "Assigned", "CBRD-500", "Change By: Lee\nAssignee: Lee -> Kim").raw(), None),
         ("an update that makes me the QA assignee", jm("Lee", "Updated", "CBRD-2", "Change By: Lee\nQA assignee: Me, Octo").raw(), Some(|_, m| has(m, "names_me", "yes") && has(m, "mine", "no"))),
         ("an issue that I filed for myself, not confirmed", jm("Lee", "Assigned", "CBRD-4", "Assignee: Me, Octo").raw(), None),
         ("private issue of mine", jm("Lee", "Commented", "SEC-7", "poc").raw(), Some(|t, m| has(m, "private", "yes") && t.starts_with("PRIVATE"))),
@@ -394,7 +402,7 @@ fn filter() {
     assert!(led.contains("gh|7") && led.contains("|failed") && led.contains("|green") && led.contains("jira|CBRD-500|Lee, Hyun|"), "ledger");
     let seen = ji.seen.lock().unwrap().clone();
     assert!(seen.iter().all(|x| x.1), "Jira is never asked without the login");
-    assert_eq!(seen.iter().filter(|x| x.0 == "CBRD-2").count(), 3, "the issue of a comment is asked one time, a new assignee and an update again: {seen:?}");
+    assert_eq!(seen.iter().filter(|x| x.0 == "CBRD-2").count(), 4, "the issue of a comment is asked one time, a new assignee and an update again: {seen:?}");
     let said = im.said.lock().unwrap().clone();
     assert!(said.iter().all(|x| ["AUTHENTICATE", "EXAMINE", "UID FETCH", "IDLE"].iter().any(|k| x.starts_with(k))), "read-only, and no question at an interval: {said:?}");
     assert!(!fs::read_to_string(c.dir.join("stderr.log")).unwrap().contains("ACCESS"), "no token in the log");
