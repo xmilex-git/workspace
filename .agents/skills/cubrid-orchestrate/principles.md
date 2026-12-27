@@ -117,7 +117,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
   after the way Oracle holds a value between operators, unless a fact or a measurement of CUBRID speaks against it. Each function has a batch form on raw values: no fetch, no DB_VALUE built and no allocation for a row. The one exception: the bind values of the request
   become raw values one time, at the open. A function with DB_VALUEs is a shell around the raw core, for the old executor until M7. [user 12-27]
 - **The stored form of a value, temp and the hash of a key follow Oracle too, not only the executor**: one string of bytes for a value everywhere,
-  comparable and hashable as it lies. Index, sort, join and grouping weigh more than arithmetic. Results and the display of a value do not change. [user 12-28]
+  comparable and hashable as it lies. Index, sort, join and grouping weigh more than arithmetic. For NUMERIC the display follows too: no zeros at the end
+  (1.50 prints 1.5), the range and the end of the bytes as in Oracle. The value of a result does not change. [user 12-28]
 - **Measure a borrowed form in the way its origin uses it.** NUMERIC in base 100 looked slow only while the old executor turned it into binary and back. Without that it
   won, and the user chose it. Unload and load is no argument against a change on disk before 11.5 is released. [user 12-28]
 - **The structure of the new executor is ADR 0105**: layers in one direction, one table row for each type, function, step and row source, templates for
