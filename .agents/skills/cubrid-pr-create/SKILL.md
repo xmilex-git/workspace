@@ -48,6 +48,8 @@ description: Open a GitHub pull request for the CUBRID project. Use this when th
    EOF
    )"
    ```
+9. **Subscribe the user to the two bot TC PRs**: when the comment "TC Branches Ready" is on the PR, run
+   `~/mail-channel/target/release/mail-channel catch-up`. Without the subscription, GitHub sends no mail about a comment on them (ADR 0104).
 
 ## Before every push to the engine branch (P2)
 

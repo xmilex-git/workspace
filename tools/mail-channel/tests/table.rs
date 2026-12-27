@@ -384,7 +384,7 @@ fn catch_up() {
     let mut p8 = full("cubrid", 8, "kim"); p8["comments"]["nodes"] = json!([note(80, "lee", "@octo-me what do you think?")]);
     let p9 = full("cubrid", 9, "kim");
     let mut t2 = full("cubrid-testcases", 62, "tc-sync"); t2["viewerSubscription"] = json!("UNSUBSCRIBED"); t2["comments"]["nodes"] = json!([note(90, "kim", "a TC question")]);
-    let t5 = full("cubrid-testcases", 65, "tc-sync");
+    let mut t5 = full("cubrid-testcases", 65, "tc-sync"); t5["viewerSubscription"] = json!("UNSUBSCRIBED"); // of a merged engine PR: stays as it is
     for p in [&p1, &p2, &p3, &p4, &p5, &p6, &p7, &p8, &t2, &t5] { put(p); }
     let n = |v: Vec<&Value>| json!({"nodes": v.into_iter().map(light).collect::<Vec<_>>()});
     fs::write(c.dir.join("search.json"), json!({"data": {"mine": n(vec![&p1, &p2, &p3, &p4]), "req": n(vec![&p6]), "rev": n(vec![&p7, &p8, &p9, &t2])}}).to_string()).unwrap();

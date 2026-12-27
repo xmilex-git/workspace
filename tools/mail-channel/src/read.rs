@@ -195,9 +195,10 @@ fn github(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<E
     let of = |n: &str| (0..TC.len()).flat_map(|i| list(&t[format!("t{n}_{i}")], "/pullRequests/nodes").to_vec()).collect::<Vec<Value>>();
     let tc: Vec<Value> = engine.iter().flat_map(|n| of(n)).collect();
     let tc_keys: BTreeSet<String> = tc.iter().map(key_of).collect();
-    // GitHub mails me about a bot TC PR of mine only when I am subscribed to it
+    // GitHub mails me about a bot TC PR only when I am subscribed to it: those of my own open engine PRs, no other
     let mut note = String::new();
-    for p in tc.iter().filter(|p| s(p, "/viewerSubscription") != "SUBSCRIBED") {
+    let own: Vec<Value> = open.iter().filter_map(|k| k.strip_prefix("CUBRID/cubrid#")).flat_map(|n| of(n)).collect();
+    for p in own.iter().filter(|p| s(p, "/viewerSubscription") != "SUBSCRIBED") {
         let r = graphql(&format!("mutation {{ updateSubscription(input: {{subscribableId: {}, state: SUBSCRIBED}}) {{ subscribable {{ viewerSubscription }} }} }}", p["id"]));
         // the read goes on without it: it finds the comments of this PR itself
         if let Err(e) = r { note = format!("no subscription to {}: {}", key_of(p), if e.contains("scopes") { "the gh token has no scope 'notifications'" } else { &e }); break; }
