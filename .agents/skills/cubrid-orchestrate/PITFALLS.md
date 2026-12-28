@@ -295,3 +295,7 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Applies at: Up (from a session), Routing a notification (`승인 뒤 변경`)
 - Case (2026-12-28): the user ordered a pause of five sessions. Each one reported by SendMessage, and then `watch.sh` ended two times more for the same stops, so the user got two answers without news. In the same hour an `승인 뒤 변경` of PR #9482 (one line, correct) became a full report with "nothing to do". The user: "알림오는거 너무 notifier 가 못걸러주는거같은".
 - Source: the user, to the orchestrator session
+
+### P61 — a handoff started work that another person had accepted
+- Case (2026-12-28, CBRD-29293, orchestrator): the state file of 12-23 said "assignee ilhansong, starts after PR 9330". The same day shpark had given the issue to hulee, who accepted it. The orchestrator opened a session to write the fix. The session read the changelog of JIRA and stopped before any code.
+- Source: finding of the work session

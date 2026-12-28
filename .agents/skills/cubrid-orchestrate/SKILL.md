@@ -131,6 +131,8 @@ tell the user. If the action is a slash command, send only the command. (P5)
 
 ## Handoff
 
+0. Read the assignee, the status and the last comments of the issue in JIRA now, not in a state file. If another person holds it, do not open a
+   session that writes code. (P61)
 1. Open the session: `bash $O/open-session.sh <route>`. It reuses a live route.
 2. Send one block. Its last line names the starting skill, so no second prompt is necessary. (P34) Only `cubrid-pr-merge`
    and `grill-with-docs` need a second send. (P3)
