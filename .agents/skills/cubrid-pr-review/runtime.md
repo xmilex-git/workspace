@@ -66,7 +66,8 @@ Use this for BASE-vs-HEAD queries (representative and random shapes) on two CS o
 ## 4. Record and clean up
 
 - In Runtime Verification, name the build (sha, build type), the testcase ref and sha, and the verdict of each run. For a hang, add the stuck frames.
-- Copy the small evidence (stacks, provenance, `.result`) to `.git_ignored_dir/scratch/pr<N>/evidence/`. Then delete the run dirs and downloads by literal path (`rm -rf <dir> || podman unshare rm -rf <dir>` for kept copies).
+- Until the review is posted, keep the small evidence (stacks, provenance, `.result`) in `.git_ignored_dir/scratch/pr<N>/evidence/`. Delete run dirs and downloads as soon as you read them, by literal path (`rm -rf <dir> || podman unshare rm -rf <dir>` for kept copies).
+- After the post, do the cleanup of SKILL.md Step 6 (P75).
 
 ## 5. Judge a TC
 - A TC header can say that the case runs on a plan cached by an earlier run. Then check every earlier statement with the same text apart from `/*+ recompile */`. The XASL cache key leaves that hint out, so a recompile replaces the entry and its clones. Show the precondition on the pre-fix build, where the case must hit its defect; a pass on develop is no proof. (P62)

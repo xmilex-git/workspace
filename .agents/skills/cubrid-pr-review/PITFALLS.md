@@ -354,3 +354,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P74 — a check that we proposed to move no longer saw what the code between the two places adds
 - Case (2026-12-28, CUBRID/cubrid#9543 / CBRD-29405, work session cbrd-29405): we proposed to move the search for a session variable assignment before `pt_check_order_by ()`. Our trial build passed 883 query pairs, and the author took the change (98d3ca5607). `pt_check_order_by ()` also appends an ORDER BY expression as a hidden column, which the search saw before the move. `... group by a order by max ((@x := @x + 1 + 0 * a) + case ...) limit 1` with INDEX_LS then gave 2, develop 1. No pair of the matrix had an assignment in ORDER BY. The search of the `order_by` list in the same block corrects it.
 - Source: review session judgment, found by the orchestrator
+
+### P75 — finished reviews left their models and evidence
+- Case (2026-12-28, CUBRID/cubrid#9489 / CBRD-29357, orchestrator): the orchestrator told the review session to commit its TLA+ model for later use. The user: "모델도 지우고 좀 리뷰끝나면 좀 정리해. 또만들면되자나". At that time `.claude/review` held 58 model directories and 52 evidence directories of old reviews.
+- Source: user correction

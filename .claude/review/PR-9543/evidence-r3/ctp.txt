@@ -1,8 +1,0 @@
-20261228T042150Z-3248672 rt/dev-release ok=7 nok=2 core=/bench/hdd/core/ctp/sql-20261228T042150Z-3248672
-0
-20261228T042149Z-3248671 rt/head-debug ok=9 nok=0 core=/bench/hdd/core/ctp/sql-20261228T042149Z-3248671
-0
-20261228T042153Z-3248673 rt/head-release ok=9 nok=0 core=/bench/hdd/core/ctp/sql-20261228T042153Z-3248673
-0
-20261228T042151Z-3248670 rt/prev-debug ok=7 nok=2 core=/bench/hdd/core/ctp/sql-20261228T042151Z-3248670
-0

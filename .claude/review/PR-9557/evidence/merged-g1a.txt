@@ -1,9 +1,0 @@
-drop|rollback|default|waited=yes| ta=501 tb=501 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
-dropcreate|rollback|default|waited=yes| ta=501 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
-drop|commit|default|waited=yes| ta= tb=501 | Statistics updated successfully: 40 tables, 364 columns (61 skipped: histogram type not supported). 
-dropcreate|commit|default|waited=yes| ta=0 | Statistics updated successfully: 40 tables, 364 columns (61 skipped: histogram type not supported). 
-create|commit|default|waited=no| tn=0 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
-droppart|rollback|default|waited=yes| tp=501 tp__p__p0=130 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
-rename|commit|default|waited=yes| ta2=501 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
-unpart|commit|default|waited=yes| tp=501 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
-deadlock|default|blocked=0| stmt: Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported).  | s1:  | ta=501

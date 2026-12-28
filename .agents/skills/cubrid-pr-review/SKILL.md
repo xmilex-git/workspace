@@ -383,6 +383,13 @@ gh api -X POST repos/<OWNER>/<REPO>/pulls/<N>/reviews --input <payload.json>
 #           "comments": [{"path": "<file>", "line": <n>, "side": "RIGHT", "body": "<comment>"}]}
 ```
 
+**After the post, clean up** (P75):
+
+- Keep only `PR-<NUMBER>-report*.md` and `PR-<NUMBER>-comments*.md`. The report holds each number, sha and command that the verdict needs.
+- Delete by literal path what this review made: the TLA+ model and its output, `evidence*`, scripts, `.git_ignored_dir/scratch/pr<NUMBER>/`, worktrees, installs, downloads.
+- Do not commit a model or evidence of a review. A later review makes them again. Name no path of them in a comment.
+- Do not delete a model that the review only used, for example one of the user's own issues in `docs/tla/`.
+
 ## Replying on your own PR
 
 Use this when a reviewer comments on the user's PR, or the user pastes a review.
