@@ -107,7 +107,7 @@ All sites are in `src/base/work_memory.c`.
 ## Result
 
 **2026-12-28, `WorkAreaGrant.tla` changed, not checked in full.** An area of the manual policy reserves nothing now, as the merge of PR 9330 has it (fork branch `wip/cbrd-28929-merge`, ec490224b6). Sha256 `aba1d04d041d`.
-PASS: `WorkAreaGrant` (10,532,420 states, 1,301,016 distinct, depth 67) and its 13 mutants. Not run on this text: `scale-1`, `apalache-indinv`, the 4 witnesses. The numbers of `WorkAreaGrant` below are those of the text before.
+PASS: `WorkAreaGrant` (10,532,420 states, 1,301,016 distinct, depth 67) its 13 mutants, and `apalache-indinv`. Not run to the end on this text: `scale-1` and the 4 witnesses. The numbers of `WorkAreaGrant` below are those of the text before.
 
 One run of the directory with `--final` on 2026-12-27, `RESULT: OK`, run dir `CBRD-28932-20261227-212320-3384983`. TLAPS was not asked for. Engine: fork e7392ce929.
 Spec sha256: `WorkAreaGrant.tla` `da022ac178057deca9b612dafcfa1ef5e3c3ccebf2296a1fc898da42c228eb46`, `SharedBound.tla` `2437bca2c78009c97f96d41c5d4c5014f2f35bdd4cf65a3d4d55f949f40f9f00`.
