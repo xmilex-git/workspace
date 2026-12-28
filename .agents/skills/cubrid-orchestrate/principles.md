@@ -109,6 +109,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
   than develop" still binds ordinary values, long statements and throughput. [user 12-23]
 - **The executor EPIC and each design taken from Oracle**: the session reads the decompile itself and reports a table: Oracle, ours, why
   different. A difference needs a reason that comes from CUBRID. [user 12-22]
+- **A server container takes its heap as an argument (CBRD-28848).** One struct over `std::vector` with our allocator gets the heap id in its
+  constructor and replaces all of them. Do not make one type for each owner. [user 12-29]
+- **A full shell suite of a large branch runs in the CI of its draft PR**, not on this host. Open the draft PR early for it. [user 12-29]
 - **The executor EPIC has one memory budget: the work memory manager of CBRD-28848 (ADR 0099).** Each operator and each buffer of the new
   executor takes its grant there and counts in the account of its statement, as Oracle does. No second budget beside it. All its memory, existing and new, comes from
   `rtmem_*` or `workmem_*`: no `malloc`. The EPIC continues on the head of PR 9330 before that PR merges. [user 12-27]
