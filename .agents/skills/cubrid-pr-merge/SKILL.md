@@ -62,6 +62,7 @@ Keep the state in the auto-memory file of the PR (`pr<N>-merge-state.md` when th
      ```
 
      QA Scenario is `Required` when a TC PR of this PR has changed files at the merge, else `Not Required`. The default fix version is `guava`. When the `before:` line shows another QA Scenario, write the computed one and report what it replaced. (P5)
+     JIRA wants the fix version in Planned Version(s) too. The script fills that field only when it is empty. When it holds another version, the script stops: report both values. (P23)
 10. **The bot's TC merge**: `gh pr view <n> -R CUBRID/<tc-repo> --json state,mergedAt,mergedBy`. One with changes is MERGED, an empty one CLOSED; the bot tries again every 5 minutes. Report one that is still OPEN and leave it to the notifier. When the bot reports a conflict, merge TC develop into that `tc/pr-<N>` alone. (P22)
 11. **Clean up without a question** (P12): the worktrees, the installs under `~/optdebug` and `~/release`, archive copies, probe databases, CTP run dirs and cores of all sessions of this PR. Use literal absolute paths. Leave and name what another open PR or session uses.
     - `git worktree remove` refuses an engine worktree because of its submodules. When `git -C <wt> status --short` and `git -C <wt> submodule foreach --quiet 'git status --short'` print nothing, use `git worktree remove --force <wt>`. Leave and name a dirty one. (P13)

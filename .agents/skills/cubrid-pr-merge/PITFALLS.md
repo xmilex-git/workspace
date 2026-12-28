@@ -53,3 +53,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P22 — the merge ends before the bot has merged the TC PRs
 - Case (2026-12-14, CUBRIDQA-1742, CUBRID/cubrid#9130): when TC Pin cannot merge a TC PR it stops the pin table before the engine commit, sets the TC PR back to "Do not merge by hand", and comments on the engine PR once per head and kind, mentioning its author (`<!-- tc-pin stopped ... -->`); a conflict asks for TC develop merged into `tc/pr-<N>`, any other error needs nothing on the branch. The user: "엔진이 이미 머지된 뒤 봇 TC 머지가 충돌로 멈추면 그때만 tc/pr-N 에 TC develop 을 단독 merge" (`cubrid-orchestrate/principles.md`).
 - Source: QA notice of 2026-12-14 and the orchestrator's spec for this revision
+
+### P23 — JIRA refused the resolve because Planned Version(s) was empty
+- Case (2026-12-28, CUBRID/cubrid#9330, CBRD-28848): the script moved the issue to Handover, then "Check in fix" answered HTTP 400. The script threw the text away: "Every Fix Version/s must also be in Planned Version(s)." The field was empty. The 12 newest issues resolved with the fix version guava all had planned = guava. The orchestrator decided: fill an empty field, stop at another version, print the answer of JIRA on each error.
+- Source: the merge session of PR 9330 and the decision of the orchestrator
