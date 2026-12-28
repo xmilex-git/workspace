@@ -146,6 +146,7 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
         if bot && (kind != "mine" || i.reply_to.is_some() || (i.kind == "comment" && routine)) { continue; }
         if i.kind == "comment" && i.body.trim().starts_with("/run") && i.body.trim().lines().count() == 1 { continue; }
         if i.kind == "review" && i.extra["state"] == "COMMENTED" && i.body.trim().is_empty() { continue; } // the envelope of inline comments
+        if kind != "review" && i.reply_to == Some(me) && crate::mail::only_confirms(i.body) { continue; }
         if kind == "review" && by_bot && approved.is_some() && !i.body.contains(me) { continue; } // P15, and nobody there has the login of the author (P20)
         if kind == "review" && !by_bot && by != author && !speaks_to_me(i, &all, me) { continue; }
         if kind == "review" && by == author && !i.body.contains(me) {

@@ -460,7 +460,18 @@ fn nothing_for_me() {
     let also: Vec<&str> = e.iter().find(|x| x.0 == "CUBRID/cubrid#11").unwrap().1["also"].as_array().unwrap().iter().map(|a| a["pr"].as_str().unwrap()).collect(); assert_eq!(also, ["CUBRID/cubrid-testcases#12", "CUBRID/cubrid-testcases-private-ex#13"]);
     assert!(e.iter().find(|x| x.0 == "CUBRID/cubrid#14").unwrap().1["also"].is_null());
     assert!(e.iter().find(|x| x.0 == "CUBRID/cubrid-testcases#32").unwrap().1["by_pr_author"].is_null());
-    println!("ok   nothing for me: 4 requests in 2 events, 3 of 8 comments dropped"); c.stop();
+    // my own PR: an answer that only confirms is dropped; one that limits, asks, or stands beside another answer comes
+    let n = c.len();
+    let answer = |t: &str| im.put(gh(41, "lee", AUTHOR, &format!("@lee commented on this pull request.\r\n\r\n> +  int a;\r\n\r\n{t}")).raw());
+    for t in ["확인했습니다. 같은 시험을 다시 했습니다.\r\n\r\n| 한도 | 2개 |\r\n|---|---|\r\n\r\n틀린 답은 없습니다.", "확인했습니다. 다만 6개일 때 하나가 멈춥니다.", "확인했습니다. 주석도 고쳐 주세요.", "확인했습니다.\r\n\r\n> +  int b;\r\n\r\n여기서 값이 틀립니다."] { answer(t); }
+    assert!(until(8000, || c.len() >= n + 3)); sleep(ms(700));
+    let own: Vec<String> = (n..c.len()).map(|i| c.event(i).0).collect(); assert_eq!(own.len(), 3, "{own:?}"); assert!(!own.iter().any(|t| t.contains("같은 시험")), "{own:?}");
+    // one push to TC develop: the gates of two PRs turn red one after the other and come at once
+    let n = c.len();
+    until(1100, || SystemTime::now().duration_since(UNIX_EPOCH).unwrap().subsec_millis() < 100); // the wait of one second counts whole seconds
+    for b in ["cbrd-801", "cbrd-802"] { im.put(ci("Octo Me", &format!("Run failed: TC Merge Gate - {b} (07d9927)"), 0, &["Check TC PRs failed"]).raw()); sleep(ms(300)); }
+    assert!(until(8000, || c.len() == n + 2)); let at: Vec<Instant> = c.events.lock().unwrap()[n..].iter().map(|e| e.1).collect(); assert!(at[1] - at[0] < ms(100), "{:?}", at[1] - at[0]);
+    println!("ok   nothing for me: 4 requests in 2 events, 3 of 8 comments and 1 of 4 answers dropped"); c.stop();
 }
 
 /// The one read: each rule one time, and nothing that a mail has brought.
@@ -475,7 +486,7 @@ fn catch_up() {
     let mut p2 = full("cubrid", 2, "octo-me"); checks(&mut p2, 102, "FAILURE", "");
     p2["comments"]["nodes"] = json!([note(20, "kim", "seen before"), note(21, "kim", "a question"), note(22, "kim", "/run all"), note(23, "octo-me", "my own"), note(24, "github-actions", "## TC Branches Ready"), note(25, "github-actions", "## TC Merge Gate — Merge Blocked"), note(26, "sum-bot", "summary"), note(27, "kim", "told by a mail")]);
     p2["reviews"]["nodes"] = json!([verdict(30, "review-bot", "COMMENTED", "head", "a defect"), verdict(31, "kim", "COMMENTED", "head", "")]);
-    p2["reviewThreads"]["nodes"] = json!([inline(40, "review-bot", "new finding", None), inline(43, "review-bot", "withdrawn", Some("octo-me"))]);
+    p2["reviewThreads"]["nodes"] = json!([inline(40, "review-bot", "new finding", None), inline(43, "review-bot", "withdrawn", Some("octo-me")), inline(46, "kim", "확인했습니다. 알림이 남는 것을 봤습니다.", Some("octo-me"))]);
     let mut p3 = full("cubrid", 3, "octo-me"); checks(&mut p3, 103, "FAILURE", "conflict with develop abc in cubrid");
     let mut p4 = full("cubrid", 4, "octo-me"); checks(&mut p4, 104, "SUCCESS", ""); p4["isDraft"] = json!(true);
     let mut p5 = full("cubrid", 5, "octo-me"); p5["state"] = json!("MERGED"); p5["comments"]["nodes"] = json!([note(50, "tc-bot", "<!-- tc-pin stopped x -->conflict")]);

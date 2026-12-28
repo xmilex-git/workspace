@@ -95,6 +95,17 @@ fn strip_html(h: &str) -> String {
     let t = re!(r"&#(\d+);").replace_all(&t, |c: &regex_lite::Captures| c[1].parse().ok().and_then(char::from_u32).unwrap_or(' ').to_string()).into_owned();
     one(&t.replace("&nbsp;", " ").replace("&middot;", "·").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&"))
 }
+/// An answer in my thread that only says "확인했습니다": each part of it after a quote starts so, and no word asks or limits (P20).
+pub fn only_confirms(text: &str) -> bool {
+    let (mut start, mut any) = (true, false);
+    for l in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.ends_with(" commented on this pull request.")) {
+        if l.starts_with('>') { start = true; continue; }
+        if start && !l.starts_with("확인했습니다") { return false; }
+        (start, any) = (false, true);
+        if ["?", "부탁", "주세요", "주시", "바랍", "다만", "그런데", "하지만", "아직", "그러나", "같습니다만"].iter().any(|w| l.contains(w)) { return false; }
+    }
+    any
+}
 /// An hc terminal name of at most 32 characters.
 pub fn route(title: &str, repo: &str, n: &str) -> String {
     if let Some(m) = re!(r"(?i)\bCBRD-(\d+)").captures(title) { return format!("cbrd-{}", &m[1]); }
@@ -103,6 +114,7 @@ pub fn route(title: &str, repo: &str, n: &str) -> String {
     format!("pr-{r}-{n}").chars().take(32).collect()
 }
 
+const GATE: &str = "TC Merge Gate";
 fn ci_mail(app: &App, m: &Mail) -> Verdict {
     let Some(s) = re!(r"(?i)^(?:Re: )?\[([\w.-]+/[\w.-]+)\] (?:PR )?Run ([^:]+): (.+)$").captures(&m.subject) else { return unknown(m, "github", "ci", &m.name) };
     let (repo, result) = (&s[1], s[2].to_ascii_lowercase());
@@ -138,7 +150,9 @@ fn ci_mail(app: &App, m: &Mail) -> Verdict {
         url: run.as_ref().map_or(String::new(), |r| r[0].into()), content: t.trim().into(),
         meta: vec![("result".into(), result), ("workflow".into(), workflow.into()), ("attempt".into(), attempt.to_string()),
             ("mine".into(), if n.is_empty() { "unknown" } else { yes(mine) }.into()), ("merge_conflict".into(), yes(conflict).into())],
-        ids: run.filter(|_| main).map(|r| format!("run|{}|{}", &r[1], if good { "green" } else { "failed" })).into_iter().collect(), rerun: attempt > 1, ..Default::default() }))
+        ids: run.filter(|_| main).map(|r| format!("run|{}|{}", &r[1], if good { "green" } else { "failed" })).into_iter().collect(), rerun: attempt > 1,
+        // one push to TC develop turns the gates of all my PRs red within seconds: they go out together (P20)
+        next: if workflow == GATE { now() + app.cfg.review_wait } else { 0 }, ..Default::default() }))
 }
 
 /// What only the sender and the recipient decide: the text of such a mail is never fetched. A mailbox can get the mails of another
@@ -191,6 +205,7 @@ fn github_mail(app: &App, m: &Mail) -> Verdict {
     if mine && m.id().contains("/issue_event/") { return out("github: a change of state asks nothing"); }
     // a new inline comment quotes the diff from its "@@" line on, an answer in a thread quotes it without that line
     let quotes = m.text.lines().any(|l| l.starts_with("> ")) && !m.text.lines().any(|l| l.starts_with("> @@"));
+    if mine && quotes && only_confirms(&text) { return out("github: an answer that only confirms"); }
     let id = re!(r"/pull/\d+/(?:c|review/)(\d+)@").captures(m.id()).map(|i| i[1].to_string());
     let anchor = re!(r"(?is)view it on GitHub.*?(#(?:issuecomment-|pullrequestreview-|discussion_r)(\d+))").captures(&m.text);
     let mut ids: Vec<String> = id.into_iter().chain(anchor.as_ref().map(|a| a[2].to_string())).map(|i| format!("gh|{i}")).collect();

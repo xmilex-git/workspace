@@ -223,6 +223,8 @@ impl App {
         let _ = fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut r));
         let mut s = self.st();
         s.seq += 1; e.at = now();
+        // an event that waits goes out with the first one that waits
+        if !e.check && e.next > e.at && let Some(first) = s.pending.iter().filter(|p| !p.check && p.attempt == 0 && p.next > e.at).map(|p| p.next).min() { e.next = first; }
         e.id = format!("m{}-{:02x}{:02x}{:02x}", s.seq, r[0], r[1], r[2]); // a mail that quotes an id must not hit one
         s.pending.push(e); self.save(&s);
     }
