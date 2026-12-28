@@ -86,3 +86,11 @@ PR 본문의 "develop NOK 4 (1a, 1b, 1c, 3b), OK 3 / PR OK 7" 은 debug 빌드�
 | 작성자 | 내용 | 상태 |
 |---|---|---|
 | beyondykk9 (review 6524941441, Comment) | 목록을 못 만들면 `ER_FAILED` 를 돌려줌, TC 의 `wait_blocked` 반환값을 안 봄 | 막을 문제 아니라고 적음. 중복 게시 안 함 |
+
+## 증분 리뷰 (2dbcbcab45, 2026-12-28)
+
+- 차이는 커밋 하나입니다. `network_interface_cl.c` 에서 `is_top_level_class ()` 선언 1줄을 지웁니다. head 소스에 이 이름은 남지 않았습니다. 빌드와 실행은 하지 않았습니다.
+- Finding 1 해결: PR 본문의 스펙 변화에 커밋하지 않은 `CREATE` 와 `repeatable read` 가 적혔습니다. 동작은 그대로 둡니다.
+- Finding 2 는 답이 없습니다. TC PR head 는 `2c1c9b3cef` 그대로입니다. 막지 않으므로 다시 적지 않았습니다.
+- PR 9517 의 `KILL QUERY` 문제는 여기에 없습니다. 이 PR 에는 `do_end_updated_class ()` 도, 테이블마다 하는 커밋도 없습니다.
+- 결정: Approve, 리뷰 6528184458.

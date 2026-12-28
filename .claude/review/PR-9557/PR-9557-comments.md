@@ -27,3 +27,11 @@ debug 빌드에서 돌렸습니다. develop(4dbae440b4)은 1a, 1b, 1c, 3b 가 NO
 ```sh
 check_open_drop 2b commit "with no histogram"
 ```
+
+## CUBRID/cubrid#9557, 2dbcbcab45 (event: APPROVE, 6528184458)
+
+### Top-level
+
+새 커밋(2dbcbcab45)은 `is_top_level_class ()` 의 선언 한 줄만 지웁니다. 이 이름을 쓰는 곳은 소스에 남아 있지 않습니다.
+
+본문의 스펙 변화에 적어 주신 두 경우(커밋하지 않은 CREATE, `repeatable read`)도 앞서 debug 빌드에서 본 동작과 같습니다.
