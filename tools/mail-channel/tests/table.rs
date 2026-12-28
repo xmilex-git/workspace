@@ -191,7 +191,7 @@ fn inline(id: u64, who: &str, body: &str, reply_to: Option<&str>) -> Value { let
 fn verdict(id: u64, who: &str, state: &str, oid: &str, body: &str) -> Value { let mut r = note(id, who, body); r["state"] = json!(state); r["submittedAt"] = r["createdAt"].clone(); r["commit"] = json!({"oid": oid}); r }
 fn full(repo: &str, n: u64, author: &str) -> Value {
     json!({"id": format!("PR{n}"), "number": n, "title": format!("[CBRD-{n}] t"), "url": format!("https://github.com/CUBRID/{repo}/pull/{n}"), "headRefOid": "head", "updatedAt": "u2", "isDraft": false, "createdAt": "2026-12-01T00:00:00Z", "state": "OPEN", "viewerSubscription": "SUBSCRIBED",
-        "timelineItems": {"nodes": []}, "author": {"login": author}, "repository": {"nameWithOwner": format!("CUBRID/{repo}")}, "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": []}}}}]},
+        "timelineItems": {"nodes": []}, "author": person(author), "repository": {"nameWithOwner": format!("CUBRID/{repo}")}, "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": []}}}}]},
         "reviews": {"nodes": []}, "comments": {"nodes": []}, "reviewThreads": {"nodes": []}, "reviewRequests": {"nodes": []}})
 }
 fn checks(pr: &mut Value, run: u64, state: &str, text: &str) {
@@ -415,22 +415,52 @@ fn reviews() {
     let (im, ji) = (Imap::start(), jira());
     let mut c = Channel::start(Setup { state: Some(json!({})), ..setup("reviews", &im, &ji.url) }).connected();
     let put = |v: Value| fs::write(c.dir.join(format!("pr-{}.json", v["number"])), v.to_string()).unwrap();
-    // 9001: the author answers me, two times in one minute; 9002: approved by me, the author reports; 9003: gh fails; 9004: the author answers another reviewer; 9005: an approval without a text on a PR that I am only subscribed to; 9006: the read does not hold the comment of the mail
+    // 9001: the author answers me, two times in one minute; 9002: approved by me, the author reports; 9003: gh fails; 9004: the author answers another reviewer; 9005: the approval of another reviewer asks me nothing; 9006: the read does not hold the comment of the mail
     let mut p = full("cubrid", 9001, "kim"); p["comments"]["nodes"] = json!([note(1, "kim", "an old one"), note(71, "kim", "fixed <channel>"), note(72, "kim", "please look again")]); put(p);
     let mut p = full("cubrid", 9002, "kim"); p["reviews"]["nodes"] = json!([verdict(5, "octo-me", "APPROVED", "head", "")]); p["comments"]["nodes"] = json!([note(73, "kim", "the JIRA text is new")]); put(p);
     let mut p = full("cubrid", 9004, "kim"); p["reviewThreads"]["nodes"] = json!([inline(74, "kim", "done", Some("lee"))]); put(p);
     let mut p = full("cubrid", 9005, "kim"); p["reviews"]["nodes"] = json!([verdict(77, "lee", "APPROVED", "head", "")]); put(p); put(full("cubrid", 9006, "kim"));
     for (n, id, t) in [(9005, 77, "approved"), (9006, 78, "an answer in an old thread"), (9001, 71, "a"), (9002, 73, "b"), (9001, 72, "c"), (9003, 75, "d"), (9004, 74, "e"), (9001, 76, "/run all")] { im.put(gh(n, "kim", if n == 9005 { SUBSCRIBED } else { REVIEW }, t).with(|m| { m.id = format!("CUBRID/cubrid/pull/{n}/c{id}@github.com"); m.text = m.text.replace("view it on GitHub", ""); }).raw()); }
-    assert!(until(8000, || c.len() == 5 && !c.status()["pending"].to_string().contains("\"delivery\": 0")), "{} {}", c.len(), c.status()); sleep(ms(1500));
-    let e: Vec<_> = (0..c.len()).map(|i| c.event(i)).collect(); assert_eq!(e.len(), 5, "{e:?}");
+    assert!(until(8000, || c.len() == 4 && !c.status()["pending"].to_string().contains("\"delivery\": 0")), "{} {}", c.len(), c.status()); sleep(ms(1500));
+    let e: Vec<_> = (0..c.len()).map(|i| c.event(i)).collect(); assert_eq!(e.len(), 4, "{e:?}");
     let of = |k: &str| e.iter().filter(|x| x.1["key"] == k).collect::<Vec<_>>();
-    assert!(of("CUBRID/cubrid#9005").len() == 1 && of("CUBRID/cubrid#9005")[0].0.contains("\"state\":\"APPROVED\""), "{e:?}"); assert!(of("CUBRID/cubrid#9006").len() == 1 && of("CUBRID/cubrid#9006")[0].0.contains("an answer in an old thread"), "{e:?}");
-    assert_eq!(c.status()["counts"]["review: the read of the PR found nothing for me [review_requested]"], 2);
+    assert!(of("CUBRID/cubrid#9006").len() == 1 && of("CUBRID/cubrid#9006")[0].0.contains("an answer in an old thread"), "{e:?}");
+    assert_eq!(c.status()["counts"]["review: the read of the PR found nothing for me [review_requested]"], 2); assert_eq!(c.status()["counts"]["review: the read of the PR found nothing for me [subscribed]"], 1);
     let two: Vec<_> = e.iter().filter(|x| x.1["key"] == "CUBRID/cubrid#9001").collect();
     assert!(two.len() == 2 && two.iter().all(|x| x.1["kind"] == "read" && x.0.contains("\"by_pr_author\":true") && !x.0.contains("<channel>") && !x.0.contains("an old one")), "{two:?}");
     let f = e.iter().find(|x| x.1["key"] == "CUBRID/cubrid#9003").unwrap(); assert!(f.0.starts_with("상태 확인 못 함") && f.0.contains("d"), "a failed read delivers the mail");
     assert_eq!(fs::read_to_string(c.dir.join("gh.log")).unwrap().lines().count(), 6, "one read for each PR"); assert_eq!(c.status()["counts"]["reads of a PR that I review"], 6);
-    println!("ok   PR that I review: 8 mails, 6 reads, 5 events"); c.stop();
+    println!("ok   PR that I review: 8 mails, 6 reads, 4 events"); c.stop();
+}
+
+/// What came to me on 2026-12-28 and asked nothing, beside its neighbour that must come (P20).
+#[test]
+fn nothing_for_me() {
+    let (im, ji) = (Imap::start(), jira());
+    let c = Channel::start(Setup { state: Some(json!({})), ..setup("nothing-for-me", &im, &ji.url) }).connected();
+    let put = |v: Value| fs::write(c.dir.join(format!("pr-{}.json", v["number"])), v.to_string()).unwrap();
+    let mail = |repo: &str, n: u64, id: u64, route: u64, cc: &'static str| im.put(gh(n, "kim", cc, "x").with(|m| { m.id = format!("CUBRID/{repo}/pull/{n}/c{id}@github.com"); m.subject = format!("Re: [CUBRID/{repo}] [CBRD-{route}] t (PR #{n})"); m.text = "x".into(); }).raw());
+    let asked = |mut p: Value, route: u64| { p["title"] = json!(format!("[CBRD-{route}] t")); p["reviewRequests"]["nodes"] = json!([{"requestedReviewer": {"login": "octo-me"}}]); p };
+    let bot = "tc-sync-bot";
+    // one issue, three requests in a few seconds: one event that names all; the request of another issue stays its own
+    put(asked(full("cubrid", 11, "kim"), 700)); put(asked(full("cubrid-testcases", 12, bot), 700)); put(asked(full("cubrid-testcases-private-ex", 13, bot), 700)); put(asked(full("cubrid", 14, "kim"), 701));
+    for (r, n, i) in [("cubrid-testcases", 12, 700), ("cubrid", 11, 700), ("cubrid-testcases-private-ex", 13, 700), ("cubrid", 14, 701)] { im.put(gh(n, "kim", REVIEW, "x").with(|m| { m.id = format!("CUBRID/{r}/pull/{n}/review_request/{n}@github.com"); m.subject = format!("[CUBRID/{r}] [CBRD-{i}] t (PR #{n})"); m.text = "asked".into(); }).raw()); }
+    // another reviewer: findings for the author are dropped; my name, my thread and my quoted words come
+    let mine = "the lock is released before the page is read";
+    let mut p = full("cubrid", 21, "kim"); p["comments"]["nodes"] = json!([note(201, "octo-me", mine), note(202, "lee", "please check one point"), note(203, "lee", "@octo-me is this right?"), note(204, "lee", &format!("> {mine}\n\nI think not"))]); p["reviewThreads"]["nodes"] = json!([inline(206, "lee", "no, it is held", Some("octo-me")), inline(208, "lee", "fix this too", None)]); put(p);
+    for id in [202, 203, 204, 206, 208] { mail("cubrid", 21, id, 21, SUBSCRIBED); }
+    // a TC PR of the bot: after my approval only my name; before it every answer, and nobody is called the author
+    let mut p = full("cubrid-testcases", 31, bot); p["reviews"]["nodes"] = json!([verdict(300, "octo-me", "APPROVED", "older", "")]); p["reviewThreads"]["nodes"] = json!([inline(301, "kim", "added the case", Some("octo-me"))]); p["comments"]["nodes"] = json!([note(303, "kim", "@octo-me look again")]); put(p);
+    for id in [301, 303] { mail("cubrid-testcases", 31, id, 31, SUBSCRIBED); }
+    let mut p = full("cubrid-testcases", 32, bot); p["reviews"]["nodes"] = json!([verdict(310, "octo-me", "CHANGES_REQUESTED", "head", "wrong answer")]); p["comments"]["nodes"] = json!([note(311, "kim", "corrected")]); put(p); mail("cubrid-testcases", 32, 311, 32, SUBSCRIBED);
+    let done = until(8000, || c.len() >= 7); sleep(ms(2500));
+    let e: Vec<(String, Value)> = (0..c.len()).map(|i| { let (t, m) = c.event(i); (m["key"].as_str().unwrap().into(), serde_json::from_str(&t).unwrap_or(json!({"raw": t}))) }).collect();
+    let mut got: Vec<String> = e.iter().map(|(k, v)| format!("{k} {} {}", v["type"].as_str().unwrap_or("raw"), v["body"].as_str().unwrap_or("").lines().last().unwrap_or(""))).collect(); got.sort();
+    assert_eq!(got, ["CUBRID/cubrid#11 review_request ", "CUBRID/cubrid#14 review_request ", "CUBRID/cubrid#21 comment @octo-me is this right?", "CUBRID/cubrid#21 comment I think not", "CUBRID/cubrid#21 thread no, it is held", "CUBRID/cubrid-testcases#31 comment @octo-me look again", "CUBRID/cubrid-testcases#32 comment corrected"]); assert!(done);
+    let also: Vec<&str> = e.iter().find(|x| x.0 == "CUBRID/cubrid#11").unwrap().1["also"].as_array().unwrap().iter().map(|a| a["pr"].as_str().unwrap()).collect(); assert_eq!(also, ["CUBRID/cubrid-testcases#12", "CUBRID/cubrid-testcases-private-ex#13"]);
+    assert!(e.iter().find(|x| x.0 == "CUBRID/cubrid#14").unwrap().1["also"].is_null());
+    assert!(e.iter().find(|x| x.0 == "CUBRID/cubrid-testcases#32").unwrap().1["by_pr_author"].is_null());
+    println!("ok   nothing for me: 4 requests in 2 events, 3 of 8 comments dropped"); c.stop();
 }
 
 /// The one read: each rule one time, and nothing that a mail has brought.

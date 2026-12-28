@@ -4,9 +4,10 @@
 # per such session; the orchestrator reads each screen, acts, and starts watch.sh again (P42). Really stopped: the
 # terminal exited, or hc shows it blocked or in error, or its turn ended (done/idle, or "N shell(s) still running",
 # P44) while no background shell of its own runs — a session waiting on its own build or test is left alone until
-# that shell ends (P46). The notifier is not a work session: it is reported when its terminal is gone or blocked, when the
-# mail channel has no connection for 5 minutes, or when its daily /clear did not run (P59). A process of this
-# user above 40 GB is reported one time (cubrid-diagnose P47).
+# that shell ends (P46). A session named in the file `paused` is reported only when it blocks, fails or exits (P60).
+# The notifier is not a work session: it is reported when its terminal is gone or blocked, when the mail channel has
+# no connection for 5 minutes, or when its daily /clear did not run (P59). A process of this user above 40 GB is
+# reported one time (cubrid-diagnose P47).
 set -uo pipefail
 test -n "${HC_TERMINAL_ID:-}" || { echo "watch: not inside hc" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -43,6 +44,7 @@ while true; do
         elif ((.status.state // "") | test("^(done|idle)$")) or ((.status.msg // "") | test("shells? still running")) then "turn"
         else "busy" end' <<<"$g")
     [ "$kind" = busy ] && continue
+    [ "$kind" = turn ] && /usr/bin/grep -qxF "$(jq -r '.name // "-"' <<<"$g")" "$state/paused" 2>/dev/null && continue
     [ "$kind" = turn ] && [ "$(bg_shells "$(jq -r .pid <<<"$g")")" -gt 0 ] && continue
     line=$(jq -r '"\(.name // "-") \(.address) \(.status.state // .state) \(.status_ms // .finished_ms)\t\(.status.msg // "")"' <<<"$g")
     key="$t $(cut -d' ' -f4 <<<"${line%%$'\t'*}")"

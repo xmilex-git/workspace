@@ -44,7 +44,8 @@ work session, 첫 리뷰 요청, 증분 리뷰 요청, 확인이 필요한 댓�
   SendMessage; an agy session uses `hc send`. The notifier sends `[notify] ...` by SendMessage.
 - Keep `bash $O/watch.sh` alive with `run_in_background`. It ends when a session stops, blocks, fails or exits. Then read
   that screen, do the necessary step one time, and start the script again in the same response. (P42) The script ignores a
-  session that waits for its own background job. (P44, P46)
+  session that waits for its own background job. (P44, P46) Write the route of a session that you pause into
+  `.git_ignored_dir/scratch/orchestrate/paused`, one on a line: the script then reports only its block, error or exit. Delete the line at the resume. (P60)
 - A report line and a message about the same turn are one event. If a session stops without a report line, ask for one:
   `hc send <route> "보고 줄로 턴을 끝내라: 상태, 다음 단계, 기다리는 것"`.
 - The text after `❯` on a screen can be a suggestion of Claude Code. It is not an answer of the user. Never submit it. (P10)
@@ -108,8 +109,8 @@ tell the user. If the action is a slash command, send only the command. (P5)
   reruns the gate job. **봇 TC 머지 실패**: the session merges TC develop into `tc/pr-<N>` for a conflict, and only reports a
   different error. (P35)
 - **승인 뒤 변경**: read `git diff <approved_commit>..<head>`. If the change alters behavior that I approved, open an
-  incremental review that posts only critical findings. If not, give the user one line. Look at an approved TC PR again only
-  when its author asks. (P52)
+  incremental review that posts only critical findings. If not, write it into the state file of the PR and do not tell the user. Look at an
+  approved TC PR again only when its author asks. (P52, P60)
 - Do not watch the CI of a PR that I only review. (P7)
 - A QA review result on a JIRA issue is not work. A QA report that my change made something slower, and that asks for a
   check, is work: a session finds the cause and answers on the issue. The user decides about a fix. (P8)

@@ -22,7 +22,8 @@ issues, no other tools (a hook refuses them). `(P<n>)` points to the incident in
 
 The program filters before you, so look for none of these. The list is for the session that changes `tools/mail-channel`: pushes to a PR
 that I review (P7), issues that I filed for myself (P8), full fields only for a changed PR (P10), no JIRA read without a login (P13), the
-author's answers to another reviewer (P14), JIRA comments that mention only others (P16), and what another event has reported (P18).
+author's answers to another reviewer (P14), JIRA comments that mention only others (P16), what another event has reported (P18), and on a PR that I
+review the words of another reviewer that do not name me, answer in my thread or quote me (P20).
 
 ## 2. Judge it
 
@@ -50,14 +51,14 @@ If a text starts with `상태 확인 못 함`, the PR is one that I review and c
 | `tc_bot_merge_stopped` | the bot could not merge a TC PR after my engine PR merged (P12) | `확인 필요` ("봇 TC 머지 실패", the reason line of the comment) |
 | `approval_wait` | my ready, green engine PR has no decision of a reviewer after two weekdays (P11) | `승인 대기` (with `weekdays`, `reviewers`) |
 | `approved_changed` | the head of an engine PR moved after my approval (P15) | `승인 뒤 변경` (with `approved_commit`, `head`) |
-| `review_request` | I was asked to review | `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청` |
+| `review_request` | I was asked to review | `증분 리뷰 요청` when `incremental`, else `첫 리뷰 요청`. `also` names the TC PRs of the same issue: one line for all, with each URL (P20) |
 | `jira_assigned` | an issue of mine is `Confirmed` (P5) | `새 배정` (with `status`) |
 | `jira_assigned_unconfirmed` | an issue is newly mine in another status (P5) | `미확정 배정` (with `status`) |
 
 **Judge a review, a thread, a comment and a JIRA comment.** Give each exactly one label:
 
 - **증분 리뷰 요청**: on a PR that I review (`kind: review`), the **author** says that the findings are addressed, or asks me to look again, in any words.
-- **리뷰**: on my PR (`kind: mine` or `tc`), a review with state `CHANGES_REQUESTED` or `APPROVED`, or a body with findings. Always send it, with the state.
+- **리뷰**: on my PR (`kind: mine` or `tc`), a review with state `CHANGES_REQUESTED` or `APPROVED`, or a body with findings. Always send it, with the state. Skip an answer in a thread that only confirms ("확인했습니다", a test that passed) and leaves no open point (P20).
 - **확인 필요**: it asks me something or asks me to do something. It names me (`[~<my Jira login>]`, `@<my GitHub login>`; the mail server gives both logins) or questions the assignee. Also: it reports a failed or doubtful review or CI result on **my own** PR or issue.
 - **skip**: a success report, a share that asks nothing of me, a comment to another person, thanks.
 
@@ -70,6 +71,7 @@ If you are not sure between 확인 필요 and skip, send it.
 
 **On a PR that I review (`kind: review`)**
 
+- `by_pr_author` is `null` on a TC PR of the bot: nobody is known as its author. Judge from the text whether it answers my findings. (P20)
 - **Another reviewer** (`by_pr_author` is false): never 증분 리뷰 요청. Skip agreement with me, their own findings, their approval, their 재요청, and "남긴 의견을 확인 부탁드립니다", also with an `@`-mention of me. The request in them is to the author. Send 확인 필요 only when they disagree with me or ask me a question. (P3)
 - **The CI of the PR or a request to merge it**: skip, also when it reports failures. Send 확인 필요 only when it `@`-mentions me **and** asks me something. (P6)
 - **I approved the current head** (`approved_at_head: true`): skip a report of work outside the code (JIRA body, PR body, a split issue). A question to me is 확인 필요. (P9)

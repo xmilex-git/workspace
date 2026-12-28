@@ -261,30 +261,36 @@ impl App {
             if !errors.is_empty() { self.tell(format!("mail-channel catch-up: {}", errors.join("; "))); }
         }
     }
-    /// The mails of a PR that I review become one event with what the read found, or none.
+    /// The mails of a PR that I review become one event with what the read found, or none. The PRs of one issue (the engine PR
+    /// and its TC PRs) are read together: their review requests come within seconds and are one matter (P20).
     fn check_reviews(&self) {
-        let due: BTreeSet<String> = self.st().pending.iter().filter(|p| p.check && p.next <= now()).map(|p| p.key.clone()).collect();
-        for key in due {
-            let group: Vec<Event> = self.st().pending.iter().filter(|p| p.check && p.key == key).cloned().collect();
-            let ids: Vec<String> = group.iter().flat_map(|p| p.ids.clone()).collect();
-            let r = read::one_pr(self, &key, &ids);
-            self.count("reads of a PR that I review");
-            let reasons = group.iter().flat_map(|p| &p.meta).filter(|m| m.0 == "reason").map(|m| m.1.as_str()).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(" ");
-            let unread = |p: &[Event]| Event { content: format!("상태 확인 못 함\n{}", p.iter().map(|g| g.content.as_str()).collect::<Vec<_>>().join("\n\n---\n\n")), ids: p.iter().flat_map(|p| p.ids.clone()).collect(), check: false, next: 0, ..p[0].clone() };
-            let mut s = self.st();
-            s.pending.retain(|p| !group.iter().any(|g| g.id == p.id));
-            drop(s);
-            match r {
-                Ok((e, known)) => {
-                    // the read holds only the last comments of a PR: a mail about another one goes out itself
-                    let lost: Vec<Event> = group.iter().filter(|g| !g.ids.is_empty() && !g.ids.iter().any(|i| known.contains(i))).cloned().collect();
-                    if e.is_empty() && lost.is_empty() { self.count(&format!("review: the read of the PR found nothing for me [{reasons}]")); }
-                    self.give(e);
-                    if !lost.is_empty() { self.enqueue(unread(&lost)); }
+        let due: BTreeSet<String> = self.st().pending.iter().filter(|p| p.check && p.next <= now()).map(|p| p.route.clone()).collect();
+        for route in due {
+            let all: Vec<Event> = self.st().pending.iter().filter(|p| p.check && p.route == route).cloned().collect();
+            let (mut found, mut unread) = (vec![], vec![]);
+            for key in all.iter().map(|p| p.key.as_str()).collect::<BTreeSet<_>>() { // "cubrid#" stands before "cubrid-testcases#"
+                let group: Vec<Event> = all.iter().filter(|p| p.key == key).cloned().collect();
+                let ids: Vec<String> = group.iter().flat_map(|p| p.ids.clone()).collect();
+                let r = read::one_pr(self, key, &ids);
+                self.count("reads of a PR that I review");
+                let reasons = group.iter().flat_map(|p| &p.meta).filter(|m| m.0 == "reason").map(|m| m.1.as_str()).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(" ");
+                let raw = |p: &[Event]| Event { content: format!("상태 확인 못 함\n{}", p.iter().map(|g| g.content.as_str()).collect::<Vec<_>>().join("\n\n---\n\n")), ids: p.iter().flat_map(|p| p.ids.clone()).collect(), check: false, next: 0, ..p[0].clone() };
+                match r {
+                    Ok((e, known)) => {
+                        // the read holds only the last comments of a PR: a mail about another one goes out itself
+                        let lost: Vec<Event> = group.iter().filter(|g| !g.ids.is_empty() && !g.ids.iter().any(|i| known.contains(i))).cloned().collect();
+                        if e.is_empty() && lost.is_empty() { self.count(&format!("review: the read of the PR found nothing for me [{reasons}]")); }
+                        found.extend(e);
+                        if !lost.is_empty() { unread.push(raw(&lost)); }
+                    }
+                    Err(e) => { log(format!("read of {key}: {e}")); unread.push(raw(&group)); } // the mails themselves, in one event
                 }
-                Err(e) => { log(format!("read of {key}: {e}")); self.enqueue(unread(&group)); } // the mails themselves, in one event
             }
-            s = self.st();
+            // only after all reads: a server that ends between them keeps the mails
+            self.st().pending.retain(|p| !all.iter().any(|g| g.id == p.id));
+            self.give(read::one_request(found));
+            for e in unread { self.enqueue(e); }
+            let s = self.st();
             self.save(&s);
         }
     }

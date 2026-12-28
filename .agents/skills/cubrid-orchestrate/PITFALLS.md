@@ -290,3 +290,8 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Case (2026-12-27, measured with Claude Code 2.1.358): `--dangerously-load-development-channels server:mail` shows "WARNING: Loading development channels" with the list of the channels at each start. `open-session.sh` confirms it only when the list is exactly `server:mail`. The banner "server:mail · no MCP server configured with that name" also shows when the delivery works, because the server comes from `--mcp-config`.
 - Case (2026-12-27, measured): the queue of a session is first in, first out. A `/clear` that is typed while an event waits runs after that event, and an event after a `/clear` arrives. The mail server keeps an open event and gives it again after 5 minutes, then at growing intervals, and after a restart. It types the `/clear` one time a day, at 04:00 KST or when the session rests after it.
 - Source: the work session mail-channel
+
+### P60 — the user got lines that asked nothing of them
+- Applies at: Up (from a session), Routing a notification (`승인 뒤 변경`)
+- Case (2026-12-28): the user ordered a pause of five sessions. Each one reported by SendMessage, and then `watch.sh` ended two times more for the same stops, so the user got two answers without news. In the same hour an `승인 뒤 변경` of PR #9482 (one line, correct) became a full report with "nothing to do". The user: "알림오는거 너무 notifier 가 못걸러주는거같은".
+- Source: the user, to the orchestrator session

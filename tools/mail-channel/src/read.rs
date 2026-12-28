@@ -8,7 +8,7 @@ use std::process::Command;
 
 const PR: &str = "fragment P on PullRequest { id number title url headRefOid headRefName updatedAt isDraft createdAt state viewerSubscription
   timelineItems(itemTypes: [READY_FOR_REVIEW_EVENT], last: 1) { nodes { ... on ReadyForReviewEvent { createdAt } } }
-  author { login } repository { nameWithOwner }
+  author { __typename login } repository { nameWithOwner }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 80) { nodes { __typename
     ... on CheckRun { name conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } }
   reviews(last: 30) { nodes { id fullDatabaseId author { __typename login } state body submittedAt commit { oid } } }
@@ -66,6 +66,11 @@ fn items(pr: &Value) -> Vec<Item<'_>> {
     }
     out
 }
+/// Another reviewer speaks to me: my name, an answer in my thread, or my words quoted. All else of them is for the author (P3, P20).
+fn speaks_to_me(i: &Item, all: &[Item], me: &str) -> bool {
+    let quoted = || i.body.lines().filter(|l| l.starts_with('>')).map(|l| l.trim_start_matches(['>', ' ']).trim()).filter(|q| q.chars().count() >= 20).any(|q| all.iter().any(|o| s(o.author, "/login") == me && o.body.contains(q)));
+    i.body.contains(me) || i.reply_to == Some(me) || quoted()
+}
 /// The author of the PR answers another reviewer: a reply in their thread, or a comment that quotes them (P14).
 fn answers_other(i: &Item, all: &[Item], me: &str, author: &str) -> bool {
     if i.kind == "thread" { return i.reply_to.is_some_and(|r| r != me && r != author); }
@@ -92,6 +97,7 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
     let all = items(pr);
     let decided = list(pr, "/reviews/nodes").iter().rfind(|r| s(r, "/author/login") == me && ["APPROVED", "CHANGES_REQUESTED"].contains(&s(r, "/state")));
     let approved = decided.filter(|r| s(r, "/state") == "APPROVED").map(|r| s(r, "/commit/oid"));
+    let by_bot = s(pr, "/author/__typename") == "Bot"; // a TC PR of the sync bot: the read does not show who its real author is
     let requested = list(pr, "/reviewRequests/nodes").iter().any(|r| s(r, "/requestedReviewer/login") == me);
     let fresh = !prev.is_object();
     let mut rec = json!({"kind": kind, "seen": all.iter().map(|i| i.id).collect::<Vec<_>>(), "requested": requested, "updated": pr["updatedAt"],
@@ -140,6 +146,8 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
         if bot && (kind != "mine" || i.reply_to.is_some() || (i.kind == "comment" && routine)) { continue; }
         if i.kind == "comment" && i.body.trim().starts_with("/run") && i.body.trim().lines().count() == 1 { continue; }
         if i.kind == "review" && i.extra["state"] == "COMMENTED" && i.body.trim().is_empty() { continue; } // the envelope of inline comments
+        if kind == "review" && by_bot && approved.is_some() && !i.body.contains(me) { continue; } // P15, and nobody there has the login of the author (P20)
+        if kind == "review" && !by_bot && by != author && !speaks_to_me(i, &all, me) { continue; }
         if kind == "review" && by == author && !i.body.contains(me) {
             if let Some(oid) = approved { // after my approval only a new request or my name asks me; an engine head that moved is told one time (P15)
                 if repo == ENGINE && oid != head && rec["approved_change_sent"] != head {
@@ -150,12 +158,27 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
             }
             if answers_other(i, &all, me, author) { continue; }
         }
-        let mut e = json!({"type": i.kind, "author": by, "created": i.created, "by_pr_author": by == author, "body": cut(i.body, 700)});
+        let mut e = json!({"type": i.kind, "author": by, "created": i.created, "by_pr_author": if by_bot { Value::Null } else { json!(by == author) }, "body": cut(i.body, 700)});
         if let (Some(e), Some(x)) = (e.as_object_mut(), i.extra.as_object()) { e.extend(x.clone()); }
         if kind == "review" { e["approved_at_head"] = json!(approved == Some(head)); } // P9
         give(by, i.ids.clone(), e);
     }
     rec
+}
+
+/// The review requests of one issue (the engine PR and its TC PRs) become one event: the first one, which names the others in "also".
+pub fn one_request(events: Vec<Event>) -> Vec<Event> {
+    let mut out: Vec<Event> = vec![];
+    for e in events {
+        let read = |e: &Event| serde_json::from_str::<Value>(&e.content).ok().filter(|v| v["type"] == "review_request");
+        let v = read(&e);
+        let Some((v, (first, mut f))) = v.zip(out.iter_mut().filter(|o| o.route == e.route).find_map(|o| { let f = read(o)?; Some((o, f)) })) else { out.push(e); continue };
+        let mut also = list(&f, "/also").to_vec();
+        also.push(json!({"pr": v["pr"], "url": v["url"], "title": v["title"], "incremental": v["incremental"]}));
+        f["also"] = json!(also);
+        first.content = f.to_string(); first.ids.extend(e.ids);
+    }
+    out
 }
 
 fn load(app: &App) -> Value { std::fs::read_to_string(app.dir.join("read.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({"prs": {}, "jira": {}})) }
@@ -281,7 +304,7 @@ pub fn catch_up(app: &App, told: &BTreeSet<String>) -> (usize, Vec<String>, Stri
     let (mut state, mut n, mut errors, mut note) = (load(app), 0, vec![], String::new());
     for part in [github, jira] {
         let (mut next, mut found) = (state.clone(), vec![]);
-        match part(app, &mut next, told, &mut found) { Ok(t) => { n += found.len(); app.give(found); state = next; store(app, &state); note += &t; } Err(e) => errors.push(e) }
+        match part(app, &mut next, told, &mut found) { Ok(t) => { let found = one_request(found); n += found.len(); app.give(found); state = next; store(app, &state); note += &t; } Err(e) => errors.push(e) }
     }
     (n, errors, note)
 }
