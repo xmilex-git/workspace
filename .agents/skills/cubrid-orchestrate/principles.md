@@ -85,7 +85,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **The server does not die.** When memory is short, spill first, then stop that one statement. "develop dies too" is no reason. The one
   exception is a condition in which Oracle dies too. This also holds when the OS refuses the memory. The open PR on
   memory corrects it for the memory of a statement: plan, values, operators, result, the record that it reads. Memory of connections and
-  transactions stays out; the PR body names it. Do not ask whether to file it. [user 12-22, 12-24; limit 12-25]
+  transactions stays out; the PR body names it. Do not ask whether to file it. A work area of `work_memory_policy=manual` does not spill for
+  the limit: it gets the size that was set, growth is slowed near the limit, and the statement ends with -3. A killed server is a defect to
+  correct, never a result to choose. [user 12-22, 12-24, 12-28; limit 12-25]
 - **A statement stopped for a resource limit** gets the existing error code of that resource (memory: -3), no new code. [user 12-20]
 - **A SQL shorthand** (NATURAL JOIN, USING) gives the result and the error of its explicit form. [user 12-08]
 - **Row order without ORDER BY** is not a requirement. Compare results sorted, with the count of duplicates. Keep an order that a plan
