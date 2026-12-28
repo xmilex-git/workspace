@@ -51,7 +51,7 @@ The longest single hold with the page kept was 8.2 ms. The parent here only adds
 - To keep the page gives most for wide rows that all pass: the page copy costs 12 % more.
 - For few rows that pass, and for Q6, the copy of the values is as fast as the kept page or faster. So nothing is lost there today.
 - The push adds 3 % or less at 1,024 rows for each call, and 3 to 6 % at one row for each call.
-- Not measured: elapsed times on a quiet host (they follow), several threads, the wait of a writer on the same page.
+- Not measured: elapsed times on a quiet host (the EPIC stopped on 2026-12-28 before that run), several threads, the wait of a writer on the same page.
 
 ## What keeps the change small
 
