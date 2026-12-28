@@ -177,6 +177,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 ## Merge and CI
 
+- **When the build lane has a queue, a PR takes the builds of the CI.** Check the change with `-fsyntax-only`, push, post `/run all`. The
+  run merges develop by itself; use its debug and release tarballs for the local checks. The merge waits for the CI and for these checks.
+  A PR that has no text conflict needs no push for this. [user 12-28 for PR 9330, extended by the orchestrator 12-28]
 - **The approval of the assignee on the PR is not the confirmation of the issue.** The merge waits until the issue comes back to the user
   in JIRA. Do not ask for the merge before that. [user 12-24]
 - **A PR of the user that `shparkcubrid` was asked to review** is not offered for merge before that review. [user 12-20]
