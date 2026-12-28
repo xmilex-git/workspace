@@ -132,6 +132,8 @@ fn ci_mail(app: &App, m: &Mail) -> Verdict {
     let mine = !n.is_empty() && app.is_mine(&key);
     // GitHub sends the mail of a run to the one who started it, with that name; X-GitHub-Sender can be another person
     if m.name != app.cfg.github_name && !mine { return out("ci: run of another"); }
+    // no mail tells of a PR that I opened after the last read, so a PR that is not in the list is "unknown" and not "no"
+    let whose = if mine { "yes" } else if app.watched(&key) == Some(false) { "no" } else { "unknown" };
     let run = re!(r"https://github\.com/[\w.-]+/[\w.-]+/actions/runs/(\d+)").captures(&all);
     let jobs: Vec<(&str, &str)> = m.text.lines().filter_map(|l| {
         let c = re!(r"^\s*\* (.+?) (timed out|startup failure|action required|[a-z]+) \(\d+ annotations?\)\s*$").captures(l)?;
@@ -149,7 +151,7 @@ fn ci_mail(app: &App, m: &Mail) -> Verdict {
     Give(Box::new(Event { kind: "ci".into(), route: route(if n.is_empty() { branch } else { title }, repo, if n.is_empty() { "run" } else { n }), key, author: "CI".into(),
         url: run.as_ref().map_or(String::new(), |r| r[0].into()), content: t.trim().into(),
         meta: vec![("result".into(), result), ("workflow".into(), workflow.into()), ("attempt".into(), attempt.to_string()),
-            ("mine".into(), if n.is_empty() { "unknown" } else { yes(mine) }.into()), ("merge_conflict".into(), yes(conflict).into())],
+            ("mine".into(), whose.into()), ("merge_conflict".into(), yes(conflict).into())],
         ids: run.filter(|_| main).map(|r| format!("run|{}|{}", &r[1], if good { "green" } else { "failed" })).into_iter().collect(), rerun: attempt > 1,
         // one push to TC develop turns the gates of all my PRs red within seconds: they go out together (P20)
         next: if workflow == GATE { now() + app.cfg.review_wait } else { 0 }, ..Default::default() }))

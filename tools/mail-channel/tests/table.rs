@@ -343,6 +343,7 @@ fn filter() {
         ("failure of the TC gate, no PR number", ci("Octo Me", "Run failed: TC Merge Gate - cbrd-500 (07d9927)", 0, &["Check TC PRs failed"]).raw(), Some(|_, m| has(m, "route", "cbrd-500") && has(m, "mine", "unknown"))),
         ("scheduled run of another sender", ci("CUBRID", "Run failed: gha-ci - develop (60f8fbe)", 0, &jobs).raw(), None),
         ("CI of the PR of another", ci("CUBRID", "Run failed: gha-ci - develop (60f8fbe)", 9000, &jobs).raw(), None),
+        ("CI that I started on a PR that is not in the list", ci("Octo Me", "Run failed: gha-ci - develop (60f8fbe)", 9001, &jobs).raw(), Some(|_, m| has(m, "key", "CUBRID/cubrid#9001") && has(m, "mine", "unknown"))),
         ("a CI mail of an unknown form", ci("Octo Me", "The workflow gha-ci was paused", 0, &[]).raw(), Some(|_, m| has(m, "kind", "github") && has(m, "mine", "unknown"))),
         ("comment on my Jira issue", jc.raw(), Some(|t, m| t.starts_with("취소 of a query") && t.contains("Is the plan fixed?") && !t.contains("Atlassian") && has(m, "mine", "yes") && has(m, "author", "Lee, Hyun") && has(m, "route", "cbrd-500"))),
         ("the same Jira mail again", jc.clone().with(|m| m.id = "twin@tracker.example".into()).raw(), None),
