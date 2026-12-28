@@ -18,7 +18,7 @@ CONSTANTS N, MaxSz, Min, Limits, MaxWork, MaxSet, Delay, Grace, Slots, Eighth, I
 VARIABLES
   limit, setleft, cancel,          \* the limit; how often it is still changed; a change to 0 has not yet taken the choices back
   idle, call, blk,                 \* bytes of the session, of its statement (with the block in hand), a block is in hand
-  st,                              \* the statement: none, go, grown (block counted), kept (limit looked at), over (total was over), told, noab
+  st,                              \* the statement: none, go, grown (block counted), kept (limit looked at), over (total was over), unask (it gave back), told, noab
   conn, gone,                      \* a connection holds the session; the session is destroyed
   sinceI, sinceC, kibI, kibC, req, \* abort_since_sec and the noted size of both accounts; abort_req of the statement
   killed, queue, kdet,             \* RTMEM_ACC_FLAG_KILLED, the queue of kills, whether it was chosen as disconnected
@@ -110,9 +110,14 @@ Tell(s) == /\ st[s] = "over" /\ ~Locked      \* rtmem_account_session_bytes take
                              ELSE IF Bytes(s) < kibC[s] THEN "ended after it gave back"
                              ELSE IF LastOne(s) THEN "the last one ended"
                              ELSE "none"
-              ELSE st' = [st EXCEPT ![s] = "go"] /\ UNCHANGED <<call, bad>>
+              ELSE /\ st' = [st EXCEPT ![s] = IF Mutant = "request_stays" THEN "go" ELSE "unask"] /\ UNCHANGED <<call, bad>>
            /\ blk' = [blk EXCEPT ![s] = FALSE]
            /\ UNCHANGED <<limit, setleft, cancel, idle, conn, gone, work, big, marks, scan>>
+\* rtmem_account_must_end, its end: the session holds less, so the request is taken back, without a lock. A scan or a growth
+\* can have asked anew since the look: that request is lost too, and the next scan asks again.
+Unask(s) == /\ st[s] = "unask" /\ st' = [st EXCEPT ![s] = "go"] /\ req' = [req EXCEPT ![s] = "none"]
+            /\ UNCHANGED <<limit, setleft, cancel, idle, call, blk, conn, gone, work, big, sinceI, sinceC, kibI, kibC, killed, queue,
+                           kdet, scan, bad>>
 
 Torn == sc \in {"idle", "choose", "apply"} \/ "torn" \in Env
 Shrink(s) == /\ Torn /\ st[s] = "go" /\ call[s] > 0 /\ work[s] > 0
@@ -277,7 +282,7 @@ Drain ==
 
 ------------------------------------------------------------------------------
 Scan == ScanTotal \/ ScanRead \/ ScanAgain \/ ScanChoose \/ ScanApply \/ Drain
-Step(s) == Look(s) \/ SeeOver(s) \/ KeepBlock(s) \/ Tell(s)
+Step(s) == Look(s) \/ SeeOver(s) \/ KeepBlock(s) \/ Tell(s) \/ Unask(s)
 Session == \E s \in S : \/ Step(s) \/ Begin(s) \/ Grow(s) \/ Shrink(s) \/ NoAbort(s) \/ End(s) \/ SetVar(s) \/ Leave(s)
                          \/ Return(s)
 \* The ghosts follow from the step. A look (two reads) lasts less than the second between two scans: no scan starts while a
@@ -314,5 +319,6 @@ W_Killed == \A s \in S : ~gone[s]
 W_CameBack == ~(\E s \in queue : conn[s] /\ kdet[s])
 W_BeganInScan == ~(sc = "apply" /\ \E s \in S : dec[s] = "int" /\ Running(s) /\ call[s] = 0 /\ szC[s] > 0)
 W_GaveBack == ~(\E s \in S : st[s] = "over" /\ Bytes(s) < kibC[s])
+W_LostRequest == ~(\E s \in S : st[s] = "unask" /\ sc = "idle" /\ Bytes(s) >= kibC[s] /\ req[s] = "int")
 W_OneTold == ~(\E s, r \in S : s # r /\ Ending(s) /\ Running(r) /\ ~Ending(r) /\ call[r] > 0 /\ sc = "apply" /\ dec[r] = "no")
 =============================================================================

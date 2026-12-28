@@ -24,6 +24,7 @@ That a refused statement ends with -3 is claim R1 of `CBRD-28848-gate/RefusedEnd
 | `Grow` | `rtmem_carve_extent ()`: `rtmem_add_untunable ()` | one atomic; the block is counted before the limit is looked at |
 | `Look` | `rtmem_check_growth ()`, `rtmem_account_request_end ()` | the mark is written under the lock of the bucket (`~Locked`). The mark that it read may be taken back while it waits for that lock: that comes too late, as in `Tell` |
 | `SeeOver`, `Tell` | `rtmem_account_must_end ()`, called by `rtmem_must_refuse ()` and `rtmem_heap_is_aborted_slow ()` | two reads: the total without a lock, then the bytes of the session under the locks |
+| `Unask` | the end of `rtmem_account_must_end ()`: `rtmem_account_clear_abort_req ()` when the session holds less than when it was chosen (2026-12-28) | one atomic exchange, without the lock of the bucket. A request that a scan or a growth wrote since `Tell` is lost too; the marks stay, so the next scan asks again |
 | `KeepBlock` | `rtmem_must_refuse ()` returns false | reads only |
 | `Shrink`, `End` | `rtmem_return_extent ()`, `rtmem_account_release_or_park ()` | one atomic; the end takes the lock of the bucket while `g_rtmem_pressure` is set, so it waits for a scan |
 | `NoAbort` | `rtmem_heap_set_no_abort ()` | one atomic |
@@ -74,6 +75,7 @@ That a refused statement ends with -3 is claim R1 of `CBRD-28848-gate/RefusedEnd
 | witness-torn-read | C4 | the two reads of the scan with a return in between: one statement too many is chosen |
 | witness-torn-resum | C4 | the total read again after the accounts does not close it: give back, then grow again |
 | witness-slow-look | C4 | a look of more than a second |
+| witness-lost-request | - | `Unask` takes back a request that is newer than its comparison |
 | witness-told, -killed, -came-back, -began-in-scan, -gave-back, -one-told | - | the outcomes are reachable |
 
 ## Counterexamples of the correct variant
@@ -91,6 +93,7 @@ Instrumented optdebug build of 3d9efb336a, limit 80 MB, six sessions with `json_
 each scan is compared with the model. `Killed`, `SetLimit` and `NoAbort` are in no trace: the runs were shorter than 30 seconds, and the limit
 went to 0 only outside the recorded sessions' marks (`Cancel`). Four corrupted runs are refused: another choice, a smaller size at a look, an older mark,
 an end without the error.
+Both runs are older than `Unask`, so their configurations use the variant `request_stays` (the request stays until the next scan). No trace holds `Unask`.
 
 ## Bounds
 
@@ -103,9 +106,9 @@ C4 has no mutant: its three witnesses show how it breaks.
 
 ## Result
 
-- 2026-12-24, run dir `CBRD-28848-choice-20261224-212536-3450605`: **`RESULT: FAILED (1)`, and the one failure is "no inductive cfg"**. All 30 configurations gave what they expect.
-- main: 230973 states (83865 distinct), depth 53. sessions (variables, connections that go and come): 3220762 states (1121430 distinct), depth 56. utility: 1356650 states (435721 distinct), depth 44.
-- scale-1: 3198206 states (1181640 distinct), depth 65. scale-2 (three sessions): 7867689 states (2727293 distinct), depth 84. liveness: 2089687 states (728635 distinct), depth 55.
+- 2026-12-28, run dir `CBRD-28848-choice-20261228-102410-1563005`: **`RESULT: FAILED (1)`, and the one failure is "no inductive cfg"**. All 31 configurations gave what they expect.
+- main: 233456 states (84715 distinct), depth 53. sessions (variables, connections that go and come): 3246286 states (1129718 distinct), depth 56. utility: 1361928 states (437371 distinct), depth 44.
+- scale-1: 3336009 states (1231526 distinct), depth 65. scale-2 (three sessions): 8125879 states (2811905 distinct), depth 84. liveness: 2112164 states (735980 distinct), depth 55.
 - 9 of 9 mutants caught, all witnesses reached, 2 traces accepted, 4 corrupted ones refused.
-- TLAPS 요청 없음. Engine 3d9efb336a; the traces are of an instrumented optdebug build of it (`~/optdebug/CUBRID-rtmem-tla`).
-- sha256 (first 16): `LimitChoice.tla` ce596293d206354e, `LimitChoiceTrace.tla` 12ef81b01e75f373, `LimitChoiceTraceData.tla` 6fb1dcca7b4407c5.
+- TLAPS 요청 없음. Engine 71bafb5ee4 by reading; the traces are of an instrumented optdebug build of 3d9efb336a (`~/optdebug/CUBRID-rtmem-tla`).
+- sha256 (first 16): `LimitChoice.tla` 13e10155826b04b4, `LimitChoiceTrace.tla` 12ef81b01e75f373, `LimitChoiceTraceData.tla` 6fb1dcca7b4407c5.
