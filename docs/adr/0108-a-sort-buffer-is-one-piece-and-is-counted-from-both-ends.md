@@ -38,17 +38,19 @@ When the system gives a huge page for a first write, it takes 2 MB at once. Up t
 
 ## Consequences
 
-Release, a container of 2,048 MB, limit 886 MB, `manual`, 64 MB for each operator, three rounds, develop 45db690359 against this change. The numbers are statements with the right result; all others ended with `-3`. The server lived in every run. The last row is from the prototype with the same step.
+Release, a container of 2,048 MB, limit 886 MB, `manual`, 64 MB for each operator, three rounds, develop f4df07e71b against this change. The numbers are statements with the right result; all others ended with `-3`. The server lived in every run. The third row was measured before the check at each row became smaller.
 
 | Load | develop | this change |
 |---|---|---|
-| 96 sessions sort wide rows by a short key, of 192 | 85, 83, 88 | 151, 166, 155 |
-| 16 sessions of hash joins beside 16 of sorts that fill their buffers, of 160 | 99, 95, 102 | 160, 160, 157 |
+| 96 sessions sort wide rows by a short key, of 192 | 64, 83, 87 | 161, 130, 153 |
+| 16 sessions of hash joins beside 16 of sorts that fill their buffers, of 160 | 154, 160, 120 | 160, 160, 160 |
 | 16 sessions of hash joins beside 32 of the wide sorts, of 160 | 132, 98, 100 | 158, 157, 157 |
-| 96 sessions of sorts that all fill 64 MB, of 192 | 4, 5, 4 | 9, 8, 10 |
+| 96 sessions of sorts that all fill 64 MB, of 192 | 8, 6, 7 | 15, 11, 12 |
 
 - Sorts that all fill their buffers reach the same limit as before, only later.
 - The sorts use more memory now, because fewer of them end early.
-- One sort alone is not slower than develop, as far as paired runs can tell: a sort that fills 64 MB +0.8 % (-3.4 to +2.1), with 4 workers -0.7 % (-3.1 to +0.3), 1,000 rows -0.1 % (-1.3 to +1.2; 95 % intervals). It executes 0.25 % more instructions at most.
+- One sort alone is not slower than develop, as far as paired runs can tell: a sort that fills 64 MB +0.8 % (-1.6 to +2.5), with 4 workers -0.1 % (-0.7 to +0.4), 1,000 rows -0.1 % (-1.3 to +1.2; 95 % intervals). It executes 0.25 % more instructions at most.
 - The first form of the check at each row made the sort of 1,000 rows 0.9 to 1.5 % slower. Two comparisons with values that are made before the loop do not.
 - The order "counted, then written" is checked in `docs/tla/CBRD-29477/`, and on optdebug by a look at the pages of the gap at each step.
+
+The optdebug check asks the system (`mincore ()`) whether the uncounted middle is untouched. A huge page of a neighbor can cover that middle before the buffer is allocated. The check then ended the server, although nobody wrote there (two sql shards of the first CI run). An optdebug build therefore gives the middle back to the system one time, at the allocation. A mutant that writes 8 bytes into the middle still ends the server.

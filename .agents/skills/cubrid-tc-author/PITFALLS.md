@@ -526,6 +526,8 @@ The rules are in `references/shell-rules.md`.
 - CBRD-27299: an aggregate argument is evaluated once more on both paths (domain resolution: 537 calls for 536 rows), and a declared select-list function under a mergeable-list gather reports one more call in parallel than serially.
 
 ### shell rule 19
+- cbrd_29477 (2026-12-28, caught by the run on pre): the value was `REPEAT('x', 2000)`, so the input of the sort was 13 MB and not
+  192 MB, and pre and fix gave the same lines → 63 different MD5 texts in one value; read `page:` in the trace before a size counts.
 - cbrd_27772 (CBRD-28345, 2026-12-01, caught by the CTP run): failed at 640 temp pages on a fresh probe DB and ran to the end in CTP, where an UPDATE + ROLLBACK earlier in the case had grown the heap, the hash build took 64 partitions instead of 16, and every spilled partition fit the 4-page memory buffer of its temp file (no temp page at all) → the join got two key columns, and the probe-side failure became an outer join (no runtime filter), so each partition passes the buffer at 16 and at 64 partitions.
 
 ### shell rule 20

@@ -159,7 +159,7 @@ finish
     - An aggregate with ROWNUM stays a row-by-row gather on each point: a stable control.
     - FUNC `calls` can be more than one for each row. Judge "at least the row count" or "equal to the serial twin" (CBRD-27299).
 18. **Old comparison points**: lower `parallel_scan_page_threshold` with `change_db_parameter`. Before 7355bcec7 (2026-09-09) the default is 2048 pages, after it 256. For index scans in cases and probes, set `parallel_scan_page_threshold=16` (CBRD-26722). The gather of plain LIMIT/ROWNUM queries changed at e4a79972c: read the trace on pre and dev first (cbrd_27217).
-19. **Margins** (user, 2026-10-08): an estimate is ≥5x above or ≤1/5 of its threshold, a page or row count ≥3x. Write the margin into `Setup:`. Probe a resource-limit scenario after the same statements that the case runs before it, and size its query for each shape that the engine can select (CBRD-28345).
+19. **Margins** (user, 2026-10-08): an estimate is ≥5x above or ≤1/5 of its threshold, a page or row count ≥3x. Write the margin into `Setup:`. Get the size from values that do not compress (sql-pitfalls.md): list files compress long strings too. Probe a resource-limit scenario after the same statements that the case runs before it, and size its query for each shape that the engine can select (CBRD-28345).
 20. **Checks of one shape share one helper**, and each check keeps its own trace guard (CBRD-28243).
     - A missing measurement is a failure, never 0 (cbrd_27217 `loop_verdict`).
     - A check that passes near 0 must prove in the same guard that the workload ran (CBRD-27604).
