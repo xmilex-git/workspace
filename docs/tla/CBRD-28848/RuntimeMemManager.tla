@@ -3,8 +3,8 @@ EXTENDS Integers, FiniteSets, TLC
 
 \* Core server-wide runtime memory (rtmem) manager:
 \* - Separates tunable work memory, untunable runtime memory, and per-thread freeable pool
-\* - Pre-reserves workarea grants against SoftTarget (runtime_memory_target), and under the manual policy the configured
-\*   size against ManualTarget (7/8 of runtime_memory_limit); without a limit the manual policy reserves nothing
+\* - Pre-reserves workarea grants against SoftTarget (runtime_memory_target). The manual policy gives the configured size
+\*   and reserves nothing: it has no bound, on purpose
 \* - Dynamic atomic-pull shrink when global bound drops
 \* - Two-stage HardLimit (runtime_memory_limit) enforcement: Stage 1 freeable reclaim -> Stage 2 abort largest untunable
 
@@ -212,8 +212,6 @@ Selected(t) ==
 
 ActiveWorkareas == {t \in Threads : grant[t] > 0 /\ countedInAuto[t]}
 NumActive == Cardinality(ActiveWorkareas)
-
-ManualTarget == HardLimit - (HardLimit \div 8)
 
 AutoTarget(u) == IF SoftTarget > u THEN SoftTarget - u ELSE 0
 
@@ -577,18 +575,16 @@ AcquireWorkarea(t) ==
   /\ phase[t] = "running"
   /\ ~abortReq[t]
   /\ grant[t] = 0
-  /\ IF policy = "manual" /\ ~limitEnabled
+  /\ IF policy = "manual"
      THEN /\ grant' = [grant EXCEPT ![t] = OpMax]
           /\ countedInAuto' = [countedInAuto EXCEPT ![t] = FALSE]
           /\ UNCHANGED <<gGranted, gActiveAuto, gBound>>
      ELSE LET nNew == NumActive + 1
-              manual == policy = "manual"
-              cap == IF manual THEN ManualTarget ELSE SoftTarget
-              b == IF manual THEN OpMax ELSE ComputeBound(gUntunable, nNew)
-              avail == IF cap > gUntunable + gGranted
-                       THEN cap - (gUntunable + gGranted)
+              b == ComputeBound(gUntunable, nNew)
+              avail == IF SoftTarget > gUntunable + gGranted
+                       THEN SoftTarget - (gUntunable + gGranted)
                        ELSE 0
-              gVal == IF Mutant = "no_prereserve" \/ (Mutant = "manual_overcommit" /\ manual)
+              gVal == IF Mutant = "no_prereserve"
                       THEN OpMax
                       ELSE IF avail >= b THEN b ELSE Max2(Floor, Min2(b, avail))
           IN /\ grant' = [grant EXCEPT ![t] = gVal]
@@ -1123,14 +1119,13 @@ C1_AccountingExact ==
   /\ gActiveAuto = NumActive
   /\ ReportedTotal = gUntunable + gTunable + gFreeable
 
-\* A grant of the manual policy may outlive a switch back to auto, so its larger cap holds from the first switch on.
+\* What the operators reserved; a grant of the manual policy is no reservation and has no bound.
 C2_GrantBounded ==
   /\ policy = "manual" => policyToggledOnce
   /\ \A t \in Threads : tunable[t] <= grant[t]
-  /\ LET cap == IF policyToggledOnce THEN Max2(SoftTarget, ManualTarget) ELSE SoftTarget
-     IN gGranted <= IF NumActive = 0
-                    THEN 0
-                    ELSE Max2(cap + (NumActive - 1) * Floor, NumActive * Floor)
+  /\ gGranted <= IF NumActive = 0
+                 THEN 0
+                 ELSE Max2(SoftTarget + (NumActive - 1) * Floor, NumActive * Floor)
 
 \* Well-formedness: every active workarea holds at least Floor, and freeable stays <= RetainCap
 GrantWellFormed ==
@@ -1224,9 +1219,8 @@ NotShrank == ~shrankOnce
 NotReclaimed == ~reclaimedOnce
 NotAborted == ~abortedOnce
 NotPolicyToggled == ~policyToggledOnce
-\* Violated = a manual acquire got less than its configured size. With the constants of its cfg only two manual grants, one
-\* of them cut, add up to ManualTarget.
-NotManualShrunk == ~(gGranted = ManualTarget /\ \E t \in Threads : countedInAuto[t] /\ grant[t] < OpMax)
+\* Violated = a manual acquire got its configured size although the server is at its limit.
+NotManualFull == ~(\E t \in Threads : grant[t] = OpMax /\ ~countedInAuto[t] /\ tunable[t] = 0 /\ limitEnabled /\ ReportedTotal >= HardLimit)
 NotCursorBypassed == ~cursorBypassedOnce
 NotSessionKilled == ~sessionKilledOnce
 NotIneligibleShielded == ~ineligibleShieldedOnce

@@ -7,7 +7,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | Claim | Kind | Statement | Source |
 |---|---|---|---|
 | C1 | safety | `C1_AccountingExact`: Global runtime memory counters (`gUntunable`, `gTunable`, `gFreeable`, `gGranted`) equal exact per-thread sums, and reported total runtime memory includes per-thread retained freeable memory (no double count, no omitted cache). | CBRD-28848 Q2=A, Q5=A (confirmed) + PR #9229 review #5/#13 |
-| C2 | safety | `C2_GrantBounded`: Every thread's active tunable work memory stays within its grant, and total pre-reserved grants stay bounded by `max(cap + (NumActive - 1) * Floor, NumActive * Floor)` (no N×OpMax concurrent stampede); `cap` is `SoftTarget`, or `ManualTarget` (7/8 of `HardLimit`) once the manual policy was used. | CBRD-28848 Q2=A, Q5=A (confirmed) + PR #9229 review #8 |
+| C2 | safety | `C2_GrantBounded`: Every thread's active tunable work memory stays within its grant, and total pre-reserved grants stay bounded by `max(SoftTarget + (NumActive - 1) * Floor, NumActive * Floor)` (no N×OpMax concurrent stampede). The manual policy reserves nothing and is outside of the claim. In the code a manual area reserves again after a switch to auto; the model leaves it out (it keeps its size). | CBRD-28848 Q2=A, Q5=A (confirmed) + PR #9229 review #8 |
 | C3 | safety | `C3_IdleClean`: An idle thread holds zero query memory (`untunable=0`, `tunable=0`, `grant=0`) and retains at most `RetainCap` in its per-thread freeable pool. | CBRD-28848 Q2, Q6=C (confirmed) |
 | C4 | safety | `C4_ReclaimBeforeAbort`: Hard-limit enforcement (`runtime_memory_limit`) never initiates Stage 2 query abort while active non-freeable memory is at or below the limit (`gUntunable + gTunable <= HardLimit`, i.e. `total - freeable <= HardLimit`); Stage 1 reclaim request drains active pools first and idle threads' un-drained `freeable` pools never trigger an under-limit abort. | CBRD-28848 Q7=A (confirmed) + C4 code/model sync |
 | C5 | safety | `C5_ParallelAccountingExact`: Coordinator + attached parallel workers' combined query runtime memory and global counters match exact per-thread sums (no omitted worker accounting; account captured at task creation, immune to coordinator `private_heap_id == 0` windows). | CBRD-28848 Q9=A (confirmed) + PR #9330 review `4997300237` |
@@ -84,8 +84,7 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 | `RuntimeMemManager.mutant-double-count.cfg` | C1 | Double-counts tunable growth into `gTunable` |
 | `RuntimeMemManager.mutant-omit-freeable.cfg` | C1 | Omits `gFreeable` from `ReportedTotal` |
 | `RuntimeMemManager.mutant-no-prereserve.cfg` | C2 | Skips pre-reservation against `gGranted` (N×OpMax stampede) |
-| `RuntimeMemManager.mutant-manual-overcommit.cfg` | C2 | The manual policy counts its configured size without looking at the room left under the limit |
-| `RuntimeMemManager.witness-manual-shrunk.cfg` | `AcquireWorkarea` (manual) | Proves a manual grant below the configured size is reachable |
+| `RuntimeMemManager.witness-manual-full.cfg` | `AcquireWorkarea` (manual) | Proves that a manual operator gets its configured size while the server is at its limit (user, 2026-12-28: no bound for manual, on purpose) |
 | `RuntimeMemManager.mutant-no-trim-on-end.cfg` | C3 | Leaves full freed memory in thread pool at query end without trimming to `RetainCap` |
 | `RuntimeMemManager.mutant-policy-toggle-drift.cfg` | C3 | Releases against current `policy` instead of latched `countedInAuto` (leaks `gActiveAuto`/`gGranted` after idle) |
 | `RuntimeMemManager.mutant-skip-reclaim.cfg` | C4 | Initiates Stage 2 abort while `gFreeable > 0` |
@@ -179,6 +178,8 @@ trace-exempt: design before implementation (abstract spec built during grill-wit
 ## Result
 
 - 2026-12-24, engine 3d9efb336a, `QueryCtxHandoff*`: 0 failed (run dir `CBRD-28848-20261224-204933-3279387`): scale-1 PASS (35,542,994 states, 3,614,927 distinct, depth 27), 11 mutants caught, 7 witnesses reached, inductive invariant PASS (Apalache). Corrected to the code: a thread that is attached itself can destroy the context, and a context that is destroyed there is freed and not parked. One thread with several references is in `ShardOwners` (at the end of this file).
+
+- 2026-12-28, engine 9c3ead4587 (by reading), `RuntimeMemManager.tla` (sha256 431116ee3b1c04b1): the manual policy reserves nothing and has no bound. 0 failed: main PASS (45,344,306 states, 3,825,131 distinct, depth 50; run dir `CBRD-28848-20261228-135211-3492651` or `-135028-3492652`), 45 mutants, witnesses and liveness configurations as expected. Not run again: scale-1 (it ends at 3600 s without a violation) and the inductive invariant.
 
 - Date: 2026-12-23
   - `QueryCtxHandoff.tla` (sha256 be545b686196c0bf): a thread has one number for all its heaps (C24, `mutant-second-number`), and a shard gives its memory back (`mapped`, C23). main PASS (1,327,267 distinct), scale-1 PASS (2,288,519), 11 of 11 mutants caught, 7 of 7 witnesses reached, inductive invariant PASS.
