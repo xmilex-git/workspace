@@ -53,7 +53,7 @@ Keep the state in the auto-memory file of the PR (`pr<N>-merge-state.md` when th
 9. **Jira**, for every CBRD key that the PR body says it fixes (not for a standalone TC PR):
    - **First bring the texts up to the merged commit** when the issue is assigned to the user. No question is necessary. (P19)
      1. Correct the drafts under `.git_ignored_dir/jira/<KEY>/` for every commit after they were written; if there are none, write them with `cubrid-jira-issue-write`.
-     2. `cubrid-jira update <KEY> --description-file <file> --from jira --server https://jira.cubrid.org --yes`. Read the body back and compare it byte for byte.
+     2. `cubrid-jira update <KEY> --description-file <file> --from jira --server https://jira.cubrid.org --yes`, in the subshell with `set -a` of the `jira` skill (a plain `source` gives no credentials). Read the body back and compare it byte for byte before step 3.
      3. Replace `design.md` and `test.md` by `cubrid-jira-issue-write/rest.md`: POST, download by the new ids, `cmp`, DELETE the old ids.
    - **Then resolve**:
 
