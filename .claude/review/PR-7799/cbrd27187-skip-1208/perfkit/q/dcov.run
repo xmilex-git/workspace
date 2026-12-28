@@ -1,4 +1,0 @@
-;plan simple
-SET TRACE ON;
-SELECT COUNT(*), SUM(cnt) FROM (SELECT /*+ ORDERED USE_NL */ ps.ps_partkey, COUNT(*) cnt FROM partsupp ps FORCE INDEX (pk_partsupp), supplier s WHERE ps.ps_suppkey = s.s_suppkey GROUP BY ps.ps_partkey) t;
-SHOW TRACE;

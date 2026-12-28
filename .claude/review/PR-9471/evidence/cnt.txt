@@ -1,3 +1,0 @@
-select max(a), count(b) from @
-select max(a), count(c) from @
-select max(a), count(c), sum(b % 10) from @

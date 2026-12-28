@@ -1,8 +1,0 @@
-full entries 3000 components start at [0, 1008]
-partial entries 24 nonempty 1
-head order (full then partial): ascending runs = 2 ; nonempty-only runs = 2
-develop order (sorted): runs = 1
-  descent at list index 1008: (4, 456) -> (0, 2023)
-first 3 head: [(2, 470), (2, 471), (2, 472)] first 3 sorted: [(0, 2023), (0, 2024), (0, 2025)]
-lowest/highest full comp1: (2, 470) (4, 456)
-comp2 min/max (0, 2023) (6, 439) sorted within comp2: True comp1 sorted: True

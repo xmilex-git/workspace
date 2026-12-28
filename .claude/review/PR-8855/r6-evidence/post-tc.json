@@ -1,1 +1,0 @@
-{"commit_id": "fbde5e5ec8f6eea4ab7619dfa2fb3555948b81a7", "event": "APPROVE", "body": "Case 28 을 확인했습니다. 엔진 c151de679 빌드에서는 Case 28 의 네 문장만 `temp(order by)` 로 답안과 다르고, 119ee54aa 빌드에서는 sql, sql_by_cci 모두 통과합니다."}

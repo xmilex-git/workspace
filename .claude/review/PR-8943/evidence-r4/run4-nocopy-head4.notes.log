@@ -1,6 +1,0 @@
-Time: 12/09/26 11:48:27.200 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6391  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 20
-Log archives take 41910272 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.
-Time: 12/09/26 11:48:30.598 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6391  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 31
-Log archives take 62865408 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.
-Time: 12/09/26 11:48:34.607 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6391  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 41
-Log archives take 83820544 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.

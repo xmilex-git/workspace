@@ -1,5 +1,0 @@
-{
- "commit_id": "a7c331eb45ac67bef91737464a67592545baa2b4",
- "event": "APPROVE",
- "body": "Case 20~27 을 확인했습니다. develop merge-base 빌드(03d0e4e6f, optdebug)에서는 Case 20 이후 44줄이 답안과 다르고, 엔진 PR 빌드(c151de679)에서는 sql, sql_by_cci 모두 통과합니다."
-}

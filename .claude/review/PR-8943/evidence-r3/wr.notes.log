@@ -1,8 +1,0 @@
-Time: 12/08/26 16:41:11.800 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6348  CODE = -1433, Tran = 0, CLIENT = :(0), EID = 53
-Log archives cannot be removed: vacuum waits for transaction (index 2, U_OPEN@ilhansong_data3|1409976, program csql), which has been open since before them. It keeps 2 archive(s) (41910272 bytes) beyond log_max_archives.
-Time: 12/08/26 16:41:11.800 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6359  CODE = -1435, Tran = 0, CLIENT = :(0), EID = 55
-Abort of transaction (index 2, U_OPEN@ilhansong_data3|1409976, program csql) is requested: it keeps 2 log archive(s) (41910272 bytes) beyond log_max_archives from being removed, and the log archives take 62865408 bytes, more than log_archive_max_total_size (41943040 bytes).
-Time: 12/08/26 16:41:16.225 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6348  CODE = -1433, Tran = 0, CLIENT = :(0), EID = 73
-Log archives cannot be removed: vacuum waits for transaction (index 1, U_LATE@ilhansong_data3|1409951, program csql), which has been open since before them. It keeps 3 archive(s) (62865408 bytes) beyond log_max_archives.
-Time: 12/08/26 16:41:16.225 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6359  CODE = -1435, Tran = 0, CLIENT = :(0), EID = 75
-Abort of transaction (index 1, U_LATE@ilhansong_data3|1409951, program csql) is requested: it keeps 3 log archive(s) (62865408 bytes) beyond log_max_archives from being removed, and the log archives take 83820544 bytes, more than log_archive_max_total_size (41943040 bytes).

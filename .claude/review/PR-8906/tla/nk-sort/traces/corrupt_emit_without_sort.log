@@ -1,8 +1,0 @@
-TLATRACE seq=1 a=InitSort p=sorter nk_nkeys=1 nk_key_cnt=1
-TLATRACE seq=2 a=AcceptRec p=sorter numrecs=1 nk_slots=4 buf_ok=1
-TLATRACE seq=3 a=AcceptRec p=sorter numrecs=2 nk_slots=4 buf_ok=1
-TLATRACE seq=4 a=AcceptRec p=sorter numrecs=3 nk_slots=4 buf_ok=1
-TLATRACE seq=5 a=AcceptRec p=sorter numrecs=4 nk_slots=4 buf_ok=1
-TLATRACE seq=6 a=AcceptRec p=sorter numrecs=5 nk_slots=4 buf_ok=1
-TLATRACE seq=7 a=EmitDirect p=sorter numrecs=5 runs=0
-TLATRACE seq=8 a=DoneSort p=sorter err=0 runs=0

@@ -1,2 +1,0 @@
-. /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9465/src/lib.sh; arm $1; up || exit 1
-csql -u dba -c "drop table if exists o; create table o(id int primary key, r int); insert into o select id, cast((cast(id as bigint)*7919)%500000 as int)+1 from t; update statistics on t,o with fullscan; select count(*),sum(cast(i as bigint)),min(dt),max(dt) from t; select count(*),sum(cast(r as bigint)) from o" $D 2>&1 | /usr/bin/grep -E 'ERROR|^ +[0-9]'; down

@@ -1,8 +1,0 @@
-C1tc  (TC PR Case 1, cast(t.c1)) rows=0 []
-C1tc  (TC PR Case 1, cast(t.c1)) again rows=0 []
-C2tc  (TC PR Case 2, one operand) rows=0 []
-C2tc  (TC PR Case 2, one operand) again rows=0 []
-V1    (arm 2 = 300-byte literal, union all) rows=0 []
-V1    (arm 2 = 300-byte literal, union all) again rows=0 []
-V2    (arm 2 = 300-byte literal, one operand) rows=0 []
-V2    (arm 2 = 300-byte literal, one operand) again rows=0 []

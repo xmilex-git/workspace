@@ -1,2 +1,0 @@
-Time: 12/09/26 11:23:13.013 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6351  CODE = -1434, Tran = 0, CLIENT = :(0), EID = 829
-Log archives cannot be removed: transaction (index 2, DBA@ilhansong_data3|441468, program loaddb) has not committed, and they are needed to roll it back. It keeps 2 archive(s) (41910272 bytes) beyond log_max_archives.

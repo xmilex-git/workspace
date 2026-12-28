@@ -1,6 +1,0 @@
-TLATRACE seq=1 a=TempFormatReset p=main vol=1 dwb=1
-TLATRACE seq=2 a=TempReleaseHeader p=main vol=1
-TLATRACE seq=3 a=BgStart p=bg vol=1 was_dirty=1 snap_hdr=valid snap_link=-1
-TLATRACE seq=4 a=TempFlushAll p=main vol=1
-TLATRACE seq=5 a=TempSyncAndCommit p=main vol=1 disk_hdr=blank disk_link=0
-TLATRACE seq=6 a=BgWrite p=bg vol=1 snap_hdr=valid snap_link=-1 err=0

@@ -1,3 +1,0 @@
-count(*)	sum( cast(id as numeric(38,0)))	min(id)	max(id)
-1850000	1711250925000	1	1850000
-

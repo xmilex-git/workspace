@@ -1,1 +1,0 @@
-fixture.sql = vimkim/my-cubrid-docs CBRD-27791/fixture.sql

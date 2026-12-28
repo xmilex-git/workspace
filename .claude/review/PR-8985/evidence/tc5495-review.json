@@ -1,5 +1,0 @@
-{
- "commit_id": "0221cd8c2cd0074237a55a37a3bc671603fab60f",
- "event": "APPROVE",
- "body": "`cbrd_28638` 을 로컬 CTP shell 로 돌려 develop `cc83b86d2a` optdebug 에서 NOK, 엔진 PR `257f19e567` optdebug 에서 OK 를 확인했습니다. 두 case 가 세는 값도 본문 표와 같았습니다."
-}

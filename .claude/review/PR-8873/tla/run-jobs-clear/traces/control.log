@@ -1,3 +1,0 @@
-TLATRACE seq=3 a=JEnd p=j1 err=0
-TLATRACE seq=4 a=JEnd p=j2 err=0
-TLATRACE seq=5 a=LWait p=L mint=0

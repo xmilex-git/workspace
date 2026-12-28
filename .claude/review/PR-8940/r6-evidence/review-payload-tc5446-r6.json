@@ -1,1 +1,0 @@
-{"commit_id": "3dacbd8ac1076c3e383ba96da94c4758690fca42", "event": "APPROVE", "body": "엔진이 지금 방식으로 가기로 해서, 지난번에 말씀드린 판정 2~7 복원은 필요 없겠습니다. `just ctp shell _40_guava/cbrd_28349` 결과는 지난번과 같이 develop 9506a1b8e2 optdebug 빌드에서 판정 1만 NOK(행당 2,274바이트), 엔진 PR `cf5fdeec8e` optdebug 빌드에서 5개 모두 OK입니다."}

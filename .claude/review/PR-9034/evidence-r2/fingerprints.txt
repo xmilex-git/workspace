@@ -1,2 +1,0 @@
-head a5e319a904 optdebug (gha-ci run 48702380895) libcubrid 9bdd6ce1fd3ca1ad
-head a5e319a904 release libcubrid 7e638f7103afcc9d

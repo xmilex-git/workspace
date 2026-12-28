@@ -1,8 +1,0 @@
-Time: 12/09/26 11:58:52.826 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6348  CODE = -1434, Tran = 0, CLIENT = :(0), EID = 10
-Log archives cannot be removed: transaction (index 2, DBA@ilhansong_data3|720253, program loaddb) has not committed, and they are needed to roll it back. It keeps 2 archive(s) (41910272 bytes) beyond log_max_archives.
-Time: 12/09/26 11:58:52.826 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6359  CODE = -1435, Tran = 0, CLIENT = :(0), EID = 14
-Abort of transaction (index 2, DBA@ilhansong_data3|720253, program loaddb) is requested: it keeps 2 log archive(s) (41910272 bytes) beyond log_max_archives from being removed, and the log archives take 41910272 bytes, more than log_archive_max_total_size (31457280 bytes).
-Time: 12/09/26 11:58:53.544 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6348  CODE = -1434, Tran = 0, CLIENT = :(0), EID = 18
-Log archives cannot be removed: transaction (index 2, DBA@ilhansong_data3|720253, program loaddb) has not committed, and they are needed to roll it back. It keeps 3 archive(s) (62865408 bytes) beyond log_max_archives.
-Time: 12/09/26 11:58:55.671 - NOTIFICATION *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 6348  CODE = -1433, Tran = 0, CLIENT = :(0), EID = 23
-Log archives cannot be removed: vacuum waits for transaction (index 3, U_OPEN@ilhansong_data3|721542, program csql), which has been open since before them. It keeps 2 archive(s) (41910272 bytes) beyond log_max_archives.

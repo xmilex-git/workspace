@@ -1,9 +1,0 @@
-TLATRACE seq=0 a=Decide p=client expr=integer prec=0 vnode=hostvar vtype=maybe hostok=1 dom=none res=0
-TLATRACE seq=1 a=Decide p=client expr=integer prec=0 vnode=hostvar vtype=maybe hostok=1 dom=integer res=1
-TLATRACE seq=2 a=Decide p=client expr=integer prec=0 vnode=hostvar vtype=maybe hostok=1 dom=float res=1
-TLATRACE seq=3 a=Decide p=client expr=integer prec=0 vnode=hostvar vtype=maybe hostok=1 dom=double res=1
-TLATRACE seq=4 a=Decide p=client expr=integer prec=0 vnode=hostvar vtype=maybe hostok=1 dom=char res=1
-TLATRACE seq=5 a=Decide p=client expr=integer prec=0 vnode=hostvar vtype=maybe hostok=1 dom=date res=0
-TLATRACE seq=6 a=Decide p=client expr=numeric prec=10 vnode=hostvar vtype=maybe hostok=1 dom=none res=0
-TLATRACE seq=7 a=Decide p=client expr=numeric prec=10 vnode=hostvar vtype=maybe hostok=1 dom=float res=1
-TLATRACE seq=8 a=Decide p=client expr=numeric prec=10 vnode=hostvar vtype=maybe hostok=1 dom=integer res=1

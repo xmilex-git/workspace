@@ -1,6 +1,0 @@
-  request before the sleep: slept 0.001276 ms
-  no request: slept 100.06 ms; wakeup during the sleep: 100.091 ms
-  200000 requests: the longest took 1000.17 ms
-  stop before an infinite sleep: ended
-  FAIL
-rc=1

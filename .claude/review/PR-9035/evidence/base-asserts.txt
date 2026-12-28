@@ -1,3 +1,0 @@
-109:[17:15:10] Testing /home/cubrid-testcases/sql/_13_issues/_26_2h/cases/cbrd_28685.sql (1/1 100.00%)cub_server: /__w/cubrid/cubrid/cubrid/src/query/query_manager.c:225: QMGR_PAGE_TYPE qmgr_get_page_type(PAGE_PTR, QMGR_TEMP_FILE*): Asserti
-110:cub_server: /__w/cubrid/cubrid/cubrid/src/query/query_manager.c:225: QMGR_PAGE_TYPE qmgr_get_page_type(PAGE_PTR, QMGR_TEMP_FILE*): Assertion `false' failed.
-109:[17:18:23] Testing /home/cubrid-testcases/sql/_99_review_adhoc/c3/cases/c3.sql (1/1 100.00%)cub_server: /__w/cubrid/cubrid/cubrid/src/storage/page_buffer.c:2832: int pgbuf_dealloc_temp_page(THREAD_ENTRY*, PAGE_PTR, bool): Assertion `get

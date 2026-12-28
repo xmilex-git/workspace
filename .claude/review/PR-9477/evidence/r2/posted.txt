@@ -1,1 +1,0 @@
-6493759069	APPROVED	b37b4ebeb3f7403fd3835eafeb4f9ad965968583	https://github.com/CUBRID/cubrid/pull/9477#pullrequestreview-6493759069

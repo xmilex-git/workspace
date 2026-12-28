@@ -1,3 +1,0 @@
-.git_ignored_dir/scratch/pr8940/r7/smoke/trace_run.sh: line 7: [: /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/runtime/tr-cdc_no_rcvindex: binary operator expected
-.git_ignored_dir/scratch/pr8940/r7/smoke/trace_run.sh: line 10: $TR: ambiguous redirect
-.git_ignored_dir/scratch/pr8940/r7/smoke/trace_run.sh: line 16: cd: too many arguments

@@ -1,6 +1,0 @@
-RESULT: OK (cubrid server start inrb). exit=0
-rows: 200000
-run 1: instructions:u 23835251882 wall 5.726892738 s
-run 2: instructions:u 23828511389 wall 6.255032032 s
-RESULT: OK (cubrid server stop inrb). exit=0
-MASTER: stopped 2098869 

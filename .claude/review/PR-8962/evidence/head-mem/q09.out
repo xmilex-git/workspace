@@ -1,8 +1,0 @@
-
-=== <Result of SELECT Command in Line 1> ===
-
-              count(*)       sum(a)       sum(b)
-================================================
-                 20000    200010000      2980200
-
-1 row selected. (2.685875 sec) Committed. (0.000018 sec) 

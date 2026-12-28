@@ -1,8 +1,0 @@
-
-=== <Result of SELECT Command in Line 1> ===
-
-              count(*)
-======================
-                 20000
-
-1 row selected. (0.039390 sec) Committed. (0.000016 sec) 

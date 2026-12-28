@@ -1,8 +1,0 @@
-cached scan buffer allocated
-Time: 12/08/26 16:53:06.320 - DEBUG *** file /__w/cubrid/cubrid/cubrid/src/base/resource_tracker.cpp, line 79
-
-   +--- Virtual Memory
-         +--- amount = 1 (threshold = 32767)
-         +--- stack_level = 0
-            +--- tracked res_ptr=0x563c568f5210 amount=1 | first_caller=heap_file.c:34478
-            +--- tracked res_ptr count = 1

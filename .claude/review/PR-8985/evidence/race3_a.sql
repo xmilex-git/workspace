@@ -1,1 +1,0 @@
-select count(*) from t1 where c1 in (select /*+ QUERY_CACHE */ c2 from t2 where c2 > (select count(*) - 1210000 from big a, big b where a.x <= 1100 and b.x <= 1100 and a.x + b.x > 0)) and sleep(0.4) = 0;

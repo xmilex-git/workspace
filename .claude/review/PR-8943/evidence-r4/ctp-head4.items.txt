@@ -1,8 +1,0 @@
-cbrd_28647-1 : OK  A: the open session is named in the error log
-cbrd_28647-2 : OK  A: the open session keeps the archives and is not aborted
-cbrd_28647-3 : OK  B: the open session is aborted
-cbrd_28647-4 : OK  B: the archives are removed again
-cbrd_28647-5 : OK  C: the session with the uncommitted INSERT is aborted first
-cbrd_28647-6 : OK  C: the INSERT of the aborted session cannot be committed
-cbrd_28647-7 : OK  C: the archives are removed again
-cbrd_28647-8 : OK  D: the size is reported, and no transaction is aborted
