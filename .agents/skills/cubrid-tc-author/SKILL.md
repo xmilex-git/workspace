@@ -72,6 +72,7 @@ Read before you write: the rulebook, then for sql [references/sql-rules.md](refe
 
 - Before the first run, check each hint against `git -C <engine worktree> grep -n INIT_PT_HINT <base> -- src/parser/csql_grammar.y`. After the run, the `rewritten query` line must show it. The parser drops an unknown hint without a warning (`NO_PARALLEL_HEAP_SCAN` is now `NO_PARALLEL_SCAN`). (P22)
 - Before a traced `EXECUTE`, run a traced statement of your own with its `show trace`. If not, the `EXECUTE` prints the plan that a former case left. (P25)
+- CTP runs the sql suite with `ha_mode=yes` and `max_plan_cache_entries=0`. A runner of your own must set both. With `ha_mode=yes`, an UPDATE of several rows gives -975 when a row takes a unique value that another row still has. Put such a statement into a shell case. (P27)
 
 **shell**
 

@@ -134,6 +134,10 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 - Case (reason): Under `;plan detail`, the `expression programs:` block prints a bare `SCAN (table: <t>)` line before the statistics.
 - Case (2026-12-23, private-ex#6080, `cbrd_29127` after CUBRID/cubrid#8630): CI and the reviewers saw check 1 only (`(batch: no` is now `(batch skipped: `); with check 1 repaired, checks 3 and 4 failed with `readrows none`, because `readrows_of` read the plan block's SCAN line. Both repaired: 9 checks OK in 3 of 3 runs.
 
+### P27 — the stand-in runner had no ha_mode, CTP has it
+
+- Case (2026-12-28, PR 9541, cubrid-testcases#5453): Case 12 of `cbrd_29394.sql` had two unique violations and one valid shift of unique values. The answer came from a JDBC runner on a server with `ha_mode` off. CI run 52265741419 gave -975 (`ER_REPL_MULTI_UPDATE_UNIQUE_VIOLATION`, `btree.c`) for -670 two times, and the valid shift failed. Develop gives the same errors with that setting. The case now fails its UPDATEs with a trigger, and passes in CTP with `ha_mode` on and off (`CONF=` with `ha_mode=off`).
+
 ## SQL rules: the cases
 
 The rules are in `references/sql-pitfalls.md`. In these lines, "post" is the fix build.
