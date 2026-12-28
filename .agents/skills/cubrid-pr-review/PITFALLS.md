@@ -358,3 +358,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P75 — finished reviews left their models and evidence
 - Case (2026-12-28, CUBRID/cubrid#9489 / CBRD-29357, orchestrator): the orchestrator told the review session to commit its TLA+ model for later use. The user: "모델도 지우고 좀 리뷰끝나면 좀 정리해. 또만들면되자나". At that time `.claude/review` held 58 model directories and 52 evidence directories of old reviews.
 - Source: user correction
+
+### P76 — a clear that was correct at a normal end met a job that still ran
+- Case (2026-12-28, CUBRID/cubrid#9584 / CBRD-29397, work session cbrd-29397): the PR made a worker clear a block that has a px_executor but ran inline. The query of the ticket and the TC passed on debug and release. A failing sibling subquery killed the server 3 of 3 times (develop: only the error), and a cancel 5 of 12 times (develop 0 of 12): the clear went into a job that another thread ran. The first cancel script reported 0 deaths, because the master had started the server again.
+- Source: review session judgment
