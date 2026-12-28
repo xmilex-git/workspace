@@ -1,0 +1,160 @@
+Execute OK. (0.011614 sec) Committed. (0.069658 sec) 
+Execute OK. (0.013183 sec) Committed. (0.006285 sec) 
+Execute OK. (0.008399 sec) Committed. (0.015070 sec) 
+5000 rows affected. (0.511863 sec) Committed. (0.000224 sec) 
+Execute OK. (0.052146 sec) Committed. (0.068544 sec) 
+2 rows affected. (0.443979 sec) Committed. (0.000015 sec) 
+Execute OK. (0.028789 sec) Committed. (0.179050 sec) 
+
+=== <Result of EVALUATE Command in Line 28> ===
+
+  Result              
+======================
+  'Case 1: COUNT(*) and SUM with a correlated scalar subquery - same result with and without the hint'
+
+Execute OK. (0.000383 sec) Committed. (0.000402 sec) 
+
+=== <Result of SELECT Command in Line 29> ===
+
+            a            m              count(*)       sum(b)
+=============================================================
+            1           10                    11           55
+            2           20                    11           55
+
+2 rows selected. (0.012841 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 30> ===
+
+            a            m              count(*)       sum(b)
+=============================================================
+            1           10                  1000         4998
+            2           20                  1000         4997
+
+2 rows selected. (0.005085 sec) Committed. (0.000011 sec) 
+
+=== <Result of EVALUATE Command in Line 32> ===
+
+  Result              
+======================
+  'Case 2: COUNT(*) with ROW_NUMBER - same result with and without the hint'
+
+Execute OK. (0.000038 sec) Committed. (0.002340 sec) 
+
+=== <Result of SELECT Command in Line 33> ===
+
+            a              count(*)            r
+================================================
+            1                     1            1
+            2                     1            2
+
+2 rows selected. (0.004453 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 34> ===
+
+            a              count(*)            r
+================================================
+            1                  1000            1
+            2                  1000            2
+
+2 rows selected. (0.008177 sec) Committed. (0.000012 sec) 
+
+=== <Result of EVALUATE Command in Line 36> ===
+
+  Result              
+======================
+  'Case 3: COUNT(*) with a correlated aggregate subquery over the same table - same result with and without the hint'
+
+Execute OK. (0.000037 sec) Committed. (0.001622 sec) 
+
+=== <Result of SELECT Command in Line 37> ===
+
+            a            m              count(*)
+================================================
+            3         4973                     1
+            4         4984                     1
+
+2 rows selected. (0.007184 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 38> ===
+
+            a            m              count(*)
+================================================
+            3         4973                  1000
+            4         4984                  1000
+
+2 rows selected. (0.008942 sec) Committed. (0.000012 sec) 
+
+=== <Result of EVALUATE Command in Line 40> ===
+
+  Result              
+======================
+  'Case 4: COUNT(*) in HAVING with a correlated scalar subquery - same result with and without the hint'
+
+Execute OK. (0.000039 sec) Committed. (0.001395 sec) 
+
+=== <Result of SELECT Command in Line 41> ===
+
+There are no results.
+0 row selected. (0.006481 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 42> ===
+
+            a            m
+==========================
+            1           10
+            2           20
+            3         NULL
+            4         NULL
+
+4 rows selected. (0.009474 sec) Committed. (0.000013 sec) 
+
+=== <Result of EVALUATE Command in Line 44> ===
+
+  Result              
+======================
+  'Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery - the plan keeps the loose index scan'
+
+Execute OK. (0.000039 sec) Committed. (0.000077 sec) 
+
+=== <Result of SELECT Command in Line 45> ===
+
+            a            m       min(b)       max(b)     count(distinct b)
+==========================================================================
+            1           10            0           10                    11
+            2           20            0           10                    11
+
+2 rows selected. (0.001844 sec) Committed. (0.000007 sec) 
+
+=== <Result of SELECT Command in Line 46> ===
+
+            a            m       min(b)       max(b)     count(distinct b)
+==========================================================================
+            1           10            0           10                    11
+            2           20            0           10                    11
+
+2 rows selected. (0.004351 sec) Committed. (0.000010 sec) 
+
+=== <Result of EVALUATE Command in Line 48> ===
+
+  Result              
+======================
+  'Case 6: COUNT(*) and SUM without GROUP BY, with a LIMIT - same result with and without the hint'
+
+Execute OK. (0.000035 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 49> ===
+
+              count(*)       sum(b)
+===================================
+                    22          110
+
+1 row selected. (0.001541 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 50> ===
+
+              count(*)       sum(b)
+===================================
+                  2000         9995
+
+1 row selected. (0.002241 sec) Committed. (0.000008 sec) 
+Execute OK. (0.014054 sec) Committed. (0.165282 sec) 

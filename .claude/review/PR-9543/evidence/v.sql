@@ -1,0 +1,14 @@
+set @x=0;
+select /*+ INDEX_LS */ max(@x := @x+1+0*a) from t where a in (1,2) limit 1;
+set @x=0;
+select max(@x := @x+1+0*a) from t where a in (1,2) limit 1;
+set @x=0;
+select /*+ INDEX_LS */ max(@x := @x+1+0*a) from t where a in (1,2);
+set @x=0;
+select /*+ INDEX_LS */ a, (select w from k where v=t.a) m, max(@x := @x+1+0*a) from t where a in (1,2) group by a order by a;
+set @x=0;
+select a, (select w from k where v=t.a) m, max(@x := @x+1+0*a) from t where a in (1,2) group by a order by a;
+select /*+ INDEX_LS */ a, sum(1) from t where a in (1,2) group by a order by a;
+select a, sum(1) from t where a in (1,2) group by a order by a;
+select /*+ INDEX_LS */ min(b) from t where a in (1,2) having count(*)>500 limit 1;
+select /*+ INDEX_LS */ count(*) from t where a in (1,2) limit 1;

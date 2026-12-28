@@ -1,0 +1,71 @@
+Execute OK. (0.004467 sec) Committed. (0.000119 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+  max(@x := @x+1+0*a) 
+======================
+  2                   
+
+1 row selected. (0.011794 sec) Committed. (0.000075 sec) 
+Execute OK. (0.000093 sec) Committed. (0.000042 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+  max(@x := @x+1+0*a) 
+======================
+  2002                
+
+1 row selected. (0.018590 sec) Committed. (0.000084 sec) 
+Execute OK. (0.007227 sec) Committed. (0.000069 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+  max(@x := @x+1+0*a) 
+======================
+  2002                
+
+1 row selected. (0.010840 sec) Committed. (0.000082 sec) 
+Execute OK. (0.000462 sec) Committed. (0.000048 sec) 
+
+=== <Result of SELECT Command in Line 8> ===
+
+            a            m  max(@x := @x+1+0*a) 
+================================================
+            2           20  2                   
+
+1 row selected. (0.020215 sec) Committed. (0.007480 sec) 
+Execute OK. (0.000152 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+            a            m  max(@x := @x+1+0*a) 
+================================================
+            2           20  2                   
+
+1 row selected. (0.011210 sec) Committed. (0.025261 sec) 
+
+=== <Result of SELECT Command in Line 11> ===
+
+            a       sum(1)
+==========================
+            1            1
+            2            1
+
+2 rows selected. (0.006609 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+            a       sum(1)
+==========================
+            1         1001
+            2         1001
+
+2 rows selected. (0.017941 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 14> ===
+
+              count(*)
+======================
+                  2002
+
+1 row selected. (0.004824 sec) Committed. (0.000010 sec) 

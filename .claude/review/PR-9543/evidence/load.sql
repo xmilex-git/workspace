@@ -1,0 +1,15 @@
+create table t (a int, b int, c int, s varchar(20));
+insert into t select mod(rownum,5), mod(rownum,11), rownum, 's'||mod(rownum,7) from db_class x, db_class y, db_class z limit 5000;
+insert into t values (null,null,null,null),(1,null,null,null),(2,null,9999,null);
+create index i_abc on t(a,b,c);
+create table td (a int, b int, c int);
+insert into td select a,b,c from t;
+create index i_d on td(a desc,b,c desc);
+create table k (v int, w int);
+insert into k values (1,10),(2,20);
+create table p (a int, b int, c int) partition by hash(a) partitions 3;
+insert into p select a,b,c from t;
+create index i_p on p(a,b,c);
+create view va as select a, count(*) c, sum(b) s from t where a in (1,2) group by a;
+create view vh as select /*+ INDEX_LS */ a, count(*) c, sum(b) s from t where a in (1,2) group by a;
+update statistics on t, td, k, p with fullscan;

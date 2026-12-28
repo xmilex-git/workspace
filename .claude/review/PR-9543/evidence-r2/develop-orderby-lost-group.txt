@@ -1,0 +1,69 @@
+
+=== Plan Dump ===
+
+plan simple (opt level 257)
+
+Execute OK. (0.000080 sec) Committed. (0.000031 sec) 
+
+Query plan:
+
+ Index scan(dba.t dba.t, i_abc, (([dba.t].a=1) or ([dba.t].a=2)) (covers))
+ skip GROUP BY
+
+Query plan:
+
+ Sequential scan(dt_sort)
+
+=== <Result of SELECT Command in Line 3> ===
+
+            a  max(@z := @z+1+0*a) 
+===================================
+            2  2                   
+
+1 row selected. (0.002788 sec) Committed. (0.000023 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 4> ===
+
+  @z                  
+======================
+  2                   
+
+1 row selected. (0.000414 sec) Committed. (0.000013 sec) 
+Execute OK. (0.000027 sec) Committed. (0.000006 sec) 
+
+Query plan:
+
+ Index scan(dba.t dba.t, i_abc, (([dba.t].a=1) or ([dba.t].a=2)) (covers))
+ skip GROUP BY
+
+=== <Result of SELECT Command in Line 6> ===
+
+            a  max(@z := @z+1+0*a) 
+===================================
+            1  1001                
+            2  2002                
+
+2 rows selected. (0.003926 sec) Committed. (0.000038 sec) 
+Execute OK. (0.000040 sec) Committed. (0.000007 sec) 
+
+Query plan:
+
+ Sort(group by)
+    Sequential scan(dba.t dba.t)
+
+Query plan:
+
+ Sequential scan(dt_sort)
+
+=== <Result of SELECT Command in Line 8> ===
+
+            a  max(@z := @z+1+0*a) 
+===================================
+            2  2                   
+
+1 row selected. (0.001921 sec) Committed. (0.000021 sec) 
+Execute OK. (0.000020 sec) Committed. (0.000005 sec) 

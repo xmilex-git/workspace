@@ -1,0 +1,15 @@
+select a, avg(1), stddev(1), variance(2), sum(1), count(1), char_length(group_concat(1)) from t where a in (1,2) group by a order by a;
+select %H a, avg(1) from t where a in (1,2) group by a order by a;
+select %H a, stddev(1) from t where a in (1,2) group by a order by a;
+select %H a, var_samp(1) from t where a in (1,2) group by a order by a;
+select %H a, stddev_samp(1) from t where a in (1,2) group by a order by a;
+select %H a, char_length(group_concat(1)) from t where a in (1,2) group by a order by a;
+select %H a, char_length(group_concat('x' separator '')) from t where a in (1,2) group by a order by a;
+select %H a, json_length(json_arrayagg(1)) from t where a in (1,2) group by a order by a;
+select %H a, bit_xor(1), bit_and(1), bit_or(1) from t where a in (1,2) group by a order by a;
+select %H a, median(1) from t where a in (1,2) group by a order by a;
+select %H a, sum(1+1), count(null), sum(null) from t where a in (1,2) group by a order by a;
+select %H a, min(1), max(1) from t where a in (1,2) group by a order by a;
+select %H a, count(distinct 1), sum(distinct 1) from t where a in (1,2) group by a order by a;
+select %H sum(1), avg(1) from t where a in (1,2);
+select %H min(1), max(1) from t where a in (1,2) limit 1;

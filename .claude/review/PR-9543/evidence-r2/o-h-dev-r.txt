@@ -1,0 +1,126 @@
+@@1 order by max(assign) only in ORDER BY
+
+1
+2
+
+2002
+
+@@2 same with LIMIT
+
+1
+
+2002
+
+@@3 plain assign in ORDER BY, GROUP BY
+
+1	0
+2	0
+
+2
+
+@@4 same with LIMIT
+
+1	0
+
+2
+
+@@5 plain assign with column in ORDER BY, GROUP BY
+
+1	0
+2	0
+
+2
+
+@@6 single tuple MIN, assign in ORDER BY
+
+0
+
+0
+
+@@7 single tuple MIN, assign in ORDER BY, LIMIT
+
+0
+
+0
+
+@@8 DISTINCT, assign in ORDER BY
+
+
+In line 31, column 78,
+
+ERROR: before ' ; '
+ORDER BY items must appear in the select list if SELECT DISTINCT is specified.
+
+0
+
+@@9 max(assign) shown by value: order by value, second column
+
+1	0	10
+2	0	10
+
+NULL
+
+@@10 min(assign) in ORDER BY with correlated subquery in list
+
+1	10
+2	20
+
+2
+
+@@11 assign inside of a subquery of ORDER BY
+
+1	0
+2	0
+
+1
+
+@@12 assign inside of a correlated subquery of ORDER BY
+
+1	0
+2	0
+
+30
+
+@@13 max over a subquery with assign in ORDER BY
+
+1
+2
+
+2002
+
+@@14 in the derived table
+
+1	0
+2	0
+
+2002
+
+@@15 select list control
+
+2	2
+
+2
+
+@@16 no table column assign in max in ORDER BY
+
+1
+2
+
+2002
+
+@@17 DISTINCT with GROUP BY, assign in list, ordered by it
+
+1	1001
+2	2002
+
+2002
+
+@@18 row order decided by the assign: count the rows of group 1 against group 2
+
+
+In the command from line 71,
+
+ERROR: Session variable @x has the type double in this statement, not integer.
+
+0
+

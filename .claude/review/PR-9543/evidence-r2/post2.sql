@@ -1,0 +1,17 @@
+select 'rows';
+set @x = 0;
+select /*+ INDEX_LS */ a from t_loose where a in (1, 2) group by a order by max ((@x := @x + 1 + 0 * a) + case a when 1 then 100 else 0 end) limit 1;
+select 'var';
+set @y = 0;
+select /*+ INDEX_LS */ a from t_loose where a in (1, 2) group by a order by max (@y := @y + 1 + 0 * a);
+select @y;
+drop variable @x, @y;
+select '--- no hint';
+select 'rows';
+set @x = 0;
+select  a from t_loose where a in (1, 2) group by a order by max ((@x := @x + 1 + 0 * a) + case a when 1 then 100 else 0 end) limit 1;
+select 'var';
+set @y = 0;
+select  a from t_loose where a in (1, 2) group by a order by max (@y := @y + 1 + 0 * a);
+select @y;
+drop variable @x, @y;

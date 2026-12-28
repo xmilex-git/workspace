@@ -1,0 +1,325 @@
+Execute OK. (0.000160 sec) Committed. (0.000070 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+            a            m       min(b)       max(b)     count(distinct b)
+==========================================================================
+            1           10            0           10                    11
+            2           20            0           10                    11
+
+2 rows selected. (0.008417 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.t.i_abc) (key range: (([dba.t].a= ?:0 ) or ([dba.t].a= ?:1 )), covered: true, loose: true)
+  group by nosort: true
+
+  rewritten query: (select /*+ INDEX_LS */ [dba.t].a, min([dba.t].b), max([dba.t].b), count(distinct [dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:0 ) or ([dba.t].a= ?:1 )) group by [dba.t].a)
+
+  TABLE SCAN (dba.k)
+
+  rewritten query: (select [dba.k].w from [dba.k] [dba.k] where [dba.k].v=a_1)
+
+  SORT (order by)
+    TABLE SCAN (dba.t)
+
+  rewritten query: select a_1, (select [dba.k].w from [dba.k] [dba.k] where [dba.k].v=a_1), a_2, a_3, a_4 from (select /*+ INDEX_LS */ [dba.t].a, min([dba.t].b), max([dba.t].b), count(distinct [dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:0 ) or ([dba.t].a= ?:1 )) group by [dba.t].a) [dba.t] (a_1, a_2, a_3, a_4) order by 1
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 56, fetch_time: 0, ioread: 0)
+    SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 2, rows: 2)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 0, fetch: 53, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 0, fetch: 52, ioread: 0, readkeys: 26, filteredkeys: 24, rows: 24, covered: true, loose: true)
+        GROUPBY (time: 0, hash: false, sort: false, readrows: 24, rows: 2)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 3, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.k), (heap time: 0, fetch: 2, ioread: 0, readrows: 4, rows: 2) (batch pages: 2 (row path: 0))
+'
+
+1 row selected. (0.000901 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+            a                     m       min(b)       max(b)
+=============================================================
+            1                     1            0           10
+            2                     2            0           10
+
+2 rows selected. (0.003935 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 0, fetch: 55, fetch_time: 0, ioread: 0)
+    SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 2, rows: 2)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 0, fetch: 52, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 0, fetch: 52, ioread: 0, readkeys: 26, filteredkeys: 24, rows: 24, covered: true, loose: true)
+        GROUPBY (time: 0, hash: false, sort: false, readrows: 24, rows: 2)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 3, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.k), (heap time: 0, fetch: 2, ioread: 0, readrows: 4, rows: 3) (batch pages: 2 (row path: 0))
+'
+
+1 row selected. (0.000313 sec) Committed. (0.000005 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+            a       min(b)            r
+=======================================
+            1            0            1
+            2            0            2
+
+2 rows selected. (0.001851 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.t.i_abc) (key range: (([dba.t].a= ?:0 ) or ([dba.t].a= ?:1 )), covered: true, loose: true)
+  group by nosort: true
+
+  rewritten query: (select /*+ INDEX_LS */ [dba.t].a, min([dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:0 ) or ([dba.t].a= ?:1 )) group by [dba.t].a)
+
+  SORT (order by)
+    TABLE SCAN (dba.t)
+
+  rewritten query: select a_1, a_2, row_number() over (order by 1) from (select /*+ INDEX_LS */ [dba.t].a, min([dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:0 ) or ([dba.t].a= ?:1 )) group by [dba.t].a) [dba.t] (a_1, a_2) order by 1
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 53, fetch_time: 0, ioread: 0)
+    SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 2, rows: 2)
+    ANALYTIC #1 (time: 0, sort: true, page: 0, ioread: 0, rows: 2)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 0, fetch: 53, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 0, fetch: 52, ioread: 0, readkeys: 26, filteredkeys: 24, rows: 24, covered: true, loose: true)
+        GROUPBY (time: 0, hash: false, sort: false, readrows: 24, rows: 2)
+'
+
+1 row selected. (0.000284 sec) Committed. (0.000004 sec) 
+
+=== <Result of SELECT Command in Line 8> ===
+
+       min(b)       max(b)     count(distinct b)
+================================================
+            0           10                    11
+
+1 row selected. (0.001822 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.t.i_abc) (key range: (([dba.t].a= ?:2 ) or ([dba.t].a= ?:3 )), covered: true, loose: true)
+
+  rewritten query: (select /*+ INDEX_LS */ min([dba.t].b), max([dba.t].b), count(distinct [dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:2 ) or ([dba.t].a= ?:3 )))
+
+  TABLE SCAN (dba.t)
+
+  rewritten query: select [dba.t].a_1, [dba.t].a_2, [dba.t].a_3 from (select /*+ INDEX_LS */ min([dba.t].b), max([dba.t].b), count(distinct [dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:2 ) or ([dba.t].a= ?:3 ))) [dba.t] (a_1, a_2, a_3) where (inst_num()<= ?:0 )
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 53, fetch_time: 0, ioread: 0)
+    SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 1, rows: 1)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 0, fetch: 53, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 0, fetch: 52, ioread: 0, readkeys: 26, filteredkeys: 24, rows: 24, covered: true, loose: true)
+'
+
+1 row selected. (0.000268 sec) Committed. (0.000005 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+            a                     m       max(b)
+================================================
+            1                    91           10
+            2                    91           10
+
+2 rows selected. (0.003123 sec) Committed. (0.000008 sec) 
+
+=== <Result of SELECT Command in Line 11> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.k)
+
+  rewritten query: (select count(*) from [dba.k] [dba.k] where ([dba.k].v=[dba.t].a) and inst_num()<= ?:3 )
+
+  INDEX SCAN (dba.t.i_abc) (key range: (([dba.t].a= ?:1 ) or ([dba.t].a= ?:2 )), covered: true, loose: true)
+  group by nosort: true
+
+  rewritten query: (select /*+ INDEX_LS */ [dba.t].a, max([dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:1 ) or ([dba.t].a= ?:2 )) and  exists (select count(*) from [dba.k] [dba.k] where ([dba.k].v=[dba.t].a) and inst_num()<= ?:3 ) group by [dba.t].a)
+
+  INDEX SCAN (s.i_abc) (key range: s.b= ?:0 key range: s.a=a_1, covered: true)
+
+  rewritten query: (select count(*) from [dba.t] s where s.a=a_1 and s.b= ?:0 )
+
+  SORT (order by)
+    TABLE SCAN (dba.t)
+
+  rewritten query: select a_1, (select count(*) from [dba.t] s where s.a=a_1 and s.b= ?:0 ), a_2 from (select /*+ INDEX_LS */ [dba.t].a, max([dba.t].b) from [dba.t] [dba.t] where (([dba.t].a= ?:1 ) or ([dba.t].a= ?:2 )) and  exists (select count(*) from [dba.k] [dba.k] where ([dba.k].v=[dba.t].a) and inst_num()<= ?:3 ) group by [dba.t].a) [dba.t] (a_1, a_2) order by 1
+
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 61, fetch_time: 0, ioread: 0)
+    SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 2, rows: 2)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 0, fetch: 56, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 0, fetch: 52, ioread: 0, readkeys: 26, filteredkeys: 24, rows: 24, covered: true, loose: true)
+        GROUPBY (time: 0, hash: false, sort: false, readrows: 24, rows: 2)
+        SUBQUERY (correlated)
+          SELECT (time: 0, fetch: 3, fetch_time: 0, ioread: 0)
+            SCAN (table: dba.k), (heap time: 0, fetch: 2, ioread: 0, readrows: 4, rows: 2) (batch pages: 2 (row path: 0))
+            SUBQUERY_CACHE (hit: 22, miss: 2, size: 150792, status: enabled)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 5, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 0, fetch: 4, ioread: 0, readkeys: 184, filteredkeys: 182, rows: 0, covered: true, count_only: true)
+'
+
+1 row selected. (0.000323 sec) Committed. (0.000005 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+            a            m              count(*)
+================================================
+            1           10                  1001
+            2           20                  1001
+
+2 rows selected. (0.004323 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 13> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 3, fetch: 11, fetch_time: 0, ioread: 0)
+    SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 2, rows: 2)
+    ORDERBY (time: 0, sort: true, page: 0, ioread: 0)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 3, fetch: 8, fetch_time: 0, ioread: 0)
+        SCAN (index: dba.t.i_abc), (btree time: 3, fetch: 8, ioread: 0, readkeys: 2004, filteredkeys: 2002, rows: 2002, covered: true)
+        GROUPBY (time: 0, hash: false, sort: false, readrows: 2002, rows: 2)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 3, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.k), (heap time: 0, fetch: 2, ioread: 0, readrows: 4, rows: 2) (batch pages: 2 (row path: 0))
+'
+
+1 row selected. (0.000350 sec) Committed. (0.000005 sec) 
+Execute OK. (0.000085 sec) Committed. (0.000040 sec) 
+
+=== <Result of SELECT Command in Line 15> ===
+
+  max(@x := @x+1+0*b) 
+======================
+  NULL                
+
+1 row selected. (0.002244 sec) Committed. (0.000111 sec) 
+Execute OK. (0.000077 sec) Committed. (0.000037 sec) 
+
+=== <Result of SELECT Command in Line 17> ===
+
+  max(@x := @x+1+0*b) 
+======================
+  NULL                
+
+1 row selected. (0.005234 sec) Committed. (0.000081 sec) 
+Execute OK. (0.000115 sec) Committed. (0.000048 sec) 
+
+=== <Result of SELECT Command in Line 19> ===
+
+  max(@x := @x+1+0*b) 
+======================
+  NULL                
+
+1 row selected. (0.005087 sec) Committed. (0.000076 sec) 
+Execute OK. (0.000091 sec) Committed. (0.000039 sec) 
+
+=== <Result of SELECT Command in Line 21> ===
+
+            a            m  max(@x := @x+1+0*b) 
+================================================
+            2           20  NULL                
+
+1 row selected. (0.006437 sec) Committed. (0.000082 sec) 
+Execute OK. (0.001258 sec) Committed. (0.000061 sec) 
+
+=== <Result of SELECT Command in Line 23> ===
+
+            a            m              count(*)       sum(b)
+=============================================================
+            1           10                  1001         4998
+            2           20                  1001         4997
+
+2 rows selected. (0.005790 sec) Committed. (0.000077 sec) 
+
+=== <Result of SELECT Command in Line 24> ===
+
+            a            m              count(*)       sum(b)
+=============================================================
+            3         NULL                  1000         4996
+            4         NULL                  1000         4995
+
+2 rows selected. (0.002966 sec) Committed. (0.000153 sec) 
+Execute OK. (0.000654 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 26> ===
+
+              count(*)       sum(b)
+===================================
+                  2002         9995
+
+1 row selected. (0.005165 sec) Committed. (0.000081 sec) 
+Execute OK. (0.000520 sec) Committed. (0.000048 sec) 
+
+=== <Result of SELECT Command in Line 28> ===
+
+            a  sum( ?:0 )          
+===================================
+            1  1                   
+            2  1                   
+
+2 rows selected. (0.001412 sec) Committed. (0.000056 sec) 
+Execute OK. (0.296586 sec) Committed. (0.117803 sec) 
+
+=== <Result of SELECT Command in Line 30> ===
+
+            a            m                     c
+================================================
+            1           10                  1001
+            2           20                  1001
+
+2 rows selected. (0.001384 sec) Committed. (0.000008 sec) 
+2 rows affected. (0.008225 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 32> ===
+
+            v            w
+==========================
+            1         1001
+            2         1001
+
+2 rows selected. (0.001081 sec) Committed. (0.000007 sec) 
+2 rows affected. (0.010683 sec) Committed. (0.000013 sec) 
+Execute OK. (0.047821 sec) Committed. (0.011255 sec) 
