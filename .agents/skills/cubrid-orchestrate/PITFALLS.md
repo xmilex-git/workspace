@@ -297,5 +297,5 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Source: the user, to the orchestrator session
 
 ### P61 — a handoff started work that another person had accepted
-- Case (2026-12-28, CBRD-29293, orchestrator): the state file of 12-23 said "assignee ilhansong, starts after PR 9330". The same day shpark had given the issue to hulee, who accepted it. The orchestrator opened a session to write the fix. The session read the changelog of JIRA and stopped before any code.
+- Case (2026-12-28, CBRD-29293, orchestrator): the state file of 12-23 said "assignee the user, starts after PR 9330". The same day shpark had given the issue to hulee, who accepted it. The orchestrator opened a session to write the fix. The session read the changelog of JIRA and stopped before any code.
 - Source: finding of the work session
