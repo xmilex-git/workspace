@@ -17,7 +17,7 @@ trace-exempt: one step is one CAS on a word that other lanes change at the same 
 | C29 | safety | An ask in which nothing else moves gets what it wants, when the bound, the part and the target have it, whatever the grant was before. | user 2026-12-27: a grant goes up again |
 | C30 | safety | An area that has ended its growth reserves nothing more, and a released one nothing at all. | `workmem_area_finish_growth ()`, `workmem_area_release ()` |
 | C31 | safety | An ask that needs nothing new, or that finds no room for a step, writes neither the grant nor a reservation. | `cpp-perf-rules` PAR-01 |
-| C32 | safety | The manual policy raises no grant. | ADR 0103 |
+| C32 | safety | The manual policy changes no grant. | ADR 0103, ADR 0099 |
 | C33 | safety | After the last change and the next ask, the area is not above the part of a worker of now. | user 2026-12-27: the number of workers changes while a statement runs |
 | C34 | safety | A class counts the areas that stand in it; the area is in one while it grows and in none after. | `workmem_share_target ()` |
 | C35 | safety | When no thread is at work on the bound, it is of the areas and the untunable memory of that moment, up to the difference that is let pass (a quarter of the areas or of their maxima, 1 MiB of untunable memory); or it says that it is old. | user 2026-12-27: a grant that is too small by accident is a defect |
@@ -31,11 +31,11 @@ All sites are in `src/base/work_memory.c`.
 
 | Model action / var | Code site | One step because |
 |---|---|---|
-| `Ask(l, w)` | `workmem_area_check_grant ()`: the load of `grant_bytes` | one relaxed load |
+| `Ask(l, w)` | `workmem_area_check_grant ()`: the load of `grant_bytes` | one relaxed load. With the manual policy the call ends there |
 | `LoadWorkers(l)` | `workmem_area_get_max ()` -> `rtmem_account_get_worker_count ()` | one relaxed load of `ref_and_bound` |
 | `MoveCas(l)` | `workmem_area_move_class ()` | one CAS on `counted_max_bytes` |
 | `MoveCount(l)` | `workmem_count_by_max ()`, two times | one fetch-and-add on the word of a class |
-| `LoadBound(l)` | the load of `global_bound` | one relaxed load; the policy is read before and only selects the branch |
+| `LoadBound(l)` | the load of `global_bound` | one relaxed load; the policy is read before, at the start of the call |
 | `LookReserved(l)`, `LookGranted(l)` | `workmem_area_raise_grant ()`: `reserved_bytes`, then `workmem_get_left_bytes ()` | one load each. The untunable bytes are part of what the environment reserves; the first, cheap look only leaves earlier |
 | `Raise(l)` | the CAS loop of `workmem_area_raise_grant ()` | one CAS |
 | `Lower(l)`, `Trim(l)`, `TrimCas(l)`, `GiveBack(l)` | `workmem_area_lower_grant ()` | one CAS or load each; `workmem_unreserve ()` is one fetch-and-sub |
@@ -105,6 +105,9 @@ All sites are in `src/base/work_memory.c`.
 | `witness-made-by-an-ask` | | an owner has left, nothing changes any more, and an operator that asks makes the bound |
 
 ## Result
+
+**2026-12-28, `WorkAreaGrant.tla` changed, not checked in full.** An area of the manual policy reserves nothing now, as the merge of PR 9330 has it (fork branch `wip/cbrd-28929-merge`, ec490224b6). Sha256 `aba1d04d041d`.
+PASS: `WorkAreaGrant` (10,532,420 states, 1,301,016 distinct, depth 67) and its 13 mutants. Not run on this text: `scale-1`, `apalache-indinv`, the 4 witnesses. The numbers of `WorkAreaGrant` below are those of the text before.
 
 One run of the directory with `--final` on 2026-12-27, `RESULT: OK`, run dir `CBRD-28932-20261227-212320-3384983`. TLAPS was not asked for. Engine: fork e7392ce929.
 Spec sha256: `WorkAreaGrant.tla` `da022ac178057deca9b612dafcfa1ef5e3c3ccebf2296a1fc898da42c228eb46`, `SharedBound.tla` `2437bca2c78009c97f96d41c5d4c5014f2f35bdd4cf65a3d4d55f949f40f9f00`.

@@ -5,7 +5,8 @@ EXTENDS Integers, FiniteSets
 \* The rest of the server is the environment: other areas reserve and give back, the bound moves to any value.
 \* - a grant goes down with the bound, or to what is reserved when nothing more can be; it goes up again to
 \*   max (floor, min (op_max, bound)) when a lane wants more than it and there is room for a step at least. Without the
-\*   room the ask writes no shared word. The manual policy never raises
+\*   room the ask writes no shared word. With the manual policy an area gets its maximum at the start and reserves nothing,
+\*   and an ask only reads its grant
 \* - the area of a worker has at most its part, which every ask makes from the number of workers now
 \* - the area stands in the class of its maximum, which the bound is shared out by; it moves when its class changes
 \* - reserved_bytes is the area's part of granted_bytes, at most its grant once every lane is out of the call
@@ -102,6 +103,8 @@ View == <<state, grant, reserved, granted, other, bound, pc, taken, calm, keptAt
 Idle == \A l \in Lanes : pc[l] = "idle"
 \* what one of n workers may have (half of the target, by the workers); a statement without a second worker has no such limit
 Part(n) == IF n <= 1 THEN OpMax ELSE Max2(Floor, OpMax + 1 - n)
+\* workmem_get_worker_max (): none with the manual policy
+PartNow == IF policy = "manual" THEN OpMax ELSE Part(workers)
 Most == Max2(Floor, Min2(Part(workers), bound))
 Classes == {1, 2}
 Class(m) == IF m <= 1 THEN 1 ELSE 2
@@ -117,9 +120,11 @@ NoneCalm == [m \in Lanes |-> FALSE]
 
 Init ==
   /\ state = "growing"
+  /\ policy \in {"auto", "manual"}
   /\ grant \in Floor..OpMax
-  /\ reserved = Floor
-  /\ granted = Floor
+  /\ policy = "manual" => grant = OpMax
+  /\ reserved = IF policy = "manual" THEN 0 ELSE Floor
+  /\ granted = reserved
   /\ other = 0
   /\ bound = grant
   /\ pc = [l \in Lanes |-> "idle"]
@@ -132,13 +137,12 @@ Init ==
   /\ calm = NoneCalm
   /\ room = [l \in Lanes |-> 0]
   /\ keptAtFinish = 0
-  /\ policy \in {"auto", "manual"}
   /\ grant0 = [l \in Lanes |-> 0]
   /\ res0 = [l \in Lanes |-> 0]
   /\ wrote = [l \in Lanes |-> FALSE]
   /\ workers \in 1..MaxWorkers
-  /\ stands = Class(Part(workers))
-  /\ members = [c \in Classes |-> IF c = Class(Part(workers)) THEN 1 ELSE 0]
+  /\ stands = Class(PartNow)
+  /\ members = [c \in Classes |-> IF c = stands THEN 1 ELSE 0]
   /\ mx = [l \in Lanes |-> 0]
   /\ old = [l \in Lanes |-> 0]
 
@@ -184,11 +188,11 @@ TogglePolicy ==
                  grant0, res0, wrote>>
   /\ UNCHANGED workVars
 
-\* ---- workmem_area_check_grant (area, want)
+\* ---- workmem_area_check_grant (area, want): with the manual policy it returns the grant that it has read
 Ask(l, w) ==
   /\ pc[l] = "idle"
   /\ state = "growing" \/ (Mutant = "raise_after_finish" /\ state = "finished")
-  /\ pc' = [pc EXCEPT ![l] = "load_workers"]
+  /\ pc' = [pc EXCEPT ![l] = IF policy = "manual" /\ Mutant # "manual_goes_up" THEN "idle" ELSE "load_workers"]
   /\ want' = [want EXCEPT ![l] = w]
   /\ cur' = [cur EXCEPT ![l] = grant]
   /\ calm' = [m \in Lanes |-> m = l /\ \A k \in Lanes \ {l} : pc[k] = "idle"]
@@ -202,7 +206,7 @@ Ask(l, w) ==
 \* workmem_area_get_max (): the number of workers now, and whether the area stands in the class of what comes of it
 LoadWorkers(l) ==
   /\ pc[l] = "load_workers"
-  /\ LET m == IF Mutant = "part_of_the_start" THEN (IF stands = 1 THEN 1 ELSE OpMax) ELSE Part(workers)
+  /\ LET m == IF Mutant = "part_of_the_start" THEN (IF stands = 1 THEN 1 ELSE OpMax) ELSE PartNow
      IN /\ mx' = [mx EXCEPT ![l] = m]
         /\ old' = [old EXCEPT ![l] = stands]
         /\ pc' = [pc EXCEPT ![l] = IF Class(m) # stands /\ state = "growing" THEN "move_cas" ELSE "load_bound"]
@@ -231,15 +235,14 @@ MoveCount(l) ==
   /\ UNCHANGED <<state, grant, reserved, granted, other, bound, want, cur, lim, res, taken, goal, room, keptAtFinish, policy, grant0,
                  res0, wrote, workers, stands, mx, old>>
 
-\* the policy and the bound; the manual policy has no bound, and its grant stays
+\* the bound; a policy that changes meanwhile counts at the next ask
 LoadBound(l) ==
   /\ pc[l] = "load_bound"
-  /\ LET auto == policy = "auto"
-         most == IF auto THEN Max2(IF Mutant = "below_the_floor" THEN 0 ELSE Floor, Min2(mx[l], bound)) ELSE OpMax
+  /\ LET most == IF Mutant = "manual_goes_up" /\ policy = "manual" THEN OpMax
+                 ELSE Max2(IF Mutant = "below_the_floor" THEN 0 ELSE Floor, Min2(mx[l], bound))
      IN /\ lim' = [lim EXCEPT ![l] = most]
         /\ pc' = [pc EXCEPT ![l] = IF cur[l] > most THEN "lower"
-                                   ELSE IF want[l] > cur[l] /\ cur[l] < most /\ (auto \/ Mutant = "manual_goes_up")
-                                           /\ Mutant # "never_up"
+                                   ELSE IF want[l] > cur[l] /\ cur[l] < most /\ Mutant # "never_up"
                                    THEN "look_reserved"
                                    ELSE "load_reserved"]
   /\ calm' = OnlyBy(l)
@@ -411,7 +414,7 @@ LastLoad(l) ==
 Alone == Idle \/ Mutant = "end_beside_lanes"
 
 \* the class that the area leaves: the one it stands in, not the one that its maximum has now
-Left == IF Mutant = "leaves_class_of_now" THEN Class(Part(workers)) ELSE stands
+Left == IF Mutant = "leaves_class_of_now" THEN Class(PartNow) ELSE stands
 
 Finish(u) ==
   /\ state = "growing"
@@ -523,15 +526,16 @@ C29_GetsWhatIsThere ==
     AskedAlone(l) /\ policy = "auto" /\ want[l] <= Most /\ want[l] <= res0[l] + room[l] /\ RoomForAStep(l)
       => want[l] <= cur[l] /\ want[l] <= reserved
 
-\* C31: an ask that needs nothing new, or that finds no room, writes no shared word
+\* C31: an ask that needs nothing new, that finds no room, or with the manual policy, writes no shared word
 C31_NoWriteWithoutGain ==
   \A l \in Lanes :
-    AskedAlone(l) /\ grant0[l] <= (IF policy = "auto" THEN Most ELSE OpMax)
-      /\ (want[l] <= res0[l] \/ (grant0[l] = res0[l] /\ (policy = "manual" \/ grant0[l] = Most \/ ~RoomForAStep(l))))
+    AskedAlone(l)
+      /\ (policy = "manual" \/ (grant0[l] <= Most
+                                 /\ (want[l] <= res0[l] \/ (grant0[l] = res0[l] /\ (grant0[l] = Most \/ ~RoomForAStep(l))))))
       => ~wrote[l]
 
-\* C32: the manual policy raises no grant
-C32_ManualStays == \A l \in Lanes : AskedAlone(l) /\ policy = "manual" => cur[l] <= grant0[l] /\ grant <= grant0[l]
+\* C32: the manual policy changes no grant
+C32_ManualStays == \A l \in Lanes : AskedAlone(l) /\ policy = "manual" => cur[l] = grant0[l] /\ grant = grant0[l]
 
 \* C30: an area that has ended its growth reserves nothing more, and a released one nothing at all
 C30_EndedStaysEnded ==

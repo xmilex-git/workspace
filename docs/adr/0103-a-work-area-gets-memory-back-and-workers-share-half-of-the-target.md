@@ -25,7 +25,7 @@ In PR 9330 the grant of a work area only goes down. After one short shortage an 
    - One owner has 8 rounds at most: 64 threads that came and went without a pause kept one for 1,144 rounds and 14 ms. When it leaves with a mark there, the lowest bit of the bound says that it is old. The next thread that changes something makes the bound, or the next operator that asks. An operator that asks leaves no mark, as it has changed nothing.
    - An area is counted by one write. The number of areas is the sum of the classes. The areas above the largest class are in a sixth word.
    - The bound is made again when a quarter of the areas changed, **or a quarter of what they may take**. With the number alone, a large area that ended beside many small ones left its part to nobody.
-4. **`work_memory_policy=manual` does not change**: no raise, no limit for workers. The configured size counts.
+4. **`work_memory_policy=manual` does not change**: no raise, no limit for workers. The configured size counts. With PR 9330 as merged (eb2e743e12, ADR 0099; fork branch `wip/cbrd-28929-merge`, not gated) such an area reserves nothing. It is counted in the classes, so that it takes a share when the policy becomes `auto`.
 5. The statement has one account for all its threads, as in ADR 0099.
 6. **A hash GROUP BY measures its grant in the bytes that its groups take.** Before, it compared the grant with an estimate, which is about half of these bytes.
    - `max_agg_hash_size` still limits the estimate. The maximum of the work area is that limit in real bytes, so a table with enough memory holds as many groups as before.
