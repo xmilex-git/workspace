@@ -1,0 +1,12 @@
+base-rel round 1 with no histogram 3060 ms Statistics updated successfully: 3040 tables, 6358 columns.
+base-rel round 1 default 10809 ms Statistics updated successfully: 3040 tables, 6358 columns (61 skipped: histogram type not supported).
+head-rel round 1 with no histogram 2871 ms Statistics updated successfully: 3040 tables, 6358 columns.
+head-rel round 1 default 8402 ms Statistics updated successfully: 3040 tables, 6358 columns (61 skipped: histogram type not supported).
+base-rel round 2 with no histogram 3790 ms Statistics updated successfully: 3040 tables, 6358 columns.
+base-rel round 2 default 10408 ms Statistics updated successfully: 3040 tables, 6358 columns (61 skipped: histogram type not supported).
+head-rel round 2 with no histogram 3829 ms Statistics updated successfully: 3040 tables, 6358 columns.
+head-rel round 2 default 8663 ms Statistics updated successfully: 3040 tables, 6358 columns (61 skipped: histogram type not supported).
+base-rel round 3 with no histogram 4462 ms Statistics updated successfully: 3040 tables, 6358 columns.
+base-rel round 3 default 10107 ms Statistics updated successfully: 3040 tables, 6358 columns (61 skipped: histogram type not supported).
+head-rel round 3 with no histogram 4410 ms Statistics updated successfully: 3040 tables, 6358 columns.
+head-rel round 3 default 8514 ms Statistics updated successfully: 3040 tables, 6358 columns (61 skipped: histogram type not supported).

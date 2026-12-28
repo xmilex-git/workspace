@@ -1,0 +1,7 @@
+drop|rollback|with fullscan|waited=no| ta=1 tb=501 | Statistics updated successfully: 40 tables, 364 columns (61 skipped: histogram type not supported). 
+dropcreate|rollback|with fullscan|waited=yes| ta=1 | Statistics updated successfully: 40 tables, 364 columns (61 skipped: histogram type not supported). 
+drop|commit|with fullscan|waited=yes| ta= tb=501 | Statistics updated successfully: 40 tables, 364 columns (61 skipped: histogram type not supported). 
+dropcreate|commit|with fullscan|waited=yes| ta=700 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 
+create|commit|with fullscan|waited=yes| tn=700 | Statistics updated successfully: 42 tables, 366 columns (61 skipped: histogram type not supported). 
+droppart|rollback|with fullscan|waited=yes| tp=1 tp__p__p0=1 | Statistics updated successfully: 40 tables, 364 columns (61 skipped: histogram type not supported). 
+rename|commit|with fullscan|waited=yes| ta2=501 | Statistics updated successfully: 41 tables, 365 columns (61 skipped: histogram type not supported). 

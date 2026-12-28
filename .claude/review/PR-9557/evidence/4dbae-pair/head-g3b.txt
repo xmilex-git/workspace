@@ -1,0 +1,5 @@
+timeout|alter|with no histogram|autocommit=on|t1=501 t2=1 t3=1|granted=13|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on class dba.t2. You are waiting for user(s) DBA@host|csql(3425891) to finish. 
+timeout|alter|with no histogram|autocommit=off|t1=501 t2=1 t3=1|granted=95|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on class dba.t2. You are waiting for user(s) DBA@host|csql(3427253) to finish. 
+timeout|drop|with no histogram|autocommit=on|t1=501 t2=1 t3=1|granted=23|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on object 0. You are waiting for user(s) DBA@host|csql(3428093) to finish. 
+timeout|drop|with no histogram|autocommit=off|t1=501 t2=1 t3=1|granted=105|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on object 0. You are waiting for user(s) DBA@host|csql(3428782) to finish. 
+killtran|with no histogram|blocked=0 tid=|Statistics updated successfully: 42 tables, 366 columns. 

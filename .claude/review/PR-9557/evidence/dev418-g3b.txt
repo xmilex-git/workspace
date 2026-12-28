@@ -1,0 +1,4 @@
+timeout|alter|with no histogram|autocommit=on|t1=501 t2=1 t3=501|granted=13|tins=2|Statistics updated successfully: 41 tables, 365 columns. ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on class dba.t2. You are waiting for user(s) DBA@host|csql(3903526) to finish. 
+timeout|alter|with no histogram|autocommit=off|t1=1 t2=1 t3=1|granted=57|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on class dba.t2. You are waiting for user(s) DBA@host|csql(3904091) to finish. 
+timeout|drop|with no histogram|autocommit=on|t1=501 t2=1 t3=501|granted=23|tins=2|Statistics updated successfully: 41 tables, 365 columns. 
+timeout|drop|with no histogram|autocommit=off|t1=501 t2=1 t3=501|granted=0|tins=2|Statistics updated successfully: 41 tables, 365 columns. 

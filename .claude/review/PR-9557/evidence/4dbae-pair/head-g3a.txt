@@ -1,0 +1,6 @@
+HOLD TIMEOUT s1
+timeout|alter|default|autocommit=on|t1=501 t2=1 t3=1|granted=13|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on class dba.t2. You are waiting for user(s) DBA@host|csql(3425997) to finish. 
+timeout|alter|default|autocommit=off|t1=501 t2=1 t3=1|granted=391|tins=2|ERROR: Your transaction (index ..) timed out waiting on SCH_S_LOCK lock on class dba.t2. You are waiting for user(s) DBA@host|csql(3430319) to finish. 
+timeout|drop|default|autocommit=on|t1=1 t2=1 t3=1|granted=45|tins=2|ERROR: Your transaction (index ..) timed out waiting on X_LOCK lock on instance 0 of class _db_histogram. You are waiting for user(s) DBA@host|csql(3430645) to 
+timeout|drop|default|autocommit=off|t1=1 t2=1 t3=1|granted=382|tins=2|ERROR: Your transaction (index ..) timed out waiting on X_LOCK lock on instance 0 of class _db_histogram. You are waiting for user(s) DBA@host|csql(3430805) to 
+killtran|default|blocked=0 tid=|Statistics updated successfully: 42 tables, 366 columns (61 skipped: histogram type not supported). 

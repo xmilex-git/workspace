@@ -1,0 +1,11 @@
+drop|rollback|with no histogram|waited=yes| ta=501 tb=501 | Statistics updated successfully: 41 tables, 365 columns. 
+dropcreate|rollback|with no histogram|waited=yes| ta=501 | Statistics updated successfully: 41 tables, 365 columns. 
+drop|commit|with no histogram|waited=yes| ta= tb=501 | Statistics updated successfully: 40 tables, 364 columns. 
+dropcreate|commit|with no histogram|waited=yes| ta=0 | Statistics updated successfully: 40 tables, 364 columns. 
+create|commit|with no histogram|waited=no| tn=0 | Statistics updated successfully: 41 tables, 365 columns. 
+droppart|rollback|with no histogram|waited=yes| tp=501 tp__p__p0=130 | Statistics updated successfully: 41 tables, 365 columns. 
+rename|commit|with no histogram|waited=yes| ta2=501 | Statistics updated successfully: 41 tables, 365 columns. 
+alter|rollback|with no histogram|waited=yes| ta=501 | Statistics updated successfully: 41 tables, 365 columns. 
+mkpart|commit|with no histogram|waited=yes| ta=0 ta__p__p0=0 | Statistics updated successfully: 41 tables, 365 columns. 
+unpart|commit|with no histogram|waited=yes| tp=501 | Statistics updated successfully: 41 tables, 365 columns. 
+deadlock|with no histogram|blocked=0| stmt: Statistics updated successfully: 41 tables, 365 columns.  | s1: ERROR: Your transaction (index ..) has been unilaterally aborted by the system. ERROR: Your transaction (index ..) has been unilaterally aborted by the system.  | ta=501
