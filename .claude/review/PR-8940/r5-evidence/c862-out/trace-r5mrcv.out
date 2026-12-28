@@ -1,0 +1,15 @@
+RESULT: OK (cubrid server start trr5mrcv). exit=0
+RESULT: OK (cubrid server start trr5mrcv). exit=0
+RESULT: OK (cubrid server start trr5mrcv). exit=0
+flashback updates: 10
+RESULT: OK (cubrid server start trr5mrcv). exit=0
+RESULT: OK (cubrid server start trr5mrcv). exit=0
+
+In the command from line 1,
+
+ERROR: Internal error: object 0|5377|1 may be corrupted.
+
+recovery rows: DIFF (5 lines)
+RESULT: OK (cubrid server stop trr5mrcv). exit=0
+MASTER: stopped 1213004 
+events: W=45 R.rcv=10 R.cdc=10 R.ha=0

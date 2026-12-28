@@ -1,0 +1,48 @@
+cbrd_27594-1 : OK
+cbrd_27594-2 : NOK
+diff _02_parallel_two.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_02_parallel_two.answer failed
+row: 100000 49950000						row: 100000 49950000
+temp scan: 3 workers					      |	temp scan: 2 workers
+heap scan: 4 workers						heap scan: 4 workers
+cbrd_27594-3 : NOK
+diff _03_parallel_four.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_03_parallel_four.answer failed
+row: 100000 49950000						row: 100000 49950000
+temp scan: 3 workers					      |	temp scan: 4 workers
+heap scan: 4 workers						heap scan: 4 workers
+cbrd_27594-4 : OK
+cbrd_27594-5 : OK
+cbrd_27594-6 : NOK
+diff _06_union_arms.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_06_union_arms.answer failed
+row: 100000 49950000						row: 100000 49950000
+row: 100000 49950000						row: 100000 49950000
+heap scan: 4 workers						heap scan: 4 workers
+temp scan: 3 workers					      |	temp scan: 2 workers
+temp scan: 3 workers					      |	temp scan: 4 workers
+cbrd_27594-7 : NOK
+diff _07_derived_table_over_cte.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_07_derived_table_over_cte.answer failed
+row: 100000 49950000						row: 100000 49950000
+heap scan: 4 workers						heap scan: 4 workers
+temp scan: 3 workers					      |	temp scan: 2 workers
+cbrd_27594-8 : NOK
+diff _08_recursive_parallel_two.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_08_recursive_parallel_two.answer failed
+row: 98820 198800					      |	row: 175000 275000
+temp scan: 4 workers					      |	temp scan: 2 workers
+heap scan: 4 workers						heap scan: 4 workers
+temp scan: serial						temp scan: serial
+cbrd_27594-9 : NOK
+diff _09_recursive_serial.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_09_recursive_serial.answer failed
+row: 98820 198800					      |	row: 175000 275000
+temp scan: 4 workers					      |	temp scan: serial
+heap scan: 4 workers						heap scan: 4 workers
+temp scan: serial						temp scan: serial
+cbrd_27594-10 : NOK
+diff _10_cte_over_cte_parallel_two.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_10_cte_over_cte_parallel_two.answer failed
+row: 23840 11881840					      |	row: 100000 49950000
+heap scan: 4 workers						heap scan: 4 workers
+temp scan: 3 workers					      |	temp scan: 2 workers
+cbrd_27594-11 : NOK
+diff _11_cte_over_cte_serial.out /home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases/sql/_11_cte_over_cte_serial.answer failed
+row: 23840 11881840					      |	row: 100000 49950000
+heap scan: 4 workers						heap scan: 4 workers
+temp scan: 3 workers					      |	temp scan: serial
+21:06:16----/home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_27594/cases--- time=10

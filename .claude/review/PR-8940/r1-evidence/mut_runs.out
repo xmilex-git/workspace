@@ -1,0 +1,7 @@
+== base_writer (mbasewriter) rc=0: flashback updates: 10 recovery rows: SAME events: W=45 R.rcv=5 R.cdc=5 R.ha=0 
+== no_rcv_check (mnorcvcheck) rc=0: flashback updates: 10 recovery rows: SAME events: W=45 R.rcv=20 R.cdc=10 R.ha=0 
+== no_type_check (mnotypecheck) rc=0: flashback updates: 10 recovery rows: SAME events: W=45 R.rcv=20 R.cdc=10 R.ha=0 
+== no_hdr_len_check (mnohdrlenchec) rc=0: flashback updates: 10 recovery rows: SAME events: W=45 R.rcv=20 R.cdc=10 R.ha=0 
+== no_len_check (mnolencheck) rc=0: flashback updates: 10 recovery rows: SAME events: W=45 R.rcv=10 R.cdc=10 R.ha=0 
+== rcv_ignores_flag (mrcvignoresfl) rc=0: flashback updates: 10 recovery rows: SAME events: W=45 R.rcv=10 R.cdc=10 R.ha=0 
+== cdc_ignores_flag (mcdcignoresfl) rc=0: flashback updates: 0 recovery rows: SAME events: W=45 R.rcv=10 R.cdc=2 R.ha=0 

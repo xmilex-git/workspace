@@ -1,0 +1,107 @@
+toolchain: /nix/store/mcnrlar201f0kiwhaz2d8pfxhbl6h3zb-tla-tools
+== /home/cubrid/dev/workspace/.claude/review/PR-8940/tla/redo-diff-split (run dir /home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780)
+PASS RedoDiffSplit expect=[pass] got=[pass] states=44398640/10645346 depth=16 993s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.log
+PASS RedoDiffSplit.mutant-base-writer expect=[violation Shrinks] got=[violation Shrinks] states=875/657 depth=7 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-base-writer.log
+PASS RedoDiffSplit.mutant-cdc-ignores-flag expect=[violation NoBadCdc] got=[violation NoBadCdc] states=3503/2407 depth=8 8s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-cdc-ignores-flag.log
+PASS RedoDiffSplit.mutant-downgrade expect=[violation NoDowngradeRead] got=[violation NoDowngradeRead] states=112378/55382 depth=7 10s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-downgrade.log
+PASS RedoDiffSplit.mutant-ha-ignores-flag expect=[violation NoBadHa] got=[violation NoBadHa] states=3385/2309 depth=8 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-ha-ignores-flag.log
+PASS RedoDiffSplit.mutant-ha-undo-stale expect=[violation NoBadHa] got=[violation NoBadHa] states=4210/2881 depth=9 8s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-ha-undo-stale.log
+PASS RedoDiffSplit.mutant-middle-on-equal-length expect=[violation SplitIffEligible] got=[violation SplitIffEligible] states=656/482 depth=7 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-middle-on-equal-length.log
+PASS RedoDiffSplit.mutant-no-layout-check expect=[violation SplitIffEligible] got=[violation SplitIffEligible] states=221608/166474 depth=10 13s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-no-layout-check.log
+PASS RedoDiffSplit.mutant-no-middle expect=[violation MiddleRule] got=[violation MiddleRule] states=1273/969 depth=7 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-no-middle.log
+PASS RedoDiffSplit.mutant-no-rcv-check expect=[violation SplitIffEligible] got=[violation SplitIffEligible] states=508/369 depth=7 8s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-no-rcv-check.log
+PASS RedoDiffSplit.mutant-no-trailer-strip expect=[violation NoBadRcv] got=[violation NoBadRcv] states=3925/2683 depth=9 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-no-trailer-strip.log
+PASS RedoDiffSplit.mutant-no-type-check expect=[violation SplitIffEligible] got=[violation SplitIffEligible] states=227176/169196 depth=10 14s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-no-type-check.log
+PASS RedoDiffSplit.mutant-no-zip-len-max expect=[violation NoBadRcv] got=[violation NoBadRcv] states=7855/5039 depth=9 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-no-zip-len-max.log
+PASS RedoDiffSplit.mutant-probe-min-128 expect=[violation MiddleRule] got=[violation MiddleRule] states=1021/781 depth=7 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-probe-min-128.log
+PASS RedoDiffSplit.mutant-rcv-ignores-flag expect=[violation NoBadRcv] got=[violation NoBadRcv] states=3627/2510 depth=9 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-rcv-ignores-flag.log
+PASS RedoDiffSplit.mutant-suffix-gt-0 expect=[violation SplitIffEligible] got=[violation SplitIffEligible] states=827/632 depth=7 8s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-suffix-gt-0.log
+PASS RedoDiffSplit.mutant-tie-middle expect=[violation SplitIffEligible] got=[violation SplitIffEligible] states=674/490 depth=7 10s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-tie-middle.log
+PASS RedoDiffSplit.mutant-xor-flags expect=[violation NoBadRcv] got=[violation NoBadRcv] states=4534/3106 depth=9 9s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.mutant-xor-flags.log
+PASS RedoDiffSplit.scale-3 expect=[pass] got=[pass] states=156350746/24401330 depth=24 2834s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.scale-3.log
+PASS RedoDiffSplit.table-all-pairs expect=[pass] got=[pass] states=18525028/7467146 depth=10 195s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.table-all-pairs.log
+PASS RedoDiffSplit.witness-crash-lost expect=[violation NotCrashLost] got=[violation NotCrashLost] states=670/437 depth=7 10s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-crash-lost.log
+PASS RedoDiffSplit.witness-eqhdr-split expect=[violation NotEqHdrSplit] got=[violation NotEqHdrSplit] states=2388/1727 depth=8 11s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-eqhdr-split.log
+PASS RedoDiffSplit.witness-huge-raw-ha expect=[violation NoBadHa] got=[violation NoBadHa] states=7025/4508 depth=8 11s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-huge-raw-ha.log
+PASS RedoDiffSplit.witness-middle expect=[violation NotMiddle] got=[violation NotMiddle] states=1148/863 depth=7 11s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-middle.log
+PASS RedoDiffSplit.witness-mixed-recovered expect=[violation NotMixedRecovered] got=[violation NotMixedRecovered] states=3083800/1385240 depth=10 33s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-mixed-recovered.log
+PASS RedoDiffSplit.witness-out-of-order expect=[violation NotOutOfOrder] got=[violation NotOutOfOrder] states=602633/310982 depth=7 28s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-out-of-order.log
+PASS RedoDiffSplit.witness-smaller expect=[violation NotSmaller] got=[violation NotSmaller] states=1526/1093 depth=7 36s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-smaller.log
+PASS RedoDiffSplit.witness-split-read-by-all expect=[violation NotSplitReadByAll] got=[violation NotSplitReadByAll] states=18427/9756 depth=9 25s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-split-read-by-all.log
+PASS RedoDiffSplit.witness-tail-only expect=[violation NotTailOnly] got=[violation NotTailOnly] states=1071/792 depth=5 30s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplit.witness-tail-only.log
+PASS RedoDiffSplitTrace.reject-dh expect=[pass] got=[pass] states=66538/38138 depth=103 154s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-dh.log
+PASS RedoDiffSplitTrace.reject-flag expect=[pass] got=[pass] states=42953/24453 depth=53 141s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-flag.log
+PASS RedoDiffSplitTrace.reject-mid-dh expect=[pass] got=[pass] states=91268/51918 depth=113 331s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-mid-dh.log
+PASS RedoDiffSplitTrace.reject-mut-base-writer expect=[pass] got=[pass] states=75/55 depth=9 70s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-mut-base-writer.log
+PASS RedoDiffSplitTrace.reject-mut-cdc-ignores-flag expect=[pass] got=[pass] states=42953/24453 depth=53 164s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-mut-cdc-ignores-flag.log
+PASS RedoDiffSplitTrace.reject-mut-middle-on-equal-length expect=[pass] got=[pass] states=243/168 depth=13 37s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-mut-middle-on-equal-length.log
+PASS RedoDiffSplitTrace.reject-mut-no-layout-check expect=[pass] got=[pass] states=13/11 depth=5 36s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-mut-no-layout-check.log
+PASS RedoDiffSplitTrace.reject-mut-rcv-ignores-flag expect=[pass] got=[pass] states=66538/38138 depth=103 148s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-mut-rcv-ignores-flag.log
+PASS RedoDiffSplitTrace.reject-order expect=[pass] got=[pass] states=15811/9275 depth=41 59s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-order.log
+PASS RedoDiffSplitTrace.reject-split expect=[pass] got=[pass] states=75/55 depth=9 35s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.reject-split.log
+PASS RedoDiffSplitTrace.witness-trace-mut-base-writer expect=[violation TraceNotDone] got=[violation TraceNotDone] states=75383/43012 depth=110 153s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-mut-base-writer.log
+PASS RedoDiffSplitTrace.witness-trace-mut-cdc-ignores-flag expect=[violation TraceNotDone] got=[violation TraceNotDone] states=77141/43943 depth=94 111s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-mut-cdc-ignores-flag.log
+PASS RedoDiffSplitTrace.witness-trace-mut-middle-on-equal-length expect=[violation TraceNotDone] got=[violation TraceNotDone] states=124393/69793 depth=137 181s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-mut-middle-on-equal-length.log
+PASS RedoDiffSplitTrace.witness-trace-mut-no-layout-check expect=[violation TraceNotDone] got=[violation TraceNotDone] states=76385/43569 depth=102 181s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-mut-no-layout-check.log
+PASS RedoDiffSplitTrace.witness-trace-mut-rcv-ignores-flag expect=[violation TraceNotDone] got=[violation TraceNotDone] states=76366/43560 depth=102 168s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-mut-rcv-ignores-flag.log
+PASS RedoDiffSplitTrace.witness-trace-run1 expect=[violation TraceNotDone] got=[violation TraceNotDone] states=76392/43573 depth=103 214s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-run1.log
+PASS RedoDiffSplitTrace.witness-trace-run2 expect=[violation TraceNotDone] got=[violation TraceNotDone] states=120468/67662 depth=117 294s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitTrace.witness-trace-run2.log
+PASS RedoDiffSplitInd.apalache-read expect=[pass] got=[pass] apalache 616s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitInd.apalache-read.log
+PASS RedoDiffSplitInd.apalache-split expect=[pass] got=[pass] apalache 879s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitInd.apalache-split.log
+PASS RedoDiffSplitInd.apalache-wf expect=[pass] got=[pass] apalache 718s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261209-144837-1033780/RedoDiffSplitInd.apalache-wf.log
+  spec sha256:
+  e56638ab4ce76f1a4e55dd2f178fb30ccfbbe811758d3ea3cb49d5bf9a027cf4  RedoDiffSplit.tla
+  a1ec2458f6acf48f83cf141497b8c6853a01357bee1f29229e3900ee5852ddb6  RedoDiffSplitInd.tla
+  269d2d770fe35825a7271363432a53a55cabd770b421c56b68f155e1e3c9f20c  RedoDiffSplitTrace.tla
+  67794e528b35c46b069c6eb6737329a5b4884bc656de0f473337798f0d905405  RedoDiffSplitTraceData.tla
+  2dbbf384cd966cbafc9620e0b47a5a3789ffa91f86ec5273fcb6dbcb2207d78d  RedoDiffSplit.cfg
+  c9c7c1624b48254ccf2cff8a2866873ca53aa3bdb5044c4b64ac387c4bf3c5a8  RedoDiffSplit.mutant-base-writer.cfg
+  06cb57998f7fb6e36d19d433bdc90eeea7354cf0c65fdbf93601c4d8bfa619d8  RedoDiffSplit.mutant-cdc-ignores-flag.cfg
+  75fc8c87e1939ef638a8bc1977454fbac8ace49c54962b20e6b96c7444066504  RedoDiffSplit.mutant-downgrade.cfg
+  a4298729e97c3d7a27c9e79593052f4d030ec6cbb20f6e2d3f54a89a2d521251  RedoDiffSplit.mutant-ha-ignores-flag.cfg
+  70a4e25f5a31318d1eb13b1e9d6ddb1e13db50a51d286dbc609e08c8207af44f  RedoDiffSplit.mutant-ha-undo-stale.cfg
+  d1b951256f14ecdf4a1a13fbf0c71c40300f314f9a48ee692425833c3315edfb  RedoDiffSplit.mutant-middle-on-equal-length.cfg
+  468e0636bc700f6326046f2ed88264c6d4345f73b2356ad5e04be1bf305c8346  RedoDiffSplit.mutant-no-layout-check.cfg
+  994733511d14af0c2a33b3536d3937cda15ddc39fe46ce14145745b7f385160c  RedoDiffSplit.mutant-no-middle.cfg
+  003b005434f31c8a1033ee41c8af65cdc063c21fffcadc7c6e23e4dd8a7e09a7  RedoDiffSplit.mutant-no-rcv-check.cfg
+  767a01fd916658cff21849c2a8e4a5601107d0e36240dbfa430c78b7052f9ad9  RedoDiffSplit.mutant-no-trailer-strip.cfg
+  a645da2fd7593c768270c6fce29d00c8086b0909cc3973ac34fd73af59350066  RedoDiffSplit.mutant-no-type-check.cfg
+  ecdb7d6730efccb9713fb59a67f34185a731dc8e24c89f961e6177660a0e35b0  RedoDiffSplit.mutant-no-zip-len-max.cfg
+  19bab0aec25b1ac9830f5d53ca90ccff9c94b2dee9b986984fb3641382b023e7  RedoDiffSplit.mutant-probe-min-128.cfg
+  60ed7491dd257f141432ad609adb0f3bb07099c3f8805f09fc36612fcf4804ed  RedoDiffSplit.mutant-rcv-ignores-flag.cfg
+  5d0f81a45c1739dbaaa52312da98bd7f060b38a48cf3c1fe415f18d627214b5b  RedoDiffSplit.mutant-suffix-gt-0.cfg
+  e52a33333c690524bb03d70aa7a3feee1480a254e21fa98199e493066acb0b90  RedoDiffSplit.mutant-tie-middle.cfg
+  0bb7638f301a9016db409a735843b9faa8bf3763df6329b1a0a63bf45b617c33  RedoDiffSplit.mutant-xor-flags.cfg
+  f0c74270f556d88eb9028413875a1361c2c4f1dc60efc6ddd95a7d558ef58958  RedoDiffSplit.scale-3.cfg
+  e48c990d36ef178f437b63ef29cafacba0c7f54277f8b292e56762489aaaab56  RedoDiffSplit.table-all-pairs.cfg
+  c737b29b15dfb3e2ea19c5dccafa7b6fbbc8fd9b0108495c5d15d7a095dc9f75  RedoDiffSplit.witness-crash-lost.cfg
+  a6b5f9c44b6aacb5ed853dd1254c760d1f476ab5f3e5677680c61791f650b61e  RedoDiffSplit.witness-eqhdr-split.cfg
+  622aff34b33419148b03f255da6ff5b655615425d71d56bed9e9df5e4561af1f  RedoDiffSplit.witness-huge-raw-ha.cfg
+  e5f1cbc6b04400c7798f9cc1a7816401c8baf1fc8176a24c123d4477431f8af5  RedoDiffSplit.witness-middle.cfg
+  b952f6e456f730253e0abd5623c692de9c119a68215a12d3e024a95b731e8401  RedoDiffSplit.witness-mixed-recovered.cfg
+  b35d84ce36db6074c353f98f6576cdfa486ad8db68a66c91655ae4c3dd5611ff  RedoDiffSplit.witness-out-of-order.cfg
+  ff69e58a580cc01d70fc73651921294c3497605cde10e6637a29b15b2bd4bbec  RedoDiffSplit.witness-smaller.cfg
+  0be6432e7fadd611a69b9cafe1575a65410590234c1399bae598892362e4c55a  RedoDiffSplit.witness-split-read-by-all.cfg
+  6a4eb7bb53205ea9e46207b868979e68a920f85cbbe74e32e047a50b26fdf083  RedoDiffSplit.witness-tail-only.cfg
+  5a949b67e45b86fddf919688256f763facf48b07a6fe2848252356dc482ca915  RedoDiffSplitInd.apalache-read.cfg
+  8a30c73780c05529da879a7e68cc80c0ab7c5b273d6149bd631275d86c8edf10  RedoDiffSplitInd.apalache-split.cfg
+  99f9bd03519484723a14491e1e43c9b5e7d71f54e6758dd6fbd06e7162cb44e4  RedoDiffSplitInd.apalache-wf.cfg
+  7424c62c25ece63dba08485b0e183ab5ccf5e6ca737d91b58e8fd334ed928255  RedoDiffSplitTrace.reject-dh.cfg
+  867e2bf4754489d2357c4971a94dc977903a9ea9f5c332ac618376cce4ccf504  RedoDiffSplitTrace.reject-flag.cfg
+  2c0b8a4dceb31d919ad5e7038368c3c602894686faaae65d8bc1c0f4c99f7315  RedoDiffSplitTrace.reject-mid-dh.cfg
+  50db42b699b4de5034add3c69e126de4ab0c2b4e23e1e292cc9548743b3e3ac8  RedoDiffSplitTrace.reject-mut-base-writer.cfg
+  01eb2c6168c409b245fbbf63b2326956d71376fdb6d9e39e098a27ac3d596bad  RedoDiffSplitTrace.reject-mut-cdc-ignores-flag.cfg
+  51637f2689bf6b49fb9fcaac01e2f06da443807e5444928d5a8a48adef79f922  RedoDiffSplitTrace.reject-mut-middle-on-equal-length.cfg
+  9f9b5faecd2e3bb115e4c610601f61e7def55926d9146331fa4aca687ed38533  RedoDiffSplitTrace.reject-mut-no-layout-check.cfg
+  722ecb2db6d737e9d6f7966b3acff21fc5a836ae37babe0ae84b759fa7ef4cee  RedoDiffSplitTrace.reject-mut-rcv-ignores-flag.cfg
+  d0d74c28794725190869ad46d94d3317a8f5250c25c256b2d5b6abc80c021dcb  RedoDiffSplitTrace.reject-order.cfg
+  dd4dd2861e83a6e9d581c3e97392fc86d2c733ee9ac61fb880b2e87c86a1d33c  RedoDiffSplitTrace.reject-split.cfg
+  518a7985390c23b81dcde33b5b5b587a6c58a681830167b3d979eed4e5c25dd6  RedoDiffSplitTrace.witness-trace-mut-base-writer.cfg
+  eca4aaf051d8ce8f26252faa716a52aff001b17fca56e84fa0c28fd4233a3881  RedoDiffSplitTrace.witness-trace-mut-cdc-ignores-flag.cfg
+  cc79e58c03eda0efd07425af1e2cf4a6fdfa285daa9e4e610b2978b0a098583d  RedoDiffSplitTrace.witness-trace-mut-middle-on-equal-length.cfg
+  1fb7580a587ea2e854e6c9de0f37dac588b48b4ed8c58cdad4d4549f434608d1  RedoDiffSplitTrace.witness-trace-mut-no-layout-check.cfg
+  4abbe70166a170c7838dd46a5a669df5bc0bb74780a88e8f2a0a5cbedef1457b  RedoDiffSplitTrace.witness-trace-mut-rcv-ignores-flag.cfg
+  05d58a3dcd8031c56377feb9ca3af6f6b025eb39319346a8c42ad853c5bb23e4  RedoDiffSplitTrace.witness-trace-run1.cfg
+  d4456911184fbda91c85733f451cddcfbc993d046e32268722198a779ecff942  RedoDiffSplitTrace.witness-trace-run2.cfg
+  83bc14234f5e3eea233de96f7b4996a6b97c4d560174121dec3daaf2ca686356  MAP.md
+RESULT: OK

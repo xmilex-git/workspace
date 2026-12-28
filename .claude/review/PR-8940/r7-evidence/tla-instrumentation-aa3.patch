@@ -1,0 +1,348 @@
+diff --git a/src/base/release_string.c b/src/base/release_string.c
+index 13555f88f5..2e79a9051f 100644
+--- a/src/base/release_string.c
++++ b/src/base/release_string.c
+@@ -102,6 +102,12 @@ static REL_COMPATIBILITY rel_get_compatible_internal (const char *base_rel_str,
+  * Disk (database image) Version Compatibility
+  */
+ static float disk_compatibility_level = 11.51f;
++static float
++rel_tla_level (void)
++{
++  const char *m = getenv ("CUBRID_TLA_MUTANT");
++  return (m != NULL && strcmp (m, "compat_bump") == 0) ? 11.52f : disk_compatibility_level;
++}
+ 
+ /*
+  * rel_copy_version_string - version string of the product
+@@ -227,7 +233,7 @@ rel_copyright_body (void)
+ float
+ rel_disk_compatible (void)
+ {
+-  return disk_compatibility_level;
++  return rel_tla_level ();
+ }
+ 
+ 
+@@ -290,7 +296,7 @@ rel_get_disk_compatible (float db_level, REL_FIXUP_FUNCTION ** fixups)
+ 
+   func = NULL;
+ 
+-  if (disk_compatibility_level == db_level)
++  if (rel_tla_level () == db_level)
+     {
+       compat = REL_FULLY_COMPATIBLE;
+     }
+@@ -304,7 +310,7 @@ rel_get_disk_compatible (float db_level, REL_FIXUP_FUNCTION ** fixups)
+ 	  base_level = (float) (rule->base.major + (rule->base.minor / 10.0));
+ 	  apply_level = (float) (rule->apply.major + (rule->apply.minor / 10.0));
+ 
+-	  if (base_level == db_level && apply_level == disk_compatibility_level)
++	  if (base_level == db_level && apply_level == rel_tla_level ())
+ 	    {
+ 	      compat = rule->compatibility;
+ 	      func = rule->fix_function;
+diff --git a/src/transaction/log_append.cpp b/src/transaction/log_append.cpp
+index 4eaed6fc5e..5dba386e40 100644
+--- a/src/transaction/log_append.cpp
++++ b/src/transaction/log_append.cpp
+@@ -802,15 +802,38 @@ prior_lsa_gen_undoredo_record_from_crumbs (THREAD_ENTRY *thread_p, LOG_PRIOR_NOD
+ 
+ 	  if (ulength >= log_Zip_min_size_to_compress && rlength >= log_Zip_min_size_to_compress)
+ 	    {
+-	      const bool is_diffed = log_diff (rcvindex, ulength, undo_data, rlength, redo_data);
++	      int tla_ut, tla_uf, tla_rt, tla_rf;
++	      log_tla_class (ulength, undo_data, &tla_ut, &tla_uf);
++	      log_tla_class (rlength, redo_data, &tla_rt, &tla_rf);
++	      unsigned int tla_idu = log_tla_hash (ulength, undo_data);
++	      unsigned int tla_rh = log_tla_hash (rlength, redo_data);
++	      int tla_nzo = log_tla_nz_logdiff (ulength, undo_data, rlength, redo_data);
++	      const bool tla_upd = (rcvindex == RVHF_UPDATE || rcvindex == RVHF_UPDATE_NOTIFY_VACUUM);
++	      bool is_diffed;
++	      if (log_tla_mut ("base_writer"))
++		{
++		  log_tla_plain_xor (ulength, undo_data, rlength, redo_data);
++		  is_diffed = true;
++		}
++	      else
++		{
++		  is_diffed = log_diff (log_tla_mut ("no_rcv_check") ? RVHF_UPDATE : rcvindex, ulength, undo_data, rlength,
++					redo_data);
++		}
++	      int tla_nz = log_tla_nz (rlength, redo_data);
+ 
+ 	      is_undo_zip = log_zip (zip_undo, ulength, undo_data);
+ 	      is_redo_zip = log_zip (zip_redo, rlength, redo_data);
+ 
+-	      if (is_redo_zip && is_diffed)
++	      if (is_redo_zip && (is_diffed || log_tla_mut ("no_diffed_guard")))
+ 		{
+ 		  is_diff = true;
+ 		}
++	      log_tla_event ("a=W p=wr rcv=%d ut=%d uf=%d rt=%d rf=%d al=%d df=%d zip=%d uzip=%d idu=%u rh=%u nz=%d nzo=%d",
++			     tla_upd ? 1 : 0, tla_ut, tla_uf, tla_rt, tla_rf,
++			     ((tla_upd || log_tla_mut ("no_rcv_check")) && !log_tla_mut ("base_writer") && tla_ut != 2
++			      && tla_rt != 2) ? 1 : 0, is_diff ? 1 : 0, is_redo_zip ? 1 : 0, is_undo_zip ? 1 : 0, tla_idu,
++			     tla_rh, tla_nz, tla_nzo);
+ 	    }
+ 	  else
+ 	    {
+diff --git a/src/transaction/log_applier.c b/src/transaction/log_applier.c
+index 00c0684d38..85acf0f3a1 100644
+--- a/src/transaction/log_applier.c
++++ b/src/transaction/log_applier.c
+@@ -4650,13 +4650,29 @@ la_get_zipped_data (LOG_RCVINDEX rcvindex, char *undo_data, int undo_length, boo
+ 	  undo_length = undo_unzip_data->data_length;
+ 	  redo_length = redo_unzip_data->data_length;
+ 
+-	  (void) log_diff (rcvindex, undo_length, undo_unzip_data->log_data, redo_length, redo_unzip_data->log_data);
++{
++  int tla_t, tla_f;
++  const LOG_RCVINDEX tla_rc = log_tla_mut ("ha_no_rcvindex") ? RV_NOT_DEFINED : rcvindex;
++  const unsigned int tla_idu = log_tla_hash (undo_length, undo_unzip_data->log_data);
++  log_tla_class (undo_length, undo_unzip_data->log_data, &tla_t, &tla_f);
++  const bool tla_ok = log_diff (tla_rc, undo_length, undo_unzip_data->log_data, redo_length, redo_unzip_data->log_data);
++  log_tla_event ("a=R p=ha rc=%d idu=%u al=%d dh=%u", (tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) ? 1 : 0, tla_idu,
++		 ((tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) && tla_t != 2 && tla_ok) ? 1 : 0, log_tla_hash (redo_length, redo_unzip_data->log_data));
++}
+ 	}
+       else
+ 	{
+ 
+ 	  redo_length = redo_unzip_data->data_length;
+-	  (void) log_diff (rcvindex, undo_length, undo_data, redo_length, redo_unzip_data->log_data);
++{
++  int tla_t, tla_f;
++  const LOG_RCVINDEX tla_rc = log_tla_mut ("ha_no_rcvindex") ? RV_NOT_DEFINED : rcvindex;
++  const unsigned int tla_idu = log_tla_hash (undo_length, undo_data);
++  log_tla_class (undo_length, undo_data, &tla_t, &tla_f);
++  const bool tla_ok = log_diff (tla_rc, undo_length, undo_data, redo_length, redo_unzip_data->log_data);
++  log_tla_event ("a=R p=ha rc=%d idu=%u al=%d dh=%u", (tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) ? 1 : 0, tla_idu,
++		 ((tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) && tla_t != 2 && tla_ok) ? 1 : 0, log_tla_hash (redo_length, redo_unzip_data->log_data));
++}
+ 	}
+     }
+   else
+diff --git a/src/transaction/log_compress.c b/src/transaction/log_compress.c
+index 569619e50a..957fb8d48b 100644
+--- a/src/transaction/log_compress.c
++++ b/src/transaction/log_compress.c
+@@ -187,6 +187,7 @@ log_recdes_image_body_offset (LOG_ZIP_SIZE_T length, const void *data)
+     }
+ 
+   memcpy (&type, data, sizeof (INT16));
++  if (!log_tla_mut ("no_type_check"))
+   if (type != REC_HOME && type != REC_NEWHOME)
+     {
+       return -1;
+@@ -235,6 +236,12 @@ log_diff (LOG_RCVINDEX rcvindex, LOG_ZIP_SIZE_T undo_length, const void *undo_da
+       && (undo_offset = log_recdes_image_body_offset (undo_length, undo_data)) > 0)
+     {
+       redo_offset = log_recdes_image_body_offset (redo_length, redo_data);
++      if (redo_offset <= 0 && log_tla_mut ("no_refuse"))
++	{
++	  undo_offset = 0;
++	  redo_offset = 0;
++	}
++      else
+       if (redo_offset <= 0)
+ 	{
+ 	  /* the new record is not a home record: no body to XOR with */
+@@ -259,6 +266,120 @@ log_diff (LOG_RCVINDEX rcvindex, LOG_ZIP_SIZE_T undo_length, const void *undo_da
+   return true;
+ }
+ 
++/* TLA+ trace instrumentation (review of PR 8940 only) */
++#include <stdarg.h>
++#include <stdlib.h>
++#include <time.h>
++bool
++log_tla_mut (const char *name)
++{
++  static const char *m = NULL;
++  static bool read = false;
++  if (!read)
++    {
++      m = getenv ("CUBRID_TLA_MUTANT");
++      read = true;
++    }
++  return m != NULL && strcmp (m, name) == 0;
++}
++
++unsigned int
++log_tla_hash (LOG_ZIP_SIZE_T length, const void *data)
++{
++  unsigned int h = 2166136261u;
++  const unsigned char *p = (const unsigned char *) data;
++  for (LOG_ZIP_SIZE_T i = 0; i < length; i++)
++    {
++      h = (h ^ p[i]) * 16777619u;
++    }
++  return h & 0x3FFFFFFF;
++}
++
++void
++log_tla_class (LOG_ZIP_SIZE_T length, const void *data, int *t, int *f)
++{
++  INT16 type;
++  int bits;
++  *t = 2;
++  *f = 3;
++  if (length < (LOG_ZIP_SIZE_T) (sizeof (INT16) + OR_MVCC_REP_SIZE))
++    {
++      return;
++    }
++  memcpy (&type, data, sizeof (INT16));
++  if (!log_tla_mut ("no_type_check"))
++  if (type != REC_HOME && type != REC_NEWHOME)
++    {
++      return;
++    }
++  memcpy (&bits, (const char *) data + sizeof (INT16), OR_MVCC_REP_SIZE);
++  *t = (type == REC_HOME) ? 0 : 1;
++  *f = OR_HEADER_SIZE (&bits) / 8 - 1;
++}
++
++int
++log_tla_nz (LOG_ZIP_SIZE_T length, const void *data)
++{
++  int n = 0;
++  const unsigned char *p = (const unsigned char *) data;
++  for (LOG_ZIP_SIZE_T i = 0; i < length; i++)
++    {
++      n += (p[i] != 0);
++    }
++  return n;
++}
++
++int
++log_tla_nz_logdiff (LOG_ZIP_SIZE_T ulength, const void *u, LOG_ZIP_SIZE_T rlength, const void *r)
++{
++  int n = 0;
++  const unsigned char *pu = (const unsigned char *) u, *pr = (const unsigned char *) r;
++  for (LOG_ZIP_SIZE_T i = 0; i < rlength; i++)
++    {
++      n += ((i < ulength ? (pr[i] ^ pu[i]) : pr[i]) != 0);
++    }
++  return n;
++}
++
++void
++log_tla_event (const char *fmt, ...)
++{
++  static FILE *fp = NULL;
++  static bool opened = false;
++  char line[512];
++  struct timespec ts;
++  va_list ap;
++  if (!opened)
++    {
++      const char *path = getenv ("CUBRID_TLA_TRACE");
++      fp = (path != NULL) ? fopen (path, "a") : NULL;
++      opened = true;
++    }
++  if (fp == NULL)
++    {
++      return;
++    }
++  clock_gettime (CLOCK_MONOTONIC, &ts);
++  va_start (ap, fmt);
++  vsnprintf (line, sizeof (line), fmt, ap);
++  va_end (ap);
++  fprintf (fp, "TLATRACE seq=%lld%09ld %s\n", (long long) ts.tv_sec, ts.tv_nsec, line);
++  fflush (fp);
++}
++
++
++void
++log_tla_plain_xor (LOG_ZIP_SIZE_T ulength, const void *u, LOG_ZIP_SIZE_T rlength, void *r)
++{
++  const unsigned char *pu = (const unsigned char *) u;
++  unsigned char *pr = (unsigned char *) r;
++  LOG_ZIP_SIZE_T n = ulength < rlength ? ulength : rlength;
++  for (LOG_ZIP_SIZE_T i = 0; i < n; i++)
++    {
++      pr[i] ^= pu[i];
++    }
++}
++
+ /* log_zip_realloc_if_needed - re-alloc the internal buffer, if needed, and adjust members
+  *  return: true if operation succeeded regardless of whether the allocation was needed or not
+  *  log_zip(in/out): structure to allocate members of
+diff --git a/src/transaction/log_compress.h b/src/transaction/log_compress.h
+index 5e22ccba75..af711ec79a 100644
+--- a/src/transaction/log_compress.h
++++ b/src/transaction/log_compress.h
+@@ -77,4 +77,13 @@ extern bool log_unzip (LOG_ZIP * log_unzip, LOG_ZIP_SIZE_T length, const void *d
+ extern bool log_diff (LOG_RCVINDEX rcvindex, LOG_ZIP_SIZE_T undo_length, const void *undo_data,
+ 		      LOG_ZIP_SIZE_T redo_length, void *redo_data);
+ 
++/* TLA+ trace instrumentation (review of PR 8940 only) */
++extern bool log_tla_mut (const char *name);
++extern unsigned int log_tla_hash (LOG_ZIP_SIZE_T length, const void *data);
++extern void log_tla_class (LOG_ZIP_SIZE_T length, const void *data, int *t, int *f);
++extern int log_tla_nz (LOG_ZIP_SIZE_T length, const void *data);
++extern int log_tla_nz_logdiff (LOG_ZIP_SIZE_T ulength, const void *u, LOG_ZIP_SIZE_T rlength, const void *r);
++extern void log_tla_event (const char *fmt, ...);
++extern void log_tla_plain_xor (LOG_ZIP_SIZE_T ulength, const void *u, LOG_ZIP_SIZE_T rlength, void *r);
++
+ #endif /* _LOG_COMPRESS_H_ */
+diff --git a/src/transaction/log_manager.c b/src/transaction/log_manager.c
+index dc7846e1d3..d2af7af878 100644
+--- a/src/transaction/log_manager.c
++++ b/src/transaction/log_manager.c
+@@ -12530,7 +12530,15 @@ cdc_get_recdes (THREAD_ENTRY * thread_p, LOG_LSA * undo_lsa, RECDES * undo_recde
+ 		if (is_diff)
+ 		  {
+ 		    undo_length = tmp_undo_recdes.length + sizeof (tmp_undo_recdes.type);
+-		    (void) log_diff (rcvindex, undo_length, undo_data, redo_length, redo_data);
++{
++  int tla_t, tla_f;
++  const LOG_RCVINDEX tla_rc = log_tla_mut ("cdc_no_rcvindex") ? RV_NOT_DEFINED : rcvindex;
++  const unsigned int tla_idu = log_tla_hash (undo_length, undo_data);
++  log_tla_class (undo_length, undo_data, &tla_t, &tla_f);
++  const bool tla_ok = log_diff (tla_rc, undo_length, undo_data, redo_length, redo_data);
++  log_tla_event ("a=R p=cdc rc=%d idu=%u al=%d dh=%u", (tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) ? 1 : 0, tla_idu,
++		 ((tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) && tla_t != 2 && tla_ok) ? 1 : 0, log_tla_hash (redo_length, redo_data));
++}
+ 		  }
+ 
+ 		redo_recdes->type = *(INT16 *) redo_data;
+@@ -12760,7 +12768,15 @@ cdc_get_recdes (THREAD_ENTRY * thread_p, LOG_LSA * undo_lsa, RECDES * undo_recde
+ 		  {
+ 		    undo_length = tmp_undo_recdes.length + sizeof (tmp_undo_recdes.type);
+ 
+-		    (void) log_diff (rcvindex, undo_length, undo_data, redo_length, redo_data);
++{
++  int tla_t, tla_f;
++  const LOG_RCVINDEX tla_rc = log_tla_mut ("cdc_no_rcvindex") ? RV_NOT_DEFINED : rcvindex;
++  const unsigned int tla_idu = log_tla_hash (undo_length, undo_data);
++  log_tla_class (undo_length, undo_data, &tla_t, &tla_f);
++  const bool tla_ok = log_diff (tla_rc, undo_length, undo_data, redo_length, redo_data);
++  log_tla_event ("a=R p=cdc rc=%d idu=%u al=%d dh=%u", (tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) ? 1 : 0, tla_idu,
++		 ((tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) && tla_t != 2 && tla_ok) ? 1 : 0, log_tla_hash (redo_length, redo_data));
++}
+ 		  }
+ 
+ 
+diff --git a/src/transaction/log_recovery.c b/src/transaction/log_recovery.c
+index 9116d96828..0015edb249 100644
+--- a/src/transaction/log_recovery.c
++++ b/src/transaction/log_recovery.c
+@@ -743,7 +743,15 @@ log_rv_get_unzip_and_diff_redo_log_data (THREAD_ENTRY * thread_p, log_reader & l
+     {
+       if (undo_length > 0 && undo_data != nullptr)
+ 	{
+-	  (void) log_diff (rcvindex, undo_length, undo_data, redo_unzip.data_length, redo_unzip.log_data);
++{
++  int tla_t, tla_f;
++  const LOG_RCVINDEX tla_rc = log_tla_mut ("rcv_no_rcvindex") ? RV_NOT_DEFINED : rcvindex;
++  const unsigned int tla_idu = log_tla_hash (undo_length, undo_data);
++  log_tla_class (undo_length, undo_data, &tla_t, &tla_f);
++  const bool tla_ok = log_diff (tla_rc, undo_length, undo_data, redo_unzip.data_length, redo_unzip.log_data);
++  log_tla_event ("a=R p=rcv rc=%d idu=%u al=%d dh=%u", (tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) ? 1 : 0, tla_idu,
++		 ((tla_rc == RVHF_UPDATE || tla_rc == RVHF_UPDATE_NOTIFY_VACUUM) && tla_t != 2 && tla_ok) ? 1 : 0, log_tla_hash (redo_unzip.data_length, redo_unzip.log_data));
++}
+ 	}
+     }
+   // *INDENT-OFF*

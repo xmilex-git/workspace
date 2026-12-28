@@ -1,0 +1,25 @@
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2217003 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2217011 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2217015 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2217013 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2218336 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2218385 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2218384 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/runtime/dml.sh: line 14: 2218963 Killed                  timeout -s KILL 0.$((RANDOM % 9 + 1)) csql -u dba -i w$2.sql rdb >> w$2.out 2>&1
+dml 2 loops=10
+dml 1 loops=10
+dml 3 loops=10
+dml 4 loops=10
+ddl loops=5
+=== <Result of SELECT Command in Line 1> ===
+              count(*)
+======================
+                 65333
+=== <Result of SELECT Command in Line 2> ===
+  'misrouted'                              n
+============================================
+  'misrouted'                              0
+ERRORS:
+      5 ERROR: Operation would have caused one or more unique constraint violations. INDEX ux_v(B+tree: N|N|N) ON CLAS
+      5 
+0

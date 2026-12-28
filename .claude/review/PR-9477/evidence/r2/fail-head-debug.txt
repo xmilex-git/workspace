@@ -1,0 +1,18 @@
+N=1 [insert into fc(id,pid) values(10,999)] -> ERROR: Out of virtual memory: unable to allocate 548 memory bytes.  rows: 1	1 
+N=2 [insert into fc(id,pid) values(10,999)] -> ERROR: Out of virtual memory: unable to allocate 548 memory bytes.  rows: 1	1 
+N=3 [insert into fc(id,pid) values(10,999)] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=4 [insert into fc(id,pid) values(10,999)] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=5 [insert into fc(id,pid) values(10,999)] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=1 [update fc set pid=999 where id=1] -> ERROR: Out of virtual memory: unable to allocate 548 memory bytes.  rows: 1	1 
+N=2 [update fc set pid=999 where id=1] -> ERROR: Out of virtual memory: unable to allocate 548 memory bytes.  rows: 1	1 
+N=3 [update fc set pid=999 where id=1] -> ERROR: Out of virtual memory: unable to allocate 548 memory bytes.  rows: 1	1 
+N=4 [update fc set pid=999 where id=1] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=5 [update fc set pid=999 where id=1] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=6 [update fc set pid=999 where id=1] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=7 [update fc set pid=999 where id=1] -> ERROR: The constraint of the foreign key 'ffk' is invalid, due to value '999'.  rows: 1	1 
+N=1 [update fc set c2=7 where id=1] -> ERROR: Out of virtual memory: unable to allocate 548 memory bytes.  rows: 1	1 
+N=2 [update fc set c2=7 where id=1] -> 1 row affected. (0.098272 sec) Committed. (0.000011 sec)   rows: 1	1 
+N=3 [update fc set c2=7 where id=1] -> 1 row affected. (0.109055 sec) Committed. (0.000012 sec)   rows: 1	1 
+N=4 [update fc set c2=7 where id=1] -> 1 row affected. (0.084235 sec) Committed. (0.000010 sec)   rows: 1	1 
+N=5 [update fc set c2=7 where id=1] -> 1 row affected. (0.075737 sec) Committed. (0.000010 sec)   rows: 1	1 
+N=6 [update fc set c2=7 where id=1] -> 1 row affected. (0.109648 sec) Committed. (0.000009 sec)   rows: 1	1 

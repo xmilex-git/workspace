@@ -1,0 +1,227 @@
+
+=== <Result of SELECT Command in Line 1> ===
+
+  'P1 jira q1 expect row2'
+======================
+  'P1 jira q1 expect row2'
+
+1 row selected. (0.000974 sec) Committed. (0.000023 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+  sci                            id
+===================================
+  'ABC'                           2
+
+1 row selected. (0.001722 sec) Committed. (0.000017 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  'P2 bin col, ci literal collate: expect row2'
+======================
+  'P2 bin col, ci literal collate: expect row2'
+
+1 row selected. (0.000301 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+  sb                             id
+===================================
+  'ABC'                           2
+
+1 row selected. (0.000936 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  'P2b twin'          
+======================
+  'P2b twin'          
+
+1 row selected. (0.000281 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+  sb                             id
+===================================
+  'ABC'                           2
+
+1 row selected. (0.000960 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  'P3 bin col trailing space: = abc and length 4'
+======================
+  'P3 bin col trailing space: = abc and length 4'
+
+1 row selected. (0.000263 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 8> ===
+
+There are no results.
+0 row selected. (0.000842 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  'P3b twin'          
+======================
+  'P3b twin'          
+
+1 row selected. (0.000247 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+There are no results.
+0 row selected. (0.000839 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 11> ===
+
+  'P3c compare value' 
+======================
+  'P3c compare value' 
+
+1 row selected. (0.000247 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+  ('abc'='abc ')  ('abc'='abc ')
+================================
+               1               1
+
+1 row selected. (0.000309 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 13> ===
+
+  'P4 ci col = ci col of other collation (bin) in other table'
+======================
+  'P4 ci col = ci col of other collation (bin) in other table'
+
+1 row selected. (0.000227 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 14> ===
+
+           id           id
+==========================
+            1            1
+            1            2
+            2            1
+            2            2
+            3            1
+            3            2
+
+6 rows selected. (0.001378 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 15> ===
+
+  'P4b twin'          
+======================
+  'P4b twin'          
+
+1 row selected. (0.000251 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 16> ===
+
+           id           id
+==========================
+            1            1
+            1            2
+            2            1
+            2            2
+            3            1
+            3            2
+
+6 rows selected. (0.001126 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 17> ===
+
+  'P5 derived ci col joined to bin col'
+======================
+  'P5 derived ci col joined to bin col'
+
+1 row selected. (0.000238 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 18> ===
+
+           id           id
+==========================
+            1            1
+            1            2
+            2            1
+            2            2
+            3            1
+            3            2
+
+6 rows selected. (0.001196 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 19> ===
+
+  'P5b twin'          
+======================
+  'P5b twin'          
+
+1 row selected. (0.000242 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 20> ===
+
+           id           id
+==========================
+            1            1
+            1            2
+            2            1
+            2            2
+            3            1
+            3            2
+
+6 rows selected. (0.001229 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 21> ===
+
+  'P6 derived ci then hex outer'
+======================
+  'P6 derived ci then hex outer'
+
+1 row selected. (0.000243 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 22> ===
+
+  sci                            id
+===================================
+  'ABC'                           2
+
+1 row selected. (0.000931 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 23> ===
+
+  'P7 ci col = bin literal collate'
+======================
+  'P7 ci col = bin literal collate'
+
+1 row selected. (0.000234 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 24> ===
+
+  sci                            id
+===================================
+  'abc'                           1
+
+1 row selected. (0.000853 sec) Committed. (0.000011 sec) 
+
+=== <Result of SELECT Command in Line 25> ===
+
+  'P8 same-collation join propagation'
+======================
+  'P8 same-collation join propagation'
+
+1 row selected. (0.000248 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 26> ===
+
+           id           id
+==========================
+            1            1
+            1            2
+            2            1
+            2            2
+            3            1
+            3            2
+
+6 rows selected. (0.001024 sec) Committed. (0.000011 sec) 

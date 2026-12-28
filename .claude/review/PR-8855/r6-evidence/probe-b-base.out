@@ -1,0 +1,315 @@
+
+=== Plan Dump ===
+
+plan simple (opt level 257)
+
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 2> ===
+
+  'B1 derived hex'    
+======================
+  'B1 derived hex'    
+
+1 row selected. (0.000792 sec) Committed. (0.000017 sec) 
+Execute OK. (0.000714 sec) Committed. (0.000011 sec) 
+
+Query plan:
+
+ Index scan(dba.t_ch d, pk_t_ch_id)
+ skip ORDER BY
+
+=== <Result of SELECT Command in Line 2> ===
+
+There are no results.
+0 row selected. (0.001296 sec) Committed. (0.000009 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 3> ===
+
+  'B2 derived join same type'
+======================
+  'B2 derived join same type'
+
+1 row selected. (0.000195 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000492 sec) Committed. (0.000010 sec) 
+
+Query plan:
+
+ Sort(order by)
+    Nested loops
+        Sequential scan(dba.t_ch d)
+        Sequential scan(dba.t_j j)
+
+=== <Result of SELECT Command in Line 3> ===
+
+           id           id
+==========================
+            1           10
+            1           20
+            1           40
+            2           10
+            2           20
+            2           40
+            3           10
+            3           20
+            3           40
+            4           10
+            4           20
+            4           40
+
+12 rows selected. (0.001180 sec) Committed. (0.000010 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 4> ===
+
+  'B3 derived join bin'
+======================
+  'B3 derived join bin'
+
+1 row selected. (0.000170 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000384 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sort(order by)
+    Nested loops
+        Sequential scan(dba.t_ch d)
+        Sequential scan(dba.t_j j)
+
+=== <Result of SELECT Command in Line 4> ===
+
+           id           id
+==========================
+            1           10
+            1           20
+            1           40
+            2           10
+            2           20
+            2           40
+            3           10
+            3           20
+            3           40
+            4           10
+            4           20
+            4           40
+
+12 rows selected. (0.000869 sec) Committed. (0.000009 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 5> ===
+
+  'B4 derived outer select'
+======================
+  'B4 derived outer select'
+
+1 row selected. (0.000166 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000418 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Index scan(dba.t_ch d, pk_t_ch_id (desc_index))
+ skip ORDER BY
+
+=== <Result of SELECT Command in Line 5> ===
+
+           id  c4                     hex(d.c4)            d.c4||'|'           
+===============================================================================
+            4  'Abc '                '416263'              'Abc |'             
+            3  'abc '                '616263'              'abc |'             
+            2  'ABC '                '414243'              'ABC |'             
+            1  'abc '                '616263'              'abc |'             
+
+4 rows selected. (0.000803 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 6> ===
+
+  'B5 derived no_merge'
+======================
+  'B5 derived no_merge'
+
+1 row selected. (0.000162 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000356 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dba.t_ch dba.t_ch)
+
+Query plan:
+
+ Sort(order by)
+    Sequential scan(d)
+
+=== <Result of SELECT Command in Line 6> ===
+
+           id   hex(d.c4)          
+===================================
+            2  '414243'            
+
+1 row selected. (0.000809 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 7> ===
+
+  'B6 derived join hex'
+======================
+  'B6 derived join hex'
+
+1 row selected. (0.000163 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000452 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dba.t_ch dba.t_ch)
+
+Query plan:
+
+ Sort(order by)
+    Nested loops
+        Sequential scan(d)
+        Sequential scan(dba.t_j j)
+
+=== <Result of SELECT Command in Line 7> ===
+
+There are no results.
+0 row selected. (0.001100 sec) Committed. (0.000009 sec) 
+
+In the command from line 8,
+
+ERROR: Incorrect number of values given. 1 values were given but 0 values are required.
+
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 8> ===
+
+  'B7 view'           
+======================
+  'B7 view'           
+
+1 row selected. (0.000177 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000606 sec) Committed. (0.000012 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 9> ===
+
+  'B8 derived limit join c8'
+======================
+  'B8 derived limit join c8'
+
+1 row selected. (0.000268 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000535 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dba.t_ch dba.t_ch)
+
+Query plan:
+
+ Sort(order by)
+    Nested loops
+        Sequential scan(d)
+        Sequential scan(dba.t_ch x)
+
+=== <Result of SELECT Command in Line 9> ===
+
+           id           id
+==========================
+            1            1
+            1            2
+            1            4
+            2            1
+            2            2
+            2            4
+            3            1
+            3            2
+            3            4
+            4            1
+            4            2
+            4            4
+
+12 rows selected. (0.001006 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 10> ===
+
+  'B9 union'          
+======================
+  'B9 union'          
+
+1 row selected. (0.000167 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000297 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dba.t_ch dba.t_ch)
+
+Query plan:
+
+ Sequential scan(dba.t_j dba.t_j)
+
+=== <Result of SELECT Command in Line 10> ===
+
+           id  c4                  
+===================================
+           40  'abc '              
+           20  'ABC '              
+           10  'abc '              
+            4  'Abc '              
+            3  'abc '              
+            2  'ABC '              
+            1  'abc '              
+
+7 rows selected. (0.000716 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sequential scan(dual dual)
+
+=== <Result of SELECT Command in Line 11> ===
+
+  'B10 cte'           
+======================
+  'B10 cte'           
+
+1 row selected. (0.000176 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000441 sec) Committed. (0.000008 sec) 
+
+Query plan:
+
+ Sort(order by)
+    Nested loops
+        Sequential scan(dba.t_ch c)
+        Sequential scan(dba.t_j j)
+
+=== <Result of SELECT Command in Line 11> ===
+
+There are no results.
+0 row selected. (0.000975 sec) Committed. (0.000009 sec) 

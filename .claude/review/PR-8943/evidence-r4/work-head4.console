@@ -1,0 +1,10 @@
+@ cubrid server status
+ Server r8943tla (rel 11.5.0, pid 686977)
+---------------------------------------------------------------------------
+Start object loading.
+Total 0 object(s) inserted, 0 object(s) failed.
+loaddb exit=0
+archives=3 -1433=1 -1434=1 -1435=1 -1436=0
+++ cubrid master is not running.
+---------------------------------------------------------------------------
+trace events: 0

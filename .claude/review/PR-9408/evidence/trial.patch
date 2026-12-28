@@ -1,0 +1,101 @@
+diff --git a/src/query/expr_batch.c b/src/query/expr_batch.c
+index b0a7310135..cd38bfb719 100644
+--- a/src/query/expr_batch.c
++++ b/src/query/expr_batch.c
+@@ -4848,7 +4848,7 @@ eb_num_leaf_constant (EB_LEAF * leaf, const DB_VALUE * k, int col_scale)
+   NUMERIC_AGG_EXPR_VAL nv;
+   __int128 kv, p10;
+   int d;
+-  bool ok;
++  bool ok, sticky = false;
+ 
+   if (!expr_numeric_cmp_const_ok (k))
+     {
+@@ -4857,6 +4857,27 @@ eb_num_leaf_constant (EB_LEAF * leaf, const DB_VALUE * k, int col_scale)
+     }
+   ok = (DB_VALUE_DOMAIN_TYPE (k) == DB_TYPE_NUMERIC) ? numeric_agg_expr_from_dbv (k, &nv)
+     : numeric_agg_expr_from_int_dbv (k, &nv);
++  if (!ok && DB_VALUE_DOMAIN_TYPE (k) == DB_TYPE_NUMERIC && !DB_IS_NULL (k))
++    {
++      /* review trial: 39 or 40 digits beyond the word domain: the last two digits only decide "exact or not" */
++      const unsigned char *buf = (const unsigned char *) db_locate_numeric (k);
++      uint128_t coef = 0;
++      unsigned int rem = 0;
++      int b;
++
++      for (b = 0; b < DB_NUMERIC_BUF_SIZE; b++)
++	{
++	  unsigned int cur = rem * 256 + buf[b];
++
++	  coef = (coef << 8) | (cur / 100);
++	  rem = cur % 100;
++	}
++      nv.coefficient = coef;
++      nv.scale = db_get_numeric_scale (k, NULL) - 2;
++      nv.is_negative = DB_VALUE_NUMERIC_IS_VALUE_NEGATIVE (k);
++      sticky = (rem != 0);
++      ok = true;
++    }
+   if (!ok)
+     {
+       return EXPR_BATCH_FALLBACK;
+@@ -4871,7 +4892,7 @@ eb_num_leaf_constant (EB_LEAF * leaf, const DB_VALUE * k, int col_scale)
+       /* a scale the table does not shift by (no stored NUMERIC has one) */
+       return EXPR_BATCH_FALLBACK;
+     }
+-  if (d >= 0)
++  if (d > 0 || (d == 0 && !sticky))
+     {
+       /* no column value reaches 10^38: |K| * 10^d is beyond every one of them from |K| >= 10^(38 - d) */
+       if (nv.coefficient != 0 && nv.coefficient >= numeric_pow10_u128.value[NUMERIC_POW10_U128_MAX - d])
+@@ -4913,14 +4934,14 @@ eb_num_leaf_constant (EB_LEAF * leaf, const DB_VALUE * k, int col_scale)
+ 	r = -r;
+       }
+ 
+-    if (r < 0)
++    if (r < 0 || (sticky && nv.is_negative))
+       {
+ 	/* C division truncates: floor it */
+ 	q -= 1;
+ 	r += p10;
+       }
+     leaf->k.n = q;
+-    if (r == 0)
++    if (r == 0 && !sticky)
+       {
+ 	return NO_ERROR;
+       }
+diff --git a/src/query/expr_compile.c b/src/query/expr_compile.c
+index 6845e4345d..eba775e994 100644
+--- a/src/query/expr_compile.c
++++ b/src/query/expr_compile.c
+@@ -4499,25 +4499,16 @@ static bool
+ expr_scan_side_once_info (const EXPR_PRED * root, const EXPR_PRED * pred, bool is_rhs, EXPR_RAW_LEAF_INFO * out)
+ {
+   const EXPR_PROG *prog = root->prog;
+-  int start, end, i;
++  const EXPR_RUNS_WHAT what = { EXPR_RUNS_QUERY, NULL };
++  int start, end;
+ 
+-  if (prog == NULL || !(is_rhs ? pred->rhs_once : pred->lhs_once))
++  if (prog == NULL || !(is_rhs ? pred->rhs_once : pred->lhs_once)
++      || expr_regu_runs (is_rhs ? pred->fetch_rhs : pred->fetch_lhs, &what))
+     {
+       return false;
+     }
+   start = is_rhs ? pred->rhs_start : pred->lhs_start;
+   end = start + (is_rhs ? pred->rhs_n : pred->lhs_n);
+-  if (out->fast_type == DB_TYPE_NUMERIC && prog->steps[end - 1].kernel_id != EXPR_KID_cast
+-      && prog->steps[end - 1].kernel_id != EXPR_KID_cast_strict)
+-    {
+-      for (i = start; i < end; i++)
+-	{
+-	  if (prog->steps[i].kernel_id == EXPR_KID_div_numeric_float)
+-	    {
+-	      return false;
+-	    }
+-	}
+-    }
+   out->k_cell = is_rhs ? pred->arg2p : pred->arg1p;
+   out->k_cell_start = start;
+   out->k_cell_end = end;

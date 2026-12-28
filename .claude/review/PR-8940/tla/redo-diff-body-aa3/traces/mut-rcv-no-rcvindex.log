@@ -1,0 +1,65 @@
+TLATRACE seq=81448533251893 a=W p=wr rcv=1 ut=2 uf=3 rt=0 rf=0 al=0 df=1 zip=1 uzip=1 idu=971243563 rh=810978810 nz=797 nzo=797
+TLATRACE seq=81448533419801 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=0 al=1 df=1 zip=1 uzip=1 idu=810978810 rh=361030586 nz=11 nzo=8
+TLATRACE seq=81448541265669 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=0 al=1 df=1 zip=1 uzip=1 idu=361030586 rh=885226330 nz=12 nzo=9
+TLATRACE seq=81448543799941 a=W p=wr rcv=1 ut=0 uf=1 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=966135018 rh=64467491 nz=15 nzo=190
+TLATRACE seq=81448543883879 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=0 al=1 df=1 zip=1 uzip=1 idu=885226330 rh=19471151 nz=5 nzo=2
+TLATRACE seq=81448601324739 a=W p=wr rcv=1 ut=0 uf=1 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=418126307 rh=546490786 nz=104 nzo=1017
+TLATRACE seq=81448601388851 a=W p=wr rcv=1 ut=0 uf=1 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=473987062 rh=704902243 nz=109 nzo=1015
+TLATRACE seq=81448601425407 a=W p=wr rcv=1 ut=0 uf=1 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=1065303738 rh=1009003843 nz=110 nzo=1014
+TLATRACE seq=81448601461338 a=W p=wr rcv=1 ut=0 uf=1 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=1059762109 rh=943644564 nz=113 nzo=1007
+TLATRACE seq=81448601496727 a=W p=wr rcv=1 ut=0 uf=1 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=537603833 rh=200941389 nz=105 nzo=1006
+TLATRACE seq=81448604392164 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=908670918 rh=1040500960 nz=106 nzo=103
+TLATRACE seq=81448604445750 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=420129576 rh=685888094 nz=102 nzo=99
+TLATRACE seq=81448604480463 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=526460373 rh=216355803 nz=106 nzo=103
+TLATRACE seq=81448604515071 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=579198328 rh=702792272 nz=106 nzo=103
+TLATRACE seq=81448604549507 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=115224906 rh=445064676 nz=106 nzo=103
+TLATRACE seq=81456105946410 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=792047420 rh=166642068 nz=110 nzo=1017
+TLATRACE seq=81456106028663 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=621613642 rh=98652285 nz=107 nzo=1023
+TLATRACE seq=81456106069279 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=417560687 rh=950453306 nz=99 nzo=1026
+TLATRACE seq=81456106110854 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=26774868 rh=46145083 nz=102 nzo=1014
+TLATRACE seq=81456106150085 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=41377704 rh=39450367 nz=104 nzo=1027
+TLATRACE seq=81462011562312 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=548931733 rh=1012231870 nz=901 nzo=125
+TLATRACE seq=81462011667748 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=897507920 rh=11708138 nz=906 nzo=126
+TLATRACE seq=81462011735461 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=708313179 rh=464140118 nz=912 nzo=124
+TLATRACE seq=81462011800306 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=889299498 rh=561478495 nz=900 nzo=123
+TLATRACE seq=81462011868339 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=487270638 rh=992869782 nz=906 nzo=129
+TLATRACE seq=81464077877161 a=R p=cdc rc=1 idu=41377704 al=1 dh=39450367
+TLATRACE seq=81464077953759 a=R p=cdc rc=1 idu=26774868 al=1 dh=46145083
+TLATRACE seq=81464077993195 a=R p=cdc rc=1 idu=417560687 al=1 dh=950453306
+TLATRACE seq=81464078038573 a=R p=cdc rc=1 idu=621613642 al=1 dh=98652285
+TLATRACE seq=81464078080674 a=R p=cdc rc=1 idu=792047420 al=1 dh=166642068
+TLATRACE seq=81464109893748 a=R p=cdc rc=1 idu=487270638 al=1 dh=992869782
+TLATRACE seq=81464109965464 a=R p=cdc rc=1 idu=889299498 al=1 dh=561478495
+TLATRACE seq=81464110011795 a=R p=cdc rc=1 idu=708313179 al=1 dh=464140118
+TLATRACE seq=81464110049823 a=R p=cdc rc=1 idu=897507920 al=1 dh=11708138
+TLATRACE seq=81464110087371 a=R p=cdc rc=1 idu=548931733 al=1 dh=1012231870
+TLATRACE seq=81470010767081 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=285806012 rh=905459271 nz=106 nzo=999
+TLATRACE seq=81470010837180 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=643538772 rh=514272834 nz=108 nzo=1009
+TLATRACE seq=81470010882351 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=0 idu=782333944 rh=56630330 nz=109 nzo=1006
+TLATRACE seq=81470010917083 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=550989497 rh=742090714 nz=108 nzo=1002
+TLATRACE seq=81470010951585 a=W p=wr rcv=1 ut=0 uf=0 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=325163052 rh=172850336 nz=105 nzo=1010
+TLATRACE seq=81470014504525 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=890626499 rh=61887575 nz=749 nzo=746
+TLATRACE seq=81470014586269 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=439491056 rh=111537815 nz=741 nzo=738
+TLATRACE seq=81470014644759 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=136686583 rh=20117983 nz=743 nzo=740
+TLATRACE seq=81470014702157 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=1035902934 rh=1073616294 nz=744 nzo=741
+TLATRACE seq=81470014760599 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=410717839 rh=433053970 nz=746 nzo=743
+TLATRACE seq=81470066845108 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=1023016183 rh=605942280 nz=106 nzo=103
+TLATRACE seq=81470066904841 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=771668063 rh=539887734 nz=109 nzo=106
+TLATRACE seq=81470066941211 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=820738095 rh=515480089 nz=107 nzo=104
+TLATRACE seq=81470066976362 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=598721806 rh=155748802 nz=107 nzo=104
+TLATRACE seq=81470067018333 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=861115946 rh=741143444 nz=105 nzo=102
+TLATRACE seq=81470069176228 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=583926061 rh=584191693 nz=906 nzo=902
+TLATRACE seq=81470069271937 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=785278228 rh=62933903 nz=907 nzo=903
+TLATRACE seq=81470069335947 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=827552833 rh=979580354 nz=894 nzo=890
+TLATRACE seq=81470069396383 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=316512040 rh=386076884 nz=897 nzo=893
+TLATRACE seq=81470069456592 a=W p=wr rcv=1 ut=0 uf=2 rt=0 rf=2 al=1 df=1 zip=1 uzip=1 idu=768504552 rh=1027241774 nz=912 nzo=908
+TLATRACE seq=81470880624721 a=R p=rcv rc=0 idu=285806012 al=0 dh=408930550
+TLATRACE seq=81470880664424 a=R p=rcv rc=0 idu=643538772 al=0 dh=592547067
+TLATRACE seq=81470880674098 a=R p=rcv rc=0 idu=782333944 al=0 dh=736765831
+TLATRACE seq=81470880682053 a=R p=rcv rc=0 idu=550989497 al=0 dh=1050815303
+TLATRACE seq=81470880696448 a=R p=rcv rc=0 idu=325163052 al=0 dh=99936061
+TLATRACE seq=81470880704194 a=R p=rcv rc=0 idu=890626499 al=0 dh=598604221
+TLATRACE seq=81470880711564 a=R p=rcv rc=0 idu=439491056 al=0 dh=784733583
+TLATRACE seq=81470880718580 a=R p=rcv rc=0 idu=136686583 al=0 dh=637330676
+TLATRACE seq=81470880725714 a=R p=rcv rc=0 idu=1035902934 al=0 dh=613086448
+TLATRACE seq=81470880733080 a=R p=rcv rc=0 idu=410717839 al=0 dh=321666119

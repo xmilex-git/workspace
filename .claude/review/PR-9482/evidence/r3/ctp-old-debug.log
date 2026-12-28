@@ -1,0 +1,54 @@
+[ctp-run] disk available at out parent: 632 GB
+[ctp-run] install conf: cubrid.conf=factory@origin/develop,cubrid_broker.conf=factory@origin/develop
+[ctp-run] shard count: 1 (subset run; pass --shards N to split a large subset)
+[ctp-run] testcases: develop @ tc/pr-9482 (e0c0c4597ae1) -> /home/cubrid/ctp-run-out/workspace/tc-worktrees/cubrid-testcases-private-ex/tc_pr-9482
+[ctp-run] provenance: install=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9482/r3/old-debug install-conf=cubrid.conf=factory@origin/develop,cubrid_broker.conf=factory@origin/develop image=docker.io/cubridci/cubridci@sha256:16034cb1f0965880f62b8b95477c7a6bf6561e28701cfb9c01dbef7131830608 ctp=ecbf5a6 testcases=cubrid-testcases-private-ex@tc/pr-9482(e0c0c4597ae1) suite=shell shards=1 ref-src=--pr 9482 volatile=/home/cubrid-testcases-private-ex,/home/CUBRID_DB,/home/CUBRID/databases pinned=data_buffer_size=512M,parallelism=4,max_parallel_workers=100 plan=lpt
+[ctp-run] colocate: no registry found (bundled colocate.tsv absent); no constraints.
+[ctp-run] weights: bundled table is sql-only; count-based for suite 'shell'.
+[ctp-run] discovering units under /home/cubrid/ctp-run-out/workspace/tc-worktrees/cubrid-testcases-private-ex/tc_pr-9482/shell ...
+[ctp-run] subset: 1 path(s) -> 1 of 4534 case(s)
+[ctp-run] validating split over 1 surviving .sql (each must be claimed by exactly one shard) ...
+[ctp-run] split valid: all 1 surviving .sql alive in exactly one shard.
+[ctp-run] plan written to /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732 (assignment.tsv, units.tsv, plan.tsv, shard_*/{exclusions.txt,assigned_cases.txt})
+[ctp-run] split summary:
+  global .sql:        1
+  base-excluded .sql: 0
+  surviving .sql:     1
+  units:              1  (mode: cases-dir, weight: count)
+  colocate:           0 dir(s), 0 multi-dir group(s) pinned  (keep-whole active only with --by-case)
+  shards:             1
+  env passthrough (fixed): CUBRID CTP_HOME CUBRID_DATABASES WORKDIR TEST_REPORT TZ LC_ALL TEST_SCENARIO TEST_EXCLUDE
+  env passthrough (--env, 0): <none>
+  volatile:           /home/cubrid-testcases-private-ex /home/CUBRID_DB /home/CUBRID/databases
+  pinned params:      data_buffer_size=512M parallelism=4 max_parallel_workers=100
+  plan:               lpt
+  shard   sql        weight
+  0       1          1
+[ctp-run] core capture: bind-mounting each shard's cores/ over '/data/core' (pattern '/data/core/core.%e.%p.%h.%t').
+[ctp-run] locale: shell gets no prebuilt locale lib (its cases rebuild locales); shards run make_locale.
+[ctp-run] shard 0: building working copies under /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732/shard_0 ...
+[ctp-run] shard 0: 9 helper dir(s) shipped alongside the cases.
+[ctp-run] shard 0: 1 case file(s) materialized (assigned 1).
+[ctp-run] shard 0: launching container ctprun_20261224T114040Z-3235732_0 (image docker.io/cubridci/cubridci@sha256:16034cb1f0965880f62b8b95477c7a6bf6561e28701cfb9c01dbef7131830608, ctp.sh shell) ...
+[ctp-run] hang watchdog on: a shard silent for 400s is stopped after its stacks are saved (CTP_HANG_SECS).
+[ctp-run] abort-on-core watchdog started (pid 3239527, poll 5s, disk floor 30GB).
+[ctp-run] waiting on shard 0 (ctprun_20261224T114040Z-3235732_0) ...
+[ctp-run] ABORT-ON-CORE: core dump detected: /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732/shard_0/cores/core.transaction.2258.941378784dba.1798112568 — stopping all shard containers.
+[ctp-run] shard 0 finished rc=137
+[ctp-run] ERROR: shard 0: 1 core dump(s) preserved in /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732/shard_0/cores
+[ctp-run] ==================== AGGREGATE ====================
+  shard   rc       fail     success  total    cores    expected
+  0       137      0        0        0        1        1 CRASHED,CORE,TOTAL!=EXPECTED
+  ALL     -        0        0        0        1        1
+[ctp-run] WARN: executed=0 != assigned=1 (macro/skip exclusions; not a split error)
+[ctp-run] ERROR: INVARIANT VIOLATED: nothing executed at all
+[ctp-run] ERROR: run ABORTED by the core watchdog: core dump detected: /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732/shard_0/cores/core.transaction.2258.941378784dba.1798112568
+[ctp-run] ERROR: shard results below are PARTIAL (containers were stopped mid-run).
+[ctp-run] ERROR: one or more shards crashed.
+[ctp-run] ERROR: 1 core dump(s) captured (see shard_*/cores/).
+[ctp-run] ERROR: RESULT: FAILED
+[ctp-run] webconsole merge skipped (suite 'shell' has no sql/result schedule layout).
+[ctp-run] pruned shard working copies: /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732 1.4G -> 468K (evidence kept: console.log, out/, reports/, cores/).
+[ctp-run] timing: no shard timing (details: /home/cubrid/ctp-run-out/workspace/shell-20261224T114040Z-3235732/timing.txt)
+error: recipe `ctp` failed with exit code 1
+old-debug exit 1

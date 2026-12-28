@@ -1,0 +1,6 @@
+Time: 12/08/26 16:13:31.033 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6348  CODE = -1434, Tran = 0, CLIENT = :(0), EID = 694
+Log archives cannot be removed: transaction (index 2, DBA@ilhansong_data3|1340559, program loaddb) has not committed, and they are needed to roll it back. It keeps 2 archive(s) (41910272 bytes) beyond log_max_archives.
+Time: 12/08/26 16:14:31.036 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6359  CODE = -1435, Tran = 0, CLIENT = :(0), EID = 22740
+Abort of transaction (index 2, DBA@ilhansong_data3|1340559, program loaddb) is requested: it keeps 2 log archive(s) (41910272 bytes) beyond log_max_archives from being removed, and the log archives take 41910272 bytes, more than log_archive_max_total_size (31457280 bytes).
+Time: 12/08/26 16:14:31.090 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6394  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 22754
+Log archives take 796295168 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.

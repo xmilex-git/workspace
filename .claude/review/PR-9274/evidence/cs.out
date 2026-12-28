@@ -1,0 +1,104 @@
+Execute OK. (0.000171 sec) Committed. (0.000078 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+              count(*)  sum( cast(id as numeric(38,0)))      min(id)      max(id)
+======================================================================
+               2880000  4147201440000                   1      2880000
+
+1 row selected. (1.006156 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select /*+ PARALLEL(4) */ count(*), sum( cast([dba.t].id as numeric(38,0))), min([dba.t].id), max([dba.t].id) from [dba.t] [dba.t]
+
+Trace Statistics:
+  SELECT (time: 1003, fetch: 192027, fetch_time: 2217, ioread: 192011)
+    SCAN (table: dba.t), (heap time: 1003, fetch: 192009, ioread: 192009, readrows: 2880000, rows: 2880000)
+         (parallel workers: 4, heap time: 809..1001, readrows: 719175..720915, rows: 719175..720915, gather: buildvalue)
+'
+
+1 row selected. (0.005446 sec) Committed. (0.000036 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+              count(*)  sum( cast(id as numeric(38,0)))      min(id)      max(id)
+======================================================================
+               2880000  4147201440000                   1      2880000
+
+1 row selected. (1.727786 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast([dba.t].id as numeric(38,0))), min([dba.t].id), max([dba.t].id) from [dba.t] [dba.t]
+
+Trace Statistics:
+  SELECT (time: 1726, fetch: 192013, fetch_time: 896, ioread: 159283)
+    SCAN (table: dba.t), (heap time: 1726, fetch: 192009, ioread: 159282, readrows: 2880000, rows: 2880000)
+'
+
+1 row selected. (0.000409 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+           id
+=============
+            1
+
+1 row selected. (0.024382 sec) Committed. (0.000013 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select [dba.t].id from [dba.t] [dba.t] where (inst_num()<= ?:0 )
+
+Trace Statistics:
+  SELECT (time: 18, fetch: 54, fetch_time: 0, ioread: 16)
+    SCAN (table: dba.t), (heap time: 18, fetch: 3, ioread: 3, readrows: 45, rows: 45)
+         (parallel workers: 4, heap time: 0..17, readrows: 0..15, rows: 0..15, gather: mergeable list)
+'
+
+1 row selected. (0.000425 sec) Committed. (0.000006 sec) 
+
+=== <Result of SELECT Command in Line 8> ===
+
+              count(*)  sum( cast(id as numeric(38,0)))      min(id)      max(id)
+======================================================================
+               1850000  1711250925000                   1      1850000
+
+1 row selected. (0.664495 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.m)
+
+  rewritten query: select /*+ PARALLEL(4) */ count(*), sum( cast([dba.m].id as numeric(38,0))), min([dba.m].id), max([dba.m].id) from [dba.m] [dba.m]
+
+Trace Statistics:
+  SELECT (time: 662, fetch: 123352, fetch_time: 1429, ioread: 123344)
+    SCAN (table: dba.m), (heap time: 662, fetch: 123342, ioread: 123342, readrows: 1850000, rows: 1850000)
+         (parallel workers: 4, heap time: 541..661, readrows: 461930..462705, rows: 461930..462705, gather: buildvalue)
+'
+
+1 row selected. (0.000497 sec) Committed. (0.000008 sec) 

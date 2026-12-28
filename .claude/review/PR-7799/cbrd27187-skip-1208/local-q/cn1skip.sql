@@ -1,0 +1,1 @@
+SELECT COUNT(*), SUM(cnt) FROM (SELECT /*+ ORDERED USE_NL */ c.c_custkey, COUNT(*) cnt, MAX(n.n_name) nm FROM customer c FORCE INDEX (pk_customer), nation n WHERE c.c_nationkey = n.n_nationkey GROUP BY c.c_custkey) t;

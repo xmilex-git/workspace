@@ -1,0 +1,8 @@
+cbrd_28647-1 : NOK A: the open session is not named in the error log (-1433: 0)
+cbrd_28647-2 : OK  A: the open session keeps the archives and is not aborted
+cbrd_28647-3 : NOK B: aborted=0
+cbrd_28647-4 : NOK B: archives=56
+cbrd_28647-5 : NOK
+cbrd_28647-6 : NOK
+cbrd_28647-7 : OK  C: the archives are removed again
+cbrd_28647-8 : NOK D: -1436: 0 -> 0, aborted: 0 -> 0

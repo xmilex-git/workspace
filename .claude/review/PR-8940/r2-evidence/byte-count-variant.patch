@@ -1,0 +1,51 @@
+diff --git a/src/transaction/log_compress.c b/src/transaction/log_compress.c
+index 4a31eafdf2..55204af4b9 100644
+--- a/src/transaction/log_compress.c
++++ b/src/transaction/log_compress.c
+@@ -250,15 +250,20 @@ log_diff_count_words (const unsigned char *p, const unsigned char *q, LOG_ZIP_SI
+   LOG_ZIP_SIZE_T i, count = 0;
+   UINT64 x, y;
+ 
++  const UINT64 low7 = 0x7f7f7f7f7f7f7f7fULL, ones = 0x0101010101010101ULL;
++
+   for (i = 0; i + (LOG_ZIP_SIZE_T) sizeof (UINT64) <= length; i += (LOG_ZIP_SIZE_T) sizeof (UINT64))
+     {
+       memcpy (&x, p + i, sizeof (UINT64));
+       memcpy (&y, q + i, sizeof (UINT64));
+-      count += (x != y);
++      x ^= y;
++      /* bit 0 of each byte: the byte is not zero; the multiplication adds the bytes into the highest byte */
++      x = ((((x & low7) + low7) | x) >> 7) & ones;
++      count += (LOG_ZIP_SIZE_T) ((x * ones) >> 56);
+     }
+-  if (i < length && memcmp (p + i, q + i, length - i) != 0)
++  for (; i < length; i++)
+     {
+-      count++;
++      count += (p[i] != q[i]);
+     }
+ 
+   return count;
+@@ -289,7 +294,6 @@ log_diff_can_align_recdes_body (LOG_ZIP_SIZE_T undo_length, const void *undo_dat
+   LOG_ZIP_SIZE_T size, undo_offset, redo_offset;
+   LOG_ZIP_SIZE_T left_first_byte, left_body;
+   const unsigned char *undo_p, *redo_p;
+-  const LOG_ZIP_SIZE_T word_size = (LOG_ZIP_SIZE_T) sizeof (UINT64);
+ 
+   assert (undo_length > 0 && undo_data != NULL);
+   assert (redo_length > 0 && redo_data != NULL);
+@@ -307,12 +311,12 @@ log_diff_can_align_recdes_body (LOG_ZIP_SIZE_T undo_length, const void *undo_dat
+ 
+   /* log_diff: XOR from the first byte */
+   size = MIN (undo_length, redo_length);
+-  left_first_byte = log_diff_count_words (undo_p, redo_p, size) + (redo_length - size + word_size - 1) / word_size;
++  left_first_byte = log_diff_count_words (undo_p, redo_p, size) + (redo_length - size);
+ 
+   /* log_diff_recdes_body: the record type and the header stay as they are, the body is XORed with the undo body */
+   size = MIN (undo_length - undo_offset, redo_length - redo_offset);
+   left_body = (log_diff_count_words (undo_p + undo_offset, redo_p + redo_offset, size)
+-	       + (redo_length - size + word_size - 1) / word_size);
++	       + (redo_length - size));
+ 
+   return left_body < left_first_byte;
+ }

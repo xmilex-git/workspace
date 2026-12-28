@@ -1,0 +1,62 @@
+Execute OK. (0.857177 sec) Committed. (0.027775 sec) 
+50000 rows affected. (0.776173 sec) Committed. (0.000170 sec) 
+Statistics updated successfully: 1 table, 4 columns.
+Execute OK. (0.097637 sec) Committed. (0.016245 sec) 
+Execute OK. (0.000117 sec) Committed. (0.000066 sec) 
+Execute OK. (0.000930 sec) Committed. (0.000052 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+              count(*)
+======================
+                   599
+
+1 row selected. (0.005260 sec) Committed. (0.000154 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t1)
+
+  rewritten query: select count(*) from [dba.t1] [dba.t1] where ([dba.t1].n> ?:0 *(10.0/ cast(110 as numeric))) and [dba.t1].k= ?:1 
+
+Trace Statistics:
+  SELECT (time: 3, fetch: 523, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.t1), (heap time: 3, fetch: 522, ioread: 0, readrows: 50000, rows: 599)
+         (parallel workers: 3, heap time: 0..2, readrows: 13329..18432, rows: 0..599, gather: buildvalue) (batch pages: 139..192 (row path: 0..0))
+'
+
+1 row selected. (0.001003 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000056 sec) Committed. (0.000034 sec) 
+Execute OK. (0.000494 sec) Committed. (0.000040 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+              count(*)
+======================
+                   399
+
+1 row selected. (0.002540 sec) Committed. (0.000072 sec) 
+
+=== <Result of SELECT Command in Line 11> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t1)
+
+  rewritten query: select count(*) from [dba.t1] [dba.t1] where ([dba.t1].n> ?:0 *1.5) and [dba.t1].k= ?:1 
+
+Trace Statistics:
+  SELECT (time: 1, fetch: 523, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.t1), (heap time: 1, fetch: 522, ioread: 0, readrows: 50000, rows: 399)
+         (parallel workers: 3, heap time: 1..1, readrows: 13329..18432, rows: 0..399, gather: buildvalue) (batch pages: 139..192 (row path: 0..0))
+'
+
+1 row selected. (0.000321 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000054 sec) Committed. (0.000035 sec) 
+Execute OK. (0.015180 sec) Committed. (0.012287 sec) 

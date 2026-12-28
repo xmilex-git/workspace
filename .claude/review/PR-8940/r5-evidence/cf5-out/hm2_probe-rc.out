@@ -1,0 +1,10 @@
+RESULT: OK (cubrid server start hkrc). exit=0
+rows: 2000
+B first update alone: 440
+K12 last 12 kept, 6 longer: 1180 second 740
+K16 last 16 kept, 6 longer: 1185 second 745
+K20 last 20 kept, 6 longer: 1184 second 744
+K24 last 24 kept, 6 longer: 1188 second 748
+len:  286 286
+RESULT: OK (cubrid server stop hkrc). exit=0
+MASTER: stopped 2357763 

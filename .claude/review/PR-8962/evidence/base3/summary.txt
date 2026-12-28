@@ -1,0 +1,7 @@
+q10 rc=0 rc2=0 sec=0.59 workers=[      1 parallel workers: 2;      3 parallel workers: 4;]
+q11 rc=0 rc2=0 sec=0.24 workers=[      1 parallel workers: 4;]
+q12 rc=0 rc2=0 sec=0.26 workers=[      1 parallel workers: 4;]
+q13 rc=0 rc2=0 sec=0.22 workers=[      1 parallel workers: 4;]
+q14 rc=0 rc2=0 sec=0.80 workers=[      1 parallel workers: 4;]
+q15 rc=0 rc2=0 sec=0.69 workers=[      1 parallel workers: 4;]
+q16 rc=0 rc2=0 sec=0.44 workers=[      1 parallel workers: 3;      1 parallel workers: 4;]

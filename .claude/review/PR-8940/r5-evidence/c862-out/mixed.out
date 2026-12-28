@@ -1,0 +1,21 @@
+RESULT: OK (cubrid server start mx8940). exit=0
+RESULT: OK (cubrid server start mx8940). exit=0
+1. base writes (log_diff only) and crashes
+MASTER: stopped 795563 
+2. head recovers the log base wrote
+RESULT: OK (cubrid server start mx8940). exit=0
+head after base crash: rows SAME
+RESULT: OK (cubrid server start mx8940). exit=0
+3. head writes aligned records and crashes
+MASTER: stopped 799936 
+4. base starts on the log head wrote
+RESULT: FAILED. exit=1
+Time: 12/10/26 17:08:27.804 - FATAL ERROR *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 2172 ERROR CODE = -81, Tran = 0, CLIENT = :(0), EID = 5
+[12] 0x0000000000937325: log_rv_get_unzip_log_data(cubthread::entry*, int, log_reader&, log_zip*, bool&) at /__w/cubrid/cubrid/cubrid/src/transaction/log_reader.hpp:216
+[11] 0x0000000000937548: log_rv_get_unzip_and_diff_redo_log_data(cubthread::entry*, log_reader&, log_rcv*, int, char const*, log_zip&) at /__w/cubrid/cubrid/cubrid/src/transaction/log_recovery.c:734
+MASTER: stopped 802327 
+5. head recovers again
+RESULT: OK (cubrid server start mx8940). exit=0
+head after base refused: rows SAME
+RESULT: OK (cubrid server stop mx8940). exit=0
+MASTER: stopped 806593 

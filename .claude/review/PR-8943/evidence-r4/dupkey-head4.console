@@ -1,0 +1,12 @@
+@ cubrid server status
+ Server r8943tla (rel 11.5.0, pid 700558)
+---------------------------------------------------------------------------
+
+Start object loading.
+Line 1002:Operation would have caused one or more unique constraint violations. INDEX pk_t4_id(B+tree: 0|5504|5505) ON CLASS dba.t4(CLASS_OID: 0|205|4). key: 501(OID: 0|5571|136).
+Total 0 object(s) inserted, 1 object(s) failed.
+loaddb exit=3
+archives=0 -1433=0 -1434=0 -1435=0 -1436=0
+++ cubrid master is not running.
+---------------------------------------------------------------------------
+trace events: 0

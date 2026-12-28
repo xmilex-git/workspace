@@ -1,0 +1,29 @@
+Execute OK. (0.002460 sec) Committed. (0.000085 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+              count(*)  sum(x.b+y.b)
+====================================
+                 20000       5960400
+
+1 row selected. (1.894577 sec) Committed. (0.000018 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 1888, fetch: 480628, fetch_time: 710, ioread: 0)
+    SCAN (table: dba.pt), (heap time: 1881, fetch: 556, ioread: 0, readrows: 20000, rows: 20000)
+         (parallel workers: 4, heap time: 1..1881, readrows: 0..19148, rows: 0..19148, gather: buildvalue)
+           PARTITION (table: dba.pt__p__p0), (heap time: 0, fetch: 4, ioread: 0, readrows: 9, rows: 9)
+           PARTITION (table: dba.pt__p__p1), (heap time: 768, fetch: 276, ioread: 0, readrows: 9990, rows: 9990)
+           PARTITION (table: dba.pt__p__p2), (heap time: 1113, fetch: 276, ioread: 0, readrows: 10001, rows: 10001)
+      SCAN (index: dba.pt.i_pt_a), (btree time: 897, fetch: 480000, ioread: 0, readkeys: 20000, filteredkeys: 20000, rows: 20000) (lookup time: 244, rows: 20000)
+             PARTITION (index: dba.pt__p__p0.i_pt_a), (btree time: 0, fetch: 216, ioread: 0, readkeys: 9, filteredkeys: 9, rows: 9) (lookup time: 0, rows: 9)
+             PARTITION (index: dba.pt__p__p1.i_pt_a), (btree time: 687, fetch: 239760, ioread: 0, readkeys: 9990, filteredkeys: 9990, rows: 9990) (lookup time: 170, rows: 9990)
+             PARTITION (index: dba.pt__p__p2.i_pt_a), (btree time: 897, fetch: 240024, ioread: 0, readkeys: 10001, filteredkeys: 10001, rows: 10001) (lookup time: 244, rows: 10001)
+'
+
+1 row selected. (0.008610 sec) Committed. (0.000016 sec) 

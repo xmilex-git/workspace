@@ -1,0 +1,46 @@
+base-r n2 values:     149 100000/100000;      1 100000/200000; gave-up: 110 workers>0: 110 err: 0
+base-r p2 values:     150 100000/100000; gave-up: 0 workers>0: 0 err: 0
+head-d n2 values:     138 100000/100000;     12 100000/200000; gave-up: 12 workers>0: 12 err: 0
+head-d p2 values:     149 100000/100000;      1 100000/200000; gave-up: 1 workers>0: 1 err: 0
+head-r n2 values:     142 100000/100000;      8 100000/200000; gave-up: 8 workers>0: 8 err: 0
+head-r p2 values:     145 100000/100000;      5 100000/200000; gave-up: 5 workers>0: 5 err: 0
+base-r n2 values:     149 100000/100000;      1 100000/200000; gave-up: 117 workers>0: 117 err: 0
+base-r p2 values:     149 100000/100000;      1 100000/200000; gave-up: 91 workers>0: 91 err: 0
+head-r n2 values:     145 100000/100000;      5 100000/200000; gave-up: 5 workers>0: 5 err: 0
+head-r p2 values:     148 100000/100000;      2 100000/200000; gave-up: 2 workers>0: 2 err: 0
+head-r [select max(a), min(b) from n2]  100000 1 x60; gave-up/scan: 12 workers>0: 12 err: 0
+head-r [select max(a), min(b) from p2]  100000 1 x60; gave-up/scan: 1 workers>0: 0 err: 0
+head-r [select max(a), max(b), min(a), min(b) from n2]  100000 100000 1 1 x60; gave-up/scan: 11 workers>0: 11 err: 0
+head-r [select max(a), max(b), min(a), min(b) from p2]  100000 100000 1 1 x60; gave-up/scan: 0 workers>0: 0 err: 0
+head-r [select count(b), max(a), min(b), count(*) from n2]  100000 100000 1 100000 x48; 100000 100000 1 200000 x12; gave-up/scan: 12 workers>0: 12 err: 0
+head-r [select count(b), max(a), min(b), count(*) from p2]  100000 100000 1 100000 x59; 100000 100000 1 200000 x1; gave-up/scan: 2 workers>0: 1 err: 0
+head-r [select max(a), count(b), sum(b) from n2]  gave-up/scan: 60 workers>0: 59 err: 60
+head-r [select max(a), count(b), sum(b) from p2]  gave-up/scan: 60 workers>0: 60 err: 60
+head-r [select /*+ NO_PARALLEL_SCAN */ max(a), min(b), count(*) from n2]  100000 1 100000 x60; gave-up/scan: 9 workers>0: 0 err: 0
+head-r [select /*+ NO_PARALLEL_SCAN */ max(a), min(b), count(*) from p2]  100000 1 100000 x60; gave-up/scan: 1 workers>0: 0 err: 0
+head-d fresh tables x3 queries: 120000 120000 60000 120000 120000 60000 120000 120000 60000 60000 120000 120000 err: 0
+base-r fresh tables x3 queries: 120000 60000 60000 120000 60000 60000 120000 60000 60000 120000 60000 60000 120000 60000 60000 120000 60000 60000 err: 0
+fix-r n2 values:     150 100000/100000; gave-up: 2 workers>0: 2 err: 0
+fix-r p2 values:     150 100000/100000; gave-up: 1 workers>0: 1 err: 0
+select /*+ PARALLEL (4) */ max (a), count (b) from g_A;#NULL 60000 | parallel workers: 0 | readrows: 0
+select /*+ PARALLEL (4) */ max (a), count (b) from g_A;#NULL 60000 | parallel workers: 0 | readrows: 0
+select /*+ PARALLEL (4) */ max (a), min (b), max (b) from g_A;#NULL 1 60000 | parallel workers: 0 | readrows: 0
+select /*+ PARALLEL (4) */ max (a), min (b), max (b) from g_A;#NULL 1 60000 | parallel workers: 0 | readrows: 0
+err 0
+select /*+ PARALLEL (4) */ max (a), count (c) from g_B;#NULL 60000 | parallel workers: 2 | readrows: 60000
+select /*+ PARALLEL (4) */ max (a), count (c) from g_B;#NULL 60000 | parallel workers: 2 | readrows: 60000
+select /*+ PARALLEL (4) */ max (a), min (b), max (b), count (*) from g_B;#NULL 1 60000 60000 | parallel workers: 0 | readrows: 0
+select /*+ PARALLEL (4) */ max (a), min (b), max (b), count (*) from g_B;#NULL 1 60000 60000 | parallel workers: 0 | readrows: 0
+err 0
+sha=531e34d0c71abac31ded256dacf687871d9913be
+mode=debug
+sha=531e34d0c71abac31ded256dacf687871d9913be
+mode=release
+sha=6efac17a61+fix.patch mode=release
+sha=a41bf92cf7eb49dc958c5487da1988c70ec88699
+mode=debug
+sha=a41bf92cf7eb49dc958c5487da1988c70ec88699
+mode=release
+fix-r live: 1200 100000/100000; gave-up: 250 workers>0: 250
+fix-r fresh tables: 18 of 18 = 60000
+head-r fresh tables: 14 of 15 = 120000

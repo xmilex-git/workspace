@@ -1,0 +1,18 @@
+@ cubrid server status
+ Server r8943tla (rel 11.5.0, pid 702672)
+---------------------------------------------------------------------------
+mkfifo: cannot create fifo 'x.fifo': File exists
+worker index waiting on the lock: 3
+Killing transaction associated with transaction index 3
+killtran exit=0
+
+Start object loading.
+Server no longer responding.
+Server no longer responding.
+Total 0 object(s) inserted, 0 object(s) failed.
+Server no longer responding.
+loaddb exit=3
+archives=0 -1433=0 -1434=0 -1435=0 -1436=0
+++ cubrid master is not running.
+---------------------------------------------------------------------------
+trace events: 0

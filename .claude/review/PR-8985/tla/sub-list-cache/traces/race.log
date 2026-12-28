@@ -1,0 +1,9 @@
+TLATRACE seq=1 a=SubUpdate p=t1 e=e1 k=k1 new=1 reg=1
+TLATRACE seq=2 a=MainLookup p=t1 e=e1 k=k1 reg=0
+TLATRACE seq=3 a=SubUpdate p=t2 e=e1 k=k1 new=0 reg=0
+TLATRACE seq=4 a=MainLookup p=t2 e=e1 k=k1 reg=1
+TLATRACE seq=5 a=MainAdd p=t2 e=e1
+TLATRACE seq=6 a=EndLents p=t1 n=1 freed=0 uaf=0
+TLATRACE seq=7 a=CommitInv p=t1 n=1 freed=0 uaf=0
+TLATRACE seq=8 a=EndLents p=t2 n=1 freed=1 uaf=0
+TLATRACE seq=9 a=EndQ p=t2 n=1 freed=0 uaf=1

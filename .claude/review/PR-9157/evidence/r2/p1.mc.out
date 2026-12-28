@@ -1,0 +1,225 @@
+Execute OK. (0.000100 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+              count(*)     sum(d.v)
+===================================
+                  1200      5580600
+
+1 row selected. (0.024868 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.ix_i27205_k2) (key range: a.k2=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.i27205] a, [dba.t27205] b where a.k2=o.k and b.v=a.g+1)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o27205) (key range: (o.k<= ?:0 ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(4) */ count(*), sum(d.v) from [dba.o27205] o, (select /*+ USE_HASH */ a.v from [dba.i27205] a, [dba.t27205] b where a.k2=o.k and b.v=a.g+1) d (v) where (o.k<= ?:0 ) using index o.ix_o27205(+)
+
+
+Trace Statistics:
+  SELECT (time: 20, fetch: 15712, fetch_time: 5, ioread: 0)
+    SCAN (index: dba.o27205.ix_o27205), (btree time: 20, fetch: 48, ioread: 0, readkeys: 301, filteredkeys: 300, rows: 300, covered: true)
+         (parallel workers: 4, index time: 19..20, readkeys: 56..112, filteredkeys: 56..112, rows: 56..112, covered: true, gather: buildvalue)
+      SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 1200, rows: 1200)
+    SUBQUERY (correlated)
+      SELECT (time: 18, fetch: 15636, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.t27205), (heap time: 6, fetch: 10800, ioread: 0, readrows: 150000, rows: 300)
+          SCAN (hash_probe: #1), (time: 0, readrows: 1, readkeys: 1, rows: 4)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #1 (time: 7, fetch: 4820, fetch_time: 0, ioread: 0, rows: 4, method: memory)
+              RUNTIME FILTER (keys: 4, rows: 500, dropped: 499)
+              SCAN (index: dba.i27205.ix_i27205_k2), (btree time: 2, fetch: 2420, ioread: 0, readkeys: 1500, filteredkeys: 1200, rows: 1200, covered: true)
+'
+
+1 row selected. (0.000260 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+              count(*)     sum(d.v)
+===================================
+                  1200      5580600
+
+1 row selected. (0.034001 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.ix_i27205_k2) (key range: a.k2=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.i27205] a, [dba.t27205] b where a.k2=o.k and b.v=a.g+1)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o27205) (key range: (o.k<= ?:0 ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(0) */ count(*), sum(d.v) from [dba.o27205] o, (select /*+ USE_HASH */ a.v from [dba.i27205] a, [dba.t27205] b where a.k2=o.k and b.v=a.g+1) d (v) where (o.k<= ?:0 ) using index o.ix_o27205(+)
+
+
+Trace Statistics:
+  SELECT (time: 32, fetch: 15656, fetch_time: 6, ioread: 0)
+    SCAN (index: dba.o27205.ix_o27205), (btree time: 0, fetch: 28, ioread: 0, readkeys: 301, filteredkeys: 300, rows: 300, covered: true)
+      SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 1200, rows: 1200)
+    SUBQUERY (correlated)
+      SELECT (time: 31, fetch: 15624, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.t27205), (heap time: 17, fetch: 10800, ioread: 0, readrows: 150000, rows: 300)
+          SCAN (hash_probe: #1), (time: 0, readrows: 1, readkeys: 1, rows: 4)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #1 (time: 9, fetch: 4820, fetch_time: 0, ioread: 0, rows: 4, method: memory)
+              RUNTIME FILTER (keys: 4, rows: 500, dropped: 499)
+              SCAN (index: dba.i27205.ix_i27205_k2), (btree time: 4, fetch: 2420, ioread: 0, readkeys: 1500, filteredkeys: 1200, rows: 1200, covered: true)
+'
+
+1 row selected. (0.000247 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+              count(*)     sum(d.v)
+===================================
+                  1200      5580600
+
+1 row selected. (0.020233 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 19, fetch: 15712, fetch_time: 5, ioread: 0)
+    SCAN (index: dba.o27205.ix_o27205), (btree time: 19, fetch: 48, ioread: 0, readkeys: 301, filteredkeys: 300, rows: 300, covered: true)
+         (parallel workers: 4, index time: 19..19, readkeys: 56..112, filteredkeys: 56..112, rows: 56..112, covered: true, gather: buildvalue)
+      SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 1200, rows: 1200)
+    SUBQUERY (correlated)
+      SELECT (time: 18, fetch: 15636, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.t27205), (heap time: 6, fetch: 10800, ioread: 0, readrows: 150000, rows: 300)
+          SCAN (hash_probe: #1), (time: 0, readrows: 1, readkeys: 1, rows: 4)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #1 (time: 7, fetch: 4820, fetch_time: 0, ioread: 0, rows: 4, method: memory)
+              RUNTIME FILTER (keys: 4, rows: 500, dropped: 499)
+              SCAN (index: dba.i27205.ix_i27205_k2), (btree time: 2, fetch: 2420, ioread: 0, readkeys: 1500, filteredkeys: 1200, rows: 1200, covered: true)
+'
+
+1 row selected. (0.000192 sec) 
+300 rows affected. (0.020579 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+              count(*)     sum(d.v)
+===================================
+                   900      4185000
+
+1 row selected. (0.017419 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.i27205.ix_i27205_k2) (key range: ([dba.i27205].k2<= ?:0 ), key filter: [dba.i27205].g= ?:1 , covered: true)
+
+  rewritten query: select [dba.i27205],class [dba.i27205] from [dba.i27205] [dba.i27205] where ([dba.i27205].k2<= ?:0 ) and [dba.i27205].g= ?:1 
+
+Trace Statistics:
+  SELECT (time: 16, fetch: 13012, fetch_time: 4, ioread: 0)
+    SCAN (index: dba.o27205.ix_o27205), (btree time: 16, fetch: 48, ioread: 0, readkeys: 301, filteredkeys: 300, rows: 300, covered: true)
+         (parallel workers: 4, index time: 16..16, readkeys: 56..112, filteredkeys: 56..112, rows: 56..112, covered: true, gather: buildvalue)
+      SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 900, rows: 900)
+    SUBQUERY (correlated)
+      SELECT (time: 15, fetch: 12936, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.t27205), (heap time: 4, fetch: 8100, ioread: 0, readrows: 112500, rows: 225)
+          SCAN (hash_probe: #1), (time: 0, readrows: 0, readkeys: 0, rows: 0)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #1 (time: 6, fetch: 4820, fetch_time: 0, ioread: 0, rows: 0, method: memory)
+              SCAN (index: dba.i27205.ix_i27205_k2), (btree time: 2, fetch: 2420, ioread: 0, readkeys: 1500, filteredkeys: 1200, rows: 900, covered: true)
+'
+
+1 row selected. (0.000165 sec) 
+
+=== <Result of SELECT Command in Line 11> ===
+
+              count(*)     sum(d.v)
+===================================
+                     0         NULL
+
+1 row selected. (0.000822 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 0, fetch: 52, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.o27205.ix_o27205), (btree time: 0, fetch: 24, ioread: 0, readkeys: 3, filteredkeys: 0, rows: 0, covered: true)
+         (parallel workers: 4, index time: 0..0, readkeys: 0..1, filteredkeys: 0..0, rows: 0..0, covered: true, gather: buildvalue)
+      SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 0, rows: 0)
+    SUBQUERY (correlated)
+      SELECT (time: 0, fetch: 0, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.t27205), (heap time: 0, fetch: 0, ioread: 0, readrows: 0, rows: 0)
+          SCAN (hash_probe: #1), (time: 0, readrows: 0, readkeys: 0, rows: 0)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #1 (time: 0, fetch: 0, fetch_time: 0, ioread: 0, rows: 0, method: memory)
+              SCAN (index: dba.i27205.ix_i27205_k2), (btree time: 0, fetch: 0, ioread: 0, readkeys: 0, filteredkeys: 0, rows: 0) (lookup time: 0, rows: 0)
+'
+
+1 row selected. (0.000142 sec) 
+
+=== <Result of SELECT Command in Line 13> ===
+
+              count(*)     sum(d.v)
+===================================
+                   900      4185000
+
+1 row selected. (0.027653 sec) 
+
+=== <Result of SELECT Command in Line 14> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.ix_i27205_k2) (key range: a.k2=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.i27205] a, [dba.t27205] b where a.k2=o.k and b.v=a.g+1)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o27205) (key range: (o.k<= ?:0 ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(0) */ count(*), sum(d.v) from [dba.o27205] o, (select /*+ USE_HASH */ a.v from [dba.i27205] a, [dba.t27205] b where a.k2=o.k and b.v=a.g+1) d (v) where (o.k<= ?:0 ) using index o.ix_o27205(+)
+
+
+Trace Statistics:
+  SELECT (time: 26, fetch: 12956, fetch_time: 4, ioread: 0)
+    SCAN (index: dba.o27205.ix_o27205), (btree time: 0, fetch: 28, ioread: 0, readkeys: 301, filteredkeys: 300, rows: 300, covered: true)
+      SCAN (temp time: 0, fetch: 0, ioread: 0, readrows: 900, rows: 900)
+    SUBQUERY (correlated)
+      SELECT (time: 25, fetch: 12924, fetch_time: 0, ioread: 0)
+        SCAN (table: dba.t27205), (heap time: 12, fetch: 8100, ioread: 0, readrows: 112500, rows: 225)
+          SCAN (hash_probe: #1), (time: 0, readrows: 0, readkeys: 0, rows: 0)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #1 (time: 9, fetch: 4820, fetch_time: 0, ioread: 0, rows: 0, method: memory)
+              SCAN (index: dba.i27205.ix_i27205_k2), (btree time: 4, fetch: 2420, ioread: 0, readkeys: 1500, filteredkeys: 1200, rows: 900, covered: true)
+'
+
+1 row selected. (0.000207 sec) 
+Execute OK. (0.017850 sec) 

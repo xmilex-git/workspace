@@ -1,0 +1,23 @@
+RESULT: OK (cubrid server start r9460td). exit=0
+commits=18 per_s=6 median=1.070 p99=5.061 max=5.1 ms over900ms=0 one_session_only_1s=0 rc=0
+RESULT: OK (cubrid server stop r9460td). exit=0
+MASTER: stopped 2517658 
+events=67 Committers={} Others={"x2517706","x2517708"} sleeps=1 window_hits=1 late_waker=0 timeouts=1
+      1  p=S a=K_read
+      1  p=S a=S_join
+      1  p=S a=S_stop
+      3  p=x2517691 a=D_bc
+      4  p=x2517691 a=D_exec
+      1  p=x2517691 a=D_goto
+      1  p=x2517691 a=D_hwreq
+      1  p=x2517691 a=D_hwstop
+      4  p=x2517691 a=D_pstop
+      1  p=x2517691 a=D_run
+      4  p=x2517691 a=D_setup
+      5  p=x2517691 a=D_top
+     13  p=x2517706 a=K_read
+     13  p=x2517706 a=K_req
+      7  p=x2517708 a=K_read
+      7  p=x2517708 a=K_req
+
+[exited with code 0]

@@ -1,0 +1,45 @@
+RESULT: OK (cubrid server start xpg1). exit=0
+X1 a 20->4, b 60, c 30 new (8->24): 449
+X2 a 20->4, b 40, c 30 new (8->24): 400
+X3 a 20->4, b 200, c 30 new (8->24): 527
+X4 a 20->4 only, b 60, c 30 (8->24): 448
+X5 a 20->4, b 90, c 30 new (8->24): 496
+X6 a 36->20, b 60, c 30 new (8->24): 481
+
+In line 1, column 47,
+
+ERROR: before '  separator '')) from x1'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 47,
+
+ERROR: before '  separator '')) from x2'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 47,
+
+ERROR: before '  separator '')) from x3'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 47,
+
+ERROR: before '  separator '')) from x4'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 47,
+
+ERROR: before '  separator '')) from x5'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 47,
+
+ERROR: before '  separator '')) from x6'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+RESULT: OK (cubrid server stop xpg1). exit=0
+MASTER: stopped 2984624 

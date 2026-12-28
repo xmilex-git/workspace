@@ -1,0 +1,13 @@
+TLATRACE seq=3 a=Raise chg=1 p=o1
+TLATRACE seq=4 a=Clear p=o1
+TLATRACE seq=5 a=Raise chg=1 p=me
+TLATRACE seq=6 a=Clear p=me
+TLATRACE seq=7 a=JFail p=j1
+TLATRACE seq=8 a=JRaise p=j1 chg=1
+TLATRACE seq=9 a=JEnd p=j1 err=1
+TLATRACE seq=10 a=Clear p=me
+TLATRACE seq=11 a=JFail p=j2
+TLATRACE seq=12 a=JRaise p=j2 chg=1
+TLATRACE seq=13 a=JEnd p=j2 err=1
+TLATRACE seq=14 a=LWait p=L mint=1
+TLATRACE seq=15 a=LClear p=L cleared=1

@@ -1,0 +1,16 @@
+TLATRACE seq=25 a=WStart p=4100 c=0x7f4c80001e18
+TLATRACE seq=26 a=WStart p=4227 c=0x7f4f88028848
+TLATRACE seq=27 a=WBuild p=4100
+TLATRACE seq=28 a=WAttach p=4100
+TLATRACE seq=29 a=WRelease p=4100
+TLATRACE seq=30 a=WBuild p=4100
+TLATRACE seq=31 a=WAttach p=4100
+TLATRACE seq=32 a=WRelease p=4100
+TLATRACE seq=33 a=WBuild p=4100
+TLATRACE seq=34 a=WAttach p=4100
+TLATRACE seq=35 a=WRelease p=4100
+TLATRACE seq=36 a=WProbeErr p=4100
+TLATRACE seq=37 a=WMerge p=4100 hs=0
+TLATRACE seq=38 a=WMerge p=4227 hs=0
+TLATRACE seq=39 a=WRetire p=4100 c=0x7f4c80001e18
+TLATRACE seq=40 a=WRetire p=4227 c=0x7f4f88028848

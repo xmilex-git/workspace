@@ -1,0 +1,542 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+10
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+10
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+3
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+    
+P1 select-list subquery correlated on the path     
+
+===================================================
+a    c    
+null     1     
+1     0     
+4     0     
+5     0     
+6     0     
+8     1     
+9     1     
+
+Query plan:
+sscan
+    class: t? node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from td t? where t?.b=pw.r.b)
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (anti join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, (select count(*) from td t? where t?.b=pw.r.b) from pw pw anti join td td on td.a=pw.a order by ?, ?
+===================================================
+a    c    
+null     0     
+1     2     
+4     0     
+5     0     
+6     0     
+8     0     
+9     0     
+
+===================================================
+    
+P2 WHERE path IN subquery     
+
+===================================================
+a    r.b    
+null     5     
+4     8     
+5     8     
+6     8     
+8     5     
+9     5     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: pu node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct pu.b from pu pu)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  nl-join (anti join)
+                                      edge:  term[?]
+                                      outer: sscan
+                                                 class: pw node[?]
+                                                 cost:  ? card ?
+                                      inner: sscan
+                                                 class: td node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                      cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b from pw pw anti join td td on td.a=pw.a, (select distinct pu.b from pu pu) av? (av_?) where pw.r.b=av?.av_? order by ?, ?
+===================================================
+a    rb    
+null     2     
+1     1     
+5     2     
+
+===================================================
+    
+P3 NOT EXISTS correlated on the outer path     
+
+===================================================
+a    r.b    
+1     1     
+2     6     
+3     8     
+4     null     
+6     null     
+7     5     
+8     6     
+9     null     
+
+Query plan:
+sscan
+    class: td node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from td td where (td.a=pw.r.b) and inst_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  sscan
+                           class: pw node[?]
+                           cost:  ? card ?
+                 sargs: term[?]
+                 subqs: ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b from pw pw where  not  exists (select ? from td td where (td.a=pw.r.b) and inst_num()<= ?:? ) order by ?, ?
+===================================================
+a    rb    
+1     1     
+2     6     
+3     8     
+4     null     
+6     null     
+7     5     
+8     6     
+9     null     
+
+===================================================
+    
+P4 NOT EXISTS with a path of the inner table     
+
+===================================================
+a    r.b    
+null     2     
+2     6     
+3     8     
+4     null     
+5     2     
+6     null     
+7     5     
+8     6     
+9     null     
+
+Query plan:
+follow
+    edge:  tq node[?] r -> pz node[?]
+    head:  sscan
+              class: tq node[?]
+              sargs: term[?] AND term[?]
+              cost:  ? card ?
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from tq tq where tq.a=pw.a and (tq.r.b= ?:? ) and inst_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  sscan
+                           class: pw node[?]
+                           sargs: term[?]
+                           subqs: ?
+                           cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b from pw pw where  not  exists (select ? from tq tq where tq.a=pw.a and (tq.r.b= ?:? ) and inst_num()<= ?:? ) order by ?, ?
+===================================================
+a    rb    
+null     2     
+2     6     
+3     8     
+4     null     
+5     2     
+6     null     
+7     5     
+8     6     
+9     null     
+
+===================================================
+    
+P5 ANTI followed by an inner join     
+
+===================================================
+a    r.b    b    
+1     1     1     
+5     2     5     
+8     6     8     
+9     null     9     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (inner join)
+                           edge:  term[?]
+                           outer: nl-join (anti join)
+                                      edge:  term[?]
+                                      outer: sscan
+                                                 class: pw node[?]
+                                                 cost:  ? card ?
+                                      inner: sscan
+                                                 class: td node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pu node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED */ pw.a, pw.r.b, pu.b from pw pw anti join td td on td.a=pw.a inner join pu pu on pu.a=pw.a order by ?, ?, ?
+===================================================
+a    rb    b    
+1     1     1     
+5     2     5     
+8     6     8     
+9     null     9     
+
+===================================================
+    
+P6 two ANTI joins in a row     
+
+===================================================
+a    r.b    
+null     6     
+4     1     
+6     2     
+9     6     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (anti join)
+                           edge:  term[?]
+                           outer: nl-join (anti join)
+                                      edge:  term[?]
+                                      outer: sscan
+                                                 class: pw node[?]
+                                                 cost:  ? card ?
+                                      inner: sscan
+                                                 class: td node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pu node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED */ pw.a, pw.r.b from pw pw anti join td td on td.a=pw.a anti join pu pu on pu.a=pw.a where pw.r.b is not null  order by ?, ?
+===================================================
+a    rb    
+null     2     
+
+===================================================
+    
+P7 NOT IN     
+
+===================================================
+a    r.b    
+1     1     
+4     null     
+5     2     
+6     null     
+8     6     
+9     null     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: td node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct td.a from td td where td.a is not null )
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  sscan
+                           class: pw node[?]
+                           sargs: term[?]
+                           cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b from pw pw where pw.a not in (select distinct td.a from td td where td.a is not null ) order by ?, ?
+===================================================
+a    rb    
+1     1     
+4     null     
+5     2     
+6     null     
+8     6     
+9     null     
+
+===================================================
+    
+P8 LIMIT and ORDER BY on the path     
+
+===================================================
+a    r.b    
+4     8     
+5     8     
+
+===================================================
+a    rb    
+8     6     
+null     2     
+
+===================================================
+    
+P9 path in a CASE of the select list and in a WHERE OR with a subquery     
+
+===================================================
+a    k    
+null     big     
+1     small     
+2     big     
+4     big     
+5     big     
+6     big     
+8     big     
+9     big     
+
+===================================================
+a    k    
+null     big     
+1     small     
+5     big     
+6     small     
+9     small     
+
+===================================================
+    
+P10 200000 outer rows, index inner (NL batch) and a heap inner, aggregates     
+
+===================================================
+0
+===================================================
+200000
+===================================================
+40000
+===================================================
+40000
+===================================================
+40000
+===================================================
+40000
+===================================================
+0
+===================================================
+200000
+===================================================
+0
+===================================================
+66666
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-458
+===================================================
+Error:-458
+===================================================
+Error:-458
+===================================================
+Error:-458
+===================================================
+Error:-458
+===================================================
+Error:-458
+===================================================
+    
+P11 parallel hint on the big outer: trace shows whether workers ran     
+
+===================================================
+0
+===================================================
+Error:-458
+===================================================
+trace    
+
+Query Plan:
+  FOLLOW (edge: pw.r=[dba.pz])
+    HASH JOIN (anti join)
+      TABLE SCAN (pw)
+      TABLE SCAN (dba.tib)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(pw.r.b), sum(pw.a) from [dba.pwb] pw anti join [dba.tib] [dba.tib] on [dba.tib].a=pw.a where (pw.r.b> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.pwb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (table: dba.tib), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0

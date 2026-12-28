@@ -1,0 +1,32 @@
+
+=== Plan Dump ===
+
+plan detail (opt level 513)
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: k[0]
+Join graph nodes:
+node[0]: dba.t dba.t(0/1) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: [dba.t].k=1 (sel 0.001) (sarg term) (not-join eligible) (loc 0)
+
+Query plan:
+
+sscan
+    class: t node[0]
+    sargs: term[0]
+    cost:  1 card 0
+
+Query stmt:
+
+select count(*) from t t where t.k= ?:0 
+
+
+=== <Result of SELECT Command in Line 2> ===
+
+              count(*)
+======================
+                     0
+
+1 row selected. (0.003913 sec) Committed. (0.000012 sec) 

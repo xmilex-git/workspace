@@ -1,0 +1,17 @@
+RESULT: OK (cubrid server start trt8base). exit=0
+RESULT: OK (cubrid server start trt8base). exit=0
+RESULT: OK (cubrid server start trt8base). exit=0
+flashback updates: 5
+RESULT: FAILED. exit=1
+
+ERROR: Failed to connect to database server, 'trt8base', on the following host(s): localhost
+
+kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]
+RESULT: FAILED. exit=1
+
+ERROR: Failed to connect to database server, 'trt8base', on the following host(s): localhost
+
+recovery rows: DIFF (0 lines)
+RESULT: FAILED. exit=1
+MASTER: stopped 1697948 
+events: W=25 R.rcv=2 R.cdc=1 R.ha=0

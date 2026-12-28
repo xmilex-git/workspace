@@ -1,0 +1,17 @@
+TLATRACE seq=0 a=Unset t=1 chg=0
+TLATRACE seq=1 a=Unset t=1 chg=0
+TLATRACE seq=2 a=LStart p=L t=2
+TLATRACE seq=3 a=Raise t=1 chg=1
+TLATRACE seq=4 a=Clear t=1
+TLATRACE seq=5 a=Raise t=2 chg=1
+TLATRACE seq=6 a=Clear t=2
+TLATRACE seq=7 a=JFail p=0x7f6ed400f1d0
+TLATRACE seq=8 a=JRaise p=0x7f6ed400f1d0 t=2 chg=1
+TLATRACE seq=9 a=JEnd p=0x7f6ed400f1d0 err=1
+TLATRACE seq=10 a=Clear t=2
+TLATRACE seq=11 a=JFail p=0x7f6ed40091a0
+TLATRACE seq=12 a=JRaise p=0x7f6ed40091a0 t=2 chg=1
+TLATRACE seq=13 a=JEnd p=0x7f6ed40091a0 err=1
+TLATRACE seq=14 a=LWait p=L t=2 mint=1
+TLATRACE seq=15 a=LClear p=L t=2 cleared=1
+TLATRACE seq=16 a=Unset t=2 chg=0

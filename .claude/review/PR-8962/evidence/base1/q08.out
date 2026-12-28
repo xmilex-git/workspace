@@ -1,0 +1,8 @@
+
+=== <Result of SELECT Command in Line 1> ===
+
+              count(*)  sum(x.b+y.b)
+====================================
+                 20000       5960400
+
+1 row selected. (0.504371 sec) Committed. (0.000017 sec) 

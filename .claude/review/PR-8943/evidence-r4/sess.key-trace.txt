@@ -1,0 +1,10 @@
+TLATRACE seq=2544 a=R3 i=2 t=39 ok=1
+TLATRACE seq=2546 a=R5 i=2 c=208 shut=0
+TLATRACE seq=2547 a=Delay n=SESS ms=60000
+TLATRACE seq=129372 a=R5s i=2 found=0
+TLATRACE seq=13445 a=Tx i=2 t=39 c=208 o=0 l=0 h=204 rep=0 nrm=1 st=6
+TLATRACE seq=13446 a=Tx i=2 t=39 c=208 o=0 l=0 h=204 rep=0 nrm=1 st=6
+TLATRACE seq=13447 a=Tx i=2 t=2834 c=208 o=0 l=0 h=-1 rep=0 nrm=1 st=1
+TLATRACE seq=13448 a=Tx i=2 t=-1 c=-1 o=0 l=0 h=-1 rep=0 nrm=0 st=1
+TLATRACE seq=13454 a=Tx i=2 t=2836 c=213 o=0 l=0 h=-1 rep=0 nrm=0 st=1
+TLATRACE seq=13455 a=Tx i=2 t=2836 c=213 o=0 l=0 h=-1 rep=0 nrm=1 st=1

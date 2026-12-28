@@ -1,0 +1,18 @@
+@ cubrid server status
+ Server r8943tla (rel 11.5.0, pid 1345794)
+---------------------------------------------------------------------------
+after first -1435: archives=3 -1435=2
+round 1: archives=4 -1435=2 -1436=1 open=0
+round 2: archives=4 -1435=2 -1436=1 open=0
+round 3: archives=1 -1435=2 -1436=1 open=0
+round 4: archives=1 -1435=2 -1436=1 open=0
+round 5: archives=2 -1435=2 -1436=1 open=0
+round 6: archives=2 -1435=2 -1436=1 open=0
+round 7: archives=3 -1435=2 -1436=2 open=0
+round 8: archives=3 -1435=2 -1436=2 open=0
+after checkpoint round 1: archives=1
+after checkpoint round 2: archives=1
+archives=1 -1433=1 -1434=1 -1435=2 -1436=2
+++ cubrid master is not running.
+---------------------------------------------------------------------------
+trace events: 5259

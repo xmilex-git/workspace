@@ -1,0 +1,144 @@
+## cn1
+  p4-dev-A   0.75s ins=5.00G load=55.19 | gby=skip | scans: pk_customer | trace_ms=628 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-dev-B   0.67s ins=5.00G load=41.30 | gby=skip | scans: pk_customer | trace_ms=605 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-A    0.61s ins=5.00G load=25.27 | gby=skip | scans: pk_customer | trace_ms=626 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-B    0.62s ins=5.00G load=34.64 | gby=skip | scans: pk_customer | trace_ms=619 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  results equal: YES
+## cn1skip
+  p4-dev-A   0.75s ins=5.00G load=55.19 | gby=skip | scans: pk_customer | trace_ms=591 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-dev-B   0.68s ins=5.00G load=41.30 | gby=skip | scans: pk_customer | trace_ms=589 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-A    0.65s ins=5.00G load=24.37 | gby=skip | scans: pk_customer | trace_ms=685 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-B    0.61s ins=5.00G load=34.64 | gby=skip | scans: pk_customer | trace_ms=594 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  results equal: YES
+## l1
+  p4-dev-A   20.29s ins=297.63G load=38.16 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=34856 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=8c676519 15000000              59986052 
+  p4-dev-B   20.02s ins=297.77G load=48.10 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=23806 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=8c676519 15000000              59986052 
+  p4-pr-A    17.95s ins=297.71G load=31.47 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=70235 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=8c676519 15000000              59986052 
+  p4-pr-B    17.71s ins=297.57G load=32.96 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=21886 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=8c676519 15000000              59986052 
+  results equal: YES
+## l1skip
+  p4-dev-A   27.15s ins=297.61G load=36.07 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=18680 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=8c676519 15000000              59986052 
+  p4-dev-B   22.20s ins=297.55G load=47.66 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=19117 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=8c676519 15000000              59986052 
+  p4-pr-A    13.13s ins=277.37G load=31.50 | gby=skip | scans: pk_lineitemx4 pk_nation | trace_ms=65341 | NESTED LOOPS (cross join) / INDEX SCAN (l.pk_lineitem) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=8c676519 15000000              59986052 
+  p4-pr-B    12.71s ins=277.69G load=31.90 | gby=skip | scans: pk_lineitemx4 pk_nation | trace_ms=15560 | NESTED LOOPS (cross join) / INDEX SCAN (l.pk_lineitem) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=8c676519 15000000              59986052 
+  results equal: YES
+## l2
+  p4-dev-A   47.96s ins=353.21G load=45.33 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=22830 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=c3147221 15000000  2293813156773.36 
+  p4-dev-B   21.80s ins=353.49G load=51.38 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=22997 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=c3147221 15000000  2293813156773.36 
+  p4-pr-A    22.41s ins=353.46G load=32.89 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=50611 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=c3147221 15000000  2293813156773.36 
+  p4-pr-B    19.47s ins=353.48G load=30.84 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=25699 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=c3147221 15000000  2293813156773.36 
+  results equal: YES
+## l2skip
+  p4-dev-A   38.05s ins=353.52G load=94.19 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=22403 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=c3147221 15000000  2293813156773.36 
+  p4-dev-B   21.93s ins=353.01G load=45.89 | gby=sort | scans: lineitemx4 pk_nation | trace_ms=24329 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (l) / INDEX SCAN (n.pk_nation)  | res=c3147221 15000000  2293813156773.36 
+  p4-pr-A    22.74s ins=455.85G load=34.01 | gby=skip | scans: pk_lineitemx4 pk_nation | trace_ms=72015 | NESTED LOOPS (cross join) / INDEX SCAN (l.pk_lineitem) () / INDEX SCAN (n.pk_nation) / group by nosort: true | res=c3147221 15000000  2293813156773.36 
+  p4-pr-B    22.97s ins=455.84G load=26.24 | gby=skip | scans: pk_lineitemx4 pk_nation | trace_ms=25709 | NESTED LOOPS (cross join) / INDEX SCAN (l.pk_lineitem) () / INDEX SCAN (n.pk_nation) / group by nosort: true | res=c3147221 15000000  2293813156773.36 
+  results equal: YES
+## lp1
+  p4-dev-A   3.93s ins=33.75G load=77.43 | gby=sort | scans: lineitemx4 fk_supplier_nation | trace_ms=3549 | SORT (group by) / HASH JOIN (inner join) / TABLE SCAN (l) / INDEX SCAN (s.fk_supplier_nation)  | res=833674af 305085               2431421 
+  p4-dev-B   3.32s ins=33.75G load=38.81 | gby=sort | scans: lineitemx4 fk_supplier_nation | trace_ms=3377 | SORT (group by) / HASH JOIN (inner join) / TABLE SCAN (l) / INDEX SCAN (s.fk_supplier_nation)  | res=833674af 305085               2431421 
+  p4-pr-A    2.62s ins=33.72G load=33.52 | gby=sort | scans: lineitemx4 fk_supplier_nation | trace_ms=4268 | SORT (group by) / HASH JOIN (inner join) / TABLE SCAN (l) / INDEX SCAN (s.fk_supplier_nation)  | res=833674af 305085               2431421 
+  p4-pr-B    3.33s ins=33.71G load=25.79 | gby=sort | scans: lineitemx4 fk_supplier_nation | trace_ms=2735 | SORT (group by) / HASH JOIN (inner join) / TABLE SCAN (l) / INDEX SCAN (s.fk_supplier_nation)  | res=833674af 305085               2431421 
+  results equal: YES
+## lp1skip
+  p4-dev-A   88.66s ins=665.07G load=77.43 | gby=sort | scans: lineitemx4 pk_supplier | trace_ms=48344 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (l) / INDEX SCAN (s.pk_supplier)  | res=833674af 305085               2431421 
+  p4-dev-B   52.31s ins=665.87G load=38.81 | gby=sort | scans: lineitemx4 pk_supplier | trace_ms=63849 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (l) / INDEX SCAN (s.pk_supplier)  | res=833674af 305085               2431421 
+  p4-pr-A    33.34s ins=617.15G load=33.16 | gby=skip | scans: fk_lineitem_partsuppx4 pk_supplier | trace_ms=38819 | NESTED LOOPS (inner join) / INDEX SCAN (l.fk_lineitem_partsupp) (covered: true) / INDEX SCAN (s.pk_supplier) / group by nosort: true | res=fbe0e266 305083               2431421 
+  p4-pr-B    39.35s ins=617.28G load=28.13 | gby=skip | scans: fk_lineitem_partsuppx4 pk_supplier | trace_ms=36661 | NESTED LOOPS (inner join) / INDEX SCAN (l.fk_lineitem_partsupp) (covered: true) / INDEX SCAN (s.pk_supplier) / group by nosort: true | res=fbe0e266 305083               2431421 
+  results equal: NO {'fbe0e266', '833674af'}
+## o1
+  p4-dev-A   13.51s ins=107.52G load=35.50 | gby=sort | scans: ordersx4 pk_nation | trace_ms=9357 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=133aea41 15000000              15000000 
+  p4-dev-B   7.65s ins=107.51G load=43.06 | gby=sort | scans: ordersx4 pk_nation | trace_ms=7353 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=133aea41 15000000              15000000 
+  p4-pr-A    7.21s ins=107.48G load=35.23 | gby=sort | scans: ordersx4 pk_nation | trace_ms=9397 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=133aea41 15000000              15000000 
+  p4-pr-B    7.67s ins=107.41G load=30.56 | gby=sort | scans: ordersx4 pk_nation | trace_ms=8016 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=133aea41 15000000              15000000 
+  results equal: YES
+## o1skip
+  p4-dev-A   13.27s ins=107.46G load=36.81 | gby=sort | scans: ordersx4 pk_nation | trace_ms=8050 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=133aea41 15000000              15000000 
+  p4-dev-B   9.70s ins=107.42G load=42.71 | gby=sort | scans: ordersx4 pk_nation | trace_ms=8478 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=133aea41 15000000              15000000 
+  p4-pr-A    10.78s ins=82.37G load=33.81 | gby=skip | scans: pk_orders pk_nation | trace_ms=19838 | NESTED LOOPS (cross join) / INDEX SCAN (o.pk_orders) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=133aea41 15000000              15000000 
+  p4-pr-B    10.55s ins=82.44G load=32.78 | gby=skip | scans: pk_orders pk_nation | trace_ms=11923 | NESTED LOOPS (cross join) / INDEX SCAN (o.pk_orders) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=133aea41 15000000              15000000 
+  results equal: YES
+## o2
+  p4-dev-A   6.75s ins=85.21G load=37.29 | gby=sort | scans: ordersx4 pk_nation | trace_ms=5084 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=12cddba8 999982              15000000 
+  p4-dev-B   5.57s ins=85.20G load=46.32 | gby=sort | scans: ordersx4 pk_nation | trace_ms=4182 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=12cddba8 999982              15000000 
+  p4-pr-A    4.13s ins=85.19G load=32.12 | gby=sort | scans: ordersx4 pk_nation | trace_ms=5815 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=12cddba8 999982              15000000 
+  p4-pr-B    4.00s ins=85.19G load=32.26 | gby=sort | scans: ordersx4 pk_nation | trace_ms=4062 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=12cddba8 999982              15000000 
+  results equal: YES
+## o2skip
+  p4-dev-A   3.70s ins=85.19G load=38.16 | gby=sort | scans: ordersx4 pk_nation | trace_ms=4388 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=12cddba8 999982              15000000 
+  p4-dev-B   6.17s ins=85.23G load=46.46 | gby=sort | scans: ordersx4 pk_nation | trace_ms=4210 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (o) / INDEX SCAN (n.pk_nation)  | res=12cddba8 999982              15000000 
+  p4-pr-A    1.40s ins=32.18G load=31.47 | gby=skip | scans: fk_orders_customerx4 pk_nation | trace_ms=3516 | NESTED LOOPS (cross join) / INDEX SCAN (o.fk_orders_customer) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=12cddba8 999982              15000000 
+  p4-pr-B    1.35s ins=32.18G load=32.96 | gby=skip | scans: fk_orders_customerx4 pk_nation | trace_ms=1567 | NESTED LOOPS (cross join) / INDEX SCAN (o.fk_orders_customer) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=12cddba8 999982              15000000 
+  results equal: YES
+## ps1
+  p4-dev-A   2.57s ins=3.21G load=84.91 | gby=sort | scans: supplierx4 fk_partsupp_supplier | trace_ms=1333 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (s) / INDEX SCAN (ps.fk_partsupp_supplier)  | res=6efaa628 305247                324320 
+  p4-dev-B   0.57s ins=3.11G load=40.07 | gby=sort | scans: supplierx4 fk_partsupp_supplier | trace_ms=740 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (s) / INDEX SCAN (ps.fk_partsupp_supplier)  | res=6efaa628 305247                324320 
+  p4-pr-A    0.71s ins=3.25G load=34.17 | gby=sort | scans: supplierx4 fk_partsupp_supplier | trace_ms=1679 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (s) / INDEX SCAN (ps.fk_partsupp_supplier)  | res=6efaa628 305247                324320 
+  p4-pr-B    1.00s ins=3.25G load=24.99 | gby=sort | scans: supplierx4 fk_partsupp_supplier | trace_ms=704 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (s) / INDEX SCAN (ps.fk_partsupp_supplier)  | res=6efaa628 305247                324320 
+  results equal: YES
+## ps1skip
+  p4-dev-A   9.78s ins=89.31G load=81.79 | gby=sort | scans: partsuppx4 pk_supplier | trace_ms=6534 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (ps) / INDEX SCAN (s.pk_supplier)  | res=6efaa628 305247                324320 
+  p4-dev-B   5.37s ins=89.42G load=40.07 | gby=sort | scans: partsuppx4 pk_supplier | trace_ms=6152 | SORT (group by) / NESTED LOOPS (inner join) / TABLE SCAN (ps) / INDEX SCAN (s.pk_supplier)  | res=6efaa628 305247                324320 
+  p4-pr-A    5.31s ins=97.53G load=34.17 | gby=skip | scans: pk_partsuppx4 pk_supplier | trace_ms=7938 | NESTED LOOPS (inner join) / INDEX SCAN (ps.pk_partsupp) (covered: true) / INDEX SCAN (s.pk_supplier) / group by nosort: true | res=610f7520 305242                324320 
+  p4-pr-B    5.51s ins=97.73G load=24.99 | gby=skip | scans: pk_partsuppx4 pk_supplier | trace_ms=5595 | NESTED LOOPS (inner join) / INDEX SCAN (ps.pk_partsupp) (covered: true) / INDEX SCAN (s.pk_supplier) / group by nosort: true | res=035e6b38 305245                324320 
+  results equal: NO {'610f7520', '035e6b38', '6efaa628'}
+## q1
+  p4-dev-A   0.56s ins=4.34G load=21.34 | gby=skip | scans: pk_customer | trace_ms=1143 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=461b8f02 1500000 
+  p4-dev-B   0.56s ins=4.34G load=49.66 | gby=skip | scans: pk_customer | trace_ms=628 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=461b8f02 1500000 
+  p4-pr-A    0.78s ins=4.36G load=75.92 | gby=skip | scans: pk_customer | trace_ms=602 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=461b8f02 1500000 
+  p4-pr-B    0.57s ins=4.35G load=29.48 | gby=skip | scans: pk_customer | trace_ms=1112 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=461b8f02 1500000 
+  results equal: YES
+## q13
+  p4-dev-A   7.47s ins=108.50G load=20.20 | gby=sort,sort,hash | scans: customerx4 ordersx4 | trace_ms=15361 | SORT (group by) / TABLE SCAN (dba.orders) | res=d2a1969e 0                500021 
+  p4-dev-B   5.64s ins=108.47G load=49.66 | gby=sort,sort,hash | scans: customerx4 ordersx4 | trace_ms=7310 | SORT (group by) / TABLE SCAN (dba.orders) | res=d2a1969e 0                500021 
+  p4-pr-A    5.98s ins=109.21G load=75.92 | gby=sort,sort,hash | scans: customerx4 ordersx4 | trace_ms=10420 | SORT (group by) / TABLE SCAN (dba.orders) | res=d2a1969e 0                500021 
+  p4-pr-B    6.53s ins=109.10G load=29.48 | gby=sort,sort,hash | scans: customerx4 ordersx4 | trace_ms=11314 | SORT (group by) / TABLE SCAN (dba.orders) | res=d2a1969e 0                500021 
+  results equal: YES
+## q13nl
+  p4-dev-A   10.02s ins=123.50G load=24.58 | gby=sort,sort | scans: customerx4 fk_orders_customer | trace_ms=20034 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-dev-B   8.96s ins=123.50G load=48.65 | gby=sort,sort | scans: customerx4 fk_orders_customer | trace_ms=9480 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-pr-A    9.42s ins=123.60G load=68.08 | gby=sort,sort | scans: customerx4 fk_orders_customer | trace_ms=13790 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-pr-B    10.70s ins=123.57G load=29.02 | gby=sort,sort | scans: customerx4 fk_orders_customer | trace_ms=15844 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  results equal: YES
+## q13nlnp
+  p4-dev-A   42.73s ins=120.15G load=23.54 | gby=sort,sort | scans: customer fk_orders_customer | trace_ms=49014 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-dev-B   34.05s ins=120.12G load=45.89 | gby=sort,sort | scans: customer fk_orders_customer | trace_ms=36610 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-pr-A    28.52s ins=105.40G load=61.38 | gby=sort,skip | scans: pk_customer fk_orders_customer | trace_ms=50900 | NESTED LOOPS (left outer join) / INDEX SCAN (dba.customer.pk_customer) (covered: true) / INDEX SCAN (dba.orders.fk_orders_customer) / group by nosort: true | res=d2a1969e 0                500021 
+  p4-pr-B    28.50s ins=105.40G load=29.56 | gby=sort,skip | scans: pk_customer fk_orders_customer | trace_ms=45790 | NESTED LOOPS (left outer join) / INDEX SCAN (dba.customer.pk_customer) (covered: true) / INDEX SCAN (dba.orders.fk_orders_customer) / group by nosort: true | res=d2a1969e 0                500021 
+  results equal: YES
+## q13skip
+  p4-dev-A   20.77s ins=123.64G load=28.45 | gby=sort,sort | scans: customerx4 fk_orders_customer | trace_ms=10660 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-dev-B   9.52s ins=123.49G load=44.03 | gby=sort,sort | scans: customerx4 fk_orders_customer | trace_ms=8928 | SORT (group by) / NESTED LOOPS (left outer join) / TABLE SCAN (dba.customer) / INDEX SCAN (dba.orders.fk_orders_customer)  | res=d2a1969e 0                500021 
+  p4-pr-A    26.84s ins=105.40G load=48.41 | gby=sort,skip | scans: pk_customer fk_orders_customer | trace_ms=51378 | NESTED LOOPS (left outer join) / INDEX SCAN (dba.customer.pk_customer) (covered: true) / INDEX SCAN (dba.orders.fk_orders_customer) / group by nosort: true | res=d2a1969e 0                500021 
+  p4-pr-B    27.70s ins=105.40G load=30.34 | gby=sort,skip | scans: pk_customer fk_orders_customer | trace_ms=27663 | NESTED LOOPS (left outer join) / INDEX SCAN (dba.customer.pk_customer) (covered: true) / INDEX SCAN (dba.orders.fk_orders_customer) / group by nosort: true | res=d2a1969e 0                500021 
+  results equal: YES
+## q1b
+  p4-dev-A   1.16s ins=5.00G load=34.41 | gby=skip | scans: pk_customer | trace_ms=707 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-dev-B   0.62s ins=5.00G load=43.06 | gby=skip | scans: pk_customer | trace_ms=584 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-A    0.61s ins=5.00G load=35.23 | gby=skip | scans: pk_customer | trace_ms=1129 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-B    0.61s ins=5.00G load=30.56 | gby=skip | scans: pk_customer | trace_ms=605 | INDEX SCAN (c.pk_customer) (covered: true) / group by nosort: true | res=67838cc4 1500000               1500000 
+  results equal: YES
+## q2
+  p4-dev-A   0.79s ins=9.73G load=20.20 | gby=sort | scans: customerx4 pk_nation | trace_ms=1952 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=461b8f02 1500000 
+  p4-dev-B   0.76s ins=9.73G load=49.66 | gby=sort | scans: customerx4 pk_nation | trace_ms=887 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=461b8f02 1500000 
+  p4-pr-A    0.82s ins=9.76G load=75.92 | gby=sort | scans: customerx4 pk_nation | trace_ms=829 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=461b8f02 1500000 
+  p4-pr-B    0.88s ins=9.76G load=29.48 | gby=sort | scans: customerx4 pk_nation | trace_ms=1470 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=461b8f02 1500000 
+  results equal: YES
+## q2b
+  p4-dev-A   1.48s ins=10.39G load=34.41 | gby=sort | scans: customerx4 pk_nation | trace_ms=823 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=67838cc4 1500000               1500000 
+  p4-dev-B   0.87s ins=10.49G load=43.06 | gby=sort | scans: customerx4 pk_nation | trace_ms=746 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=67838cc4 1500000               1500000 
+  p4-pr-A    0.86s ins=10.39G load=35.23 | gby=sort | scans: customerx4 pk_nation | trace_ms=1561 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=67838cc4 1500000               1500000 
+  p4-pr-B    0.87s ins=10.50G load=30.56 | gby=sort | scans: customerx4 pk_nation | trace_ms=862 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=67838cc4 1500000               1500000 
+  results equal: YES
+## q2bskip
+  p4-dev-A   1.47s ins=10.48G load=35.50 | gby=sort | scans: customerx4 pk_nation | trace_ms=926 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=67838cc4 1500000               1500000 
+  p4-dev-B   0.83s ins=10.49G load=43.06 | gby=sort | scans: customerx4 pk_nation | trace_ms=730 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=67838cc4 1500000               1500000 
+  p4-pr-A    1.09s ins=8.23G load=35.23 | gby=skip | scans: pk_customer pk_nation | trace_ms=1547 | NESTED LOOPS (cross join) / INDEX SCAN (c.pk_customer) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=67838cc4 1500000               1500000 
+  p4-pr-B    1.07s ins=8.23G load=30.56 | gby=skip | scans: pk_customer pk_nation | trace_ms=1222 | NESTED LOOPS (cross join) / INDEX SCAN (c.pk_customer) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=67838cc4 1500000               1500000 
+  results equal: YES
+## q2skip
+  p4-dev-A   0.84s ins=9.92G load=20.20 | gby=sort | scans: customerx4 pk_nation | trace_ms=1549 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=461b8f02 1500000 
+  p4-dev-B   0.70s ins=9.72G load=49.66 | gby=sort | scans: customerx4 pk_nation | trace_ms=710 | SORT (group by) / NESTED LOOPS (cross join) / TABLE SCAN (c) / INDEX SCAN (n.pk_nation)  | res=461b8f02 1500000 
+  p4-pr-A    1.00s ins=7.58G load=75.92 | gby=skip | scans: pk_customer pk_nation | trace_ms=1110 | NESTED LOOPS (cross join) / INDEX SCAN (c.pk_customer) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=461b8f02 1500000 
+  p4-pr-B    1.01s ins=7.58G load=29.48 | gby=skip | scans: pk_customer pk_nation | trace_ms=2206 | NESTED LOOPS (cross join) / INDEX SCAN (c.pk_customer) (covered: true) / INDEX SCAN (n.pk_nation) / group by nosort: true | res=461b8f02 1500000 
+  results equal: YES

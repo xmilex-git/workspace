@@ -1,0 +1,6 @@
+Time: 12/09/26 11:47:33.220 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6397  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 20
+Log archives take 41910272 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.
+Time: 12/09/26 11:47:37.437 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6397  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 31
+Log archives take 62865408 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.
+Time: 12/09/26 11:47:40.685 - NOTIFICATION *** file /home/cubrid/dev/cubrid-worktree/pr8943-tla/src/transaction/log_page_buffer.c, line 6397  CODE = -1436, Tran = 0, CLIENT = :(0), EID = 45
+Log archives take 83820544 bytes, more than log_archive_max_total_size (31457280 bytes). No transaction is what keeps them: they are kept by log_max_archives, or for HA, CDC, flashback, a backup or vacuum.

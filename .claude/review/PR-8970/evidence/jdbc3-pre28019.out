@@ -1,0 +1,8 @@
+C1tc  (TC PR Case 1, cast(t.c1)) error -10012 No more data[CAS INFO-localhost:30000,1,222],[SESSION-1],[URL-jdbc:cubrid:localhost:30000:fcj2:dba:********:].
+C1tc  (TC PR Case 1, cast(t.c1)) again error -10012 No more data[CAS INFO-localhost:30000,1,222],[SESSION-1],[URL-jdbc:cubrid:localhost:30000:fcj2:dba:********:].
+C2tc  (TC PR Case 2, one operand) rows=0 []
+C2tc  (TC PR Case 2, one operand) again rows=0 []
+V1    (arm 2 = 300-byte literal, union all) error -10012 No more data[CAS INFO-localhost:30000,1,222],[SESSION-3],[URL-jdbc:cubrid:localhost:30000:fcj2:dba:********:].
+V1    (arm 2 = 300-byte literal, union all) again error -10012 No more data[CAS INFO-localhost:30000,1,222],[SESSION-3],[URL-jdbc:cubrid:localhost:30000:fcj2:dba:********:].
+V2    (arm 2 = 300-byte literal, one operand) rows=0 []
+V2    (arm 2 = 300-byte literal, one operand) again rows=0 []

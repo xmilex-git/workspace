@@ -1,0 +1,23 @@
+Execute OK. (0.000100 sec) Committed. (0.000038 sec) 
+Execute OK. (0.000632 sec) Committed. (0.000029 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)
+======================
+                162000
+
+1 row selected. (0.012364 sec) Committed. (0.000073 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 11, fetch: 8908, fetch_time: 4, ioread: 0)
+    SCAN (table: dba.u), (heap time: 10, fetch: 8904, ioread: 0, readrows: 180000, rows: 162000)
+         (parallel workers: 4, heap time: 8..10, readrows: 40195..46656, rows: 36175..41991, gather: buildvalue)
+'
+
+1 row selected. (0.000433 sec) Committed. (0.000016 sec) 

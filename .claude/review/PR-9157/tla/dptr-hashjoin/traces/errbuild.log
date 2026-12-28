@@ -1,0 +1,13 @@
+TLATRACE seq=1 a=WStart p=w1 c=c1
+TLATRACE seq=2 a=WStart p=w2 c=c2
+TLATRACE seq=3 a=WBuild p=w2
+TLATRACE seq=4 a=WAttach p=w2
+TLATRACE seq=5 a=WRelease p=w2
+TLATRACE seq=6 a=WBuild p=w2
+TLATRACE seq=7 a=WAttach p=w2
+TLATRACE seq=8 a=WRelease p=w2
+TLATRACE seq=9 a=WBuildErr p=w2 bs=0
+TLATRACE seq=11 a=WMerge p=w2 cp=0
+TLATRACE seq=12 a=WMerge p=w1 cp=0
+TLATRACE seq=13 a=WRetire p=w2 c=c2 hz=1
+TLATRACE seq=14 a=WRetire p=w1 c=c1 hz=1

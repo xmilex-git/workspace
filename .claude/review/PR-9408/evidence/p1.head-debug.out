@@ -1,0 +1,740 @@
+Execute OK. (0.000267 sec) Committed. (0.000116 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+  q                   
+======================
+  '#1 select count(*), sum(id) from t where i > ? + 1 << 500'
+
+1 row selected. (0.005049 sec) Committed. (0.000015 sec) 
+Execute OK. (0.002050 sec) Committed. (0.000074 sec) 
+
+In the command from line 4,
+
+ERROR: Overflow occurred in addition context.
+
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.t.t_i) (key range: ([dba.t].i> ?:0 +1))
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].i> ?:0 +1)
+
+Trace Statistics:
+  SELECT (time: 221, fetch: 966, fetch_time: 34, ioread: 947)
+    SCAN (index: dba.t.t_i), (btree time: 40, fetch: 538, ioread: 523, readkeys: 498, filteredkeys: 498, rows: 99600)
+      SCAN (bitmap heap lookup: dba.t), (heap time: 171, fetch: 423, ioread: 423, pages: 423, rows: 46124)
+'
+
+1 row selected. (0.000909 sec) Committed. (0.000011 sec) 
+Execute OK. (0.000047 sec) Committed. (0.000035 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  q                   
+======================
+  '#2 select count(*), sum(id) from t where i > cast(? as int) << '500''
+
+1 row selected. (0.000897 sec) Committed. (0.000007 sec) 
+Execute OK. (0.003857 sec) Committed. (0.000076 sec) 
+
+In the command from line 9,
+
+ERROR: Overflow occurred in addition context.
+
+
+=== <Result of SELECT Command in Line 10> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#2 select count(*), sum(id) from t where i > cast(? as int) << ''500''' from dual dual
+
+Trace Statistics:
+  SELECT (time: 145, fetch: 963, fetch_time: 1, ioread: 1)
+    SCAN (index: dba.t.t_i), (btree time: 19, fetch: 539, ioread: 1, readkeys: 499, filteredkeys: 499, rows: 99800)
+      SCAN (bitmap heap lookup: dba.t), (heap time: 117, fetch: 423, ioread: 0, pages: 423, rows: 46170)
+'
+
+1 row selected. (0.000771 sec) Committed. (0.000011 sec) 
+Execute OK. (0.000065 sec) Committed. (0.000099 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+  q                   
+======================
+  '#3 select count(*), sum(id) from t where k < 9 and n > ? * 1.23456789012345678901234567890 << 50'
+
+1 row selected. (0.001043 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000873 sec) Committed. (0.000051 sec) 
+
+=== <Result of SELECT Command in Line 14> ===
+
+              count(*)      sum(id)
+===================================
+                  9000    901836000
+
+1 row selected. (0.059116 sec) Committed. (0.000626 sec) 
+
+=== <Result of SELECT Command in Line 15> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 *1.23456789012345678901234567890)
+
+Trace Statistics:
+  SELECT (time: 55, fetch: 1431, fetch_time: 62, ioread: 1007)
+    SCAN (table: dba.t), (heap time: 52, fetch: 1430, ioread: 1007, readrows: 200000, rows: 9000)
+         (parallel workers: 4, heap time: 11..51, readrows: 44800..53760, rows: 2025..2430, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.001670 sec) Committed. (0.000012 sec) 
+Execute OK. (0.001334 sec) Committed. (0.000519 sec) 
+
+=== <Result of SELECT Command in Line 17> ===
+
+  q                   
+======================
+  '#4 select count(*), sum(id) from t where k < 9 and n > ? * (1.0 / 3) << 150'
+
+1 row selected. (0.006732 sec) Committed. (0.000017 sec) 
+Execute OK. (0.003459 sec) Committed. (0.000092 sec) 
+
+=== <Result of SELECT Command in Line 19> ===
+
+              count(*)      sum(id)
+===================================
+                 10600   1061683200
+
+1 row selected. (0.132438 sec) Committed. (0.001445 sec) 
+
+=== <Result of SELECT Command in Line 20> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 *(1.0/ cast(3 as numeric)))
+
+Trace Statistics:
+  SELECT (time: 120, fetch: 1431, fetch_time: 7, ioread: 0)
+    SCAN (table: dba.t), (heap time: 118, fetch: 1430, ioread: 0, readrows: 200000, rows: 10600)
+         (parallel workers: 4, heap time: 100..115, readrows: 44800..53760, rows: 2385..2854, gather: buildvalue) (batch pages: 0..0 (row path: 320..384, last: gave up: most early pages fell back))
+'
+
+1 row selected. (0.002165 sec) Committed. (0.000014 sec) 
+Execute OK. (0.000083 sec) Committed. (0.000142 sec) 
+
+=== <Result of SELECT Command in Line 22> ===
+
+  q                   
+======================
+  '#5 select count(*), sum(id) from t where k < 9 and n > ? * 1.1 << 50'
+
+1 row selected. (0.003624 sec) Committed. (0.000013 sec) 
+Execute OK. (0.002867 sec) Committed. (0.000075 sec) 
+
+=== <Result of SELECT Command in Line 24> ===
+
+              count(*)      sum(id)
+===================================
+                  9000    901836000
+
+1 row selected. (0.062707 sec) Committed. (0.000275 sec) 
+
+=== <Result of SELECT Command in Line 25> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 *1.1)
+
+Trace Statistics:
+  SELECT (time: 59, fetch: 1431, fetch_time: 3, ioread: 0)
+    SCAN (table: dba.t), (heap time: 51, fetch: 1430, ioread: 0, readrows: 200000, rows: 9000)
+         (parallel workers: 4, heap time: 29..45, readrows: 44800..53760, rows: 2025..2430, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.001482 sec) Committed. (0.000014 sec) 
+Execute OK. (0.000080 sec) Committed. (0.000040 sec) 
+
+=== <Result of SELECT Command in Line 27> ===
+
+  q                   
+======================
+  '#6 select count(*), sum(id) from t where k < 9 and n > ? - 1.0 / 3 << 50'
+
+1 row selected. (0.002523 sec) Committed. (0.000013 sec) 
+Execute OK. (0.002302 sec) Committed. (0.000230 sec) 
+
+=== <Result of SELECT Command in Line 29> ===
+
+              count(*)      sum(id)
+===================================
+                 10800   1081663200
+
+1 row selected. (0.105102 sec) Committed. (0.000396 sec) 
+
+=== <Result of SELECT Command in Line 30> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 -1.0/ cast(3 as numeric))
+
+Trace Statistics:
+  SELECT (time: 103, fetch: 1431, fetch_time: 2, ioread: 0)
+    SCAN (table: dba.t), (heap time: 102, fetch: 1430, ioread: 0, readrows: 200000, rows: 10800)
+         (parallel workers: 4, heap time: 77..102, readrows: 44800..53760, rows: 2430..2907, gather: buildvalue) (batch pages: 0..0 (row path: 320..384, last: gave up: most early pages fell back))
+'
+
+1 row selected. (0.000503 sec) Committed. (0.000008 sec) 
+Execute OK. (0.000129 sec) Committed. (0.000045 sec) 
+
+=== <Result of SELECT Command in Line 32> ===
+
+  q                   
+======================
+  '#7 select count(*), sum(id) from t where k < 9 and n > round (? / 3.0, 2) << 150'
+
+1 row selected. (0.001153 sec) Committed. (0.000010 sec) 
+Execute OK. (0.001039 sec) Committed. (0.000052 sec) 
+
+=== <Result of SELECT Command in Line 34> ===
+
+              count(*)      sum(id)
+===================================
+                 10600   1061683200
+
+1 row selected. (0.110959 sec) Committed. (0.000172 sec) 
+
+=== <Result of SELECT Command in Line 35> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> round( ?:0 /3.0, 2))
+
+Trace Statistics:
+  SELECT (time: 109, fetch: 1431, fetch_time: 2, ioread: 0)
+    SCAN (table: dba.t), (heap time: 108, fetch: 1430, ioread: 0, readrows: 200000, rows: 10600)
+         (parallel workers: 4, heap time: 86..107, readrows: 44800..53760, rows: 2385..2854, gather: buildvalue) (batch pages: 8..14 (row path: 309..376, last: gave up: most early pages fell back))
+'
+
+1 row selected. (0.000640 sec) Committed. (0.000012 sec) 
+Execute OK. (0.000097 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 37> ===
+
+  q                   
+======================
+  '#8 select count(*), sum(id) from t where k < 9 and n > cast (? as numeric (38, 30)) * cast (? as numeric (38, 30)) << 7.123456789012345678901234567891, 7.123456789012345678901234567891'
+
+1 row selected. (0.001512 sec) Committed. (0.000011 sec) 
+Execute OK. (0.002289 sec) Committed. (0.000066 sec) 
+
+=== <Result of SELECT Command in Line 39> ===
+
+              count(*)      sum(id)
+===================================
+                  9600    961780200
+
+1 row selected. (0.154288 sec) Committed. (0.000220 sec) 
+
+=== <Result of SELECT Command in Line 40> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#8 select count(*), sum(id) from t where k < 9 and n > cast (? as numeric (38, 30)) * cast (? as numeric (38, 30)) << 7.123456789012345678901234567891, 7.123456789012345678901234567891' from dual dual
+
+Trace Statistics:
+  SELECT (time: 153, fetch: 1431, fetch_time: 34, ioread: 0)
+    SCAN (table: dba.t), (heap time: 152, fetch: 1430, ioread: 0, readrows: 200000, rows: 9600)
+         (parallel workers: 4, heap time: 132..152, readrows: 44800..53760, rows: 2160..2589, gather: buildvalue) (batch pages: 9..14 (row path: 309..375, last: gave up: most early pages fell back))
+'
+
+1 row selected. (0.000578 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000084 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 42> ===
+
+  q                   
+======================
+  '#9 select count(*), sum(id) from t where k < 9 and n > sqrt (?) << 2500'
+
+1 row selected. (0.004467 sec) Committed. (0.000012 sec) 
+Execute OK. (0.001572 sec) Committed. (0.000075 sec) 
+
+=== <Result of SELECT Command in Line 44> ===
+
+              count(*)      sum(id)
+===================================
+                 10600   1061683200
+
+1 row selected. (0.055085 sec) Committed. (0.000115 sec) 
+
+=== <Result of SELECT Command in Line 45> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#9 select count(*), sum(id) from t where k < 9 and n > sqrt (?) << 2500' from dual dual
+
+Trace Statistics:
+  SELECT (time: 54, fetch: 1431, fetch_time: 5, ioread: 0)
+    SCAN (table: dba.t), (heap time: 53, fetch: 1430, ioread: 0, readrows: 200000, rows: 10600)
+         (parallel workers: 4, heap time: 43..53, readrows: 44800..53760, rows: 2385..2854, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000604 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000056 sec) Committed. (0.000051 sec) 
+
+=== <Result of SELECT Command in Line 47> ===
+
+  q                   
+======================
+  '#10 select count(*), sum(id) from t where k < 9 and n > ? + 0.1 << 50'
+
+1 row selected. (0.001023 sec) Committed. (0.000029 sec) 
+Execute OK. (0.002924 sec) Committed. (0.000065 sec) 
+
+=== <Result of SELECT Command in Line 49> ===
+
+              count(*)      sum(id)
+===================================
+                 10600   1061683200
+
+1 row selected. (0.054760 sec) Committed. (0.000170 sec) 
+
+=== <Result of SELECT Command in Line 50> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 +0.1)
+
+Trace Statistics:
+  SELECT (time: 52, fetch: 1431, fetch_time: 3, ioread: 0)
+    SCAN (table: dba.t), (heap time: 44, fetch: 1430, ioread: 0, readrows: 200000, rows: 10600)
+         (parallel workers: 4, heap time: 27..43, readrows: 44800..53760, rows: 2385..2854, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000512 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000131 sec) Committed. (0.000044 sec) 
+
+=== <Result of SELECT Command in Line 52> ===
+
+  q                   
+======================
+  '#11 select count(*), sum(id) from t where i > index_cardinality ('t', 't_i', ?) << 0'
+
+1 row selected. (0.001073 sec) Committed. (0.000007 sec) 
+Execute OK. (0.001324 sec) Committed. (0.000047 sec) 
+
+=== <Result of SELECT Command in Line 54> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.042786 sec) Committed. (0.000117 sec) 
+
+=== <Result of SELECT Command in Line 55> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#11 select count(*), sum(id) from t where i > index_cardinality (''t'', ''t_i'', ?) << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 42, fetch: 1437, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.t), (heap time: 42, fetch: 1436, ioread: 0, readrows: 200000, rows: 0) (batch pages: 1429 (row path: 0))
+'
+
+1 row selected. (0.000662 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000063 sec) Committed. (0.000041 sec) 
+
+=== <Result of SELECT Command in Line 57> ===
+
+  q                   
+======================
+  '#12 select count(*), sum(id) from t where i > index_cardinality ('t', 't_i', ?) + 1 << 0'
+
+1 row selected. (0.001151 sec) Committed. (0.000008 sec) 
+Execute OK. (0.004210 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 59> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.115164 sec) Committed. (0.001612 sec) 
+
+=== <Result of SELECT Command in Line 60> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#12 select count(*), sum(id) from t where i > index_cardinality (''t'', ''t_i'', ?) + 1 << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 111, fetch: 1437, fetch_time: 28, ioread: 0)
+    SCAN (table: dba.t), (heap time: 110, fetch: 1436, ioread: 0, readrows: 200000, rows: 0) (batch pages: 1429 (row path: 0))
+'
+
+1 row selected. (0.002470 sec) Committed. (0.000018 sec) 
+Execute OK. (0.000117 sec) Committed. (0.000420 sec) 
+
+=== <Result of SELECT Command in Line 62> ===
+
+  q                   
+======================
+  '#13 select count(*), sum(id) from t where k = 1000 and i > index_cardinality ('t', 't_i', ?) << 0'
+
+1 row selected. (0.005394 sec) Committed. (0.000016 sec) 
+Execute OK. (0.006867 sec) Committed. (0.001478 sec) 
+
+=== <Result of SELECT Command in Line 64> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.047136 sec) Committed. (0.000177 sec) 
+
+=== <Result of SELECT Command in Line 65> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#13 select count(*), sum(id) from t where k = 1000 and i > index_cardinality (''t'', ''t_i'', ?) << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 46, fetch: 1437, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.t), (heap time: 46, fetch: 1436, ioread: 0, readrows: 200000, rows: 0) (batch pages: 1429 (row path: 0))
+'
+
+1 row selected. (0.000458 sec) Committed. (0.000008 sec) 
+Execute OK. (0.000190 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 67> ===
+
+  q                   
+======================
+  '#14 select count(*), sum(id) from t where k = 1000 and i > cast (cast (? as varchar (10)) as int) << 'x''
+
+1 row selected. (0.003137 sec) Committed. (0.000014 sec) 
+Execute OK. (0.003453 sec) Committed. (0.000093 sec) 
+
+In the command from line 69,
+
+ERROR: Cannot coerce value of domain "character varying" to domain "integer".
+
+
+=== <Result of SELECT Command in Line 70> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#14 select count(*), sum(id) from t where k = 1000 and i > cast (cast (? as varchar (10)) as int) << ''x''' from dual dual
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 2, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.t.t_i), (btree time: 0, fetch: 1, ioread: 0, readkeys: 0, filteredkeys: 0, rows: 0) (lookup time: 0, rows: 0)
+'
+
+1 row selected. (0.000606 sec) Committed. (0.000012 sec) 
+Execute OK. (0.000078 sec) Committed. (0.000048 sec) 
+
+=== <Result of SELECT Command in Line 72> ===
+
+  q                   
+======================
+  '#15 select count(*), sum (x), sum (y) from (select /*+ no_merge */ id * 2 x, cast (10 as numeric (10,2)) y from t where n > cast (10 as numeric (10,2))) a << '
+
+1 row selected. (0.001164 sec) Committed. (0.000009 sec) 
+
+In the command from line 73,
+
+ERROR: Overflow occurred in addition context.
+
+
+=== <Result of SELECT Command in Line 74> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t].id*2,  cast(10 as numeric(10,2)) from [dba.t] [dba.t] where ([dba.t].n> cast(10 as numeric(10,2))))
+
+  TABLE SCAN (a)
+
+  rewritten query: select count(*), sum(a.x), sum(a.y) from (select /*+ NO_MERGE */ [dba.t].id*2 as [x],  cast(10 as numeric(10,2)) as [y] from [dba.t] [dba.t] where ([dba.t].n> cast(10 as numeric(10,2)))) a (x, y)
+
+
+Trace Statistics:
+  SELECT (time: 423, fetch: 3541, fetch_time: 25, ioread: 0)
+    SCAN (temp time: 12, fetch: 220, ioread: 0, readrows: 44388, rows: 44388)
+    SUBQUERY (uncorrelated)
+      SELECT (time: 400, fetch: 3321, fetch_time: 25, ioread: 0)
+        SCAN (table: dba.t), (heap time: 399, fetch: 1454, ioread: 0, readrows: 200000, rows: 183800)
+             (parallel workers: 4, heap time: 279..398, readrows: 44800..53760, rows: 41190..49386, gather: mergeable list) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.001019 sec) Committed. (0.000012 sec) 
+
+=== <Result of SELECT Command in Line 75> ===
+
+  q                   
+======================
+  '#16 select sum (n - cast (10 as numeric (10,2))), sum (cast (10 as numeric (10,2))) from t where n > cast (10 as numeric (10,2)) << '
+
+1 row selected. (0.001466 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 76> ===
+
+  sum(n- cast(10 as numeric(10,2)))  sum( cast(10 as numeric(10,2)))
+============================================
+  10568960.00           1838000.00          
+
+1 row selected. (0.050876 sec) Committed. (0.000015 sec) 
+
+=== <Result of SELECT Command in Line 77> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select sum([dba.t].n- cast(10 as numeric(10,2))), sum( cast(10 as numeric(10,2))) from [dba.t] [dba.t] where ([dba.t].n> cast(10 as numeric(10,2)))
+
+Trace Statistics:
+  SELECT (time: 47, fetch: 1431, fetch_time: 7, ioread: 0)
+    SCAN (table: dba.t), (heap time: 44, fetch: 1430, ioread: 0, readrows: 200000, rows: 183800)
+         (parallel workers: 4, heap time: 37..44, readrows: 44800..53760, rows: 41190..49386, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000669 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 78> ===
+
+  q                   
+======================
+  '#17 select max (n - cast (10 as numeric (10,2)) * 1.5), count (*) from t where n > cast (10 as numeric (10,2)) * 1.5 << '
+
+1 row selected. (0.001079 sec) Committed. (0.000009 sec) 
+
+=== <Result of SELECT Command in Line 79> ===
+
+  max(n- cast(10 as numeric(10,2))*1.5)              count(*)
+============================================
+  109.880                             175800
+
+1 row selected. (0.054890 sec) Committed. (0.000018 sec) 
+
+=== <Result of SELECT Command in Line 80> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select max([dba.t].n- cast(10 as numeric(10,2))*1.5), count(*) from [dba.t] [dba.t] where ([dba.t].n> cast(10 as numeric(10,2))*1.5)
+
+Trace Statistics:
+  SELECT (time: 52, fetch: 1431, fetch_time: 4, ioread: 0)
+    SCAN (table: dba.t), (heap time: 48, fetch: 1430, ioread: 0, readrows: 200000, rows: 175800)
+         (parallel workers: 4, heap time: 41..48, readrows: 44800..53760, rows: 39430..47226, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000679 sec) Committed. (0.000010 sec) 
+
+=== <Result of SELECT Command in Line 81> ===
+
+  q                   
+======================
+  '#18 select count(*), sum(id) from t where i between ? + 1 and ? * 2 << 10, 300'
+
+1 row selected. (0.001997 sec) Committed. (0.000010 sec) 
+Execute OK. (0.001536 sec) Committed. (0.000063 sec) 
+
+In the command from line 83,
+
+ERROR: Overflow occurred in addition context.
+
+
+=== <Result of SELECT Command in Line 84> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.t.t_i) (key range: ([dba.t].i>= ?:0 +1 and [dba.t].i<= ?:1 *2))
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where ([dba.t].i>= ?:0 +1 and [dba.t].i<= ?:1 *2)
+
+Trace Statistics:
+  SELECT (time: 321, fetch: 1078, fetch_time: 11, ioread: 513)
+    SCAN (index: dba.t.t_i), (btree time: 33, fetch: 636, ioread: 513, readkeys: 590, filteredkeys: 590, rows: 118000)
+      SCAN (bitmap heap lookup: dba.t), (heap time: 275, fetch: 441, ioread: 0, pages: 441, rows: 50454)
+'
+
+1 row selected. (0.000460 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000046 sec) Committed. (0.000033 sec) 
+
+=== <Result of SELECT Command in Line 86> ===
+
+  q                   
+======================
+  '#19 select count(*), sum(id) from t where i in (? + 1, ? * 2, 7) << 10, 300'
+
+1 row selected. (0.000814 sec) Committed. (0.000007 sec) 
+Execute OK. (0.001008 sec) Committed. (0.000065 sec) 
+
+=== <Result of SELECT Command in Line 88> ===
+
+              count(*)      sum(id)
+===================================
+                   600     59823600
+
+1 row selected. (0.007202 sec) Committed. (0.000130 sec) 
+
+=== <Result of SELECT Command in Line 89> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  INDEX SCAN (dba.t.t_i) (key range: (([dba.t].i= ?:0 +1) or ([dba.t].i= ?:1 *2) or ([dba.t].i= ?:2 )))
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where (([dba.t].i= ?:0 +1) or ([dba.t].i= ?:1 *2) or ([dba.t].i= ?:2 ))
+
+Trace Statistics:
+  SELECT (time: 3, fetch: 411, fetch_time: 0, ioread: 1)
+    SCAN (index: dba.t.t_i), (btree time: 1, fetch: 10, ioread: 1, readkeys: 3, filteredkeys: 3, rows: 600)
+      SCAN (bitmap heap lookup: dba.t), (heap time: 2, fetch: 400, ioread: 0, pages: 400, rows: 600)
+'
+
+1 row selected. (0.016264 sec) Committed. (0.000014 sec) 
+Execute OK. (0.000145 sec) Committed. (0.000062 sec) 
+
+=== <Result of SELECT Command in Line 91> ===
+
+  q                   
+======================
+  '#20 select count(*), sum(id) from t where dt >= cast (? as date) and dt < cast (? as date) + 30 << '2024-06-01', '2024-06-01''
+
+1 row selected. (0.000988 sec) Committed. (0.000007 sec) 
+Execute OK. (0.002443 sec) Committed. (0.000082 sec) 
+
+=== <Result of SELECT Command in Line 93> ===
+
+              count(*)      sum(id)
+===================================
+                  6000    597999000
+
+1 row selected. (0.114019 sec) Committed. (0.000138 sec) 
+
+=== <Result of SELECT Command in Line 94> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#20 select count(*), sum(id) from t where dt >= cast (? as date) and dt < cast (? as date) + 30 << ''2024-06-01'', ''2024-06-01''' from dual dual
+
+Trace Statistics:
+  SELECT (time: 113, fetch: 1431, fetch_time: 3, ioread: 0)
+    SCAN (table: dba.t), (heap time: 113, fetch: 1430, ioread: 0, readrows: 200000, rows: 6000)
+         (parallel workers: 4, heap time: 48..103, readrows: 44800..53760, rows: 1320..1620, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000486 sec) Committed. (0.000008 sec) 
+Execute OK. (0.000052 sec) Committed. (0.000036 sec) 
+
+=== <Result of SELECT Command in Line 96> ===
+
+  q                   
+======================
+  '#21 select count(*), sum(id) from t where s = upper (trim (?)) << ' S0010 ''
+
+1 row selected. (0.000743 sec) Committed. (0.000016 sec) 
+Execute OK. (0.000615 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 98> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.235307 sec) Committed. (0.000319 sec) 
+
+=== <Result of SELECT Command in Line 99> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.t] [dba.t] where [dba.t].s= upper( trim(both  from  ?:0 ))
+
+Trace Statistics:
+  SELECT (time: 232, fetch: 1431, fetch_time: 6, ioread: 0)
+    SCAN (table: dba.t), (heap time: 232, fetch: 1430, ioread: 0, readrows: 200000, rows: 0)
+         (parallel workers: 4, heap time: 32..225, readrows: 44800..53760, rows: 0..0, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000865 sec) Committed. (0.000012 sec) 
+Execute OK. (0.000930 sec) Committed. (0.000118 sec) 

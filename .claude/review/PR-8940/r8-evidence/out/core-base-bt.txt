@@ -1,0 +1,19 @@
+== core.transaction.1696889.ilhansong_data3.1796975686
+#1  0x00007f5ad90b1e65 in abort () from /lib64/libc.so.6
+#2  0x000055e3bf6059fc in abort_handler (signo=6, siginfo=<optimized out>, dummyp=<optimized out>) at /home/cubrid/dev/cubrid-worktree/PR-8940-tla/src/executables/server.c:264
+#3  <signal handler called>
+#4  0x00007f5ad90de52f in raise () from /lib64/libc.so.6
+#5  0x00007f5ad90b1e65 in abort () from /lib64/libc.so.6
+#6  0x00007f5ad90b1d39 in __assert_fail_base.cold.0 () from /lib64/libc.so.6
+== core.recovery-redo.1698035.ilhansong_data3.1796975690
+#1  0x00007f4ca72b1f2e in abort () from /lib64/libc.so.6
+#2  0x00007f4ca72b1d39 in __assert_fail_base.cold.0 () from /lib64/libc.so.6
+#3  0x00007f4ca72d6e86 in __assert_fail () from /lib64/libc.so.6
+#4  0x00007f4ca9537271 in log_rv_get_unzip_and_diff_redo_log_data (thread_p=thread_p@entry=0x7f4ca6395ba8, log_pgptr_reader=..., rcv=rcv@entry=0x7f4bbf1ff3d0, rcvindex=RVHF_UPDATE_NOTIFY_VACUUM, undo_
+#5  0x00007f4ca953fceb in log_rv_get_log_rec_redo_data<log_rec_undoredo> (thread_p=<optimized out>, redo_context=..., record_info=..., rcv=...) at /home/cubrid/dev/cubrid-worktree/PR-8940-tla/src/tran
+#6  0x00007f4ca95405e9 in log_rv_get_log_rec_redo_data<log_rec_mvcc_undoredo> (rcv=..., record_info=..., redo_context=..., thread_p=0x7f4ca6395ba8) at /home/cubrid/dev/cubrid-worktree/PR-8940-tla/src/
+#7  0x00007f5ad90d6e86 in __assert_fail () from /lib64/libc.so.6
+#8  0x00007f5adb309044 in cdc_get_recdes (thread_p=thread_p@entry=0x7f5ad8195638, undo_lsa=undo_lsa@entry=0x7f5a115fb208, undo_recdes=undo_recdes@entry=0x7f5a115fb240, redo_lsa=red
+#9  0x00007f5adb367bd3 in flashback_make_loginfo (thread_p=thread_p@entry=0x7f5ad8195638, context=context@entry=0x7f5a115ff330) at /home/cubrid/dev/cubrid-worktree/PR-8940-tla/src/
+#10 0x00007f5adad70097 in sflashback_get_loginfo (thread_p=thread_p@entry=0x7f5ad8195638, rid=rid@entry=65571, request=request@entry=0x7f5a2b491330 "", reqlen=<optimized out>) at /
+#11 0x00007f5adad74a84 in net_server_request (thread_p=0x7f5ad8195638, rid=65571, request=<optimized out>, size=<optimized out>, buffer=0x7f5a2b491330 "") at /home/cubrid/dev/cubri

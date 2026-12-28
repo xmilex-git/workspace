@@ -1,0 +1,2 @@
+PREPARE s FROM 'SELECT COUNT(*) FROM u WHERE k = ? AND pad LIKE ''%x%''';
+EXECUTE s USING 1;

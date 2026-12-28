@@ -1,0 +1,19 @@
+@ cubrid server status
+ Server r8943tla (rel 11.5.0, pid 1339765)
+---------------------------------------------------------------------------
+purger in SESS delay
+TLATRACE seq=119439 a=R5s i=2 found=1
+== A
+
+Start object loading.
+Line 318446:Has been interrupted.
+Total 0 object(s) inserted, 1 object(s) failed.
+== B
+Line 2758401:Has been interrupted.
+Line 2758601:Has been interrupted.
+Line 2759401:Has been interrupted.
+Total 2758000 object(s) inserted, 8 object(s) failed.
+archives=38 -1433=0 -1434=1 -1435=1 -1436=1
+++ cubrid master is not running.
+---------------------------------------------------------------------------
+trace events: 119668

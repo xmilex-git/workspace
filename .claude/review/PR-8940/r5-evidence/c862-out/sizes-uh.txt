@@ -1,0 +1,57 @@
+B first update alone: 448
+K12 last 12 kept, 6 longer: 1187 second 739
+K16 last 16 kept, 6 longer: 1190 second 742
+K20 last 20 kept, 6 longer: 1188 second 740
+K24 last 24 kept, 6 longer: 1189 second 741
+B first update alone: 448
+N7 new value, 7 longer: 1196 second 748
+K8 last 8 kept, 6 longer: 1189 second 741
+K40 last 40 kept, 8 longer: 1172 second 724
+Z1 a 20->4, b 200, c 30 -> new 37 (8->24): 471
+Z2 a 20->4, b 200, c 30 -> c||5 chars (8->24): 440
+Z3 a 20->4, b 90, c 30 -> new 22 (8->24): 424
+Z4 a 36->20, b 120, c 30 -> new 40 (8->24): 546
+Z5 a 20->4, b 60, c 30 -> new 33 (8->24): 384
+Z6 v 280 -> new 287 (8->24): 688
+Z7 id+1, v 280 -> v||7 chars (8->24): 440
+YJ m2=39 h 63->47, m1 t new (8->24): 600
+YJ m2=43 h 63->47, m1 t new (8->24): 616
+YJ m2=47 h 63->47, m1 t new (8->24): 608
+YJ m2=51 h 63->47, m1 t new (8->24): 616
+YJ m2=55 h 63->47, m1 t new (8->24): 616
+YJ m2=63 h 63->47, m1 t new (8->24): 624
+YJ m2=71 h 63->47, m1 t new (8->24): 632
+YJ m2=75 h 63->47, m1 t new (8->24): 640
+YJS m2=63 h = substr(h,17), m1 t new (8->24): 585
+YT m2=43 h 63->47, m1 new, t = 'abcd'||t (8->24): 552
+YT m2=47 h 63->47, m1 new, t = 'abcd'||t (8->24): 560
+YT m2=63 h 63->47, m1 new, t = 'abcd'||t (8->24): 568
+R4 h first char changed only (8->24): 432
+R4B h 63->47 only (8->24): 440
+S0 same-length new value f3 (8->24): 1326
+S1 f0 shrink 100->84 chars (8->24): 1232
+S2 f9 shrink 100->84 chars (8->24): 1217
+S5 f0 shrink 100->90 chars (8->24): 1185
+S3 f0 shrink 100->92 chars right after insert (16->24): 1308
+S6 f9 7 chars -> NULL right after insert (16->24): 1203
+S7 f9 15 chars -> NULL after vacuum (8->24): 1145
+S8 f9 15 chars -> '' after vacuum (8->24): 1161
+S9 f5 shrink 100->84 after vacuum (8->24): 1241
+X1 a 20->4, b 60, c 30 new (8->24): 384
+X2 a 20->4, b 40, c 30 new (8->24): 336
+X3 a 20->4, b 200, c 30 new (8->24): 456
+X4 a 20->4 only, b 60, c 30 (8->24): 384
+X5 a 20->4, b 90, c 30 new (8->24): 432
+X6 a 36->20, b 60, c 30 new (8->24): 416
+Y1 a 20->4, b 60, c 30 new, d 200 (8->24): 546
+Y2 a 20->4, b 40, c 20 new, d 250 (8->24): 552
+Y3 a 20->4, b 80, c 30 new, d 200 (8->24): 560
+Y4 c 30 new only, b 60, d 200 (8->24): 528
+Y5 a 20->4, b 200, c 30 new, d 200 (8->24): 681
+Y6 no vacuum, c 30 new, then a 20->4 + c new (24->24): first 531, second 578
+W1 40 bigint, z 250, a 20->4 (8->24): 609
+W2 30 bigint, z 200, a 20->4 (8->24): 513
+W3 40 bigint, z 200, a 20->4 (8->24): 561
+W4 20 bigint, z 120, a 20->4 (8->24): 393
+W5 40 bigint, z 250, a new 20 chars (8->24): 625
+W6 60 bigint, z 250, a 20->4 (8->24): 689

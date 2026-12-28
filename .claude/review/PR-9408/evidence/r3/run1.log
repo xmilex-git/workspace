@@ -1,0 +1,45 @@
+RESULT: OK (cubrid server start r9408a). exit=0
+RESULT: OK (cubrid server stop r9408a). exit=0
+MASTER: stopped 4077860 
+dev-debug 18s
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/dev-debug/CUBRID/log/server/r9408a_20261224_1054.err:0
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/dev-debug/CUBRID/log/server/r9408a_latest.err:0
+RESULT: OK (cubrid server start r9408c). exit=0
+RESULT: OK (cubrid server stop r9408c). exit=0
+MASTER: stopped 4077378 
+dev-release 17s
+dev-release | k = 5000 and i > 1000 / ? | 0 | 278 ins/row | 0
+dev-release | k = 5000 and (n > 5 or i > 1000 / ?) | 0 | 249 ins/row | 0
+dev-release | k >= 0 or i > 1000 / ? | 0 | 1845 ins/row | 400000
+dev-release | i > 1000 / ? and k = 5000 and i is null | 20 | 20 ins/row | 0
+dev-release | k = 5000 and i > 1000 / ? | 20 | 266 ins/row | 0
+dev-release | k = 3 and i > 1000 / ? | 20 | 272 ins/row | 3320
+dev-release | k < 90 and i is null and i > 1000 / ? | 0 | 18 ins/row | 0
+dev-release | bnull i > 1000 / ? | 0 | 1054 ins/row
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/dev-release/CUBRID/log/server/r9408c_20261224_1054.err:0
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/dev-release/CUBRID/log/server/r9408c_latest.err:0
+RESULT: OK (cubrid server start r9408b). exit=0
+RESULT: OK (cubrid server stop r9408b). exit=0
+RESULT: OK (cubrid server start r9408b). exit=0
+MALLOC_PERTURB_=165
+MALLOC_CHECK_=3
+RESULT: OK (cubrid server stop r9408b). exit=0
+MASTER: stopped 4079176 
+head-debug 33s
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/head-debug/CUBRID/log/server/r9408b_20261224_1054.err:0
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/head-debug/CUBRID/log/server/r9408b_20261224_1055.err:0
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/head-debug/CUBRID/log/server/r9408b_latest.err:0
+RESULT: OK (cubrid server start r9408d). exit=0
+RESULT: OK (cubrid server stop r9408d). exit=0
+MASTER: stopped 4077596 
+head-release 15s
+head-release | k = 5000 and i > 1000 / ? | 0 | 281 ins/row | 0
+head-release | k = 5000 and (n > 5 or i > 1000 / ?) | 0 | 267 ins/row | 0
+head-release | k >= 0 or i > 1000 / ? | 0 | 787 ins/row | 400000
+head-release | i > 1000 / ? and k = 5000 and i is null | 20 | -7 ins/row | 0
+head-release | k = 5000 and i > 1000 / ? | 20 | 251 ins/row | 0
+head-release | k = 3 and i > 1000 / ? | 20 | 257 ins/row | 3320
+head-release | k < 90 and i is null and i > 1000 / ? | 0 | 1 ins/row | 0
+head-release | bnull i > 1000 / ? | 0 | 665 ins/row
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/head-release/CUBRID/log/server/r9408d_20261224_1054.err:0
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr9408/runtime/head-release/CUBRID/log/server/r9408d_latest.err:0

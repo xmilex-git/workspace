@@ -1,0 +1,12 @@
+J1 three error -181
+J1 one error -181
+J2 select-list long ? A rows=1 [Axx,]
+J2 select-list long ? B rows=1 [Bxx,]
+J2 select-list long ? A rows=1 [Axx,]
+J2 select-list short ? A rows=1 [Axx,]
+J2 select-list short ? B rows=1 [Bxx,]
+J3 where long ? a rows=1 [1,]
+J3 where long ? 3 rows=1 [1,]
+J3 where long ? a rows=1 [1,]
+J4 literal long A rows=1 [Axx,]
+J4 literal long B rows=1 [Bxx,]

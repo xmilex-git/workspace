@@ -1,0 +1,8 @@
+
+=== <Result of SELECT Command in Line 1> ===
+
+              count(*)    sum(pt.a)
+===================================
+                   268          670
+
+1 row selected. (0.539784 sec) Committed. (0.000016 sec) 

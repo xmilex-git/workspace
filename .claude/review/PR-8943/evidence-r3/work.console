@@ -1,0 +1,10 @@
+@ cubrid server status
+ Server r8943tla (rel 11.5.0, pid 1411599)
+---------------------------------------------------------------------------
+Start object loading.
+Line 206096:Has been interrupted.
+Total 0 object(s) inserted, 1 object(s) failed.
+archives=3 -1433=1 -1434=2 -1435=2 -1436=0
+++ cubrid master is not running.
+---------------------------------------------------------------------------
+trace events: 2358

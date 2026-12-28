@@ -1,0 +1,29 @@
+Execute OK. (0.003587 sec) 
+3 rows affected. (0.000464 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+            n
+=============
+            1
+            2
+            3
+            4
+
+4 rows selected. (0.000953 sec) 
+Execute OK. (0.029007 sec) 
+2 rows affected. (0.000388 sec) 
+Execute OK. (0.002264 sec) 
+Execute OK. (0.003155 sec) 
+1 row affected. (0.000252 sec) 
+1 row affected. (0.000142 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+            k            k
+==========================
+            2            2
+            1            1
+
+2 rows selected. (0.000615 sec) 
+Execute OK. (0.007314 sec) 

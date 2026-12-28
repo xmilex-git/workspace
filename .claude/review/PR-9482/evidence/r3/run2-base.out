@@ -1,0 +1,25 @@
+RESULT: OK (cubrid server start rv9482base). exit=0
+## made: pid 3207948
+V1: 
+V2: ERROR: Your transaction (index 1, DBA@ilhansong_data3|3209368) has been unilaterally aborted by the system.  Execute OK. (0.001723 sec)  
+## V: pid 3207948
+RESULT: OK (cubrid server stop rv9482base). exit=0
+RESULT: OK (cubrid server start rv9482base). exit=0
+In the command from line 1,
+ERROR: Stored procedure execute error: 
+  (line 4, column 3) Attempted to update the database when updates are disabled. 
+## P: pid 3210003
+ddl [alter table p remove partitioning; alter table p partition by hash (x)]: 0 errors
+=== <Result of SELECT Command in Line 1> ===
+            k       g(p.x)
+==========================
+            1            3
+1 row selected. (4.131505 sec) Committed. (0.000158 sec) 
+## E: pid 3210003
+RESULT: OK (cubrid server stop rv9482base). exit=0
+=== <Result of SELECT Command in Line 1> ===
+            k       f(p.x)
+==========================
+            1            6
+            2            7
+S exit

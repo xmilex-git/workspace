@@ -1,0 +1,344 @@
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+3 rows affected.  Committed.  
+2 rows affected.  Committed.  
+Execute OK.  Committed.  
+2 rows affected.  Committed.  
+
+In the command from line 9,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '9'.
+
+
+In the command from line 10,
+
+ERROR: The constraint of the foreign key 'fk2' is invalid, due to value '{1, 'y'}'.
+
+
+In the command from line 11,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '8'.
+
+2 rows affected.  Committed.  
+
+In the command from line 13,
+
+ERROR: The constraint of the foreign key 'fk2' is invalid, due to value '{2, 'x'}'.
+
+1 row affected.  Committed.  
+3 rows affected.  Committed.  
+
+In the command from line 16,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '4'.
+
+
+=== <Result of SELECT Command in Line 17> ===
+
+  'c'                               count(*)  sum( cast(id as numeric(38,0)))  sum( cast(pid as numeric(38,0)))       sum(z)
+=====================================================================================================
+  'c'                                      5  309                   6                               2
+
+1 row selected.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+2 rows affected.  Committed.  
+2 rows affected.  Committed.  
+
+In the command from line 25,
+
+ERROR: Operation would have caused one or more unique constraint violations. INDEX pk_n1_a(B+tree: 0|6336|6337) ON CLASS dba.n1(CLASS_OID: 0|198|5). key: 1(OID: 0|6401|3).
+
+2 rows affected.  Committed.  
+2 rows affected.  Committed.  
+
+=== <Result of SELECT Command in Line 28> ===
+
+  'n'                   (select sum(b) from n0)  (select sum(a*100+b) from n1)
+==============================================================================
+  'n'                                         5                           2318
+
+1 row selected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+2 rows affected.  Committed.  
+
+In the command from line 33,
+
+ERROR: The constraint of the foreign key 'fks' is invalid, due to value '5'.
+
+
+In the command from line 34,
+
+ERROR: The constraint of the foreign key 'fks' is invalid, due to value '6'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 37,
+
+ERROR: Update/Delete operations are restricted by the foreign key 'fks'.
+
+
+In the command from line 38,
+
+ERROR: The constraint of the foreign key 'fks' is invalid, due to value '77'.
+
+
+=== <Result of SELECT Command in Line 39> ===
+
+  's'                            id           up
+================================================
+  's'                             1            1
+  's'                             2            1
+  's'                            11           11
+
+3 rows selected.  Committed.  
+Execute OK.  Committed.  
+20 rows affected.  Committed.  
+Execute OK.  Committed.  
+3 rows affected.  Committed.  
+
+In the command from line 46,
+
+ERROR: The constraint of the foreign key 'fkpc' is invalid, due to value '900'.
+
+
+In the command from line 47,
+
+ERROR: The constraint of the foreign key 'fkpc' is invalid, due to value '900'.
+
+3 rows affected.  Committed.  
+
+In the command from line 49,
+
+ERROR: The constraint of the foreign key 'fkpc' is invalid, due to value '901'.
+
+1 row affected.  Committed.  
+
+In the command from line 51,
+
+ERROR: The constraint of the foreign key 'fkpc' is invalid, due to value '555'.
+
+1 row affected.  Committed.  
+
+In line 53, column 68,
+
+ERROR: before ' ; '
+Partition addition is to set with a bigger range than the existing.
+
+Execute OK.  Committed.  
+
+In the command from line 55,
+
+ERROR: The constraint of the foreign key 'fkpc' is invalid, due to value '999'.
+
+1 row affected.  Committed.  
+Execute OK.  Committed.  
+
+=== <Result of SELECT Command in Line 58> ===
+
+  'pc'                              count(*)  sum(id*1000+k)     sum(pid)
+=========================================================================
+  'pc'                                     3           12034           26
+
+1 row selected.  Committed.  
+Execute OK.  Committed.  
+3 rows affected.  Committed.  
+
+In line 62, column 1,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '99'.
+
+1 row affected.  Committed.  
+2 rows affected.  Committed.  
+1 row affected.  Committed.  
+
+In line 66, column 1,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '98'.
+
+
+=== <Result of SELECT Command in Line 67> ===
+
+  'm'                            id          pid
+================================================
+  'm'                             1            2
+  'm'                            50            3
+
+2 rows selected.  Committed.  
+2 rows affected.  Committed.  
+
+In the command from line 70,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '97'.
+
+
+In the command from line 71,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '97'.
+
+2 rows affected.  Committed.  
+
+In the command from line 73,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '96'.
+
+
+=== <Result of SELECT Command in Line 74> ===
+
+  'o'                            id          pid
+================================================
+  'o'                             1            2
+
+1 row selected.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 80,
+
+ERROR: Error evaluating action for "dba.t1", The constraint of the foreign key 'fk1' is invalid, due to value '95'.
+
+1 row affected.  Committed.  
+
+In line 82, column 8,
+
+ERROR: The constraint of the foreign key 'fk1' is invalid, due to value '94'.
+
+
+=== <Result of SELECT Command in Line 83> ===
+
+  't'                   (select count(*) from n0)  (select count(*) from tl)  (select pid from c where id=500)
+==============================================================================================================
+  't'                                           3                          1                                 1
+
+1 row selected.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+2 rows affected.  Committed.  
+2 rows affected.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 90,
+
+ERROR: Update/Delete operations are restricted by the foreign key 'fk1'.
+
+
+=== <Result of SELECT Command in Line 91> ===
+
+  'k'                            id          pid
+================================================
+  'k'                             1         NULL
+  'k'                             2            2
+
+2 rows selected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 95,
+
+ERROR: The constraint of the foreign key 'fkd' is invalid, due to value '93'.
+
+1 row affected.  Committed.  
+Execute OK.  Committed.  
+
+In the command from line 98,
+
+ERROR: The constraint of the foreign key 'fkd' is invalid, due to value '93'.
+
+1 row affected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+0 row affected.  Committed.  
+
+In the command from line 105,
+
+ERROR: The constraint of the foreign key 'fkd' is invalid, due to value '92'.
+
+Execute OK.  Committed.  
+Execute OK.  Committed.  
+
+In the command from line 109,
+
+ERROR: The constraint of the foreign key 'fksup' is invalid, due to value '91'.
+
+1 row affected.  Committed.  
+
+=== <Result of SELECT Command in Line 111> ===
+
+  'sub'                             count(*)
+============================================
+  'sub'                                    1
+
+1 row selected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 115,
+
+ERROR: The constraint of the foreign key 'fkd' is invalid, due to value '90'.
+
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+
+=== <Result of SELECT Command in Line 118> ===
+
+  'd'                            id          pid
+================================================
+  'd'                            10            1
+  'd'                            11           90
+
+2 rows selected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+2 rows affected.  Committed.  
+
+In the command from line 123,
+
+ERROR: The constraint of the foreign key 'fksp' is invalid, due to value '1'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 126,
+
+ERROR: Update/Delete operations are restricted by the foreign key 'fksp'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+=== <Result of SELECT Command in Line 129> ===
+
+           id           up
+==========================
+            2         NULL
+            9            9
+           11            1
+
+3 rows selected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 132,
+
+ERROR: Update/Delete operations are restricted by the foreign key 'fks3'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+=== <Result of SELECT Command in Line 137> ===
+
+           id           up            z
+=======================================
+            2            2            1
+
+1 row selected.  Committed.  

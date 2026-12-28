@@ -1,0 +1,30 @@
+run 1 head: B rc=1 end=24.170749712 alive core=core.transaction.1827437.ilhansong_data3.1796723976
+run 1 base: B rc=0 end=13.843786800 alive core=none
+run 2 head: B rc=1 end=24.515818632 alive core=core.transaction.1832027.ilhansong_data3.1796724040
+run 2 base: B rc=0 end=13.751672173 alive core=none
+run 3 head: B rc=1 end=24.028988292 alive core=core.transaction.1834892.ilhansong_data3.1796724103
+run 3 base: B rc=0 end=13.789770143 alive core=none
+run 4 head: B rc=1 end=31.811560625 alive core=core.transaction.1836966.ilhansong_data3.1796724167
+run 4 base: B rc=0 end=14.299634779 alive core=none
+run 5 head: B rc=1 end=25.719794021 alive core=core.transaction.1839756.ilhansong_data3.1796724240
+run 5 base: B rc=0 end=13.779693451 alive core=none
+
+[exited with code 0]
+run 1 head: B rc=0 end=15.034749992 alive core=none
+run 1 base: B rc=0 end=12.375640159 alive core=none
+run 2 head: B rc=1 end=24.099233995 alive core=core.transaction.1802231.ilhansong_data3.1796723519
+run 2 base: B rc=0 end=10.384579382 alive core=none
+run 3 head: B rc=1 end=26.064382882 alive core=core.transaction.1807609.ilhansong_data3.1796723580
+run 3 base: B rc=0 end=11.624388940 alive core=none
+
+[exited with code 0]
+lrwxrwxrwx 1 cubrid 35-ilhansong_data3_group 0 12월  8 19:04 /proc/1838399/exe -> /home/cubrid/optdebug/CUBRID-cas-fold-v2/bin/cub_broker
+core.transaction.1802231.ilhansong_data3.1796723519: qmgr_end_use_of_sub_list_cache_entries
+core.transaction.1807609.ilhansong_data3.1796723580: qmgr_end_use_of_sub_list_cache_entries
+core.transaction.1827437.ilhansong_data3.1796723976: qmgr_end_use_of_sub_list_cache_entries
+core.transaction.1832027.ilhansong_data3.1796724040: qmgr_end_use_of_sub_list_cache_entries
+core.transaction.1834892.ilhansong_data3.1796724103: qmgr_end_use_of_sub_list_cache_entries
+core.transaction.1836966.ilhansong_data3.1796724167: qmgr_end_use_of_sub_list_cache_entries
+core.transaction.1839756.ilhansong_data3.1796724240: qmgr_end_use_of_sub_list_cache_entries
+
+[exited with code 0]

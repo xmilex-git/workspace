@@ -1,0 +1,3 @@
+head 0839c6e545 optdebug (gha-ci run 49737272463) libcubrid 2842a9477ade4b22
+head 0839c6e545 release (gha-ci run 49737272463) libcubrid c183cb6ebe4a8b90
+dev 264aad6038 optdebug (gha-ci run 49723639474) libcubrid b38c5cf135dca3b0

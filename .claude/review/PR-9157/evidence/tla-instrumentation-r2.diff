@@ -1,0 +1,307 @@
+diff --git a/src/query/parallel/px_scan/px_scan_checker.cpp b/src/query/parallel/px_scan/px_scan_checker.cpp
+index 05c216abef..2a7ad0e5f3 100644
+--- a/src/query/parallel/px_scan/px_scan_checker.cpp
++++ b/src/query/parallel/px_scan/px_scan_checker.cpp
+@@ -40,6 +40,14 @@
+ 
+ namespace parallel_scan
+ {
++  /* TLA+ review code mutants (CUBRID_TLA_MUTANT), never committed */
++  static bool
++  tla_mutant_is (const char *name)
++  {
++    const char *m = getenv ("CUBRID_TLA_MUTANT");
++    return m != NULL && strcmp (m, name) == 0;
++  }
++
+   /* modes: list_merge (fast, workers merge partial lists) | row_by_row (fallback) | buildvalue_opt (agg-only selects; blocked by ROWNUM in row_by_row). */
+ 
+   using possible_flags = uint32_t;
+@@ -880,13 +888,23 @@ namespace parallel_scan
+ 	  }
+ 	flags |= check<false> (arg->after_join_pred);
+ 	flags |= check<false> (arg->if_pred);
++	possible_flags tla_saved_during = flags;
+ 	flags |= check<false> (arg->during_join_pred);
++	if (tla_mutant_is ("no-during"))
++	  {
++	    flags = tla_saved_during;
++	  }
+ 	for (ACCESS_SPEC_TYPE *specp = arg->spec_list; specp; specp = specp->next)
+ 	  {
+ 	    if (specp->type == TARGET_HASH_PROBE)
+ 	      {
++		possible_flags tla_saved_probe = flags;
+ 		/* the clone that runs this block builds and probes its own hash table */
+ 		flags |= check<false> (specp->s.hash_probe_node.probe_key_list);
++		if (tla_mutant_is ("no-probe-key"))
++		  {
++		    flags = tla_saved_probe;
++		  }
+ 	      }
+ 	    else
+ 	      {
+@@ -1325,7 +1343,12 @@ namespace parallel_scan
+       }
+ 
+     result |= check<false> (arg);
++    possible_flags tla_saved_own = result;
+     result |= check_own_hash_join (arg);
++    if (tla_mutant_is ("no-own-hj"))
++      {
++	result = tla_saved_own;
++      }
+ 
+     /* index keys and a temp list (possibly a sorted result) have a row order that ROWNUM must follow;
+      * only a heap has none, so inst_num runs in parallel on heap specs only */
+diff --git a/src/query/parallel/px_scan/px_scan_task.cpp b/src/query/parallel/px_scan/px_scan_task.cpp
+index c2ad22c63d..1ee5d1072c 100644
+--- a/src/query/parallel/px_scan/px_scan_task.cpp
++++ b/src/query/parallel/px_scan/px_scan_task.cpp
+@@ -43,6 +43,9 @@
+ #include "page_buffer.h"
+ 
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
++extern void tla_trace_emit (const char *fmt, ...);
++extern int tla_hj_cp_take (void);
++extern "C" int tla_hj_stats_zero (XASL_NODE * root);
+ #include "memory_wrapper.hpp"
+ 
+ namespace parallel_scan
+@@ -441,7 +444,9 @@ namespace parallel_scan
+ 	TSC_ADD_TIMEVAL (elapsed_time, tv_diff);
+ 	if constexpr (result_type == RESULT_TYPE::MERGEABLE_LIST || result_type == RESULT_TYPE::BUILDVALUE_OPT)
+ 	  {
++	    (void) tla_hj_cp_take ();
+ 	    m_trace_handler->m_trace_storage_for_sibling_xasl.merge_xasl_tree (m_xasl);
++	    tla_trace_emit ("a=WMerge p=%d cp=%d", thread_ref.index, tla_hj_cp_take ());
+ 	  }
+ 	/* this clone's compiled programs are still alive here (qexec_clear_xasl () below frees them) */
+ 	m_trace_handler->add_expr_compile_dump (m_xasl, m_scan_id);
+@@ -543,6 +548,8 @@ namespace parallel_scan
+ 	/* clone_xasl () can fail before it holds a clone or a fixed cache entry */
+ 	if (m_xasl_clone.xasl != nullptr)
+ 	  {
++	    tla_trace_emit ("a=WRetire p=%d c=%p hz=%d", thread_ref.index, (void *) m_xasl_clone.xasl,
++			    tla_hj_stats_zero (m_xasl_clone.xasl));
+ 	    xcache_retire_clone (&thread_ref, m_xasl_cache_entry, &m_xasl_clone);
+ 	  }
+ 	if (m_xasl_cache_entry != nullptr)
+@@ -611,6 +618,7 @@ namespace parallel_scan
+ 	  }
+ 	m_xasl_cache_entry = m_query_entry->xasl_ent;
+ 	m_xasl = xasl_find_by_id (m_xasl_clone.xasl, m_xasl_id);
++	tla_trace_emit ("a=WStart p=%d c=%p", thread_ref.index, (void *) m_xasl_clone.xasl);
+ 	if (m_xasl == nullptr)
+ 	  {
+ 	    pthread_mutex_unlock (&main_thread_p->m_px_lock_mutex);
+diff --git a/src/query/query_executor.c b/src/query/query_executor.c
+index 08d8b00450..3e4f8bd84e 100644
+--- a/src/query/query_executor.c
++++ b/src/query/query_executor.c
+@@ -90,6 +90,9 @@
+ #include "xasl_predicate.hpp"
+ #include "subquery_cache.h"
+ #include "query_hash_join.h"
++extern void tla_trace_emit (const char *fmt, ...);
++extern int tla_mutant_on (const char *name);
++extern "C" int tla_hj_stats_zero (XASL_NODE * root);
+ #include "memoize.hpp"
+ #include "memory_private_allocator.hpp"
+ #include "ftab_set.hpp"
+@@ -2683,7 +2686,7 @@ qexec_clear_access_spec_list (THREAD_ENTRY * thread_p, XASL_NODE * xasl_p, ACCES
+ 	case TARGET_HASH_PROBE:
+ 	  hjoin_probe_clear (thread_p, xasl_p);
+ 	  /* after the clear, which writes the counters of a probe left open; a cached clone keeps the spec */
+-	  if (!except_trace)
++	  if (!except_trace && !tla_mutant_on ("no-final-reset"))
+ 	    {
+ 	      memset (&p->s.hash_probe_node.stats, 0, sizeof (HASHPROBE_STATS));
+ 	    }
+@@ -3365,7 +3368,7 @@ qexec_clear_xasl (THREAD_ENTRY * thread_p, xasl_node * xasl, bool is_final, bool
+       memset (&xasl->groupby_stats, 0, sizeof (GROUPBY_STATS));
+       memset (&xasl->xasl_stats, 0, sizeof (XASL_STATS));
+       memset (&xasl->func_stats, 0, sizeof (FUNC_STATS));
+-      if (xasl->type == HASHBUILD_PROC)
++      if (xasl->type == HASHBUILD_PROC && !tla_mutant_on ("no-final-reset"))
+ 	{
+ 	  hjoin_build_stats_reset (&xasl->proc.hashbuild.stats);
+ 	}
+@@ -26273,6 +26276,7 @@ qexec_end_mainblock_iterations (THREAD_ENTRY * thread_p, XASL_NODE * xasl, XASL_
+ 	{
+ 	  GOTO_EXIT_ON_ERROR;
+ 	}
++      tla_trace_emit ("a=WBuild p=%d", thread_p->index);
+       break;
+ 
+     case BUILDVALUE_PROC:	/* end BUILDVALUE_PROC iterations */
+@@ -28077,6 +28081,14 @@ qexec_execute_mainblock_internal (THREAD_ENTRY * thread_p, XASL_NODE * xasl, XAS
+    * Error processing
+    */
+ exit_on_error:
++  if (xasl->type == HASHBUILD_PROC)
++    {
++      tla_trace_emit ("a=WBuildErr p=%d bs=%d", thread_p->index, xasl->proc.hashbuild.build_state != NULL);
++    }
++  else if (hjoin_chain_has_hash_probe (xasl))
++    {
++      tla_trace_emit ("a=WProbeErr p=%d", thread_p->index);
++    }
+ 
+   if (covered_visit.scan_xasl != NULL)
+     {
+@@ -28526,6 +28538,13 @@ query_error:
+ 
+   /* clear XASL tree */
+   (void) qexec_clear_xasl (thread_p, xasl, true, false);
++  {
++    int tla_z = tla_hj_stats_zero (xasl);
++    if (tla_z >= 0)
++      {
++	tla_trace_emit ("a=LClear p=leader hz=%d", tla_z);
++      }
++  }
+ 
+ #if defined(CUBRID_DEBUG)
+   if (trace && fp)
+diff --git a/src/query/query_hash_join.c b/src/query/query_hash_join.c
+index f668e135dc..752c14a696 100644
+--- a/src/query/query_hash_join.c
++++ b/src/query/query_hash_join.c
+@@ -78,6 +78,57 @@
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
++/* TLA+ trace validation of PR 9157 (review instrumentation, never committed) */
++#include <atomic>
++#include <mutex>
++#include <stdarg.h>
++static std::atomic<unsigned long long> tla_seq_g (0);
++static std::mutex tla_mtx_g;
++void
++tla_trace_emit (const char *fmt, ...)
++{
++  static const char *path = getenv ("CUBRID_TLA_TRACE");
++  if (path == NULL)
++    {
++      return;
++    }
++  char buf[512];
++  va_list ap;
++  va_start (ap, fmt);
++  vsnprintf (buf, sizeof (buf), fmt, ap);
++  va_end (ap);
++  std::lock_guard<std::mutex> lk (tla_mtx_g);
++  unsigned long long seq = ++tla_seq_g;
++  FILE *fp = fopen (path, "a");
++  if (fp != NULL)
++    {
++      fprintf (fp, "TLATRACE seq=%llu %s\n", seq, buf);
++      fclose (fp);
++    }
++}
++
++static thread_local int tla_hj_cp_g = 0;
++void
++tla_hj_cp_set (int v)
++{
++  tla_hj_cp_g = v;
++}
++
++int
++tla_hj_cp_take (void)
++{
++  int v = tla_hj_cp_g;
++  tla_hj_cp_g = 0;
++  return v;
++}
++
++int
++tla_mutant_on (const char *name)
++{
++  const char *m = getenv ("CUBRID_TLA_MUTANT");
++  return m != NULL && strcmp (m, name) == 0;
++}
++
+ #define HJOIN_MIN_BUCKETS		64
+ #define HJOIN_SMALL_CHUNK_BYTES		4096
+ #define HJOIN_MAX_CHUNK_BYTES		(256 * 1024)
+@@ -2672,6 +2723,7 @@ hjoin_prepare_chain_after_aptrs (THREAD_ENTRY * thread_p, XASL_NODE * root_xasl,
+ 		    }
+ 		  e->key_domains = spec->key_domains;
+ 		  e->active = true;
++		  tla_trace_emit ("a=WAttach p=%d", thread_p->index);
+ 		}
+ 	    }
+ 	}
+@@ -2701,6 +2753,7 @@ hjoin_chain_release_rtfs (THREAD_ENTRY * thread_p, XASL_NODE * root_xasl)
+ 	      st->rtf_applied = e->applied;
+ 	    }
+ 	}
++      tla_trace_emit ("a=WRelease p=%d", thread_p->index);
+       hjoin_rtf_free_list (thread_p, s);
+     }
+ }
+diff --git a/src/xasl/xasl_iteration.cpp b/src/xasl/xasl_iteration.cpp
+index 93c4981243..fa65a7108e 100644
+--- a/src/xasl/xasl_iteration.cpp
++++ b/src/xasl/xasl_iteration.cpp
+@@ -26,6 +26,9 @@
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
++void tla_hj_cp_set (int v);
++int tla_mutant_on (const char *name);
++
+ extern "C" {
+   XASL_NODE *xasl_find_by_id (XASL_NODE *xasl, int target_id)
+   {
+@@ -186,9 +189,38 @@ extern "C" {
+       {
+ 	*dst_build = *src_build;
+ 	dst_probe->stats = src_probe->stats;
++	tla_hj_cp_set (1);
+       }
+   }
+ 
++  /* TLA+ review: -1 no hash join node, 1 every hash build/probe stat reset, 0 otherwise */
++  int tla_hj_stats_zero (XASL_NODE *root)
++  {
++    int any = 0, zero = 1;
++    std::function<bool (XASL_NODE *)> f = [&any, &zero] (XASL_NODE *n) -> bool
++    {
++      if (n->type == HASHBUILD_PROC)
++	{
++	  any = 1;
++	  if (n->proc.hashbuild.stats.build_rows != 0 || n->proc.hashbuild.stats.rtf_keys != -1)
++	    {
++	      zero = 0;
++	    }
++	}
++      if (n->spec_list != nullptr && n->spec_list->type == TARGET_HASH_PROBE)
++	{
++	  any = 1;
++	  if (ACCESS_SPEC_HASH_PROBE_SPEC (n->spec_list).stats.probe_rows != 0)
++	    {
++	      zero = 0;
++	    }
++	}
++      return true;
++    };
++    cubxasl::iterate_xasl_tree<bool> (root, f, true);
++    return any ? zero : -1;
++  }
++
+   void xasl_merge_stats (XASL_NODE *src, XASL_NODE *dst)
+   {
+     std::function<bool (XASL_NODE *)> merge_stats = [dst] (XASL_NODE* src_node) -> bool
+@@ -260,7 +292,8 @@ extern "C" {
+ 	      src_node->spec_list->s_id.scan_stats.covered_index;
+ 	  dst_node->spec_list->s_id.scan_stats.multi_range_opt = dst_node->spec_list->s_id.scan_stats.multi_range_opt ? true :
+ 	      src_node->spec_list->s_id.scan_stats.multi_range_opt;
+-	  if (src_node->spec_list->type == TARGET_HASH_PROBE && dst_node->spec_list->type == TARGET_HASH_PROBE)
++	  if (src_node->spec_list->type == TARGET_HASH_PROBE && dst_node->spec_list->type == TARGET_HASH_PROBE
++	      && !tla_mutant_on ("merge-scan-only"))
+ 	    {
+ 	      xasl_merge_hash_join_stats (dst_node->spec_list, src_node->spec_list);
+ 	    }

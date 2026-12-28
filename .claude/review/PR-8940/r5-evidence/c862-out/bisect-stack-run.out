@@ -1,0 +1,10 @@
+toolchain: /nix/store/mcnrlar201f0kiwhaz2d8pfxhbl6h3zb-tla-tools
+== /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split (run dir /home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/redo-diff-split-20261210-183302-2070879)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: no pass cfg (<Module>.cfg with '\* expect: pass')
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: no mutant cfg (<Module>.mutant-<name>.cfg expecting an error)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: no witness cfg (<Module>.witness-<name>.cfg expecting a violation)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: no inductive cfg (<Module>.apalache-<name>.cfg, or <Module>.inductive-<name>.cfg where Apalache cannot type IndInv: INIT IndInv, expecting pass)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: MAP.md has no '## Claim' table rows (| C1 | ... |)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: no scale cfg (<Module>.scale-<name>.cfg expecting pass, constants one size above <Module>.cfg)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: trace witness without a reject cfg (a corrupted trace the spec must refuse)
+FAIL /home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/r5/tla-bisect/redo-diff-split: no reject cfg (<Module>Trace.reject-<case>.cfg: a corrupted run the trace spec refuses, cubrid-tla P50)

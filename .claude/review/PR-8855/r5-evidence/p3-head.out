@@ -1,0 +1,42 @@
+Execute OK. (0.000289 sec) Committed. (0.002124 sec) 
+Execute OK. (0.005914 sec) Committed. (0.006055 sec) 
+3 rows affected. (0.000786 sec) Committed. (0.001175 sec) 
+
+=== Plan Dump ===
+
+plan detail (opt level 513)
+
+Execute OK. (0.000404 sec) Committed. (0.000011 sec) 
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: c4[0] (f)
+seg[2]: id[0] (f)
+Join graph nodes:
+node[0]: dba.t_ch2 dba.t_ch2(0/1) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: [dba.t_ch2].c4= ?:0  (sel 0.001) (sarg term) (not-join eligible) (loc 0)
+
+Query plan:
+
+temp(order by)
+    subplan: sscan
+                 class: t_ch2 node[0]
+                 sargs: term[0]
+                 cost:  1 card 0
+    sort:  1 asc collate utf8_en_ci, 2 desc
+    cost:  7 card 0
+
+Query stmt:
+
+select t_ch2.c4, t_ch2.id from t_ch2 t_ch2 where t_ch2.c4= ?:0  order by 1, 2 desc 
+
+
+=== <Result of SELECT Command in Line 5> ===
+
+  c4                             id
+===================================
+  'abc '                          3
+  'ABC '                          2
+  'abc '                          1
+
+3 rows selected. (0.000966 sec) Committed. (0.000012 sec) 

@@ -1,0 +1,54 @@
+RESULT: OK (cubrid server start r9460dr). exit=0
+dr preload maps=4
+dr wide single: commits=1866 per_s=124 median=6.367 p99=16.987 max=1702.7 ms over900ms=1 one_session_only_1s=0 rc=0
+dr wide pair: commits=672 per_s=45 median=18.563 p99=180.211 max=1794.6 ms over900ms=2 one_session_only_1s=0 rc=0
+RESULT: OK (cubrid server stop r9460dr). exit=0
+MASTER: stopped 1984950 
+dr stop ms=1180
+RESULT: OK (cubrid server start r9460hr). exit=0
+hr preload maps=4
+hr wide single: commits=1868 per_s=125 median=6.356 p99=18.940 max=1024.1 ms over900ms=1 one_session_only_1s=0 rc=0
+hr wide pair: commits=676 per_s=45 median=18.181 p99=186.627 max=1845.2 ms over900ms=4 one_session_only_1s=0 rc=0
+RESULT: OK (cubrid server stop r9460hr). exit=0
+MASTER: stopped 1984949 
+hr stop ms=916
+node 0: 8 free cores, 73 GB free or reclaimable
+node 1: 0 free cores, 53 GB free or reclaimable
+dev-rel code N0=4868 N1=0 held by 3 of 3
+head-rel code N0=4869 N1=0 held by 3 of 3
+opened r9460: node 0, CPUs 8,9,10,11
+RESULT: OK (cubrid server start r9460dr). exit=0
+RESULT: OK (cubrid server start r9460hr). exit=0
+1 dr single commits=168 per_s=21 median=43.846 p99=126.619 max=228.0 ms over900ms=0 one_session_only_1s=0 rc=0
+1 dr pair commits=758 per_s=51 median=17.403 p99=236.465 max=1846.5 ms over900ms=2 one_session_only_1s=0 rc=0
+1 dr 16s commits=5982 per_s=598 median=8.384 p99=203.664 max=3604.0 ms over900ms=51 one_session_only_1s=0 rc=0
+186.85 179.63 179.63
+1 hr single commits=490 per_s=61 median=9.633 p99=71.037 max=1211.0 ms over900ms=2 one_session_only_1s=0 rc=0
+1 hr pair commits=1318 per_s=88 median=11.470 p99=103.635 max=622.3 ms over900ms=0 one_session_only_1s=0 rc=0
+1 hr 16s commits=6316 per_s=632 median=18.765 p99=194.146 max=586.0 ms over900ms=0 one_session_only_1s=0 rc=0
+193.23 181.95 180.41
+2 dr single commits=1134 per_s=142 median=4.425 p99=33.175 max=464.8 ms over900ms=0 one_session_only_1s=0 rc=0
+2 dr pair commits=2426 per_s=162 median=6.644 p99=37.223 max=1016.7 ms over900ms=1 one_session_only_1s=1 rc=0
+2 dr 16s commits=10405 per_s=1040 median=13.540 p99=46.731 max=64.6 ms over900ms=0 one_session_only_1s=0 rc=0
+191.88 183.02 180.83
+2 hr single commits=945 per_s=118 median=7.283 p99=24.436 max=33.1 ms over900ms=0 one_session_only_1s=0 rc=0
+2 hr pair commits=1976 per_s=132 median=8.769 p99=41.438 max=144.7 ms over900ms=0 one_session_only_1s=0 rc=0
+2 hr 16s commits=8873 per_s=887 median=15.772 p99=48.874 max=89.0 ms over900ms=0 one_session_only_1s=0 rc=0
+183.82 182.15 180.63
+3 dr single commits=1177 per_s=147 median=6.336 p99=19.891 max=35.6 ms over900ms=0 one_session_only_1s=0 rc=0
+3 dr pair commits=2322 per_s=155 median=7.686 p99=30.597 max=58.5 ms over900ms=0 one_session_only_1s=0 rc=0
+3 dr 16s commits=10056 per_s=1006 median=13.423 p99=50.853 max=80.4 ms over900ms=0 one_session_only_1s=0 rc=0
+176.40 180.41 180.09
+3 hr single commits=285 per_s=36 median=23.939 p99=276.158 max=510.3 ms over900ms=0 one_session_only_1s=0 rc=0
+3 hr pair commits=1152 per_s=77 median=16.221 p99=57.571 max=84.3 ms over900ms=0 one_session_only_1s=0 rc=0
+3 hr 16s commits=6386 per_s=639 median=21.224 p99=62.014 max=485.0 ms over900ms=0 one_session_only_1s=0 rc=0
+177.98 180.44 180.12
+dr idle 15s cpu_ticks=14 ctxt=18270
+RESULT: OK (cubrid server stop r9460dr). exit=0
+MASTER: stopped 1987051 
+hr idle 15s cpu_ticks=15 ctxt=18041
+RESULT: OK (cubrid server stop r9460hr). exit=0
+MASTER: stopped 1987138 
+closed r9460
+
+[exited with code 0]

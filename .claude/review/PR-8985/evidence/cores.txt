@@ -1,0 +1,5 @@
+head 257f19e567 optdebug cores (frame #2/#3):
+1618611 JDBC alter-table: qfile_end_use_of_list_cache_entry <- xqmgr_end_query:2239 (list_ent)  [base 1629831 same, :2151]
+1639575 PL/CSQL alter-table: qfile_end_use_of_list_cache_entry <- xqmgr_end_query:2239 (list_ent) [base 1641726 same]
+1782212 race: qfile_end_use_of_list_cache_entry <- qmgr_end_use_of_sub_list_cache_entries:490 <- qmgr_free_query_entry:413 <- qmgr_delete_query_entry:750 <- xqmgr_end_query:2253
+1802231 1807609 1827437 1832027 1834892 1836966 1839756 race: frame #3 qmgr_end_use_of_sub_list_cache_entries

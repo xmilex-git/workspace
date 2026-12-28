@@ -1,0 +1,20 @@
+TLATRACE seq=1418 a=Syscr sc=0
+TLATRACE seq=1496 a=P6 nx=6 ld=-1 w=5 s=5 u=5 sc=0 mv=0 left=6
+TLATRACE seq=1499 a=R3 i=2 t=47 ok=1
+TLATRACE seq=1502 a=Ab i=2 t=47 tot=125730816
+TLATRACE seq=1503 a=Wk1 t=47 k=0
+TLATRACE seq=1506 a=R3 i=1 t=38 ok=1
+TLATRACE seq=1509 a=Ab i=1 t=38 tot=125730816
+TLATRACE seq=1510 a=Wk1 t=38 k=1
+TLATRACE seq=1713 a=Wk2 k=1
+TLATRACE seq=1734 a=P6 nx=7 ld=-1 w=6 s=6 u=6 sc=0 mv=0 left=7
+TLATRACE seq=1840 a=P6 nx=8 ld=-1 w=7 s=7 u=7 sc=0 mv=0 left=8
+TLATRACE seq=2107 a=P6 nx=10 ld=-1 w=9 s=9 u=9 sc=0 mv=0 left=10
+TLATRACE seq=60950 a=Wk2 k=0
+TLATRACE seq=60964 a=P6 nx=11 ld=-1 w=10 s=0 u=0 sc=0 mv=10 left=11
+TLATRACE seq=61252 a=Syscr sc=11
+TLATRACE seq=61471 a=P6 nx=12 ld=10 w=11 s=0 u=0 sc=11 mv=11 left=1
+TLATRACE seq=61983 a=P6 nx=13 ld=10 w=12 s=0 u=0 sc=11 mv=12 left=2
+TLATRACE seq=62511 a=P6 nx=14 ld=10 w=13 s=0 u=0 sc=11 mv=13 left=3
+TLATRACE seq=62854 a=Syscr sc=14
+TLATRACE seq=63090 a=P6 nx=15 ld=13 w=14 s=0 u=0 sc=14 mv=14 left=1

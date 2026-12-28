@@ -1,0 +1,17 @@
+TLATRACE seq=1 a=TempFormatReset p=main vol=1 dwb=1
+TLATRACE seq=2 a=FlushImmediate p=main vol=1 dirty=0
+TLATRACE seq=3 a=TempFlushHeader p=main vol=1
+TLATRACE seq=4 a=TempSyncAndCommit p=main vol=1 disk_hdr=valid disk_link=-1
+TLATRACE seq=5 a=CkStart p=ck
+TLATRACE seq=6 a=CkWaitExtend p=ck
+TLATRACE seq=7 a=CkFinish p=ck
+TLATRACE seq=8 a=BgStart p=bg vol=1 was_dirty=0 snap_hdr=valid snap_link=-1
+TLATRACE seq=9 a=LinkStart p=main vol=1 next=2
+TLATRACE seq=10 a=FlushWaitStart p=main vol=1 dirty=1
+TLATRACE seq=11 a=BgWrite p=bg vol=1 snap_hdr=valid snap_link=-1 err=0
+TLATRACE seq=12 a=FlushWaitWake p=main vol=1 dirty=1 flushing=0 err=0
+TLATRACE seq=13 a=FlushImmediate p=main vol=1 dirty=0
+TLATRACE seq=14 a=VolHeaderSync p=main vol=1 disk_hdr=valid disk_link=2
+TLATRACE seq=15 a=CkStart p=ck
+TLATRACE seq=16 a=CkWaitExtend p=ck
+TLATRACE seq=17 a=CkFinish p=ck

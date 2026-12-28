@@ -1,0 +1,6 @@
+  request before the sleep: slept 0.001356 ms
+  no request: slept 100.071 ms; wakeup during the sleep: 100.097 ms
+  200000 requests: the longest took 0.20412 ms
+  stop before an infinite sleep: ended
+  PASS
+rc=0

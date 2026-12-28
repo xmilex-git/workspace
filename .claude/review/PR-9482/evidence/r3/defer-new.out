@@ -1,0 +1,39 @@
+RESULT: OK (cubrid server start rv9482new). exit=0
+ERROR: Stored procedure compile error: Stored functions declared with PARALLEL_ENABLE cannot use a feature that calls DB server
+
+Execute OK. (0.106372 sec) Committed. (0.000706 sec) 
+
+
+                   599
+
+
+V1: ERROR: Your transaction (index 2, DBA@ilhansong_data3|3215177) has been unilaterally aborted by the system.  Execute OK. (0.000138 sec)  
+V2: 
+-- events
+      5 Abort       2 Clear       2 Held       2 Lock       2 Lookup       2 Put       2 Take 
+3214633 Held ctx=7fd1af3fd480 pred=7fcfb801b450 lk=3
+3214633 Clear ctx=7fd1af3fd480 pred=7fcfb801b450
+3214633 Put ctx=7fd1af3fd480 slots=7fd0c0072f50 i=0 pred=7fcfb801b450 old=0
+3214633 Lookup ctx=7fd130002340 e=7fd0c0072ee0 root=20000000cd slots=0 pred=0
+3214633 Lock ctx=7fd130002340 lk=4
+3214633 Take ctx=7fd130002340 slots=7fd0c0072f50 i=0 pred=7fcfb801b450
+3214633 Held ctx=7fd130002340 pred=7fcfb801b450 lk=4
+3214633 Clear ctx=7fd130002340 pred=7fcfb801b450
+3214633 Put ctx=7fd130002340 slots=7fd0c0072f50 i=0 pred=7fcfb801b450 old=0
+3214633 Abort tran=2
+3214633 Abort tran=2
+3214767 Abort tran=2
+3214631 Abort tran=1
+3214766 Abort tran=1
+pid 3214179
+RESULT: OK (cubrid server start rv9482new). exit=0
+In line 1, column 98,
+ERROR: before '  > 0'
+Function fp is undefined.
+-- events
+      3 Abort 
+1:3216293 Abort tran=1
+2:3216293 Abort tran=1
+3:3216395 Abort tran=1
+pid 3216013
+RESULT: OK (cubrid server stop rv9482new). exit=0

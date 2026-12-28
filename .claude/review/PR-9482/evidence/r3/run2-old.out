@@ -1,0 +1,22 @@
+RESULT: OK (cubrid server start rv9482old). exit=0
+## made: pid 3203275
+V1: 
+V2: ERROR: Your transaction (index 1, DBA@ilhansong_data3|3204758) has been unilaterally aborted by the system.  Execute OK. (0.000394 sec)  
+## V: pid 3203275
+RESULT: OK (cubrid server stop rv9482old). exit=0
+RESULT: OK (cubrid server start rv9482old). exit=0
+In the command from line 1,
+ERROR: Your transaction has been aborted by the system due to server failure or mode change.
+ERROR: Your transaction has been aborted by the system due to server failure or mode change.
+Exiting ...
+## P: pid 3206476
+ERROR: Failed to connect to database server, 'rv9482old', on the following host(s): localhost
+ddl [alter table p remove partitioning; alter table p partition by hash (x)]: 0 errors
+## E: pid 3206476
+RESULT: OK (cubrid server stop rv9482old). exit=0
+=== <Result of SELECT Command in Line 1> ===
+            k       f(p.x)
+==========================
+            1            3
+            2            4
+S exit

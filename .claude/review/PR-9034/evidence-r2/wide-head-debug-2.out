@@ -1,0 +1,48 @@
+
+=== <Result of SELECT Command in Line 2> ===
+
+              count(1)
+======================
+                     8
+
+1 row selected. (0.016394 sec) Committed. (0.000017 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(1)
+======================
+                     8
+
+1 row selected. (0.001113 sec) Committed. (0.000007 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+              count(1)
+======================
+                     8
+
+1 row selected. (0.000991 sec) Committed. (0.000005 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+              count(1)
+======================
+                     8
+
+1 row selected. (0.001159 sec) Committed. (0.000005 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+              count(1)
+======================
+                     8
+
+1 row selected. (0.000912 sec) Committed. (0.000005 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+              count(1)
+======================
+                     8
+
+1 row selected. (0.000878 sec) Committed. (0.000005 sec) 

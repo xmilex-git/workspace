@@ -1,0 +1,13 @@
+create table t1 (id int, k int, n numeric(12,2), pad char(100));
+insert into t1 select rownum, rownum / 1000, mod (rownum, 1000) / 8.0, 'x' from db_class a, db_class b, db_class c limit 50000;
+update statistics on t1;
+set trace on;
+prepare q from 'select count(*) from t1 where k = 7 and n > ? * (10.0 / 110)';
+execute q using 550;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t1 where k = 7 and n > ? * 1.5';
+execute q using 50;
+show trace;
+deallocate prepare q;
+drop table t1;

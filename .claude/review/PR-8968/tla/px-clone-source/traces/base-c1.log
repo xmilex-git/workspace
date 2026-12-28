@@ -1,0 +1,34 @@
+TLATRACE seq=1 a=Fix p=M ent=E1
+TLATRACE seq=2 a=SetInfo p=M info=none
+TLATRACE seq=3 a=Push p=M w=w1
+TLATRACE seq=4 a=Push p=M w=w2
+TLATRACE seq=5 a=Push p=M w=w3
+TLATRACE seq=6 a=Push p=M w=w4
+TLATRACE seq=7 a=Fix p=R ent=E1
+TLATRACE seq=8 a=Unfix p=R ent=E1 del=0
+TLATRACE seq=9 a=Fix p=R ent=E1
+TLATRACE seq=10 a=TBR p=R ent=E1
+TLATRACE seq=11 a=Insert p=R ent=E2
+TLATRACE seq=12 a=Recompiled p=R ent=E1
+TLATRACE seq=13 a=Unfix p=R ent=E1 del=0
+TLATRACE seq=14 a=Unfix p=R ent=E2 del=0
+TLATRACE seq=15 a=Fix p=R ent=E2
+TLATRACE seq=16 a=Unfix p=R ent=E2 del=0
+TLATRACE seq=17 a=WFix p=w1 ent=E2
+TLATRACE seq=18 a=WClone p=w1 err=0
+TLATRACE seq=19 a=WFix p=w2 ent=E2
+TLATRACE seq=20 a=WClone p=w2 err=0
+TLATRACE seq=21 a=WFix p=w3 ent=E2
+TLATRACE seq=22 a=WClone p=w3 err=0
+TLATRACE seq=23 a=WFix p=w4 ent=E2
+TLATRACE seq=24 a=WClone p=w4 err=0
+TLATRACE seq=25 a=Unfix p=w4 ent=E2 del=0
+TLATRACE seq=26 a=Pop p=w4
+TLATRACE seq=27 a=Unfix p=w2 ent=E2 del=0
+TLATRACE seq=28 a=Pop p=w2
+TLATRACE seq=29 a=Unfix p=w3 ent=E2 del=0
+TLATRACE seq=30 a=Pop p=w3
+TLATRACE seq=31 a=Unfix p=w1 ent=E2 del=0
+TLATRACE seq=32 a=Pop p=w1
+TLATRACE seq=33 a=Join p=M
+TLATRACE seq=34 a=Unfix p=M ent=E1 del=1

@@ -1,0 +1,12 @@
+drop table if exists big;
+create table big (k int, h int, pad varchar(200));
+insert into big select rownum, mod(rownum*7,6000)+1, md5(rownum)||md5(rownum+1)||md5(rownum+2)||md5(rownum+3) from db_class a, db_class b, db_class c, db_class d limit 60000;
+update statistics on big;
+set trace on;
+select /*+ parallel(4) ordered use_nl(a) */ count(*), sum(a.v) from big x, ph a where a.id = x.h;
+show trace;
+select /*+ parallel(4) */ count(*) from big x where (select max(a.v) from ph a where a.id = x.h) > 50;
+show trace;
+select /*+ parallel(4) */ count(*), sum(v) from ph;
+show trace;
+set trace off;

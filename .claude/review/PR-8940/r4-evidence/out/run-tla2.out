@@ -1,0 +1,56 @@
+== trace_mid none (r4run2b)
+flashback updates: 10
+recovery rows: SAME
+MASTER: stopped 833048 
+events: W=50 R.rcv=15 R.cdc=10 R.ha=0
+== code mutant probe_min_128
+B first update alone: 512
+N7 new value, 7 longer: 1324 second 812
+K8 last 8 kept, 6 longer: 1317 second 805
+K40 last 40 kept, 8 longer: 1300 second 788
+X1 a 20->4, b 60, c 30 new (8->24): 448
+X2 a 20->4, b 40, c 30 new (8->24): 400
+X3 a 20->4, b 200, c 30 new (8->24): 520
+X4 a 20->4 only, b 60, c 30 (8->24): 448
+X5 a 20->4, b 90, c 30 new (8->24): 496
+X6 a 36->20, b 60, c 30 new (8->24): 481
+Y1 a 20->4, b 60, c 30 new, d 200 (8->24): 664
+Y2 a 20->4, b 40, c 20 new, d 250 (8->24): 648
+Y3 a 20->4, b 80, c 30 new, d 200 (8->24): 624
+Y4 c 30 new only, b 60, d 200 (8->24): 592
+Y5 a 20->4, b 200, c 30 new, d 200 (8->24): 744
+Y6 no vacuum, c 30 new, then a 20->4 + c new (24->24): first 595, second 665
+== code mutant middle_on_equal_length
+B first update alone: 512
+N7 new value, 7 longer: 1324 second 812
+K8 last 8 kept, 6 longer: 1317 second 805
+K40 last 40 kept, 8 longer: 1300 second 788
+X1 a 20->4, b 60, c 30 new (8->24): 448
+X2 a 20->4, b 40, c 30 new (8->24): 400
+X3 a 20->4, b 200, c 30 new (8->24): 527
+X4 a 20->4 only, b 60, c 30 (8->24): 448
+X5 a 20->4, b 90, c 30 new (8->24): 496
+X6 a 36->20, b 60, c 30 new (8->24): 481
+Y1 a 20->4, b 60, c 30 new, d 200 (8->24): 608
+Y2 a 20->4, b 40, c 20 new, d 250 (8->24): 615
+Y3 a 20->4, b 80, c 30 new, d 200 (8->24): 624
+Y4 c 30 new only, b 60, d 200 (8->24): 591
+Y5 a 20->4, b 200, c 30 new, d 200 (8->24): 744
+Y6 no vacuum, c 30 new, then a 20->4 + c new (24->24): first 596, second 633
+== code mutant suffix_gt_0
+B first update alone: 512
+N7 new value, 7 longer: 1338 second 826
+K8 last 8 kept, 6 longer: 1335 second 823
+K40 last 40 kept, 8 longer: 1300 second 788
+X1 a 20->4, b 60, c 30 new (8->24): 448
+X2 a 20->4, b 40, c 30 new (8->24): 400
+X3 a 20->4, b 200, c 30 new (8->24): 520
+X4 a 20->4 only, b 60, c 30 (8->24): 448
+X5 a 20->4, b 90, c 30 new (8->24): 496
+X6 a 36->20, b 60, c 30 new (8->24): 481
+Y1 a 20->4, b 60, c 30 new, d 200 (8->24): 608
+Y2 a 20->4, b 40, c 20 new, d 250 (8->24): 616
+Y3 a 20->4, b 80, c 30 new, d 200 (8->24): 624
+Y4 c 30 new only, b 60, d 200 (8->24): 592
+Y5 a 20->4, b 200, c 30 new, d 200 (8->24): 744
+Y6 no vacuum, c 30 new, then a 20->4 + c new (24->24): first 596, second 633

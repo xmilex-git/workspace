@@ -1,0 +1,627 @@
+Execute OK. (0.000915 sec) Committed. (0.006700 sec) 
+Execute OK. (0.120609 sec) Committed. (0.020811 sec) 
+Execute OK. (0.000716 sec) Committed. (0.006884 sec) 
+Execute OK. (0.012961 sec) Committed. (0.007035 sec) 
+Execute OK. (0.039990 sec) Committed. (0.010178 sec) 
+2 rows affected. (0.004672 sec) Committed. (0.008104 sec) 
+Statistics updated successfully: 2 tables, 10 columns.
+Execute OK. (0.064075 sec) Committed. (0.004619 sec) 
+Execute OK. (0.000168 sec) Committed. (0.000467 sec) 
+
+=== <Result of SELECT Command in Line 2> ===
+
+  q                   
+======================
+  '#1 select count(*), sum(k) from tiny where k < 9 and n > ? / 3.0 << 150'
+
+1 row selected. (0.002188 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000905 sec) Committed. (0.000059 sec) 
+
+=== <Result of SELECT Command in Line 4> ===
+
+              count(*)       sum(k)
+===================================
+                    18           72
+
+1 row selected. (0.005723 sec) Committed. (0.000097 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.tiny)
+
+  rewritten query: select count(*), sum([dba.tiny].k) from [dba.tiny] [dba.tiny] where ([dba.tiny].k< ?:1 ) and ([dba.tiny].n> ?:0 /3.0)
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 18) (batch pages: 3 (row path: 2, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.000940 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000068 sec) Committed. (0.000043 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  q                   
+======================
+  '#2 select count(*), sum(k) from tiny where n > ? / 3.0 << 150'
+
+1 row selected. (0.000829 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000676 sec) Committed. (0.000045 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+              count(*)       sum(k)
+===================================
+                   200         9900
+
+1 row selected. (0.002011 sec) Committed. (0.000064 sec) 
+
+=== <Result of SELECT Command in Line 10> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.tiny)
+
+  rewritten query: select count(*), sum([dba.tiny].k) from [dba.tiny] [dba.tiny] where ([dba.tiny].n> ?:0 /3.0)
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 200) (batch pages: 3 (row path: 2, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.000437 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000102 sec) Committed. (0.000042 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+  q                   
+======================
+  '#3 select count(*), sum(k) from tiny where k < 9 and n > ? * (1.0 / 3) << 150'
+
+1 row selected. (0.000757 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000710 sec) Committed. (0.000042 sec) 
+
+=== <Result of SELECT Command in Line 14> ===
+
+              count(*)       sum(k)
+===================================
+                    18           72
+
+1 row selected. (0.002339 sec) Committed. (0.000071 sec) 
+
+=== <Result of SELECT Command in Line 15> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.tiny)
+
+  rewritten query: select count(*), sum([dba.tiny].k) from [dba.tiny] [dba.tiny] where ([dba.tiny].k< ?:1 ) and ([dba.tiny].n> ?:0 *(1.0/ cast(3 as numeric)))
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 18) (batch pages: 0 (row path: 5, last: unsupported NUMERIC filter constant))
+'
+
+1 row selected. (0.000365 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000068 sec) Committed. (0.000034 sec) 
+
+=== <Result of SELECT Command in Line 17> ===
+
+  q                   
+======================
+  '#4 select count(*), sum(k) from tiny where k < 9 and n > round (? / 3.0, 2) << 150'
+
+1 row selected. (0.000805 sec) Committed. (0.000005 sec) 
+Execute OK. (0.000974 sec) Committed. (0.000074 sec) 
+
+=== <Result of SELECT Command in Line 19> ===
+
+              count(*)       sum(k)
+===================================
+                    18           72
+
+1 row selected. (0.002858 sec) Committed. (0.000160 sec) 
+
+=== <Result of SELECT Command in Line 20> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.tiny)
+
+  rewritten query: select count(*), sum([dba.tiny].k) from [dba.tiny] [dba.tiny] where ([dba.tiny].k< ?:1 ) and ([dba.tiny].n> round( ?:0 /3.0, 2))
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 18) (batch pages: 3 (row path: 2, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.000554 sec) Committed. (0.000008 sec) 
+Execute OK. (0.000074 sec) Committed. (0.000041 sec) 
+
+=== <Result of SELECT Command in Line 22> ===
+
+  q                   
+======================
+  '#5 select count(*), sum(k) from tiny where k < 9 and n > cast (? / 3.0 as numeric (12,2)) << 150'
+
+1 row selected. (0.000917 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000841 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 24> ===
+
+              count(*)       sum(k)
+===================================
+                    18           72
+
+1 row selected. (0.001951 sec) Committed. (0.000080 sec) 
+
+=== <Result of SELECT Command in Line 25> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.tiny)
+
+  rewritten query: select count(*), sum([dba.tiny].k) from [dba.tiny] [dba.tiny] where ([dba.tiny].k< ?:1 ) and ([dba.tiny].n> cast( ?:0 /3.0 as numeric(12,2)))
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 18) (batch pages: 5 (row path: 0))
+'
+
+1 row selected. (0.000324 sec) Committed. (0.000005 sec) 
+Execute OK. (0.000055 sec) Committed. (0.000033 sec) 
+
+=== <Result of SELECT Command in Line 27> ===
+
+  q                   
+======================
+  '#6 select count(*), sum(k) from tiny where k < 9 and n > cast (? as numeric (38, 30)) * cast (? as numeric (38, 30)) << 7.123456789012345678901234567891, 7.123456789012345678901234567891'
+
+1 row selected. (0.000800 sec) Committed. (0.000005 sec) 
+Execute OK. (0.001686 sec) Committed. (0.000047 sec) 
+
+=== <Result of SELECT Command in Line 29> ===
+
+              count(*)       sum(k)
+===================================
+                    13           57
+
+1 row selected. (0.000772 sec) Committed. (0.000059 sec) 
+
+=== <Result of SELECT Command in Line 30> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#6 select count(*), sum(k) from tiny where k < 9 and n > cast (? as numeric (38, 30)) * cast (? as numeric (38, 30)) << 7.123456789012345678901234567891, 7.123456789012345678901234567891' from dual dual
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 13) (batch pages: 3 (row path: 2, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.000420 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000070 sec) Committed. (0.000034 sec) 
+
+=== <Result of SELECT Command in Line 32> ===
+
+  q                   
+======================
+  '#7 select count(*), sum(k) from t where k < 9 and n > ? / 3.0 << 150'
+
+1 row selected. (0.000867 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000649 sec) Committed. (0.000044 sec) 
+
+=== <Result of SELECT Command in Line 34> ===
+
+              count(*)       sum(k)
+===================================
+                 10600        43200
+
+1 row selected. (0.093026 sec) Committed. (0.000202 sec) 
+
+=== <Result of SELECT Command in Line 35> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].k) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 /3.0)
+
+Trace Statistics:
+  SELECT (time: 91, fetch: 1431, fetch_time: 84, ioread: 1425)
+    SCAN (table: dba.t), (heap time: 91, fetch: 1430, ioread: 1425, readrows: 200000, rows: 10600)
+         (parallel workers: 4, heap time: 63..82, readrows: 44800..53760, rows: 2385..2854, gather: buildvalue) (batch pages: 8..14 (row path: 309..376, last: gave up: most early pages fell back))
+'
+
+1 row selected. (0.000715 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000099 sec) Committed. (0.000047 sec) 
+
+=== <Result of SELECT Command in Line 37> ===
+
+  q                   
+======================
+  '#8 select count(*), sum(k) from t where k < 9 and n > cast (? / 3.0 as numeric (12,2)) << 150'
+
+1 row selected. (0.000988 sec) Committed. (0.000007 sec) 
+Execute OK. (0.000741 sec) Committed. (0.000044 sec) 
+
+=== <Result of SELECT Command in Line 39> ===
+
+              count(*)       sum(k)
+===================================
+                 10600        43200
+
+1 row selected. (0.020201 sec) Committed. (0.000140 sec) 
+
+=== <Result of SELECT Command in Line 40> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].k) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> cast( ?:0 /3.0 as numeric(12,2)))
+
+Trace Statistics:
+  SELECT (time: 18, fetch: 1431, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.t), (heap time: 18, fetch: 1430, ioread: 0, readrows: 200000, rows: 10600)
+         (parallel workers: 4, heap time: 12..14, readrows: 44800..53760, rows: 2385..2854, gather: buildvalue) (batch pages: 320..384 (row path: 0..0))
+'
+
+1 row selected. (0.000554 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000081 sec) Committed. (0.000035 sec) 
+
+=== <Result of SELECT Command in Line 42> ===
+
+  q                   
+======================
+  '#9 select count(*), sum(k) from t where k < 9 and n > ? / 4.0 << 150'
+
+1 row selected. (0.001009 sec) Committed. (0.000011 sec) 
+Execute OK. (0.000894 sec) Committed. (0.000049 sec) 
+
+=== <Result of SELECT Command in Line 44> ===
+
+              count(*)       sum(k)
+===================================
+                 12400        50400
+
+1 row selected. (0.124365 sec) Committed. (0.000142 sec) 
+
+=== <Result of SELECT Command in Line 45> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.t)
+
+  rewritten query: select count(*), sum([dba.t].k) from [dba.t] [dba.t] where ([dba.t].k< ?:1 ) and ([dba.t].n> ?:0 /4.0)
+
+Trace Statistics:
+  SELECT (time: 119, fetch: 1431, fetch_time: 2, ioread: 0)
+    SCAN (table: dba.t), (heap time: 119, fetch: 1430, ioread: 0, readrows: 200000, rows: 12400)
+         (parallel workers: 4, heap time: 82..112, readrows: 44800..53760, rows: 2790..3331, gather: buildvalue) (batch pages: 6..10 (row path: 314..378, last: gave up: most early pages fell back))
+'
+
+1 row selected. (0.000497 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000068 sec) Committed. (0.000036 sec) 
+
+=== <Result of SELECT Command in Line 47> ===
+
+  q                   
+======================
+  '#10 select id, i from t where i > index_cardinality ('u', 'u_i', ?) and id < 5 << 0'
+
+1 row selected. (0.000958 sec) Committed. (0.000008 sec) 
+Execute OK. (0.001447 sec) Committed. (0.000961 sec) 
+
+=== <Result of SELECT Command in Line 49> ===
+
+           id            i
+==========================
+            3            3
+            4            4
+
+2 rows selected. (0.000633 sec) Committed. (0.000066 sec) 
+
+=== <Result of SELECT Command in Line 50> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#10 select id, i from t where i > index_cardinality (''u'', ''u_i'', ?) and id < 5 << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 12, fetch_time: 0, ioread: 0)
+    SCAN (index: dba.t.pk_t_id), (btree time: 0, fetch: 11, ioread: 0, readkeys: 5, filteredkeys: 4, rows: 4) (lookup time: 0, rows: 2)
+'
+
+1 row selected. (0.000453 sec) Committed. (0.000006 sec) 
+Execute OK. (0.000094 sec) Committed. (0.000037 sec) 
+
+=== <Result of SELECT Command in Line 52> ===
+
+  q                   
+======================
+  '#11 select a.id, b.k from tiny a, t b where a.id = b.id and b.i > index_cardinality ('u', 'u_i', ?) and a.id < 5 << 0'
+
+1 row selected. (0.001382 sec) Committed. (0.000008 sec) 
+Execute OK. (0.004148 sec) Committed. (0.000148 sec) 
+
+=== <Result of SELECT Command in Line 54> ===
+
+           id            k
+==========================
+            3            3
+            4            4
+
+2 rows selected. (0.000857 sec) Committed. (0.000128 sec) 
+
+=== <Result of SELECT Command in Line 55> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#11 select a.id, b.k from tiny a, t b where a.id = b.id and b.i > index_cardinality (''u'', ''u_i'', ?) and a.id < 5 << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 0, fetch: 24, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 4) (batch pages: 5 (row path: 0))
+      SCAN (index: dba.t.pk_t_id), (btree time: 0, fetch: 17, ioread: 0, readkeys: 4, filteredkeys: 4, rows: 4) (lookup time: 0, rows: 2)
+'
+
+1 row selected. (0.001305 sec) Committed. (0.000009 sec) 
+Execute OK. (0.000068 sec) Committed. (0.000037 sec) 
+
+=== <Result of SELECT Command in Line 57> ===
+
+  q                   
+======================
+  '#12 select /*+ ordered use_nl(b) */ count(*) from u a, t b where b.i > index_cardinality ('u', 'u_i', ?) << 0'
+
+1 row selected. (0.000928 sec) Committed. (0.000007 sec) 
+Execute OK. (0.003566 sec) Committed. (0.000133 sec) 
+
+=== <Result of SELECT Command in Line 59> ===
+
+              count(*)
+======================
+                398800
+
+1 row selected. (0.528577 sec) Committed. (0.000225 sec) 
+
+=== <Result of SELECT Command in Line 60> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#12 select /*+ ordered use_nl(b) */ count(*) from u a, t b where b.i > index_cardinality (''u'', ''u_i'', ?) << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 527, fetch: 2868, fetch_time: 6, ioread: 0)
+    SCAN (table: dba.u), (heap time: 0, fetch: 1, ioread: 0, readrows: 2, rows: 2)
+      SCAN (table: dba.t), (heap time: 366, fetch: 2865, ioread: 0, readrows: 400000, rows: 398800)
+'
+
+1 row selected. (0.000515 sec) Committed. (0.000012 sec) 
+Execute OK. (0.000056 sec) Committed. (0.000098 sec) 
+
+=== <Result of SELECT Command in Line 62> ===
+
+  q                   
+======================
+  '#13 select /*+ use_hash */ count(*) from tiny a, t b where a.id = b.id and b.i > index_cardinality ('u', 'u_i', ?) << 0'
+
+1 row selected. (0.001043 sec) Committed. (0.000008 sec) 
+Execute OK. (0.001565 sec) Committed. (0.000056 sec) 
+
+=== <Result of SELECT Command in Line 64> ===
+
+              count(*)
+======================
+                   598
+
+1 row selected. (0.041365 sec) Committed. (0.000201 sec) 
+
+=== <Result of SELECT Command in Line 65> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#13 select /*+ use_hash */ count(*) from tiny a, t b where a.id = b.id and b.i > index_cardinality (''u'', ''u_i'', ?) << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 35, fetch: 1443, fetch_time: 3, ioread: 0)
+    SCAN (table: dba.t), (heap time: 33, fetch: 1435, ioread: 0, readrows: 200000, rows: 1992) (batch pages: 1429 (row path: 0))
+      SCAN (hash_probe: #1), (time: 0, readrows: 1992, readkeys: 1992, rows: 598)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #1 (time: 0, fetch: 7, fetch_time: 0, ioread: 0, rows: 600, method: memory)
+          RUNTIME FILTER (keys: 600, rows: 199400, dropped: 197408)
+          SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 600) (batch pages: 5 (row path: 0))
+'
+
+1 row selected. (0.000499 sec) Committed. (0.000008 sec) 
+Execute OK. (0.000250 sec) Committed. (0.000056 sec) 
+
+=== <Result of SELECT Command in Line 67> ===
+
+  q                   
+======================
+  '#14 select k, count(*) from t where i > index_cardinality ('u', 'u_i', ?) and k < 3 group by k << 0'
+
+1 row selected. (0.000962 sec) Committed. (0.000006 sec) 
+Execute OK. (0.004671 sec) Committed. (0.000081 sec) 
+
+=== <Result of SELECT Command in Line 69> ===
+
+            k              count(*)
+===================================
+            0                  1800
+            1                  1800
+            2                  1800
+
+3 rows selected. (0.034761 sec) Committed. (0.000366 sec) 
+
+=== <Result of SELECT Command in Line 70> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#14 select k, count(*) from t where i > index_cardinality (''u'', ''u_i'', ?) and k < 3 group by k << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 34, fetch: 1436, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.t), (heap time: 28, fetch: 1435, ioread: 0, readrows: 200000, rows: 5400) (batch pages: 1429 (row path: 0))
+    GROUPBY (time: 5, hash: true, sort: true, page: 0, ioread: 0, hash merge: no (no leftovers), batch: rows 5400 (cached 5397, row path 3), groups 3, flushes 1342, clears 0, time 0, readrows: 5400, rows: 3)
+'
+
+1 row selected. (0.000496 sec) Committed. (0.000010 sec) 
+Execute OK. (0.000192 sec) Committed. (0.000053 sec) 
+
+=== <Result of SELECT Command in Line 72> ===
+
+  q                   
+======================
+  '#15 select id from t where i > index_cardinality ('u', 'u_i', ?) order by id desc limit 2 << 0'
+
+1 row selected. (0.001125 sec) Committed. (0.000007 sec) 
+Execute OK. (0.004858 sec) Committed. (0.000079 sec) 
+
+=== <Result of SELECT Command in Line 74> ===
+
+           id
+=============
+       199999
+       199998
+
+2 rows selected. (0.027908 sec) Committed. (0.003675 sec) 
+
+=== <Result of SELECT Command in Line 75> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#15 select id from t where i > index_cardinality (''u'', ''u_i'', ?) order by id desc limit 2 << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 25, fetch: 20, fetch_time: 15, ioread: 10)
+    SCAN (index: dba.t.pk_t_id), (btree time: 25, fetch: 19, ioread: 10, readkeys: 8193, filteredkeys: 8193, rows: 3) (lookup time: 0, rows: 2)
+'
+
+1 row selected. (0.000657 sec) Committed. (0.000012 sec) 
+Execute OK. (0.000189 sec) Committed. (0.000051 sec) 
+
+=== <Result of SELECT Command in Line 77> ===
+
+  q                   
+======================
+  '#16 select count(*) from tiny a where exists (select 1 from t b where b.i > index_cardinality ('u', 'u_i', ?) and b.id = a.id + 1) << 0'
+
+1 row selected. (0.001101 sec) Committed. (0.000010 sec) 
+Execute OK. (0.009317 sec) Committed. (0.000085 sec) 
+
+=== <Result of SELECT Command in Line 79> ===
+
+              count(*)
+======================
+                   599
+
+1 row selected. (0.018633 sec) Committed. (0.000171 sec) 
+
+=== <Result of SELECT Command in Line 80> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#16 select count(*) from tiny a where exists (select 1 from t b where b.i > index_cardinality (''u'', ''u_i'', ?) and b.id = a.id + 1) << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 18, fetch: 1812, fetch_time: 6, ioread: 0)
+    SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 600)
+      SCAN (index: dba.t.pk_t_id), (btree time: 17, fetch: 1805, ioread: 0, readkeys: 600, filteredkeys: 600, rows: 600) (lookup time: 5, rows: 599)
+'
+
+1 row selected. (0.001782 sec) Committed. (0.000014 sec) 
+Execute OK. (0.000085 sec) Committed. (0.001150 sec) 
+
+=== <Result of SELECT Command in Line 82> ===
+
+  q                   
+======================
+  '#17 select count(*) from (select id, i from t where i > index_cardinality ('u', 'u_i', ?) union all select id, i from tiny) x << 0'
+
+1 row selected. (0.002205 sec) Committed. (0.000011 sec) 
+Execute OK. (0.006379 sec) Committed. (0.000139 sec) 
+
+=== <Result of SELECT Command in Line 84> ===
+
+              count(*)
+======================
+                200000
+
+1 row selected. (0.266174 sec) Committed. (0.000240 sec) 
+
+=== <Result of SELECT Command in Line 85> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select '#17 select count(*) from (select id, i from t where i > index_cardinality (''u'', ''u_i'', ?) union all select id, i from tiny) x << 0' from dual dual
+
+Trace Statistics:
+  SELECT (time: 261, fetch: 3201, fetch_time: 8, ioread: 0)
+    SCAN (temp time: 44, fetch: 576, ioread: 0, readrows: 200000, rows: 200000)
+      UNION (time: 192, fetch: 2625, fetch_time: 7, ioread: 0)
+            (parallel workers: 2, time: 192, fetch: 2613, fetch_time: 7, ioread: 0)
+        SELECT (time: 189, fetch: 2607, fetch_time: 7, ioread: 0)
+          SCAN (table: dba.t), (heap time: 189, fetch: 2606, ioread: 0, readrows: 200000, rows: 199400) (batch pages: 1429 (row path: 0))
+        SELECT (time: 0, fetch: 6, fetch_time: 0, ioread: 0)
+          SCAN (table: dba.tiny), (heap time: 0, fetch: 5, ioread: 0, readrows: 600, rows: 600) (batch skipped: no vectorizable filter term)
+'
+
+1 row selected. (0.011453 sec) Committed. (0.000015 sec) 
+Execute OK. (0.000147 sec) Committed. (0.000049 sec) 

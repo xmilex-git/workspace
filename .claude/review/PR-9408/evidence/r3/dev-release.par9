@@ -1,0 +1,306 @@
+Execute OK. (0.000142 sec) Committed. (0.000066 sec) 
+Execute OK. (0.000616 sec) Committed. (0.000044 sec) 
+
+In the command from line 3,
+
+ERROR: Attempt to divide by zero.
+
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.028272 sec) Committed. (0.000067 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select  trace_stats() from dual dual
+
+Trace Statistics:
+  SELECT (time: 24, fetch: 2307, fetch_time: 43, ioread: 2303)
+    SCAN (table: dba.big), (heap time: 24, fetch: 2302, ioread: 2302, readrows: 400000, rows: 0)
+         (parallel workers: 4, heap time: 15..24, readrows: 99585..100257, rows: 0..0, gather: buildvalue) (batch pages: 574..576 (row path: 0..0))
+'
+
+1 row selected. (0.001124 sec) Committed. (0.000060 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)      sum(id)
+===================================
+                  3320    663920960
+
+1 row selected. (0.009293 sec) Committed. (0.000062 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 9, fetch: 2303, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.big), (heap time: 8, fetch: 2302, ioread: 0, readrows: 400000, rows: 3320)
+         (parallel workers: 4, heap time: 6..8, readrows: 99585..100257, rows: 820..840, gather: buildvalue) (batch pages: 574..576 (row path: 0..0))
+'
+
+1 row selected. (0.000294 sec) Committed. (0.000060 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.008744 sec) Committed. (0.000048 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 8, fetch: 2303, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.big), (heap time: 8, fetch: 2302, ioread: 0, readrows: 400000, rows: 0)
+         (parallel workers: 4, heap time: 5..6, readrows: 99585..100257, rows: 0..0, gather: buildvalue) (batch pages: 574..576 (row path: 0..0))
+'
+
+1 row selected. (0.000209 sec) Committed. (0.000027 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)      sum(id)
+===================================
+                  2950    590232850
+
+1 row selected. (0.007793 sec) Committed. (0.000072 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 7, fetch: 2303, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.big), (heap time: 7, fetch: 2302, ioread: 0, readrows: 400000, rows: 2950)
+         (parallel workers: 4, heap time: 6..7, readrows: 99585..100257, rows: 730..750, gather: buildvalue) (batch pages: 574..576 (row path: 0..0))
+'
+
+1 row selected. (0.000231 sec) Committed. (0.000030 sec) 
+Execute OK. (0.000060 sec) Committed. (0.000034 sec) 
+Execute OK. (0.000641 sec) Committed. (0.000043 sec) 
+
+In the command from line 6,
+
+ERROR: Attempt to divide by zero.
+
+
+In the command from line 6,
+
+ERROR: Attempt to divide by zero.
+
+
+=== <Result of SELECT Command in Line 6> ===
+
+              count(*)  sum(i-1000/ ?:0 )   
+============================================
+                383600  166427000           
+
+1 row selected. (0.093418 sec) Committed. (0.000082 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select  trace_stats() from dual dual
+
+Trace Statistics:
+  SELECT (time: 92, fetch: 2303, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.big), (heap time: 92, fetch: 2302, ioread: 0, readrows: 400000, rows: 383600)
+         (parallel workers: 4, heap time: 88..92, readrows: 99585..100257, rows: 95813..95987, gather: buildvalue) (batch skipped: unsupported program step)
+'
+
+1 row selected. (0.000653 sec) Committed. (0.000059 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+              count(*)  sum(i-1000/ ?:0 )   
+============================================
+                366160  166443650           
+
+1 row selected. (0.108920 sec) Committed. (0.000054 sec) 
+
+=== <Result of SELECT Command in Line 6> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 108, fetch: 2303, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.big), (heap time: 108, fetch: 2302, ioread: 0, readrows: 400000, rows: 366160)
+         (parallel workers: 4, heap time: 76..108, readrows: 99585..100257, rows: 91473..91617, gather: buildvalue) (batch skipped: unsupported program step)
+'
+
+1 row selected. (0.000197 sec) Committed. (0.000026 sec) 
+Execute OK. (0.000047 sec) Committed. (0.000032 sec) 
+Execute OK. (0.000500 sec) Committed. (0.000038 sec) 
+
+In the command from line 9,
+
+ERROR: Attempt to divide by zero.
+
+
+=== <Result of SELECT Command in Line 9> ===
+
+            k              count(*)      sum(id)
+================================================
+            0                  4000    800200000
+            1                  4000    799804000
+            2                  4000    799808000
+            3                  4000    799812000
+            4                  4000    799816000
+
+5 rows selected. (0.255872 sec) Committed. (0.000076 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select  trace_stats() from dual dual
+
+Trace Statistics:
+  SELECT (time: 254, fetch: 2372, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.big), (heap time: 253, fetch: 2309, ioread: 0, readrows: 400000, rows: 400000)
+         (parallel workers: 4, heap time: 111..121, readrows: 99585..100257, rows: 99585..100257, gather: mergeable list) (batch skipped: aggregate operand not a tuple column)
+    GROUPBY (time: 0, hash: true, sort: true, page: 0, ioread: 0, hash merge: no (no leftovers), readrows: 24000, rows: 5)
+'
+
+1 row selected. (0.000898 sec) Committed. (0.000078 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+            k              count(*)      sum(id)
+================================================
+            0                  3330    666135000
+            1                  3330    665868330
+            2                  4000    799808000
+            3                  4000    799812000
+            4                  4000    799816000
+
+5 rows selected. (0.162131 sec) Committed. (0.000076 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 161, fetch: 2355, fetch_time: 1, ioread: 0)
+    SCAN (table: dba.big), (heap time: 160, fetch: 2309, ioread: 0, readrows: 400000, rows: 398660)
+         (parallel workers: 4, heap time: 115..160, readrows: 99585..100257, rows: 99265..99915, gather: mergeable list) (batch skipped: aggregate operand not a tuple column)
+    GROUPBY (time: 1, hash: true, sort: true, page: 0, ioread: 0, hash merge: no (no leftovers), readrows: 22660, rows: 5)
+'
+
+1 row selected. (0.000307 sec) Committed. (0.000045 sec) 
+Execute OK. (0.000052 sec) Committed. (0.000084 sec) 
+Execute OK. (0.000531 sec) Committed. (0.000040 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.018679 sec) Committed. (0.000082 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select  trace_stats() from dual dual
+
+Trace Statistics:
+  SELECT (time: 16, fetch: 1051, fetch_time: 18, ioread: 1047)
+    SCAN (table: dba.bnull), (heap time: 16, fetch: 1046, ioread: 1046, readrows: 200000, rows: 0)
+         (parallel workers: 4, heap time: 10..16, readrows: 40579..61079, rows: 0..0, gather: buildvalue) (batch pages: 215..318 (row path: 0..0))
+'
+
+1 row selected. (0.000760 sec) Committed. (0.000046 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+              count(*)      sum(id)
+===================================
+                     0         NULL
+
+1 row selected. (0.011369 sec) Committed. (0.000069 sec) 
+
+=== <Result of SELECT Command in Line 12> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 10, fetch: 1047, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.bnull), (heap time: 10, fetch: 1046, ioread: 0, readrows: 200000, rows: 0)
+         (parallel workers: 4, heap time: 5..10, readrows: 40579..61079, rows: 0..0, gather: buildvalue) (batch pages: 215..318 (row path: 0..0))
+'
+
+1 row selected. (0.000292 sec) Committed. (0.000037 sec) 
+Execute OK. (0.000055 sec) Committed. (0.000032 sec) 
+Execute OK. (0.000842 sec) Committed. (0.000074 sec) 
+
+In the command from line 15,
+
+ERROR: Attempt to divide by zero.
+
+
+In the command from line 15,
+
+ERROR: Overflow occurred in addition context.
+
+
+=== <Result of SELECT Command in Line 15> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (dba.u)
+    TABLE SCAN (x)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(4) */ count(*), sum(x.id) from [dba.u] [dba.u], [dba.big] x where x.k=[dba.u].a and ((x.n> ?:1 ) or (x.i>1000/ ?:0 )) and x.k<>5000
+
+Trace Statistics:
+  SELECT (time: 50, fetch: 2306, fetch_time: 0, ioread: 0)
+    SCAN (table: dba.big), (heap time: 50, fetch: 2302, ioread: 0, readrows: 400000, rows: 10800)
+         (parallel workers: 4, heap time: 32..50, readrows: 99585..100257, rows: 2700..2700, gather: buildvalue) (batch pages: 574..576 (row path: 0..0))
+      SCAN (hash_probe: #1), (time: 0, readrows: 10800, readkeys: 10800, rows: 10800)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #1 (time: 0, fetch: 3, fetch_time: 0, ioread: 0, rows: 3, method: memory)
+          RUNTIME FILTER (keys: 3, rows: 383600, dropped: 372800)
+          SCAN (table: dba.u), (heap time: 0, fetch: 1, ioread: 0, readrows: 4, rows: 4) (batch pages: 1 (row path: 0))
+'
+
+1 row selected. (0.000313 sec) Committed. (0.000045 sec) 
+Execute OK. (0.000037 sec) Committed. (0.000028 sec) 

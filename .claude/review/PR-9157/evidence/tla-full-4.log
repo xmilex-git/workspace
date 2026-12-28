@@ -1,0 +1,54 @@
+toolchain: /nix/store/mcnrlar201f0kiwhaz2d8pfxhbl6h3zb-tla-tools
+== /home/cubrid/dev/workspace/.claude/review/PR-9157/tla/dptr-hashjoin (run dir /home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590)
+FAIL PxDptrHashJoin expect=[pass] got=[violation TraceShowsBuild] states=7025/3592 depth=14 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.log
+PASS PxDptrHashJoin.fix-merge expect=[pass] got=[pass] states=32518/14150 depth=26 3s dead-expr-lines=105,106,131,192 log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.fix-merge.log
+PASS PxDptrHashJoin.liveness-finishes expect=[pass] got=[pass] states=4206/1987 depth=21 2s dead-expr-lines=105,106,131,192 log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.liveness-finishes.log
+PASS PxDptrHashJoin.mutant-base expect=[violation ParallelWhenEligible] got=[violation ParallelWhenEligible] states=18/14 depth=3 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-base.log
+PASS PxDptrHashJoin.mutant-dup-take expect=[violation ResultEq] got=[violation ResultEq] states=701746/283757 depth=31 6s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-dup-take.log
+PASS PxDptrHashJoin.mutant-leader-clears expect=[violation OwnerFree] got=[violation OwnerFree] states=4722/2568 depth=12 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-leader-clears.log
+PASS PxDptrHashJoin.mutant-merge-scan-only expect=[violation TraceShowsBuild] got=[violation TraceShowsBuild] states=4060/2135 depth=26 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-merge-scan-only.log
+PASS PxDptrHashJoin.mutant-no-clear-finalize-join expect=[violation NoLeakAtJoin] got=[violation NoLeakAtJoin] states=4822/2622 depth=12 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-no-clear-finalize-join.log
+PASS PxDptrHashJoin.mutant-no-clear-finalize-pool expect=[violation PoolClean] got=[violation PoolClean] states=374/278 depth=8 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-no-clear-finalize-pool.log
+PASS PxDptrHashJoin.mutant-no-clear-start expect=[violation OwnerFree] got=[violation OwnerFree] states=1828/1014 depth=10 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-no-clear-start.log
+PASS PxDptrHashJoin.mutant-no-during expect=[violation SerialWhenBlocked] got=[violation SerialWhenBlocked] states=43/39 depth=5 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-no-during.log
+PASS PxDptrHashJoin.mutant-no-own-hj expect=[violation SerialWhenBlocked] got=[violation SerialWhenBlocked] states=102/75 depth=6 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-no-own-hj.log
+PASS PxDptrHashJoin.mutant-no-probe-key expect=[violation SerialWhenBlocked] got=[violation SerialWhenBlocked] states=354/256 depth=7 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.mutant-no-probe-key.log
+PASS PxDptrHashJoin.scale-3-workers expect=[pass] got=[pass] states=14651228/4093108 depth=35 321s dead-expr-lines=105,106,131,192 log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.scale-3-workers.log
+PASS PxDptrHashJoin.witness-error-joined expect=[violation NotErrorJoined] got=[violation NotErrorJoined] states=3892/2022 depth=12 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.witness-error-joined.log
+PASS PxDptrHashJoin.witness-parallel-joined expect=[violation NotParallelJoined] got=[violation NotParallelJoined] states=32510/14148 depth=26 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.witness-parallel-joined.log
+PASS PxDptrHashJoin.witness-rebuild-own expect=[violation NotRebuildOwn] got=[violation NotRebuildOwn] states=882/551 depth=9 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.witness-rebuild-own.log
+PASS PxDptrHashJoinTrace.reject-attach-before-build expect=[pass] got=[pass] states=10/9 depth=6 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoinTrace.reject-attach-before-build.log
+PASS PxDptrHashJoinTrace.reject-retire-before-merge expect=[pass] got=[pass] states=241/203 depth=36 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoinTrace.reject-retire-before-merge.log
+PASS PxDptrHashJoinTrace.witness-trace-errbuild expect=[violation TraceNotDone] got=[violation TraceNotDone] states=89/75 depth=21 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoinTrace.witness-trace-errbuild.log
+PASS PxDptrHashJoinTrace.witness-trace-errprobe expect=[violation TraceNotDone] got=[violation TraceNotDone] states=131/111 depth=25 1s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoinTrace.witness-trace-errprobe.log
+PASS PxDptrHashJoinTrace.witness-trace-ok expect=[violation TraceNotDone] got=[violation TraceNotDone] states=247/208 depth=40 2s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoinTrace.witness-trace-ok.log
+PASS PxDptrHashJoin.apalache-indinv expect=[pass] got=[pass] apalache 11s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/dptr-hashjoin-20261211-160607-1258590/PxDptrHashJoin.apalache-indinv.log
+  spec sha256:
+  841c94b18cfb72175b30833440b486085bb27053b0361dc1c8ce9c9a325dfc50  PxDptrHashJoin.tla
+  77e9a79d3eef9032441f82031f853f9266c79ff462b1d5964ee5cc7a873c9696  PxDptrHashJoinTrace.tla
+  aa2a8704abab703d68a6660af670a3929d56d595e00dd6fdba59dc990a849030  PxDptrHashJoinTraceData.tla
+  6bc6417e5e09f57b3b7a50bf8c404c9ba31ac5992361153fa89159db02dbff35  PxDptrHashJoin.apalache-indinv.cfg
+  f6a2152fd903e2bfbf0afb64ad8895d888e44b504ef022caaa1c9e4e31afab7b  PxDptrHashJoin.cfg
+  3e7acfdce19c47c272696e2dad673bce44cf119c1e0a7df04d11e6af82b37559  PxDptrHashJoin.fix-merge.cfg
+  e4fad239bbb7b44e8b157d96c013473e63d6d8637c146cc2a6b74e9cbb6a09dc  PxDptrHashJoin.liveness-finishes.cfg
+  4e52603f4d036b588be639ef3d417641b0606604142d35f280bd401b8b482c64  PxDptrHashJoin.mutant-base.cfg
+  f2b6b72992f2396af03f5ed1b56635a594b2fa4439b9d17a7fd24b14c5a96a4d  PxDptrHashJoin.mutant-dup-take.cfg
+  faeb143ef3d92ec27e66cadd749a3255c951c18948c9a241df4ed53b12beab22  PxDptrHashJoin.mutant-leader-clears.cfg
+  02f3acb877288f8568a9c2694ecfb15dd6de635e3b00f4764c28697d9e9dc437  PxDptrHashJoin.mutant-merge-scan-only.cfg
+  de02dc43e877ae85212f7a9b31be4a8eb019b952c5cefb9f59e8ff6938a01f81  PxDptrHashJoin.mutant-no-clear-finalize-join.cfg
+  dc632dd0bd6851a6b8bcb69953c17678c683d6b3327bf706a9ecb51d779edada  PxDptrHashJoin.mutant-no-clear-finalize-pool.cfg
+  4d5599cdba64cf4a23057e48161f72d5ba635818ac937d3593b7e655e4cd3d23  PxDptrHashJoin.mutant-no-clear-start.cfg
+  1606c655b23c5c050c327a77795001c82bf0f4b597141c8a0abd1feed16b7311  PxDptrHashJoin.mutant-no-during.cfg
+  95c1a2b87d64421f8061dabd48bdc34ee73e2cdcfd83eb392b948ec2d50a54ca  PxDptrHashJoin.mutant-no-own-hj.cfg
+  9dc47950a2e220cc1e2d20c72e3850ee35820e207f10196c0b9872f232e50df7  PxDptrHashJoin.mutant-no-probe-key.cfg
+  2c251e992aad3164005b00157ff0114dd2d8ae583a809a373b3ea8fd49596f86  PxDptrHashJoin.scale-3-workers.cfg
+  a9101b1ed96f473115cfc04ad75a0c79f45d2808eb0aeb56c899e9c3d1326935  PxDptrHashJoin.witness-error-joined.cfg
+  73bf76410660327fb392b39eb67eb5bedaec7024d4cb25bccd92a18c43fe31ba  PxDptrHashJoin.witness-parallel-joined.cfg
+  7b1a4902e63c25c9b4e8b159d5b20b6c8356bdd910f1812b8823127a13cb0b2b  PxDptrHashJoin.witness-rebuild-own.cfg
+  fe9d5ea7e54656b2d93be1aaac76d955893a18eec2ac55f4eb2b302ba58318ed  PxDptrHashJoinTrace.reject-attach-before-build.cfg
+  b2a1706bafbcdc097daa30fd77a672abadef9ff4ff37b63f37ef15b60f620686  PxDptrHashJoinTrace.reject-retire-before-merge.cfg
+  dd29d7758a2095e0417689d06659ba205c90b2b6417941fa4e4fc58750755fec  PxDptrHashJoinTrace.witness-trace-errbuild.cfg
+  1cd72bd7c2f593115d6bb57c6d4fb277a381bcd2bf3fd1222637269d3b786a66  PxDptrHashJoinTrace.witness-trace-errprobe.cfg
+  7ec7dc72335fd68802b6746855e2817d009997d50792b03fdd718e0836300201  PxDptrHashJoinTrace.witness-trace-ok.cfg
+  e08188f1b694231153248cdace8708457d1f22f5fe3a964d79eb2b88c5577b99  MAP.md
+RESULT: FAILED (1)

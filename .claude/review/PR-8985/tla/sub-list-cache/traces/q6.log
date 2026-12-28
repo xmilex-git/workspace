@@ -1,0 +1,40 @@
+TLATRACE seq=1 a=SubUpdate p=t1 e=e1 k=k1 new=1 reg=1
+TLATRACE seq=2 a=SubUpdate p=t1 e=e2 k=k2 new=1 reg=1
+TLATRACE seq=3 a=SubUpdate p=t1 e=e3 k=k3 new=1 reg=1
+TLATRACE seq=4 a=SubUpdate p=t1 e=e4 k=k4 new=1 reg=1
+TLATRACE seq=5 a=SubUpdate p=t1 e=e5 k=k5 new=1 reg=1
+TLATRACE seq=6 a=EndLents p=t1 n=5 freed=0 uaf=0
+TLATRACE seq=7 a=SubUpdate p=t1 e=e6 k=k6 new=1 reg=1
+TLATRACE seq=8 a=MainLookup p=t1 e=e1 k=k1 reg=1
+TLATRACE seq=9 a=MainAdd p=t1 e=e1
+TLATRACE seq=10 a=MainLookup p=t1 e=e2 k=k2 reg=1
+TLATRACE seq=11 a=MainAdd p=t1 e=e2
+TLATRACE seq=12 a=MainLookup p=t1 e=e3 k=k3 reg=1
+TLATRACE seq=13 a=MainAdd p=t1 e=e3
+TLATRACE seq=14 a=MainLookup p=t1 e=e4 k=k4 reg=1
+TLATRACE seq=15 a=MainAdd p=t1 e=e4
+TLATRACE seq=16 a=MainLookup p=t1 e=e5 k=k5 reg=1
+TLATRACE seq=17 a=MainAdd p=t1 e=e5
+TLATRACE seq=18 a=MainLookup p=t1 e=e6 k=k6 reg=0
+TLATRACE seq=19 a=EndLents p=t1 n=1 freed=0 uaf=0
+TLATRACE seq=20 a=EndQ p=t1 n=5 freed=0 uaf=0
+TLATRACE seq=21 a=SubHit p=t1 e=e1 k=k1
+TLATRACE seq=22 a=SubHit p=t1 e=e2 k=k2
+TLATRACE seq=23 a=SubHit p=t1 e=e3 k=k3
+TLATRACE seq=24 a=SubHit p=t1 e=e4 k=k4
+TLATRACE seq=25 a=SubHit p=t1 e=e5 k=k5
+TLATRACE seq=26 a=EndLents p=t1 n=5 freed=0 uaf=0
+TLATRACE seq=27 a=SubHit p=t1 e=e6 k=k6
+TLATRACE seq=28 a=MainLookup p=t1 e=e1 k=k1 reg=1
+TLATRACE seq=29 a=MainAdd p=t1 e=e1
+TLATRACE seq=30 a=MainLookup p=t1 e=e2 k=k2 reg=1
+TLATRACE seq=31 a=MainAdd p=t1 e=e2
+TLATRACE seq=32 a=MainLookup p=t1 e=e3 k=k3 reg=1
+TLATRACE seq=33 a=MainAdd p=t1 e=e3
+TLATRACE seq=34 a=MainLookup p=t1 e=e4 k=k4 reg=1
+TLATRACE seq=35 a=MainAdd p=t1 e=e4
+TLATRACE seq=36 a=MainLookup p=t1 e=e5 k=k5 reg=1
+TLATRACE seq=37 a=MainAdd p=t1 e=e5
+TLATRACE seq=38 a=MainLookup p=t1 e=e6 k=k6 reg=0
+TLATRACE seq=39 a=EndLents p=t1 n=1 freed=0 uaf=0
+TLATRACE seq=40 a=EndQ p=t1 n=5 freed=0 uaf=0

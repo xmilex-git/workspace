@@ -1,0 +1,98 @@
+     transaction 1820913 [042] 7095524.616311:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x0
+     transaction 1820913 [042] 7095524.618126:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x0
+     transaction 1820913 [045] 7095524.620200:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x0
+     transaction 1820913 [042] 7095524.628664:   probe_libcubrid:p8u_new: (7fb6dbce48b3) tran_index=1 lent=0x7fb56c129c08
+     transaction 1820913 [042] 7095524.629064:   probe_libcubrid:p8u_new: (7fb6dbce48b3) tran_index=1 lent=0x7fb56c12bcd8
+     transaction 1820913 [042] 7095524.629356:   probe_libcubrid:p8u_new: (7fb6dbce48b3) tran_index=1 lent=0x7fb56c12dda8
+     transaction 1820913 [042] 7095524.629636:   probe_libcubrid:p8u_new: (7fb6dbce48b3) tran_index=1 lent=0x7fb56c12fe78
+     transaction 1820913 [042] 7095524.629930:   probe_libcubrid:p8u_new: (7fb6dbce48b3) tran_index=1 lent=0x7fb56c131f48
+     transaction 1820913 [042] 7095524.629977: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [042] 7095524.629981:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c129c08 marker=0x0
+     transaction 1820913 [042] 7095524.629983:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c129c08
+     transaction 1820913 [042] 7095524.629987: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [042] 7095524.629989:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12bcd8 marker=0x0
+     transaction 1820913 [042] 7095524.629990:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12bcd8
+     transaction 1820913 [042] 7095524.629992: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [042] 7095524.629994:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12dda8 marker=0x0
+     transaction 1820913 [042] 7095524.629996:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12dda8
+     transaction 1820913 [042] 7095524.629998: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [042] 7095524.629999:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12fe78 marker=0x0
+     transaction 1820913 [042] 7095524.630000:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12fe78
+     transaction 1820913 [042] 7095524.630003: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [042] 7095524.630005:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c131f48 marker=0x0
+     transaction 1820913 [042] 7095524.630006:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c131f48
+     transaction 1820913 [042] 7095524.630270:   probe_libcubrid:p8u_new: (7fb6dbce48b3) tran_index=1 lent=0x7fb56c134018
+     transaction 1820913 [032] 7095524.630511:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c129c08 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.630517:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0xf lent=0x7fb56c129c08
+     transaction 1820913 [032] 7095524.630521:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12bcd8 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.630523:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0xf lent=0x7fb56c12bcd8
+     transaction 1820913 [032] 7095524.630525:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12dda8 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.630527:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0xf lent=0x7fb56c12dda8
+     transaction 1820913 [032] 7095524.630529:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12fe78 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.630532:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0xf lent=0x7fb56c12fe78
+     transaction 1820913 [032] 7095524.630535:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c131f48 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.630537:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0xf lent=0x7fb56c131f48
+     transaction 1820913 [032] 7095524.630540:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c134018 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.635875: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.635883:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c134018 marker=0x0
+     transaction 1820913 [032] 7095524.635888:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c134018
+     transaction 1820913 [032] 7095524.635895:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c129c08 marker=0x0
+     transaction 1820913 [032] 7095524.635896:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c129c08
+     transaction 1820913 [032] 7095524.635899:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12bcd8 marker=0x0
+     transaction 1820913 [032] 7095524.635900:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12bcd8
+     transaction 1820913 [032] 7095524.635902:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12dda8 marker=0x0
+     transaction 1820913 [032] 7095524.635904:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12dda8
+     transaction 1820913 [032] 7095524.635905:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12fe78 marker=0x0
+     transaction 1820913 [032] 7095524.635907:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12fe78
+     transaction 1820913 [032] 7095524.635908:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c131f48 marker=0x0
+     transaction 1820913 [032] 7095524.635910:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c131f48
+     transaction 1820913 [032] 7095524.635918:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x0
+     transaction 1820913 [032] 7095524.637668:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c129c08 new_tran=0x1 registered=0x0
+     transaction 1820913 [032] 7095524.637736:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12bcd8 new_tran=0x1 registered=0x0
+     transaction 1820913 [032] 7095524.637776:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12dda8 new_tran=0x1 registered=0x0
+     transaction 1820913 [032] 7095524.637820:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12fe78 new_tran=0x1 registered=0x0
+     transaction 1820913 [032] 7095524.637858:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c131f48 new_tran=0x1 registered=0x0
+     transaction 1820913 [032] 7095524.637895: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.637898:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c129c08 marker=0x0
+     transaction 1820913 [032] 7095524.637900:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c129c08
+     transaction 1820913 [032] 7095524.637902: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.637904:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12bcd8 marker=0x0
+     transaction 1820913 [032] 7095524.637905:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12bcd8
+     transaction 1820913 [032] 7095524.637907: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.637909:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12dda8 marker=0x0
+     transaction 1820913 [032] 7095524.637910:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12dda8
+     transaction 1820913 [032] 7095524.637912: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.637914:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12fe78 marker=0x0
+     transaction 1820913 [032] 7095524.637915:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12fe78
+     transaction 1820913 [032] 7095524.637917: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.637919:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c131f48 marker=0x0
+     transaction 1820913 [032] 7095524.637920:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c131f48
+     transaction 1820913 [032] 7095524.637944:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c134018 new_tran=0x1 registered=0x0
+     transaction 1820913 [032] 7095524.638035:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c129c08 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.638039:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0x16 lent=0x7fb56c129c08
+     transaction 1820913 [032] 7095524.638041:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12bcd8 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.638043:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0x16 lent=0x7fb56c12bcd8
+     transaction 1820913 [032] 7095524.638045:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12dda8 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.638046:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0x16 lent=0x7fb56c12dda8
+     transaction 1820913 [032] 7095524.638048:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c12fe78 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.638050:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0x16 lent=0x7fb56c12fe78
+     transaction 1820913 [032] 7095524.638052:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c131f48 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.638054:   probe_libcubrid:p8u_add: (7fb6dbda6d30) query_id=0x16 lent=0x7fb56c131f48
+     transaction 1820913 [032] 7095524.638056:    probe_libcubrid:p8u_lk: (7fb6dbce3ec0) tran_index=1 lent=0x7fb56c134018 new_tran=0x1 registered=0x7fb605ffe897
+     transaction 1820913 [032] 7095524.642921: probe_libcubrid:p8u_qlent: (7fb6dbdac28e) tran_index=1
+     transaction 1820913 [032] 7095524.642929:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c134018 marker=0x0
+     transaction 1820913 [032] 7095524.642934:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c134018
+     transaction 1820913 [032] 7095524.642940:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c129c08 marker=0x0
+     transaction 1820913 [032] 7095524.642941:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c129c08
+     transaction 1820913 [032] 7095524.642944:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12bcd8 marker=0x0
+     transaction 1820913 [032] 7095524.642945:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12bcd8
+     transaction 1820913 [032] 7095524.642948:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12dda8 marker=0x0
+     transaction 1820913 [032] 7095524.642949:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12dda8
+     transaction 1820913 [032] 7095524.642952:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c12fe78 marker=0x0
+     transaction 1820913 [032] 7095524.642953:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c12fe78
+     transaction 1820913 [032] 7095524.642956:  probe_libcubrid:p8u_endm: (7fb6dbce49d0) lent=0x7fb56c131f48 marker=0x0
+     transaction 1820913 [032] 7095524.642957:   probe_libcubrid:p8u_end: (7fb6dbce4ab6) tran_index=1 lent=0x7fb56c131f48
+     transaction 1820913 [032] 7095524.642965:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x0
+     transaction 1820913 [032] 7095524.643448:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x1
+     connections 1821098 [036] 7095524.643808:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x1
+     connections 1821098 [036] 7095524.643844:   probe_libcubrid:p8u_ctw: (7fb6dbdab460) tran_index=1 is_abort=0x0

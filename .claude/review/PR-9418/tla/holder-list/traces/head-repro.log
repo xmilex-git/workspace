@@ -1,0 +1,632 @@
+TLATRACE seq=0 a=Look p=t1 th=0 r=0_193_31 x=none
+TLATRACE seq=1 a=Grant p=t1 th=0 r=0_193_31 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=2 a=Release p=t1 th=0 r=0_193_31 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=3 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=4 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=5 a=Look p=t1 th=4166 r=0_193_3 x=none
+TLATRACE seq=6 a=Grant p=t1 th=4166 r=0_193_3 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=7 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=8 a=Release p=t1 th=4166 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=9 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=10 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=11 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=12 a=Look p=t1 th=4166 r=0_193_3 x=none
+TLATRACE seq=13 a=Grant p=t1 th=4166 r=0_193_3 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=14 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=15 a=Release p=t1 th=4166 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=16 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=17 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=18 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=19 a=Look p=t1 th=4166 r=0_193_2 x=none
+TLATRACE seq=20 a=Grant p=t1 th=4166 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=21 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=22 a=Look p=t1 th=4166 r=0_193_5 x=none
+TLATRACE seq=23 a=Grant p=t1 th=4166 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=24 a=Look p=t1 th=4166 r=0_193_5 x=found
+TLATRACE seq=25 a=Look p=t1 th=4166 r=0_193_3 x=none
+TLATRACE seq=26 a=Grant p=t1 th=4166 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=27 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=28 a=Look p=t1 th=4166 r=0_193_4 x=none
+TLATRACE seq=29 a=Grant p=t1 th=4166 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=30 a=Look p=t1 th=4166 r=0_193_4 x=found
+TLATRACE seq=31 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=32 a=Conv p=t1 th=4166 r=0_193_2 req=S th_=S tw=NULL H=1:S:NULL W=- x=conv
+TLATRACE seq=33 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=34 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=35 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=36 a=Conv p=t1 th=4166 r=0_193_3 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=37 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=38 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=39 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=40 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=41 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=42 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=43 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=44 a=Look p=t1 th=4166 r=0_193_23 x=none
+TLATRACE seq=45 a=Grant p=t1 th=4166 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=46 a=Look p=t1 th=4166 r=0_193_23 x=found
+TLATRACE seq=47 a=Look p=t1 th=4166 r=0_193_24 x=none
+TLATRACE seq=48 a=Grant p=t1 th=4166 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=49 a=Look p=t1 th=4166 r=0_193_24 x=found
+TLATRACE seq=50 a=Look p=t1 th=4166 r=0_193_17 x=none
+TLATRACE seq=51 a=Grant p=t1 th=4166 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=52 a=Look p=t1 th=4166 r=0_193_17 x=found
+TLATRACE seq=53 a=Look p=t1 th=4166 r=0_193_17 x=found
+TLATRACE seq=54 a=Look p=t1 th=4166 r=0_193_17 x=found
+TLATRACE seq=55 a=Conv p=t1 th=4166 r=0_193_17 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=56 a=Release p=t1 th=4166 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=57 a=Release p=t1 th=4166 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=58 a=Release p=t1 th=4166 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=59 a=Release p=t1 th=4166 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=60 a=Release p=t1 th=4166 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=61 a=Release p=t1 th=4166 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=62 a=Release p=t1 th=4166 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=63 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=64 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=65 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=66 a=Look p=t1 th=4166 r=0_193_28 x=none
+TLATRACE seq=67 a=Grant p=t1 th=4166 r=0_193_28 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=68 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=69 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=70 a=Conv p=t1 th=4166 r=0_193_28 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=71 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=72 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=73 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=74 a=Look p=t1 th=4166 r=0_193_1 x=found
+TLATRACE seq=75 a=Conv p=t1 th=4166 r=0_193_1 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=conv
+TLATRACE seq=76 a=Look p=t1 th=4166 r=-2_-2_-2 x=none
+TLATRACE seq=77 a=Grant p=t1 th=4166 r=-2_-2_-2 req=SCHM th_=SCHM tw=NULL H=1:SCHM:NULL W=- x=first
+TLATRACE seq=78 a=Look p=t1 th=4166 r=-2_-2_-2 x=found
+TLATRACE seq=79 a=Look p=t1 th=4166 r=0_193_1 x=found
+TLATRACE seq=80 a=Look p=t1 th=4166 r=0_205_4 x=none
+TLATRACE seq=81 a=Grant p=t1 th=4166 r=0_205_4 req=SCHM th_=SCHM tw=NULL H=1:SCHM:NULL W=- x=first
+TLATRACE seq=82 a=Look p=t1 th=4166 r=0_193_6 x=none
+TLATRACE seq=83 a=Grant p=t1 th=4166 r=0_193_6 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=84 a=Look p=t1 th=4166 r=0_193_6 x=found
+TLATRACE seq=85 a=Look p=t1 th=4166 r=0_193_-32762 x=none
+TLATRACE seq=86 a=Grant p=t1 th=4166 r=0_193_-32762 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=87 a=Look p=t1 th=4166 r=0_193_6 x=found
+TLATRACE seq=88 a=Conv p=t1 th=4166 r=0_193_6 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=conv
+TLATRACE seq=89 a=Look p=t1 th=4166 r=0_193_-32761 x=none
+TLATRACE seq=90 a=Grant p=t1 th=4166 r=0_193_-32761 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=91 a=Look p=t1 th=4166 r=0_193_7 x=none
+TLATRACE seq=92 a=Grant p=t1 th=4166 r=0_193_7 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=first
+TLATRACE seq=93 a=Look p=t1 th=4166 r=0_193_-32760 x=none
+TLATRACE seq=94 a=Grant p=t1 th=4166 r=0_193_-32760 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=95 a=Look p=t1 th=4166 r=0_193_8 x=none
+TLATRACE seq=96 a=Grant p=t1 th=4166 r=0_193_8 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=first
+TLATRACE seq=97 a=Look p=t1 th=4166 r=0_193_7 x=found
+TLATRACE seq=98 a=Look p=t1 th=4166 r=0_193_8 x=found
+TLATRACE seq=99 a=Look p=t1 th=4166 r=0_193_-32754 x=none
+TLATRACE seq=100 a=Grant p=t1 th=4166 r=0_193_-32754 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=101 a=Look p=t1 th=4166 r=0_193_14 x=none
+TLATRACE seq=102 a=Grant p=t1 th=4166 r=0_193_14 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=first
+TLATRACE seq=103 a=Look p=t1 th=4166 r=0_193_-32753 x=none
+TLATRACE seq=104 a=Grant p=t1 th=4166 r=0_193_-32753 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=105 a=Look p=t1 th=4166 r=0_193_15 x=none
+TLATRACE seq=106 a=Grant p=t1 th=4166 r=0_193_15 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=first
+TLATRACE seq=107 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=108 a=Look p=t1 th=4166 r=0_205_-32764 x=none
+TLATRACE seq=109 a=Grant p=t1 th=4166 r=0_205_-32764 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=110 a=Look p=t1 th=4166 r=0_193_6 x=found
+TLATRACE seq=111 a=Look p=t1 th=4166 r=0_193_6 x=found
+TLATRACE seq=112 a=Look p=t1 th=4166 r=0_205_-32764 x=found
+TLATRACE seq=113 a=Conv p=t1 th=4166 r=0_205_-32764 req=IX th_=IX tw=NULL H=1:IX:NULL W=- x=conv
+TLATRACE seq=114 a=Look p=t1 th=4166 r=0_193_30 x=none
+TLATRACE seq=115 a=Grant p=t1 th=4166 r=0_193_30 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=116 a=Look p=t1 th=4166 r=0_193_30 x=found
+TLATRACE seq=117 a=Look p=t1 th=4166 r=0_193_6 x=found
+TLATRACE seq=118 a=Look p=t1 th=4166 r=0_193_30 x=found
+TLATRACE seq=119 a=Conv p=t1 th=4166 r=0_193_30 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=120 a=Look p=t1 th=4166 r=0_193_30 x=found
+TLATRACE seq=121 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=122 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=123 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=124 a=Release p=t1 th=4166 r=0_193_30 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=125 a=Release p=t1 th=4166 r=0_205_-32764 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=126 a=Release p=t1 th=4166 r=0_193_15 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=127 a=Release p=t1 th=4166 r=0_193_-32753 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=128 a=Release p=t1 th=4166 r=0_193_14 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=129 a=Release p=t1 th=4166 r=0_193_-32754 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=130 a=Release p=t1 th=4166 r=0_193_8 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=131 a=Release p=t1 th=4166 r=0_193_-32760 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=132 a=Release p=t1 th=4166 r=0_193_7 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=133 a=Release p=t1 th=4166 r=0_193_-32761 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=134 a=Release p=t1 th=4166 r=0_193_-32762 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=135 a=Release p=t1 th=4166 r=0_193_6 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=136 a=Release p=t1 th=4166 r=0_205_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=137 a=Release p=t1 th=4166 r=-2_-2_-2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=138 a=Release p=t1 th=4166 r=0_193_28 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=139 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=140 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=141 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=142 a=Look p=t1 th=4166 r=0_193_3 x=none
+TLATRACE seq=143 a=Grant p=t1 th=4166 r=0_193_3 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=144 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=145 a=Release p=t1 th=4166 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=146 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=147 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=148 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=149 a=Look p=t1 th=4166 r=0_193_3 x=none
+TLATRACE seq=150 a=Grant p=t1 th=4166 r=0_193_3 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=151 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=152 a=Release p=t1 th=4166 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=153 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=154 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=155 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=156 a=Look p=t1 th=4166 r=0_193_2 x=none
+TLATRACE seq=157 a=Grant p=t1 th=4166 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=158 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=159 a=Look p=t1 th=4166 r=0_193_5 x=none
+TLATRACE seq=160 a=Grant p=t1 th=4166 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=161 a=Look p=t1 th=4166 r=0_193_5 x=found
+TLATRACE seq=162 a=Look p=t1 th=4166 r=0_193_3 x=none
+TLATRACE seq=163 a=Grant p=t1 th=4166 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=164 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=165 a=Look p=t1 th=4166 r=0_193_4 x=none
+TLATRACE seq=166 a=Grant p=t1 th=4166 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=167 a=Look p=t1 th=4166 r=0_193_4 x=found
+TLATRACE seq=168 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=169 a=Conv p=t1 th=4166 r=0_193_2 req=S th_=S tw=NULL H=1:S:NULL W=- x=conv
+TLATRACE seq=170 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=171 a=Look p=t1 th=4166 r=0_193_2 x=found
+TLATRACE seq=172 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=173 a=Conv p=t1 th=4166 r=0_193_3 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=174 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=175 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=176 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=177 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=178 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=179 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=180 a=Look p=t1 th=4166 r=0_193_3 x=found
+TLATRACE seq=181 a=Look p=t1 th=4166 r=0_193_23 x=none
+TLATRACE seq=182 a=Grant p=t1 th=4166 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=183 a=Look p=t1 th=4166 r=0_193_23 x=found
+TLATRACE seq=184 a=Look p=t1 th=4166 r=0_193_24 x=none
+TLATRACE seq=185 a=Grant p=t1 th=4166 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=186 a=Look p=t1 th=4166 r=0_193_24 x=found
+TLATRACE seq=187 a=Look p=t1 th=4166 r=0_193_17 x=none
+TLATRACE seq=188 a=Grant p=t1 th=4166 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=189 a=Look p=t1 th=4166 r=0_193_17 x=found
+TLATRACE seq=190 a=Look p=t1 th=4166 r=0_193_17 x=found
+TLATRACE seq=191 a=Look p=t1 th=4166 r=0_193_17 x=found
+TLATRACE seq=192 a=Conv p=t1 th=4166 r=0_193_17 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=193 a=Release p=t1 th=4166 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=194 a=Release p=t1 th=4166 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=195 a=Release p=t1 th=4166 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=196 a=Release p=t1 th=4166 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=197 a=Release p=t1 th=4166 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=198 a=Release p=t1 th=4166 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=199 a=Release p=t1 th=4166 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=200 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=201 a=Look p=t2 th=4161 r=0_193_1 x=none
+TLATRACE seq=202 a=Grant p=t2 th=4161 r=0_193_1 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=203 a=Look p=t2 th=4161 r=0_193_3 x=none
+TLATRACE seq=204 a=Grant p=t2 th=4161 r=0_193_3 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=205 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=206 a=Release p=t2 th=4161 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=207 a=Release p=t2 th=4161 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=208 a=Look p=t2 th=4158 r=0_193_1 x=none
+TLATRACE seq=209 a=Grant p=t2 th=4158 r=0_193_1 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=210 a=Look p=t2 th=4158 r=0_193_3 x=none
+TLATRACE seq=211 a=Grant p=t2 th=4158 r=0_193_3 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=212 a=Look p=t2 th=4158 r=0_193_3 x=found
+TLATRACE seq=213 a=Release p=t2 th=4158 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=214 a=Release p=t2 th=4158 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=215 a=Look p=t2 th=4161 r=0_193_1 x=none
+TLATRACE seq=216 a=Grant p=t2 th=4161 r=0_193_1 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=217 a=Look p=t2 th=4161 r=0_193_3 x=none
+TLATRACE seq=218 a=Grant p=t2 th=4161 r=0_193_3 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=219 a=Look p=t3 th=4158 r=0_193_1 x=none
+TLATRACE seq=221 a=Grant p=t3 th=4158 r=0_193_1 req=IS th_=IS tw=NULL H=3:IS:NULL,2:IS:NULL W=- x=new
+TLATRACE seq=222 a=Look p=t3 th=4158 r=0_193_3 x=none
+TLATRACE seq=220 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=223 a=Grant p=t3 th=4158 r=0_193_3 req=IS th_=IS tw=NULL H=3:IS:NULL,2:IS:NULL W=- x=new
+TLATRACE seq=224 a=Release p=t2 th=4161 r=0_193_3 req=NULL th_=IS tw=NULL H=3:IS:NULL W=- x=granted
+TLATRACE seq=225 a=Release p=t2 th=4161 r=0_193_1 req=NULL th_=IS tw=NULL H=3:IS:NULL W=- x=granted
+TLATRACE seq=226 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=227 a=Release p=t3 th=4158 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=228 a=Release p=t3 th=4158 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=229 a=Look p=t2 th=4161 r=0_193_1 x=none
+TLATRACE seq=230 a=Grant p=t2 th=4161 r=0_193_1 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=231 a=Look p=t2 th=4161 r=0_193_2 x=none
+TLATRACE seq=232 a=Grant p=t2 th=4161 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=233 a=Look p=t3 th=4158 r=0_193_1 x=none
+TLATRACE seq=234 a=Grant p=t3 th=4158 r=0_193_1 req=IS th_=IS tw=NULL H=3:IS:NULL,2:IS:NULL W=- x=new
+TLATRACE seq=235 a=Look p=t3 th=4158 r=0_193_2 x=none
+TLATRACE seq=236 a=Grant p=t3 th=4158 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL,2:SCHS:NULL W=- x=new
+TLATRACE seq=237 a=Look p=t2 th=4161 r=0_193_2 x=found
+TLATRACE seq=238 a=Look p=t3 th=4158 r=0_193_2 x=found
+TLATRACE seq=239 a=Look p=t2 th=4161 r=0_193_5 x=none
+TLATRACE seq=240 a=Grant p=t2 th=4161 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=241 a=Look p=t3 th=4158 r=0_193_5 x=none
+TLATRACE seq=243 a=Grant p=t3 th=4158 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL,2:SCHS:NULL W=- x=new
+TLATRACE seq=242 a=Look p=t2 th=4161 r=0_193_5 x=found
+TLATRACE seq=244 a=Look p=t3 th=4158 r=0_193_5 x=found
+TLATRACE seq=245 a=Look p=t2 th=4161 r=0_193_3 x=none
+TLATRACE seq=246 a=Grant p=t2 th=4161 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=247 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=248 a=Look p=t3 th=4158 r=0_193_3 x=none
+TLATRACE seq=249 a=Grant p=t3 th=4158 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL,2:SCHS:NULL W=- x=new
+TLATRACE seq=250 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=251 a=Look p=t2 th=4161 r=0_193_4 x=none
+TLATRACE seq=252 a=Grant p=t2 th=4161 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=253 a=Look p=t2 th=4161 r=0_193_4 x=found
+TLATRACE seq=254 a=Look p=t3 th=4158 r=0_193_4 x=none
+TLATRACE seq=255 a=Grant p=t3 th=4158 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL,2:SCHS:NULL W=- x=new
+TLATRACE seq=256 a=Look p=t2 th=4161 r=0_193_2 x=found
+TLATRACE seq=257 a=Conv p=t2 th=4161 r=0_193_2 req=S th_=S tw=NULL H=3:SCHS:NULL,2:S:NULL W=- x=conv
+TLATRACE seq=258 a=Look p=t3 th=4158 r=0_193_4 x=found
+TLATRACE seq=259 a=Look p=t2 th=4161 r=0_193_2 x=found
+TLATRACE seq=260 a=Look p=t2 th=4161 r=0_193_2 x=found
+TLATRACE seq=261 a=Look p=t3 th=4158 r=0_193_2 x=found
+TLATRACE seq=262 a=Conv p=t3 th=4158 r=0_193_2 req=S th_=S tw=NULL H=3:S:NULL,2:S:NULL W=- x=conv
+TLATRACE seq=263 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=264 a=Conv p=t2 th=4161 r=0_193_3 req=IS th_=IS tw=NULL H=3:SCHS:NULL,2:IS:NULL W=- x=conv
+TLATRACE seq=265 a=Look p=t3 th=4158 r=0_193_2 x=found
+TLATRACE seq=266 a=Look p=t3 th=4158 r=0_193_2 x=found
+TLATRACE seq=267 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=268 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=269 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=270 a=Conv p=t3 th=4158 r=0_193_3 req=IS th_=IS tw=NULL H=3:IS:NULL,2:IS:NULL W=- x=conv
+TLATRACE seq=271 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=272 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=273 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=274 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=275 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=276 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=277 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=278 a=Look p=t2 th=4161 r=0_193_3 x=found
+TLATRACE seq=279 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=280 a=Look p=t2 th=4161 r=0_193_23 x=none
+TLATRACE seq=281 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=282 a=Grant p=t2 th=4161 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=283 a=Look p=t2 th=4161 r=0_193_23 x=found
+TLATRACE seq=284 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=285 a=Look p=t3 th=4158 r=0_193_3 x=found
+TLATRACE seq=286 a=Look p=t2 th=4161 r=0_193_24 x=none
+TLATRACE seq=287 a=Grant p=t2 th=4161 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=288 a=Look p=t2 th=4161 r=0_193_24 x=found
+TLATRACE seq=289 a=Look p=t3 th=4158 r=0_193_23 x=none
+TLATRACE seq=290 a=Grant p=t3 th=4158 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL,2:SCHS:NULL W=- x=new
+TLATRACE seq=291 a=Look p=t3 th=4158 r=0_193_23 x=found
+TLATRACE seq=292 a=Look p=t3 th=4158 r=0_193_24 x=none
+TLATRACE seq=293 a=Grant p=t3 th=4158 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL,2:SCHS:NULL W=- x=new
+TLATRACE seq=294 a=Look p=t3 th=4158 r=0_193_24 x=found
+TLATRACE seq=295 a=Look p=t2 th=4161 r=0_193_17 x=none
+TLATRACE seq=296 a=Grant p=t2 th=4161 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=2:SCHS:NULL W=- x=first
+TLATRACE seq=297 a=Look p=t2 th=4161 r=0_193_17 x=found
+TLATRACE seq=298 a=Look p=t2 th=4161 r=0_193_17 x=found
+TLATRACE seq=299 a=Look p=t2 th=4161 r=0_193_17 x=found
+TLATRACE seq=300 a=Conv p=t2 th=4161 r=0_193_17 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=conv
+TLATRACE seq=301 a=Release p=t2 th=4161 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=302 a=Release p=t2 th=4161 r=0_193_24 req=NULL th_=SCHS tw=NULL H=3:SCHS:NULL W=- x=granted
+TLATRACE seq=303 a=Release p=t2 th=4161 r=0_193_23 req=NULL th_=SCHS tw=NULL H=3:SCHS:NULL W=- x=granted
+TLATRACE seq=304 a=Release p=t2 th=4161 r=0_193_4 req=NULL th_=SCHS tw=NULL H=3:SCHS:NULL W=- x=granted
+TLATRACE seq=305 a=Release p=t2 th=4161 r=0_193_3 req=NULL th_=IS tw=NULL H=3:IS:NULL W=- x=granted
+TLATRACE seq=306 a=Release p=t2 th=4161 r=0_193_5 req=NULL th_=SCHS tw=NULL H=3:SCHS:NULL W=- x=granted
+TLATRACE seq=307 a=Release p=t2 th=4161 r=0_193_2 req=NULL th_=S tw=NULL H=3:S:NULL W=- x=granted
+TLATRACE seq=309 a=Release p=t2 th=4161 r=0_193_1 req=NULL th_=IS tw=NULL H=3:IS:NULL W=- x=granted
+TLATRACE seq=308 a=Look p=t3 th=4158 r=0_193_17 x=none
+TLATRACE seq=310 a=Grant p=t3 th=4158 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL W=- x=first
+TLATRACE seq=311 a=Look p=t3 th=4158 r=0_193_17 x=found
+TLATRACE seq=312 a=Look p=t3 th=4158 r=0_193_17 x=found
+TLATRACE seq=313 a=Look p=t3 th=4158 r=0_193_17 x=found
+TLATRACE seq=314 a=Conv p=t3 th=4158 r=0_193_17 req=IS th_=IS tw=NULL H=3:IS:NULL W=- x=conv
+TLATRACE seq=315 a=Release p=t3 th=4158 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=316 a=Release p=t3 th=4158 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=317 a=Release p=t3 th=4158 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=318 a=Release p=t3 th=4158 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=319 a=Release p=t3 th=4158 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=320 a=Release p=t3 th=4158 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=321 a=Release p=t3 th=4158 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=322 a=Release p=t3 th=4158 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=323 a=Look p=t3 th=4158 r=0_193_1 x=none
+TLATRACE seq=324 a=Grant p=t3 th=4158 r=0_193_1 req=IS th_=IS tw=NULL H=3:IS:NULL W=- x=first
+TLATRACE seq=325 a=Look p=t3 th=4158 r=0_205_4 x=none
+TLATRACE seq=326 a=Grant p=t3 th=4158 r=0_205_4 req=SCHS th_=SCHS tw=NULL H=3:SCHS:NULL W=- x=first
+TLATRACE seq=327 a=Look p=t3 th=4158 r=0_205_4 x=found
+TLATRACE seq=328 a=Look p=t3 th=4158 r=0_205_4 x=found
+TLATRACE seq=329 a=Conv p=t3 th=4158 r=0_205_4 req=S th_=S tw=NULL H=3:S:NULL W=- x=conv
+TLATRACE seq=330 a=Look p=t1 th=4166 r=0_0_-32768 x=none
+TLATRACE seq=331 a=Grant p=t1 th=4166 r=0_0_-32768 req=S th_=S tw=NULL H=1:S:NULL W=- x=first
+TLATRACE seq=332 a=Look p=t1 th=4166 r=0_193_1 x=none
+TLATRACE seq=333 a=Grant p=t1 th=4166 r=0_193_1 req=IS th_=IS tw=NULL H=1:IS:NULL,3:IS:NULL W=- x=new
+TLATRACE seq=334 a=Look p=t1 th=4166 r=0_193_28 x=none
+TLATRACE seq=335 a=Grant p=t1 th=4166 r=0_193_28 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=336 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=337 a=Look p=t1 th=4166 r=0_193_28 x=found
+TLATRACE seq=338 a=Conv p=t1 th=4166 r=0_193_28 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=339 a=Look p=t1 th=4166 r=0_205_4 x=none
+TLATRACE seq=340 a=Grant p=t1 th=4166 r=0_205_4 req=SCHS th_=S tw=NULL H=1:SCHS:NULL,3:S:NULL W=- x=new
+TLATRACE seq=341 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=342 a=Look p=t1 th=4166 r=0_205_-32764 x=none
+TLATRACE seq=343 a=Grant p=t1 th=4166 r=0_205_-32764 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=first
+TLATRACE seq=344 a=Look p=t1 th=4166 r=0_193_30 x=none
+TLATRACE seq=345 a=Grant p=t1 th=4166 r=0_193_30 req=SCHS th_=SCHS tw=NULL H=1:SCHS:NULL W=- x=first
+TLATRACE seq=346 a=Look p=t1 th=4166 r=0_193_30 x=found
+TLATRACE seq=347 a=Look p=t1 th=4166 r=0_193_30 x=found
+TLATRACE seq=348 a=Conv p=t1 th=4166 r=0_193_30 req=IS th_=IS tw=NULL H=1:IS:NULL W=- x=conv
+TLATRACE seq=349 a=Look p=t1 th=4166 r=0_193_30 x=found
+TLATRACE seq=350 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=351 a=Conv p=t1 th=4166 r=0_205_4 req=IS th_=S tw=NULL H=1:IS:NULL,3:S:NULL W=- x=conv
+TLATRACE seq=352 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=353 a=Look p=t2 th=4163 r=0_193_1 x=none
+TLATRACE seq=354 a=Grant p=t2 th=4163 r=0_193_1 req=IS th_=IS tw=NULL H=2:IS:NULL,1:IS:NULL,3:IS:NULL W=- x=new
+TLATRACE seq=355 a=Look p=t2 th=4163 r=0_193_28 x=none
+TLATRACE seq=356 a=Grant p=t2 th=4163 r=0_193_28 req=SCHS th_=IS tw=NULL H=2:SCHS:NULL,1:IS:NULL W=- x=new
+TLATRACE seq=357 a=Look p=t2 th=4163 r=0_193_28 x=found
+TLATRACE seq=358 a=Look p=t2 th=4163 r=0_193_28 x=found
+TLATRACE seq=359 a=Conv p=t2 th=4163 r=0_193_28 req=IS th_=IS tw=NULL H=2:IS:NULL,1:IS:NULL W=- x=conv
+TLATRACE seq=360 a=Look p=t2 th=4163 r=0_205_4 x=none
+TLATRACE seq=361 a=Grant p=t2 th=4163 r=0_205_4 req=SCHS th_=S tw=NULL H=2:SCHS:NULL,1:IS:NULL,3:S:NULL W=- x=new
+TLATRACE seq=362 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=363 a=Look p=t2 th=4163 r=0_205_-32764 x=none
+TLATRACE seq=364 a=Grant p=t2 th=4163 r=0_205_-32764 req=IS th_=IS tw=NULL H=2:IS:NULL,1:IS:NULL W=- x=new
+TLATRACE seq=365 a=Look p=t2 th=4163 r=0_193_30 x=none
+TLATRACE seq=366 a=Grant p=t2 th=4163 r=0_193_30 req=SCHS th_=IS tw=NULL H=2:SCHS:NULL,1:IS:NULL W=- x=new
+TLATRACE seq=367 a=Look p=t2 th=4163 r=0_193_30 x=found
+TLATRACE seq=368 a=Look p=t2 th=4163 r=0_193_30 x=found
+TLATRACE seq=369 a=Conv p=t2 th=4163 r=0_193_30 req=IS th_=IS tw=NULL H=2:IS:NULL,1:IS:NULL W=- x=conv
+TLATRACE seq=370 a=Look p=t2 th=4163 r=0_193_30 x=found
+TLATRACE seq=371 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=372 a=Conv p=t2 th=4163 r=0_205_4 req=IS th_=S tw=NULL H=2:IS:NULL,1:IS:NULL,3:S:NULL W=- x=conv
+TLATRACE seq=373 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=374 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=375 a=Look p=t1 th=4166 r=0_193_1 x=found
+TLATRACE seq=376 a=Conv p=t1 th=4166 r=0_193_1 req=IX th_=IX tw=NULL H=2:IS:NULL,1:IX:NULL,3:IS:NULL W=- x=conv
+TLATRACE seq=377 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=378 a=Block p=t1 th=4166 r=0_205_4 req=IX th_=SIX tw=NULL H=1:IS:IX,2:IS:NULL,3:S:NULL W=- x=conv
+TLATRACE seq=379 a=Look p=t2 th=4163 r=0_193_28 x=found
+TLATRACE seq=380 a=Look p=t2 th=4163 r=0_193_1 x=found
+TLATRACE seq=381 a=Conv p=t2 th=4163 r=0_193_1 req=IX th_=IX tw=NULL H=2:IX:NULL,1:IX:NULL,3:IS:NULL W=- x=conv
+TLATRACE seq=382 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=383 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=384 a=Block p=t2 th=4163 r=0_205_4 req=SCHM th_=SCHM tw=NULL H=1:IS:IX,2:IS:SCHM,3:S:NULL W=- x=conv
+TLATRACE seq=385 a=Look p=t4 th=4151 r=0_193_1 x=none
+TLATRACE seq=386 a=Grant p=t4 th=4151 r=0_193_1 req=IS th_=IX tw=NULL H=4:IS:NULL,2:IX:NULL,1:IX:NULL,3:IS:NULL W=- x=new
+TLATRACE seq=387 a=Look p=t4 th=4151 r=0_193_2 x=none
+TLATRACE seq=388 a=Grant p=t4 th=4151 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=389 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=390 a=Look p=t4 th=4151 r=0_193_5 x=none
+TLATRACE seq=391 a=Grant p=t4 th=4151 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=392 a=Look p=t4 th=4151 r=0_193_5 x=found
+TLATRACE seq=393 a=Look p=t4 th=4151 r=0_193_3 x=none
+TLATRACE seq=394 a=Grant p=t4 th=4151 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=395 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=396 a=Look p=t4 th=4151 r=0_193_4 x=none
+TLATRACE seq=397 a=Grant p=t4 th=4151 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=398 a=Look p=t4 th=4151 r=0_193_4 x=found
+TLATRACE seq=399 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=400 a=Conv p=t4 th=4151 r=0_193_2 req=S th_=S tw=NULL H=4:S:NULL W=- x=conv
+TLATRACE seq=401 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=402 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=403 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=404 a=Conv p=t4 th=4151 r=0_193_3 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=405 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=406 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=407 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=408 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=409 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=410 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=411 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=412 a=Look p=t4 th=4151 r=0_193_23 x=none
+TLATRACE seq=413 a=Grant p=t4 th=4151 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=414 a=Look p=t4 th=4151 r=0_193_23 x=found
+TLATRACE seq=415 a=Look p=t4 th=4151 r=0_193_24 x=none
+TLATRACE seq=416 a=Grant p=t4 th=4151 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=417 a=Look p=t4 th=4151 r=0_193_24 x=found
+TLATRACE seq=418 a=Look p=t4 th=4151 r=0_193_17 x=none
+TLATRACE seq=419 a=Grant p=t4 th=4151 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=420 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=421 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=422 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=423 a=Conv p=t4 th=4151 r=0_193_17 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=424 a=Release p=t4 th=4151 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=425 a=Release p=t4 th=4151 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=426 a=Release p=t4 th=4151 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=427 a=Release p=t4 th=4151 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=428 a=Release p=t4 th=4151 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=429 a=Release p=t4 th=4151 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=430 a=Release p=t4 th=4151 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=431 a=Release p=t4 th=4151 r=0_193_1 req=NULL th_=IX tw=NULL H=2:IX:NULL,1:IX:NULL,3:IS:NULL W=- x=granted
+TLATRACE seq=432 a=Wake p=t1 th=4194 r=0_205_4 x=2
+TLATRACE seq=433 a=Pause p=t1 th=4166 r=0_205_4 x=begin
+TLATRACE seq=434 a=Release p=t3 th=4157 r=0_205_4 req=NULL th_=SCHM tw=NULL H=1:IS:IX,2:IS:SCHM W=- x=granted
+TLATRACE seq=435 a=Release p=t3 th=4157 r=0_193_1 req=NULL th_=IX tw=NULL H=2:IX:NULL,1:IX:NULL W=- x=granted
+TLATRACE seq=436 a=Look p=t4 th=4151 r=0_193_1 x=none
+TLATRACE seq=437 a=Grant p=t4 th=4151 r=0_193_1 req=IS th_=IX tw=NULL H=4:IS:NULL,2:IX:NULL,1:IX:NULL W=- x=new
+TLATRACE seq=438 a=Look p=t4 th=4151 r=0_193_2 x=none
+TLATRACE seq=439 a=Grant p=t4 th=4151 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=440 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=441 a=Look p=t4 th=4151 r=0_193_5 x=none
+TLATRACE seq=442 a=Grant p=t4 th=4151 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=443 a=Look p=t4 th=4151 r=0_193_5 x=found
+TLATRACE seq=444 a=Look p=t4 th=4151 r=0_193_3 x=none
+TLATRACE seq=445 a=Grant p=t4 th=4151 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=446 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=447 a=Look p=t4 th=4151 r=0_193_4 x=none
+TLATRACE seq=448 a=Grant p=t4 th=4151 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=449 a=Look p=t4 th=4151 r=0_193_4 x=found
+TLATRACE seq=450 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=451 a=Conv p=t4 th=4151 r=0_193_2 req=S th_=S tw=NULL H=4:S:NULL W=- x=conv
+TLATRACE seq=452 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=453 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=454 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=455 a=Conv p=t4 th=4151 r=0_193_3 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=456 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=457 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=458 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=459 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=460 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=461 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=462 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=463 a=Look p=t4 th=4151 r=0_193_23 x=none
+TLATRACE seq=464 a=Grant p=t4 th=4151 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=465 a=Look p=t4 th=4151 r=0_193_23 x=found
+TLATRACE seq=466 a=Look p=t4 th=4151 r=0_193_24 x=none
+TLATRACE seq=467 a=Grant p=t4 th=4151 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=468 a=Look p=t4 th=4151 r=0_193_24 x=found
+TLATRACE seq=469 a=Look p=t4 th=4151 r=0_193_17 x=none
+TLATRACE seq=470 a=Grant p=t4 th=4151 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=471 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=472 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=473 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=474 a=Conv p=t4 th=4151 r=0_193_17 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=475 a=Release p=t4 th=4151 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=476 a=Release p=t4 th=4151 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=477 a=Release p=t4 th=4151 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=478 a=Release p=t4 th=4151 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=479 a=Release p=t4 th=4151 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=480 a=Release p=t4 th=4151 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=481 a=Release p=t4 th=4151 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=482 a=Release p=t4 th=4151 r=0_193_1 req=NULL th_=IX tw=NULL H=2:IX:NULL,1:IX:NULL W=- x=granted
+TLATRACE seq=483 a=Pause p=t1 th=4166 r=0_205_4 x=end
+TLATRACE seq=484 a=CleanH p=t1 th=4166 r=0_205_4 req=NULL th_=SCHM tw=NULL H=2:IS:SCHM,1:IS:NULL W=- x=granted
+TLATRACE seq=485 a=Look p=t4 th=4151 r=0_193_1 x=none
+TLATRACE seq=486 a=Grant p=t4 th=4151 r=0_193_1 req=IS th_=IX tw=NULL H=4:IS:NULL,2:IX:NULL,1:IX:NULL W=- x=new
+TLATRACE seq=487 a=Look p=t4 th=4151 r=0_193_2 x=none
+TLATRACE seq=488 a=Grant p=t4 th=4151 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=489 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=490 a=Look p=t4 th=4151 r=0_193_5 x=none
+TLATRACE seq=491 a=Grant p=t4 th=4151 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=492 a=Look p=t4 th=4151 r=0_193_5 x=found
+TLATRACE seq=493 a=Look p=t4 th=4151 r=0_193_3 x=none
+TLATRACE seq=494 a=Grant p=t4 th=4151 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=495 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=496 a=Look p=t4 th=4151 r=0_193_4 x=none
+TLATRACE seq=497 a=Grant p=t4 th=4151 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=498 a=Look p=t4 th=4151 r=0_193_4 x=found
+TLATRACE seq=499 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=500 a=Conv p=t4 th=4151 r=0_193_2 req=S th_=S tw=NULL H=4:S:NULL W=- x=conv
+TLATRACE seq=501 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=502 a=Look p=t4 th=4151 r=0_193_2 x=found
+TLATRACE seq=503 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=504 a=Conv p=t4 th=4151 r=0_193_3 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=505 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=506 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=507 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=508 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=509 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=510 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=511 a=Look p=t4 th=4151 r=0_193_3 x=found
+TLATRACE seq=512 a=Look p=t4 th=4151 r=0_193_23 x=none
+TLATRACE seq=513 a=Grant p=t4 th=4151 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=514 a=Look p=t4 th=4151 r=0_193_23 x=found
+TLATRACE seq=515 a=Look p=t4 th=4151 r=0_193_24 x=none
+TLATRACE seq=516 a=Grant p=t4 th=4151 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=517 a=Look p=t4 th=4151 r=0_193_24 x=found
+TLATRACE seq=518 a=Look p=t4 th=4151 r=0_193_17 x=none
+TLATRACE seq=519 a=Grant p=t4 th=4151 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=520 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=521 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=522 a=Look p=t4 th=4151 r=0_193_17 x=found
+TLATRACE seq=523 a=Conv p=t4 th=4151 r=0_193_17 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=524 a=Release p=t4 th=4151 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=525 a=Release p=t4 th=4151 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=526 a=Release p=t4 th=4151 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=527 a=Release p=t4 th=4151 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=528 a=Release p=t4 th=4151 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=529 a=Release p=t4 th=4151 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=530 a=Release p=t4 th=4151 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=531 a=Release p=t4 th=4151 r=0_193_1 req=NULL th_=IX tw=NULL H=2:IX:NULL,1:IX:NULL W=- x=granted
+TLATRACE seq=532 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=533 a=Look p=t1 th=4166 r=0_205_4 x=found
+TLATRACE seq=534 a=Release p=t1 th=4166 r=0_193_30 req=NULL th_=IS tw=NULL H=2:IS:NULL W=- x=granted
+TLATRACE seq=535 a=Release p=t1 th=4166 r=0_205_-32764 req=NULL th_=IS tw=NULL H=2:IS:NULL W=- x=granted
+TLATRACE seq=536 a=Release p=t1 th=4166 r=0_205_4 req=NULL th_=SCHM tw=NULL H=2:SCHM:NULL W=- x=granted
+TLATRACE seq=537 a=Release p=t1 th=4166 r=0_193_28 req=NULL th_=IS tw=NULL H=2:IS:NULL W=- x=granted
+TLATRACE seq=538 a=Release p=t1 th=4166 r=0_0_-32768 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=539 a=Release p=t1 th=4166 r=0_193_1 req=NULL th_=IX tw=NULL H=2:IX:NULL W=- x=granted
+TLATRACE seq=540 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=541 a=Look p=t2 th=4163 r=0_193_6 x=none
+TLATRACE seq=542 a=Grant p=t2 th=4163 r=0_193_6 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=543 a=Look p=t2 th=4163 r=0_193_-32762 x=none
+TLATRACE seq=544 a=Grant p=t2 th=4163 r=0_193_-32762 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=545 a=Look p=t2 th=4163 r=0_193_-32754 x=none
+TLATRACE seq=546 a=Grant p=t2 th=4163 r=0_193_-32754 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=547 a=Look p=t2 th=4163 r=0_193_14 x=none
+TLATRACE seq=548 a=Grant p=t2 th=4163 r=0_193_14 req=IX th_=IX tw=NULL H=2:IX:NULL W=- x=first
+TLATRACE seq=549 a=Look p=t2 th=4163 r=0_193_-32753 x=none
+TLATRACE seq=550 a=Grant p=t2 th=4163 r=0_193_-32753 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=551 a=Look p=t2 th=4163 r=0_193_15 x=none
+TLATRACE seq=552 a=Grant p=t2 th=4163 r=0_193_15 req=IX th_=IX tw=NULL H=2:IX:NULL W=- x=first
+TLATRACE seq=553 a=Look p=t2 th=4163 r=0_193_-32761 x=none
+TLATRACE seq=554 a=Grant p=t2 th=4163 r=0_193_-32761 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=555 a=Look p=t2 th=4163 r=0_193_-32760 x=none
+TLATRACE seq=556 a=Grant p=t2 th=4163 r=0_193_-32760 req=IS th_=IS tw=NULL H=2:IS:NULL W=- x=first
+TLATRACE seq=557 a=Look p=t2 th=4163 r=0_205_-32764 x=found
+TLATRACE seq=558 a=Conv p=t2 th=4163 r=0_205_-32764 req=IX th_=IX tw=NULL H=2:IX:NULL W=- x=conv
+TLATRACE seq=559 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=560 a=Look p=t2 th=4163 r=0_193_6 x=found
+TLATRACE seq=561 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=562 a=Look p=t2 th=4163 r=0_193_6 x=found
+TLATRACE seq=563 a=Look p=t2 th=4163 r=0_193_14 x=found
+TLATRACE seq=564 a=Look p=t2 th=4163 r=0_193_15 x=found
+TLATRACE seq=565 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=566 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=567 a=Look p=t2 th=4163 r=0_193_6 x=found
+TLATRACE seq=568 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=569 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=570 a=Look p=t2 th=4163 r=0_193_6 x=found
+TLATRACE seq=571 a=Look p=t2 th=4163 r=0_205_4 x=found
+TLATRACE seq=572 a=Release p=t2 th=4163 r=0_193_-32760 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=573 a=Release p=t2 th=4163 r=0_193_-32761 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=574 a=Release p=t2 th=4163 r=0_193_15 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=575 a=Release p=t2 th=4163 r=0_193_-32753 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=576 a=Release p=t2 th=4163 r=0_193_14 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=577 a=Release p=t2 th=4163 r=0_193_-32754 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=578 a=Release p=t2 th=4163 r=0_193_-32762 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=579 a=Release p=t2 th=4163 r=0_193_6 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=580 a=Release p=t2 th=4163 r=0_193_30 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=581 a=Release p=t2 th=4163 r=0_205_-32764 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=582 a=Release p=t2 th=4163 r=0_205_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=583 a=Release p=t2 th=4163 r=0_193_28 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=584 a=Release p=t2 th=4163 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=585 a=Look p=t4 th=4158 r=0_193_1 x=none
+TLATRACE seq=586 a=Grant p=t4 th=4158 r=0_193_1 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=first
+TLATRACE seq=587 a=Look p=t4 th=4158 r=0_193_2 x=none
+TLATRACE seq=588 a=Grant p=t4 th=4158 r=0_193_2 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=589 a=Look p=t4 th=4158 r=0_193_2 x=found
+TLATRACE seq=590 a=Look p=t4 th=4158 r=0_193_5 x=none
+TLATRACE seq=591 a=Grant p=t4 th=4158 r=0_193_5 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=592 a=Look p=t4 th=4158 r=0_193_5 x=found
+TLATRACE seq=593 a=Look p=t4 th=4158 r=0_193_3 x=none
+TLATRACE seq=594 a=Grant p=t4 th=4158 r=0_193_3 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=595 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=596 a=Look p=t4 th=4158 r=0_193_4 x=none
+TLATRACE seq=597 a=Grant p=t4 th=4158 r=0_193_4 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=598 a=Look p=t4 th=4158 r=0_193_4 x=found
+TLATRACE seq=599 a=Look p=t4 th=4158 r=0_193_2 x=found
+TLATRACE seq=600 a=Conv p=t4 th=4158 r=0_193_2 req=S th_=S tw=NULL H=4:S:NULL W=- x=conv
+TLATRACE seq=601 a=Look p=t4 th=4158 r=0_193_2 x=found
+TLATRACE seq=602 a=Look p=t4 th=4158 r=0_193_2 x=found
+TLATRACE seq=603 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=604 a=Conv p=t4 th=4158 r=0_193_3 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=605 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=606 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=607 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=608 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=609 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=610 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=611 a=Look p=t4 th=4158 r=0_193_3 x=found
+TLATRACE seq=612 a=Look p=t4 th=4158 r=0_193_23 x=none
+TLATRACE seq=613 a=Grant p=t4 th=4158 r=0_193_23 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=614 a=Look p=t4 th=4158 r=0_193_23 x=found
+TLATRACE seq=615 a=Look p=t4 th=4158 r=0_193_24 x=none
+TLATRACE seq=616 a=Grant p=t4 th=4158 r=0_193_24 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=617 a=Look p=t4 th=4158 r=0_193_24 x=found
+TLATRACE seq=618 a=Look p=t4 th=4158 r=0_193_17 x=none
+TLATRACE seq=619 a=Grant p=t4 th=4158 r=0_193_17 req=SCHS th_=SCHS tw=NULL H=4:SCHS:NULL W=- x=first
+TLATRACE seq=620 a=Look p=t4 th=4158 r=0_193_17 x=found
+TLATRACE seq=621 a=Look p=t4 th=4158 r=0_193_17 x=found
+TLATRACE seq=622 a=Look p=t4 th=4158 r=0_193_17 x=found
+TLATRACE seq=623 a=Conv p=t4 th=4158 r=0_193_17 req=IS th_=IS tw=NULL H=4:IS:NULL W=- x=conv
+TLATRACE seq=624 a=Release p=t4 th=4158 r=0_193_17 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=625 a=Release p=t4 th=4158 r=0_193_24 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=626 a=Release p=t4 th=4158 r=0_193_23 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=627 a=Release p=t4 th=4158 r=0_193_4 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=628 a=Release p=t4 th=4158 r=0_193_3 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=629 a=Release p=t4 th=4158 r=0_193_5 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=630 a=Release p=t4 th=4158 r=0_193_2 req=NULL th_=NULL tw=NULL H=- W=- x=empty
+TLATRACE seq=631 a=Release p=t4 th=4158 r=0_193_1 req=NULL th_=NULL tw=NULL H=- W=- x=empty

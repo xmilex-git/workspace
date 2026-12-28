@@ -1,0 +1,261 @@
+# corrupted: the last put before a DDL moved behind the free of the entry
+TLATRACE seq=1 a=Rem p=d
+TLATRACE seq=2 a=Out p=d
+TLATRACE seq=3 a=XLoad p=x
+TLATRACE seq=4 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=5 a=Take1 p=s1 pred=0
+TLATRACE seq=6 a=Take2 p=s1 pred=0
+TLATRACE seq=7 a=Unpack p=s1 pred=1
+TLATRACE seq=8 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=9 a=Take1 p=s2 pred=0
+TLATRACE seq=10 a=Take2 p=s2 pred=0
+TLATRACE seq=11 a=Unpack p=s2 pred=2
+TLATRACE seq=12 a=Held p=s2 pred=2
+TLATRACE seq=13 a=Clear p=s2 pred=2
+TLATRACE seq=14 a=Put1 p=s2 pred=2 ok=1
+TLATRACE seq=15 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=16 a=Take1 p=s2 pred=2
+TLATRACE seq=17 a=Lookup p=s3 hit=1 lk=1
+TLATRACE seq=18 a=Take1 p=s3 pred=0
+TLATRACE seq=19 a=Take2 p=s3 pred=0
+TLATRACE seq=20 a=Unpack p=s3 pred=3
+TLATRACE seq=21 a=Held p=s3 pred=3
+TLATRACE seq=22 a=Clear p=s3 pred=3
+TLATRACE seq=23 a=Put1 p=s3 pred=3 ok=1
+TLATRACE seq=24 a=Held p=s1 pred=1
+TLATRACE seq=25 a=Clear p=s1 pred=1
+TLATRACE seq=26 a=Put1 p=s1 pred=1 ok=0
+TLATRACE seq=27 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=28 a=Own p=s1
+TLATRACE seq=29 a=Held p=s2 pred=2
+TLATRACE seq=30 a=Clear p=s2 pred=2
+TLATRACE seq=31 a=Put1 p=s2 pred=2 ok=0
+TLATRACE seq=32 a=Put2 p=s2 pred=2 ok=0
+TLATRACE seq=33 a=Free p=s2 pred=2
+TLATRACE seq=34 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=35 a=Own p=s2
+TLATRACE seq=36 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=37 a=Own p=s2
+TLATRACE seq=38 a=Rem p=d
+TLATRACE seq=39 a=F1 p=d pred=3
+TLATRACE seq=40 a=F2 p=d pred=1
+TLATRACE seq=41 a=Out p=d
+TLATRACE seq=42 a=Put2 p=s1 pred=1 ok=1
+TLATRACE seq=43 a=XLoad p=x
+TLATRACE seq=44 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=45 a=Own p=s2
+TLATRACE seq=46 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=47 a=Own p=s2
+TLATRACE seq=48 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=49 a=Own p=s2
+TLATRACE seq=50 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=51 a=Take1 p=s2 pred=0
+TLATRACE seq=52 a=Take2 p=s2 pred=0
+TLATRACE seq=53 a=Unpack p=s2 pred=4
+TLATRACE seq=54 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=55 a=Take1 p=s1 pred=0
+TLATRACE seq=56 a=Take2 p=s1 pred=0
+TLATRACE seq=57 a=Unpack p=s1 pred=5
+TLATRACE seq=58 a=Held p=s1 pred=5
+TLATRACE seq=59 a=Clear p=s1 pred=5
+TLATRACE seq=60 a=Put1 p=s1 pred=5 ok=1
+TLATRACE seq=61 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=62 a=Own p=s1
+TLATRACE seq=63 a=Held p=s2 pred=4
+TLATRACE seq=64 a=Clear p=s2 pred=4
+TLATRACE seq=65 a=Put1 p=s2 pred=4 ok=0
+TLATRACE seq=66 a=Put2 p=s2 pred=4 ok=1
+TLATRACE seq=67 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=68 a=Own p=s2
+TLATRACE seq=69 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=70 a=Own p=s2
+TLATRACE seq=71 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=72 a=Take1 p=s2 pred=5
+TLATRACE seq=73 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=74 a=Take1 p=s1 pred=0
+TLATRACE seq=75 a=Take2 p=s1 pred=4
+TLATRACE seq=76 a=Held p=s1 pred=4
+TLATRACE seq=77 a=Clear p=s1 pred=4
+TLATRACE seq=78 a=Put1 p=s1 pred=4 ok=1
+TLATRACE seq=79 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=80 a=Take1 p=s1 pred=4
+TLATRACE seq=81 a=Lookup p=s3 hit=1 lk=1
+TLATRACE seq=82 a=Take1 p=s3 pred=0
+TLATRACE seq=83 a=Take2 p=s3 pred=0
+TLATRACE seq=84 a=Unpack p=s3 pred=6
+TLATRACE seq=85 a=Held p=s3 pred=6
+TLATRACE seq=86 a=Clear p=s3 pred=6
+TLATRACE seq=87 a=Put1 p=s3 pred=6 ok=1
+TLATRACE seq=88 a=Lookup p=s3 hit=1 lk=0
+TLATRACE seq=89 a=Own p=s3
+TLATRACE seq=90 a=Lookup p=s3 hit=1 lk=0
+TLATRACE seq=91 a=Own p=s3
+TLATRACE seq=92 a=Held p=s2 pred=5
+TLATRACE seq=93 a=Clear p=s2 pred=5
+TLATRACE seq=94 a=Put1 p=s2 pred=5 ok=0
+TLATRACE seq=95 a=Put2 p=s2 pred=5 ok=1
+TLATRACE seq=96 a=Held p=s1 pred=4
+TLATRACE seq=97 a=Clear p=s1 pred=4
+TLATRACE seq=98 a=Put1 p=s1 pred=4 ok=0
+TLATRACE seq=99 a=Put2 p=s1 pred=4 ok=0
+TLATRACE seq=100 a=Free p=s1 pred=4
+TLATRACE seq=101 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=102 a=Own p=s1
+TLATRACE seq=103 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=104 a=Take1 p=s1 pred=6
+TLATRACE seq=105 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=106 a=Take1 p=s2 pred=0
+TLATRACE seq=107 a=Take2 p=s2 pred=5
+TLATRACE seq=108 a=Held p=s2 pred=5
+TLATRACE seq=109 a=Clear p=s2 pred=5
+TLATRACE seq=110 a=Put1 p=s2 pred=5 ok=1
+TLATRACE seq=111 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=112 a=Take1 p=s2 pred=5
+TLATRACE seq=113 a=Lookup p=s3 hit=1 lk=1
+TLATRACE seq=114 a=Take1 p=s3 pred=0
+TLATRACE seq=115 a=Take2 p=s3 pred=0
+TLATRACE seq=116 a=Unpack p=s3 pred=4
+TLATRACE seq=117 a=Held p=s3 pred=4
+TLATRACE seq=118 a=Clear p=s3 pred=4
+TLATRACE seq=119 a=Put1 p=s3 pred=4 ok=1
+TLATRACE seq=120 a=Lookup p=s3 hit=1 lk=0
+TLATRACE seq=121 a=Own p=s3
+TLATRACE seq=122 a=Lookup p=s3 hit=1 lk=0
+TLATRACE seq=123 a=Own p=s3
+TLATRACE seq=124 a=Lookup p=s3 hit=1 lk=0
+TLATRACE seq=125 a=Own p=s3
+TLATRACE seq=126 a=Held p=s1 pred=6
+TLATRACE seq=127 a=Clear p=s1 pred=6
+TLATRACE seq=128 a=Put1 p=s1 pred=6 ok=0
+TLATRACE seq=129 a=Put2 p=s1 pred=6 ok=1
+TLATRACE seq=130 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=131 a=Own p=s1
+TLATRACE seq=132 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=133 a=Own p=s1
+TLATRACE seq=134 a=Held p=s2 pred=5
+TLATRACE seq=135 a=Clear p=s2 pred=5
+TLATRACE seq=136 a=Put1 p=s2 pred=5 ok=0
+TLATRACE seq=137 a=Put2 p=s2 pred=5 ok=0
+TLATRACE seq=138 a=Free p=s2 pred=5
+TLATRACE seq=139 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=140 a=Own p=s2
+TLATRACE seq=141 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=142 a=Own p=s2
+TLATRACE seq=143 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=144 a=Own p=s2
+TLATRACE seq=145 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=146 a=Own p=s2
+TLATRACE seq=147 a=Rem p=d
+TLATRACE seq=148 a=F1 p=d pred=4
+TLATRACE seq=149 a=F2 p=d pred=6
+TLATRACE seq=150 a=Out p=d
+TLATRACE seq=151 a=Lookup p=s2 hit=0 lk=1
+TLATRACE seq=152 a=Load p=s2 won=1
+TLATRACE seq=153 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=154 a=Take1 p=s2 pred=0
+TLATRACE seq=155 a=Take2 p=s2 pred=0
+TLATRACE seq=156 a=Unpack p=s2 pred=7
+TLATRACE seq=157 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=158 a=Take1 p=s1 pred=0
+TLATRACE seq=159 a=Take2 p=s1 pred=0
+TLATRACE seq=160 a=Unpack p=s1 pred=8
+TLATRACE seq=161 a=Held p=s1 pred=8
+TLATRACE seq=162 a=Clear p=s1 pred=8
+TLATRACE seq=163 a=Put1 p=s1 pred=8 ok=1
+TLATRACE seq=164 a=Held p=s2 pred=7
+TLATRACE seq=165 a=Clear p=s2 pred=7
+TLATRACE seq=166 a=Put1 p=s2 pred=7 ok=0
+TLATRACE seq=167 a=Put2 p=s2 pred=7 ok=1
+TLATRACE seq=168 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=169 a=Take1 p=s2 pred=8
+TLATRACE seq=170 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=171 a=Take1 p=s1 pred=0
+TLATRACE seq=172 a=Take2 p=s1 pred=7
+TLATRACE seq=173 a=Held p=s1 pred=7
+TLATRACE seq=174 a=Clear p=s1 pred=7
+TLATRACE seq=175 a=Put1 p=s1 pred=7 ok=1
+TLATRACE seq=176 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=177 a=Own p=s1
+TLATRACE seq=178 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=179 a=Own p=s1
+TLATRACE seq=180 a=Held p=s2 pred=8
+TLATRACE seq=181 a=Clear p=s2 pred=8
+TLATRACE seq=182 a=Put1 p=s2 pred=8 ok=0
+TLATRACE seq=183 a=Put2 p=s2 pred=8 ok=1
+TLATRACE seq=184 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=185 a=Take1 p=s2 pred=7
+TLATRACE seq=186 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=187 a=Take1 p=s1 pred=0
+TLATRACE seq=188 a=Take2 p=s1 pred=8
+TLATRACE seq=189 a=Held p=s1 pred=8
+TLATRACE seq=190 a=Clear p=s1 pred=8
+TLATRACE seq=191 a=Put1 p=s1 pred=8 ok=1
+TLATRACE seq=192 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=193 a=Own p=s1
+TLATRACE seq=194 a=Held p=s2 pred=7
+TLATRACE seq=195 a=Clear p=s2 pred=7
+TLATRACE seq=196 a=Put1 p=s2 pred=7 ok=0
+TLATRACE seq=197 a=Put2 p=s2 pred=7 ok=1
+TLATRACE seq=198 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=199 a=Take1 p=s2 pred=8
+TLATRACE seq=200 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=201 a=Take1 p=s1 pred=0
+TLATRACE seq=202 a=Take2 p=s1 pred=7
+TLATRACE seq=203 a=Held p=s1 pred=7
+TLATRACE seq=204 a=Clear p=s1 pred=7
+TLATRACE seq=205 a=Put1 p=s1 pred=7 ok=1
+TLATRACE seq=206 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=207 a=Own p=s1
+TLATRACE seq=208 a=Held p=s2 pred=8
+TLATRACE seq=209 a=Clear p=s2 pred=8
+TLATRACE seq=210 a=Put1 p=s2 pred=8 ok=0
+TLATRACE seq=211 a=Put2 p=s2 pred=8 ok=1
+TLATRACE seq=212 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=213 a=Own p=s2
+TLATRACE seq=214 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=215 a=Own p=s2
+TLATRACE seq=216 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=217 a=Take1 p=s2 pred=7
+TLATRACE seq=218 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=219 a=Take1 p=s1 pred=0
+TLATRACE seq=220 a=Take2 p=s1 pred=8
+TLATRACE seq=221 a=Held p=s1 pred=8
+TLATRACE seq=222 a=Clear p=s1 pred=8
+TLATRACE seq=223 a=Put1 p=s1 pred=8 ok=1
+TLATRACE seq=224 a=Held p=s2 pred=7
+TLATRACE seq=225 a=Clear p=s2 pred=7
+TLATRACE seq=226 a=Put1 p=s2 pred=7 ok=0
+TLATRACE seq=227 a=Put2 p=s2 pred=7 ok=1
+TLATRACE seq=228 a=Lookup p=s2 hit=1 lk=0
+TLATRACE seq=229 a=Own p=s2
+TLATRACE seq=230 a=Lookup p=s2 hit=1 lk=1
+TLATRACE seq=231 a=Take1 p=s2 pred=8
+TLATRACE seq=232 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=233 a=Take1 p=s1 pred=0
+TLATRACE seq=234 a=Take2 p=s1 pred=7
+TLATRACE seq=235 a=Held p=s1 pred=7
+TLATRACE seq=236 a=Clear p=s1 pred=7
+TLATRACE seq=237 a=Put1 p=s1 pred=7 ok=1
+TLATRACE seq=238 a=Lookup p=s1 hit=1 lk=0
+TLATRACE seq=239 a=Own p=s1
+TLATRACE seq=240 a=Lookup p=s1 hit=1 lk=1
+TLATRACE seq=241 a=Take1 p=s1 pred=7
+TLATRACE seq=242 a=Lookup p=s3 hit=1 lk=1
+TLATRACE seq=243 a=Take1 p=s3 pred=0
+TLATRACE seq=244 a=Take2 p=s3 pred=0
+TLATRACE seq=245 a=Unpack p=s3 pred=9
+TLATRACE seq=246 a=Held p=s3 pred=9
+TLATRACE seq=247 a=Clear p=s3 pred=9
+TLATRACE seq=248 a=Put1 p=s3 pred=9 ok=1
+TLATRACE seq=249 a=Lookup p=s3 hit=1 lk=0
+TLATRACE seq=250 a=Own p=s3
+TLATRACE seq=251 a=Held p=s2 pred=8
+TLATRACE seq=252 a=Clear p=s2 pred=8
+TLATRACE seq=253 a=Put1 p=s2 pred=8 ok=0
+TLATRACE seq=254 a=Put2 p=s2 pred=8 ok=1
+TLATRACE seq=255 a=Held p=s1 pred=7
+TLATRACE seq=256 a=Clear p=s1 pred=7
+TLATRACE seq=257 a=Put1 p=s1 pred=7 ok=0
+TLATRACE seq=258 a=Put2 p=s1 pred=7 ok=0
+TLATRACE seq=259 a=Free p=s1 pred=7
+TLATRACE seq=260 a=Lookup p=s1 hit=1 lk=0

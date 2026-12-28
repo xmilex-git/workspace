@@ -1,0 +1,40 @@
+RESULT: OK (cubrid server start mx8940). exit=0
+RESULT: OK (cubrid server start mx8940). exit=0
+1. base writes (log_diff only) and crashes
+MASTER: stopped 87097 
+2. head recovers the log base wrote
+RESULT: OK (cubrid server start mx8940). exit=0
+
+In the command from line 1,
+
+ERROR: Internal error: object 0|5388|8 may be corrupted.
+
+head after base crash: rows DIFF 200
+
+              count(*)
+======================
+                   150
+
+1 row selected. (0.001912 sec) Committed. (0.000007 sec) 
+2
+RESULT: OK (cubrid server start mx8940). exit=0
+3. head writes aligned records and crashes
+
+In the command from line 1,
+
+ERROR: Internal error: object 0|5388|8 may be corrupted.
+
+MASTER: stopped 88827 
+4. base starts on the log head wrote
+RESULT: OK (cubrid server start mx8940). exit=0
+MASTER: stopped 89810 
+5. head recovers again
+RESULT: OK (cubrid server start mx8940). exit=0
+
+In the command from line 1,
+
+ERROR: Internal error: object 0|5377|1 may be corrupted.
+
+head after base refused: rows DIFF 0
+RESULT: OK (cubrid server stop mx8940). exit=0
+MASTER: stopped 90587 

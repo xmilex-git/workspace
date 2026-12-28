@@ -1,0 +1,91 @@
+drop table if exists log_t;
+drop table if exists ph;
+drop table if exists pr;
+drop table if exists pl;
+drop table if exists pz;
+drop table if exists prr;
+drop table if exists src;
+create table src (id int primary key, d date, s varchar(20), v int);
+insert into src select rownum, date'2020-01-01' + mod(rownum*37, 1400), concat(chr(97+mod(rownum,5)), 'x', rownum), mod(rownum,97) from db_class a, db_class b, db_class c limit 6000;
+create table ph (id int primary key, d date, s varchar(20), v int) partition by hash(id) partitions 16;
+create table pr (id int, d date, s varchar(20), v int, primary key(id,d)) partition by range (to_char(d,'YYYY-MM')) (partition p0 values less than ('2020-07'), partition p1 values less than ('2021-04'), partition p2 values less than ('2022-08'), partition p3 values less than maxvalue);
+create table pl (id int, d date, s varchar(20), v int, primary key(id,s)) partition by list (substr(s,1,1)) (partition a values in ('a','b'), partition b values in ('c'), partition c values in ('d','e',null));
+create table log_t (k int, t varchar(10)) partition by hash(k) partitions 4;
+insert into ph select * from src;
+insert into pr select * from src;
+insert into pl select * from src;
+update statistics on ph, pr, pl, src;
+-- q1: per-row pruning, several contexts at once on one thread
+select /*+ ordered use_nl(a,b,c,e) */ count(*), sum(a.v), sum(b.v), sum(c.v), sum(e.v) from src x, ph a, ph b, ph c, ph e where x.id <= 300 and a.id=x.id and b.id=a.id+1 and c.id=b.id+1 and e.id=c.id+1;
+select /*+ ordered use_nl(a,b) */ count(*), sum(a.v), sum(b.v) from src x, pl a, pr b where a.id=x.id and a.s=x.s and b.id=x.id and b.d=x.d;
+-- q2: constants kept
+prepare q from 'select count(*), sum(v) from pr where d = ?';
+execute q using '2020-03-05'; execute q using '2021-12-31'; execute q using '2020-03-05'; execute q using '2023-09-09'; execute q using null;
+prepare q2 from 'select count(*), sum(v) from pl where s = ?';
+execute q2 using 'ax5'; execute q2 using 'cx7'; execute q2 using 'ex4'; execute q2 using 'ax5';
+-- q3: moves between partitions, both contexts
+update pr set d = d + 300 where id between 100 and 900;
+update pl set s = concat('d', s) where id between 100 and 900;
+update ph set id = id + 100000 where id between 100 and 400;
+delete a from pl a, pr b where a.id=b.id and b.v=5;
+merge into ph t using src s on (t.id=s.id) when matched then update set t.v=t.v+1 delete where t.v=50 when not matched then insert values (s.id, s.d, s.s, s.v);
+insert into ph select * from src where id<50 on duplicate key update v=v+1000;
+replace into pr select * from src where id<50;
+insert into ph select id+200000, d, s, v from ph;
+select 'ph', count(*), sum(v), sum(id) from ph union all select 'pr', count(*), sum(v), sum(id) from pr union all select 'pl', count(*), sum(v), sum(id) from pl;
+select count(*), sum(id) from ph__p__p0 union all select count(*), sum(id) from ph__p__p7 union all select count(*), sum(id) from pr__p__p0 union all select count(*), sum(id) from pr__p__p3 union all select count(*), sum(id) from pl__p__a union all select count(*), sum(id) from pl__p__c;
+select max(id), min(id), count(*) from ph;
+-- q4: triggers, nested
+create trigger tr1 after insert on ph execute insert into log_t values (obj.id, 'ph');
+create trigger tr2 after insert on log_t if obj.k < 400010 execute insert into pl values (obj.k, date'2020-01-01', concat('a', obj.k), 1);
+create trigger tr3 before update on pr execute insert into log_t values (obj.id+500000, 'pr');
+insert into ph select id+400000, d, s, v from src where id <= 200;
+update pr set v = v+1 where id <= 60;
+select t, count(*), sum(k) from log_t group by t order by t;
+select count(*), sum(id) from pl where s like 'a40000%';
+drop trigger tr1;
+drop trigger tr2;
+drop trigger tr3;
+-- q5: PL function reading and writing the tables of the outer statement
+create or replace function f_pr(i int) return int as r int; begin select count(*) into r from pr where d = date'2020-01-01' + i; return r; end;
+select sum(f_pr(id)), count(*) from ph where id <= 40;
+select sum(f_pr(a.id)) from pr a where a.d between date'2020-01-01' and date'2020-02-01';
+insert into log_t select f_pr(id), 'f' from pr where id <= 30;
+select t, count(*), sum(k) from log_t where t='f' group by t;
+-- q6: DDL then new expression
+alter table ph coalesce partition 10;
+select count(*), sum(id) from ph where id in (5, 200005, 100200);
+insert into ph values (900001, date'2020-01-01', 'z', 1);
+select count(*) from ph where id = 900001;
+select count(*), sum(id) from ph__p__p5;
+alter table pr reorganize partition p3 into (partition p3 values less than ('2023-02'), partition p4 values less than maxvalue);
+select count(*), sum(id) from pr where d = date'2023-05-05';
+insert into pr values (900002, date'2023-05-05', 'z', 1);
+select count(*), sum(id) from pr where d = date'2023-05-05';
+alter table pr remove partitioning;
+select count(*) from pr where d = date'2023-05-05';
+alter table pr partition by list (extract(month from d)) (partition m1 values in (1,2,3,4,5,6), partition m2 values in (7,8,9,10,11,12));
+select count(*), sum(id) from pr where d = date'2023-05-05';
+select count(*), sum(id) from pr__p__m1;
+insert into pr values (900003, date'2023-11-05', 'z', 1);
+select count(*) from pr__p__m2 where id=900003;
+-- q7: session time zone
+create table pz (id int, ts timestamp with local time zone, primary key(id, ts)) partition by list (extract(hour from ts)) (partition h0 values in (0,1,2,3,4,5,6,7,8,9,10,11), partition h1 values in (12,13,14,15,16,17,18,19,20,21,22,23));
+set time zone '+09:00';
+insert into pz select id, timestampltz'2020-01-01 00:00:00 +00:00' + id*3600 from src where id<=48;
+select count(*), sum(id) from pz__p__h0;
+set time zone '-05:00';
+insert into pz select id+100, timestampltz'2020-01-01 00:00:00 +00:00' + id*3600 from src where id<=48;
+select count(*), sum(id) from pz__p__h0;
+select count(*) from pz where ts = timestampltz'2020-01-01 05:00:00 +00:00';
+set time zone '+09:00';
+select count(*) from pz where ts = timestampltz'2020-01-01 05:00:00 +00:00';
+-- q8: errors leave the expression reusable
+create table prr (id int, d date) partition by range (to_char(d,'YYYY')) (partition p0 values less than ('2021'), partition p1 values less than ('2022'));
+insert into prr values (1, date'2020-05-05');
+insert into prr values (2, date'2025-05-05');
+insert into prr values (3, date'2021-05-05');
+update prr set d = date'2030-01-01' where id=1;
+update prr set d = date'2021-02-01' where id=1;
+select id, d from prr__p__p1 order by id;
+select id, to_char(d,'YYYY') from prr order by id;

@@ -1,0 +1,145 @@
+diff --git a/src/transaction/log_applier.c b/src/transaction/log_applier.c
+index 00c0684d384..829d74f5f24 100644
+--- a/src/transaction/log_applier.c
++++ b/src/transaction/log_applier.c
+@@ -4645,18 +4645,35 @@ la_get_zipped_data (LOG_RCVINDEX rcvindex, char *undo_data, int undo_length, boo
+ 
+   if (is_diff)
+     {
++      bool is_diffed;
++
+       if (is_undo_zip)
+ 	{
+ 	  undo_length = undo_unzip_data->data_length;
+ 	  redo_length = redo_unzip_data->data_length;
+ 
+-	  (void) log_diff (rcvindex, undo_length, undo_unzip_data->log_data, redo_length, redo_unzip_data->log_data);
++	  is_diffed =
++	    log_diff (rcvindex, undo_length, undo_unzip_data->log_data, redo_length, redo_unzip_data->log_data);
+ 	}
+       else
+ 	{
+ 
+ 	  redo_length = redo_unzip_data->data_length;
+-	  (void) log_diff (rcvindex, undo_length, undo_data, redo_length, redo_unzip_data->log_data);
++	  is_diffed = log_diff (rcvindex, undo_length, undo_data, redo_length, redo_unzip_data->log_data);
++	}
++
++      if (!is_diffed)
++	{
++	  /* the writer does not make such a diff: the log is corrupted */
++	  assert (false);
++	  er_set (ER_ERROR_SEVERITY, ARG_FILE_LINE, ER_IO_LZ4_DECOMPRESS_FAIL, 0);
++	  if (is_overflow && *data != NULL)
++	    {
++	      /* the caller allocated it and loses it with the NULL returned */
++	      free_and_init (*data);
++	    }
++	  *length = 0;
++	  return NULL;
+ 	}
+     }
+   else
+diff --git a/src/transaction/log_compress.c b/src/transaction/log_compress.c
+index 569619e50a1..c7e66b43695 100644
+--- a/src/transaction/log_compress.c
++++ b/src/transaction/log_compress.c
+@@ -205,7 +205,8 @@ log_recdes_image_body_offset (LOG_ZIP_SIZE_T length, const void *data)
+ 
+ /*
+  * log_diff - make log diff - redo data XORed with undo data
+- *   return: true if the redo data was XORed, false if it was left as it is and must not be logged as a diff
++ *   return: true if the redo data was XORed, false if it was left as it is: the writer then logs it without the
++ *           diff, and a reader takes it for a corrupted log
+  *   rcvindex(in): recovery index of the log record
+  *   undo_length(in): length of undo data
+  *   undo_data(in): undo log data
+@@ -231,20 +232,23 @@ log_diff (LOG_RCVINDEX rcvindex, LOG_ZIP_SIZE_T undo_length, const void *undo_da
+   assert (undo_length > 0 && undo_data != NULL);
+   assert (redo_length > 0 && redo_data != NULL);
+ 
+-  if ((rcvindex == RVHF_UPDATE || rcvindex == RVHF_UPDATE_NOTIFY_VACUUM)
+-      && (undo_offset = log_recdes_image_body_offset (undo_length, undo_data)) > 0)
++  if (rcvindex == RVHF_UPDATE || rcvindex == RVHF_UPDATE_NOTIFY_VACUUM)
+     {
+-      redo_offset = log_recdes_image_body_offset (redo_length, redo_data);
+-      if (redo_offset <= 0)
++      LOG_ZIP_SIZE_T undo_body_offset = log_recdes_image_body_offset (undo_length, undo_data);
++
++      if (undo_body_offset > 0)
+ 	{
+-	  /* the new record is not a home record: no body to XOR with */
+-	  return false;
++	  redo_offset = log_recdes_image_body_offset (redo_length, redo_data);
++	  if (redo_offset <= 0)
++	    {
++	      /* The new record is not a home record, so it has no body to XOR with. Such a record is the OID of the
++	       * record moved elsewhere, too short to be diffed: the writer never gets here. A reader that gets here
++	       * reads a corrupted log. */
++	      return false;
++	    }
++	  undo_offset = undo_body_offset;
+ 	}
+     }
+-  else
+-    {
+-      undo_offset = 0;
+-    }
+ 
+   size = MIN (undo_length - undo_offset, redo_length - redo_offset);
+ 
+diff --git a/src/transaction/log_manager.c b/src/transaction/log_manager.c
+index dc7846e1d39..ad1d99744d4 100644
+--- a/src/transaction/log_manager.c
++++ b/src/transaction/log_manager.c
+@@ -12530,7 +12530,14 @@ cdc_get_recdes (THREAD_ENTRY * thread_p, LOG_LSA * undo_lsa, RECDES * undo_recde
+ 		if (is_diff)
+ 		  {
+ 		    undo_length = tmp_undo_recdes.length + sizeof (tmp_undo_recdes.type);
+-		    (void) log_diff (rcvindex, undo_length, undo_data, redo_length, redo_data);
++		    if (!log_diff (rcvindex, undo_length, undo_data, redo_length, redo_data))
++		      {
++			/* the writer does not make such a diff: the log is corrupted */
++			assert (false);
++			er_set (ER_ERROR_SEVERITY, ARG_FILE_LINE, ER_IO_LZ4_DECOMPRESS_FAIL, 0);
++			error_code = ER_IO_LZ4_DECOMPRESS_FAIL;
++			goto error;
++		      }
+ 		  }
+ 
+ 		redo_recdes->type = *(INT16 *) redo_data;
+@@ -12760,7 +12767,14 @@ cdc_get_recdes (THREAD_ENTRY * thread_p, LOG_LSA * undo_lsa, RECDES * undo_recde
+ 		  {
+ 		    undo_length = tmp_undo_recdes.length + sizeof (tmp_undo_recdes.type);
+ 
+-		    (void) log_diff (rcvindex, undo_length, undo_data, redo_length, redo_data);
++		    if (!log_diff (rcvindex, undo_length, undo_data, redo_length, redo_data))
++		      {
++			/* the writer does not make such a diff: the log is corrupted */
++			assert (false);
++			er_set (ER_ERROR_SEVERITY, ARG_FILE_LINE, ER_IO_LZ4_DECOMPRESS_FAIL, 0);
++			error_code = ER_IO_LZ4_DECOMPRESS_FAIL;
++			goto error;
++		      }
+ 		  }
+ 
+ 
+diff --git a/src/transaction/log_recovery.c b/src/transaction/log_recovery.c
+index 9116d96828e..99a9fa27e59 100644
+--- a/src/transaction/log_recovery.c
++++ b/src/transaction/log_recovery.c
+@@ -743,7 +743,13 @@ log_rv_get_unzip_and_diff_redo_log_data (THREAD_ENTRY * thread_p, log_reader & l
+     {
+       if (undo_length > 0 && undo_data != nullptr)
+ 	{
+-	  (void) log_diff (rcvindex, undo_length, undo_data, redo_unzip.data_length, redo_unzip.log_data);
++	  if (!log_diff (rcvindex, undo_length, undo_data, redo_unzip.data_length, redo_unzip.log_data))
++	    {
++	      /* the writer does not make such a diff: the log is corrupted */
++	      assert (false);
++	      logpb_fatal_error (thread_p, true, ARG_FILE_LINE, "log_rv_get_unzip_and_diff_redo_log_data");
++	      return ER_FAILED;
++	    }
+ 	}
+     }
+   // *INDENT-OFF*

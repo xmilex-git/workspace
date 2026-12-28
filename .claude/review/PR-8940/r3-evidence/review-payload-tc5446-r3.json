@@ -1,0 +1,5 @@
+{
+ "commit_id": "85d2dcba67bddbdd7359cfce2a3cdc675e8f98c5",
+ "event": "COMMENT",
+ "body": "`just ctp shell _40_guava/cbrd_28349` 로 develop 9506a1b8e2 optdebug 빌드에서는 판정 1·3이 NOK(행당 2,339, 2,354바이트)이고, 엔진 PR `0e30e8d826` optdebug 빌드에서는 8개 모두 OK였습니다. 엔진 PR에 남긴 짧은 앞 컬럼 모양은 지금 판정으로 가려지지 않는데, 엔진을 고친 뒤 그 모양의 로그 크기 판정을 더하는 것은 어떨까요? 그 테이블(행 약 350바이트)에서 develop 546, 지금 head 600, 고친 빌드 546바이트(release)라 그 사이 값을 문턱으로 쓰면 수정 전후를 가립니다."
+}

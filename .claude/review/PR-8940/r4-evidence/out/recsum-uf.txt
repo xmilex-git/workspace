@@ -1,0 +1,33 @@
+hm2_probe        ul= 318 rl= 334 uf=0 rf=2 sp=1 mid=0 n=10000 s= 292.0 zl=   46.5 zlo=  334.0 zl>zlo=    0
+hm2_probe        ul= 334 rl= 338 uf=2 rf=2 sp=0 mid=0 n= 8000 s=   1.0 zl=  316.8 zlo=  316.8 zl>zlo=    0
+hm_probe         ul= 318 rl= 334 uf=0 rf=2 sp=1 mid=0 n= 8000 s= 292.0 zl=   44.0 zlo=  334.0 zl>zlo=    0
+hm_probe         ul= 334 rl= 342 uf=2 rf=2 sp=0 mid=0 n= 2000 s=   3.0 zl=  324.8 zlo=  324.8 zl>zlo=    0
+hm_probe         ul= 334 rl= 338 uf=2 rf=2 sp=0 mid=0 n= 2000 s=   1.0 zl=  316.8 zlo=  316.8 zl>zlo=    0
+hm_probe         ul= 334 rl= 342 uf=2 rf=2 sp=1 mid=0 n= 2000 s=  43.1 zl=  301.7 zlo=  323.4 zl>zlo=    0
+mid_tail_probe   ul= 286 rl= 294 uf=0 rf=2 sp=0 mid=0 n= 4000 s=   1.0 zl=   83.4 zlo=   83.4 zl>zlo=    0
+mid_tail_probe   ul= 294 rl= 310 uf=0 rf=2 sp=1 mid=0 n= 2000 s=   3.1 zl=  293.9 zlo=  310.0 zl>zlo=    0
+mid_tail_probe   ul= 294 rl= 318 uf=0 rf=2 sp=1 mid=0 n= 2000 s=   3.0 zl=   58.4 zlo=  318.0 zl>zlo=    0
+size_ab          ul=1082 rl=1098 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 315.1 zl=  152.5 zlo= 1098.0 zl>zlo=    0
+size_ab          ul=1082 rl=1082 uf=0 rf=2 sp=1 mid=0 n= 2000 s=   3.1 zl=   56.8 zlo= 1082.0 zl>zlo=    0
+size_ab          ul=1066 rl=1066 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 923.1 zl=   63.9 zlo=  159.9 zl>zlo=    0
+size_ab          ul=1050 rl=1066 uf=0 rf=2 sp=1 mid=0 n= 2000 s=1008.1 zl=   47.9 zlo= 1066.0 zl>zlo=    0
+size_ab          ul=1082 rl=1090 uf=0 rf=2 sp=1 mid=0 n= 1695 s=   3.1 zl=   56.7 zlo= 1090.0 zl>zlo=    0
+size_ab          ul=1090 rl=1090 uf=1 rf=2 sp=1 mid=0 n=  305 s=   3.1 zl=   56.8 zlo= 1089.9 zl>zlo=    0
+size_null        ul= 990 rl= 994 uf=0 rf=2 sp=1 mid=0 n= 1640 s= 939.0 zl=   56.0 zlo=  994.0 zl>zlo=    0
+size_null        ul= 998 rl= 994 uf=1 rf=2 sp=1 mid=0 n=  360 s= 939.0 zl=   56.0 zlo=  992.9 zl>zlo=    0
+size_null        ul= 998 rl= 994 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 939.0 zl=   62.0 zlo=  994.0 zl>zlo=    0
+size_null        ul= 998 rl= 998 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 940.0 zl=   65.0 zlo=   75.0 zl>zlo=    0
+size_null        ul=1082 rl=1082 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 523.1 zl=   67.8 zlo=  576.9 zl>zlo=    0
+small_probe      ul=1254 rl=1254 uf=0 rf=0 sp=0 mid=0 n=   20 s=  -1.0 zl=   36.5 zlo=   36.5 zl>zlo=    0
+small_probe      ul= 286 rl= 286 uf=0 rf=2 sp=0 mid=0 n= 2000 s=   1.1 zl=   87.8 zlo=   87.8 zl>zlo=    0
+small_probe2     ul= 354 rl= 354 uf=0 rf=2 sp=0 mid=0 n= 3075 s= 205.1 zl=  103.4 zlo=  103.4 zl>zlo=    0
+small_probe2     ul= 374 rl= 374 uf=0 rf=2 sp=0 mid=0 n= 4000 s= 230.1 zl=   98.5 zlo=   98.5 zl>zlo=    0
+small_probe2     ul= 354 rl= 370 uf=0 rf=2 sp=1 mid=0 n= 4000 s= 205.1 zl=   83.7 zlo=  370.0 zl>zlo=    0
+small_probe2     ul= 494 rl= 494 uf=0 rf=2 sp=0 mid=0 n= 2000 s= 205.1 zl=   99.7 zlo=   99.7 zl>zlo=    0
+small_probe2     ul= 370 rl= 354 uf=2 rf=2 sp=1 mid=0 n=  925 s= 205.0 zl=  158.9 zlo=  343.9 zl>zlo=    0
+word_probe2      ul= 626 rl= 626 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 255.1 zl=   46.9 zlo=  208.7 zl>zlo=    0
+word_probe2      ul= 494 rl= 494 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 207.1 zl=   46.0 zlo=  174.2 zl>zlo=    0
+word_probe2      ul= 578 rl= 578 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 207.1 zl=   47.0 zlo=  208.7 zl>zlo=    0
+word_probe2      ul= 334 rl= 334 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 127.1 zl=   46.0 zlo=  142.5 zl>zlo=    0
+word_probe2      ul= 626 rl= 642 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 255.1 zl=   60.9 zlo=  468.8 zl>zlo=    0
+word_probe2      ul= 786 rl= 786 uf=0 rf=2 sp=1 mid=0 n= 2000 s= 255.1 zl=   46.9 zlo=  270.4 zl>zlo=    0

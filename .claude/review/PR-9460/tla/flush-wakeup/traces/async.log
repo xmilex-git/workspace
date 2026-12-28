@@ -1,0 +1,67 @@
+TLATRACE seq=1 p=x2517691 a=D_top stop=0
+TLATRACE seq=2 p=x2517691 a=D_exec up=0 req=0
+TLATRACE seq=3 p=x2517691 a=D_pstop stop=0
+TLATRACE seq=4 p=x2517691 a=D_setup req=0
+TLATRACE seq=5 p=x2517708 a=K_req
+TLATRACE seq=6 p=x2517708 a=K_read asleep=0
+TLATRACE seq=7 p=x2517708 a=K_req
+TLATRACE seq=8 p=x2517708 a=K_read asleep=0
+TLATRACE seq=9 p=x2517708 a=K_req
+TLATRACE seq=10 p=x2517708 a=K_read asleep=0
+TLATRACE seq=11 p=x2517691 a=D_goto
+TLATRACE seq=12 p=x2517691 a=D_hwstop stop=0
+TLATRACE seq=13 p=x2517691 a=D_hwreq req=1
+TLATRACE seq=14 p=x2517691 a=D_run awakened=0
+TLATRACE seq=15 p=x2517691 a=D_top stop=0
+TLATRACE seq=16 p=x2517691 a=D_exec up=1 req=1
+TLATRACE seq=17 p=x2517691 a=D_bc
+TLATRACE seq=18 p=x2517691 a=D_pstop stop=0
+TLATRACE seq=19 p=x2517691 a=D_setup req=0
+TLATRACE seq=20 p=x2517708 a=K_req
+TLATRACE seq=21 p=x2517708 a=K_read asleep=0
+TLATRACE seq=22 p=x2517708 a=K_req
+TLATRACE seq=23 p=x2517708 a=K_read asleep=0
+TLATRACE seq=24 p=x2517708 a=K_req
+TLATRACE seq=25 p=x2517708 a=K_read asleep=0
+TLATRACE seq=26 p=x2517708 a=K_req
+TLATRACE seq=27 p=x2517708 a=K_read asleep=0
+TLATRACE seq=28 p=x2517706 a=K_req
+TLATRACE seq=29 p=x2517706 a=K_read asleep=0
+TLATRACE seq=30 p=x2517706 a=K_req
+TLATRACE seq=31 p=x2517706 a=K_read asleep=0
+TLATRACE seq=32 p=x2517706 a=K_req
+TLATRACE seq=33 p=x2517706 a=K_read asleep=0
+TLATRACE seq=34 p=x2517706 a=K_req
+TLATRACE seq=35 p=x2517706 a=K_read asleep=0
+TLATRACE seq=36 p=x2517691 a=D_top stop=0
+TLATRACE seq=37 p=x2517691 a=D_exec up=1 req=1
+TLATRACE seq=38 p=x2517706 a=K_req
+TLATRACE seq=39 p=x2517706 a=K_read asleep=0
+TLATRACE seq=40 p=x2517706 a=K_req
+TLATRACE seq=41 p=x2517706 a=K_read asleep=0
+TLATRACE seq=42 p=x2517691 a=D_bc
+TLATRACE seq=43 p=x2517691 a=D_pstop stop=0
+TLATRACE seq=44 p=x2517691 a=D_setup req=0
+TLATRACE seq=45 p=x2517706 a=K_req
+TLATRACE seq=46 p=x2517706 a=K_read asleep=0
+TLATRACE seq=47 p=x2517706 a=K_req
+TLATRACE seq=48 p=x2517706 a=K_read asleep=0
+TLATRACE seq=49 p=x2517706 a=K_req
+TLATRACE seq=50 p=x2517706 a=K_read asleep=0
+TLATRACE seq=51 p=x2517706 a=K_req
+TLATRACE seq=52 p=x2517706 a=K_read asleep=0
+TLATRACE seq=53 p=x2517706 a=K_req
+TLATRACE seq=54 p=x2517706 a=K_read asleep=0
+TLATRACE seq=55 p=x2517691 a=D_top stop=0
+TLATRACE seq=56 p=x2517691 a=D_exec up=1 req=1
+TLATRACE seq=57 p=x2517706 a=K_req
+TLATRACE seq=58 p=x2517706 a=K_read asleep=0
+TLATRACE seq=59 p=x2517691 a=D_bc
+TLATRACE seq=60 p=x2517691 a=D_pstop stop=0
+TLATRACE seq=61 p=x2517691 a=D_setup req=0
+TLATRACE seq=62 p=x2517706 a=K_req
+TLATRACE seq=63 p=x2517706 a=K_read asleep=0
+TLATRACE seq=64 p=S a=S_stop
+TLATRACE seq=65 p=S a=K_read asleep=0
+TLATRACE seq=66 p=x2517691 a=D_top stop=1
+TLATRACE seq=67 p=S a=S_join

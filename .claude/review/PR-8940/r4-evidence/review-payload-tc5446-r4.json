@@ -1,0 +1,5 @@
+{
+ "commit_id": "4e405a74e2a783f9ac644cca6123518347149d07",
+ "event": "COMMENT",
+ "body": "`just ctp shell _40_guava/cbrd_28349` 로 develop 9506a1b8e2 optdebug 빌드에서는 판정 1·3이 NOK(행당 2,274, 2,290바이트)이고, 엔진 PR `634c3d7ee4` optdebug 빌드에서는 9개 모두 OK였습니다(판정 5는 develop 545, head 546바이트).\nBIGINT 40개 모양을 판정 4·5가 지키는지 보려고, 그 모양이 커지던 `bd0b9feeb2` optdebug 빌드(행당 857바이트, develop 772)에서 지금 TC를 돌려 보았습니다. 판정 4·5는 1,353, 546바이트로 OK였고 NOK는 꼬리 기준 XOR이 없던 탓인 판정 3(1,877)뿐이어서, 문자열 행만 재는 판정으로는 숫자 컬럼 행에서 방식을 잘못 고르는 변경이 가려지지 않습니다. 지금 head에서 그 모양은 617바이트(release)이니 700바이트 미만 같은 문턱으로 더하는 것은 어떨까요?\n엔진 PR에 남긴 마지막 컬럼이 길어지는 모양(release develop 471, 지금 head 664바이트, 고친 optdebug 빌드 471바이트)도 엔진을 고친 뒤 판정으로 더하면 수정 전후를 가립니다.\n판정 5는 문턱 여유가 29바이트라, 설치본 conf에 `supplemental_log=1` 이 남은 채로 돌렸을 때 develop과 head 모두 608바이트로 NOK였습니다. 로그 크기 판정 앞에 `change_db_parameter \"supplemental_log=0\"` 을 두는 것은 어떨까요?"
+}

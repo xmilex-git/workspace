@@ -1,0 +1,98 @@
+TLATRACE seq=0 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=1 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=2 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=3 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=4 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=5 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=6 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=1 k=1
+TLATRACE seq=7 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=8 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=0 k=1
+TLATRACE seq=9 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=10 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=11 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=12 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=2
+TLATRACE seq=13 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=14 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=15 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=16 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=17 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=18 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=19 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=20 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=1 k=1
+TLATRACE seq=21 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=22 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=0 k=1
+TLATRACE seq=23 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=24 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=25 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=26 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=2
+TLATRACE seq=27 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=28 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=29 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=30 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=31 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=32 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=read need=-1 posdom=1
+TLATRACE seq=33 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=34 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=1 k=1
+TLATRACE seq=35 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=36 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=0 k=1
+TLATRACE seq=37 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=38 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=read need=-1 posdom=1
+TLATRACE seq=39 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=40 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=2
+TLATRACE seq=41 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=42 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=43 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=44 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=45 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=46 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=1 act=needderive need=3 posdom=25
+TLATRACE seq=47 pid=3789610 a=Derive p=1 user=0 pads=0 dom=3 new=1 k=1
+TLATRACE seq=48 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=1 act=needderive need=1 posdom=25
+TLATRACE seq=49 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=1 k=2
+TLATRACE seq=50 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=1 act=needderive need=1 posdom=25
+TLATRACE seq=51 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=0 k=2
+TLATRACE seq=52 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=1 act=seen bd=0 pdom=0
+TLATRACE seq=53 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=1 act=needderive need=3 posdom=25
+TLATRACE seq=54 pid=3789610 a=Derive p=1 user=0 pads=0 dom=3 new=0 k=1
+TLATRACE seq=55 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=56 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=57 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=58 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=59 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=60 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=61 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=62 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=1 k=2
+TLATRACE seq=63 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=64 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=0 k=2
+TLATRACE seq=65 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=66 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=67 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=68 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=3
+TLATRACE seq=69 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=70 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=71 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=72 pid=3789610 a=Preset p=1 pos=0 copy=1 pads=0 auto=0 dfrom=0 dom=1
+TLATRACE seq=73 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=74 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=75 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=76 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=1 k=2
+TLATRACE seq=77 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=1 rc=0 act=copyderive
+TLATRACE seq=78 pid=3789610 a=Derive p=1 user=0 pads=0 dom=1 new=0 k=2
+TLATRACE seq=79 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=80 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=81 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=82 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=83 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=84 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=85 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=86 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=87 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=untyped
+TLATRACE seq=88 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=89 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=90 pid=3789610 a=WalkEnd p=1 err=0
+TLATRACE seq=91 pid=3789610 a=MarkCopy p=1 pos=0
+TLATRACE seq=92 pid=3789610 a=WalkBegin p=1 assign=1 later=0 nhv=1
+TLATRACE seq=93 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=94 pid=3789610 a=Assign p=1 pos=0 copy=1 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=95 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=seen bd=0 pdom=0
+TLATRACE seq=96 pid=3789610 a=Assign p=1 pos=0 copy=0 pads=0 own=-1 rc=0 act=read need=-1 posdom=22
+TLATRACE seq=97 pid=3789610 a=WalkEnd p=1 err=0

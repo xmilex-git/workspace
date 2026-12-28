@@ -1,0 +1,105 @@
+diff --git a/shell/_40_guava/cbrd_28349/cases/cbrd_28349.sh b/shell/_40_guava/cbrd_28349/cases/cbrd_28349.sh
+index dda1e3f32b..ef64199b21 100644
+--- a/shell/_40_guava/cbrd_28349/cases/cbrd_28349.sh
++++ b/shell/_40_guava/cbrd_28349/cases/cbrd_28349.sh
+@@ -17,30 +17,9 @@ The table has rows of about 1.1 KB: 10 VARCHAR columns of 100 characters that di
+ that only the XOR can make the redo data small. "After vacuum" means the server was stopped and
+ cubrid vacuumdb -S ran, so the header of every row is 8 bytes.
+ 
+-  1. Log size: four updates, each after a vacuum, must log less than 1,800 bytes per row. With the fix each
+-     logs between 1,200 and 1,400 bytes.
+-     a. One 100-character column is set to another 100-character value. Without the fix: about 2,300.
+-     b. A column is cut by 16 characters, the number of bytes the header grows by. The columns after it then
+-        stay at the offsets they had, and the XOR has to keep them there. XORed body to body: about 2,100.
+-     c. A column in the middle of the record grows by 50 characters. The columns after it move, and the XOR
+-        has to take them by the end of the record. Without that: about 1,900 or more.
+-     d. Two columns are cut by 16 characters. The columns between them stay at the offsets they had, as in b,
+-        and the XOR has to keep them there. The XOR from the first byte does it, as before the fix (about
+-        1,350); XORed only body to body and by the end of the record, about 900 more bytes stay in a row.
+-     e. A second table has rows of about 350 bytes. The first column of its body is 20 characters long and is
+-        cut to 4, and a 30-character column two columns later gets a new value. The column between them stays
+-        at the offsets it had, as in d, but the body before the changed column is short. It must log less than
+-        575 bytes per row: about 546 with the XOR from the first byte, as before the fix, and about 600 when
+-        the body is XORed body to body.
+-     f. A third table has 40 BIGINT columns before a 250-character and a 20-character column. The 20-character
+-        column, the first of the body, is cut to 4. The BIGINT columns keep their distance from the start of the
+-        body and the 250-character column stays at its offsets. It must log less than 700 bytes per row: about
+-        620 with the fix, 772 before it, and about 860 when the choice counts the words that differ.
+-     g. A fourth table: the first column of the body (20 characters) is cut to 4 and the last column (30
+-        characters) gets a new value of 37 characters, so the record ends differently and the column between
+-        them stays at its offsets. It must log less than 560 bytes per row: about 471 with the fix, as before it,
+-        and about 660 when the body is XORed body to body.
+-     The log size checks run with supplemental_log=0, since supplemental log records add to the size.
++  1. Log size: one 100-character column of every row is set to another 100-character value after vacuum. The
++     update must log less than 1,800 bytes per row: about 1,320 with the fix, about 2,270 without it. The check
++     runs with supplemental_log=0, since supplemental log records add to the size.
+   2. Rollback: two updates after vacuum are rolled back, the rows must be the ones before the updates.
+   3. Restore: a backup is taken after vacuum, three updates follow (header 8 to 24 bytes, 24 to 24 bytes, and
+      a value that grows), and the backup is restored. Restoring redoes the three updates from the log, the
+@@ -143,56 +122,18 @@ cnt=$(wc -l < before.txt)
+ cnt=$(sort -u -k2 before.txt | wc -l)
+ [ "${cnt:-0}" -eq $rows ] || fail_and_exit "only ${cnt:-0} of $rows rows differ from each other"
+ 
+-# 1. log size of updates after vacuum, without the supplemental log records
++# 1. log size of an update after vacuum, without the supplemental log records
+ change_db_parameter "supplemental_log=0" > /dev/null 2>&1
++vacuum_all || fail_and_exit "vacuumdb failed"
++bytes=$(log_bytes_per_row "update t set f3 = $(val 100 u1)")
++echo "log bytes per row: $bytes"
+ # a range, not one value: the log holds page and commit records too, whose share per row changes with the
+-# page layout. 1800 lies between the measured sizes with the fix (1,200 to 1,400) and without it (1,900 and more).
+-check_log_size ()
+-{
+-    local bytes limit=${3:-1800}
+-    vacuum_all || fail_and_exit "vacuumdb failed"
+-    bytes=$(log_bytes_per_row "$1")
+-    echo "log bytes per row, $2: $bytes"
+-    if [ "${bytes:-0}" -gt 0 ] && [ "${bytes:-0}" -lt $limit ]; then
+-        write_ok
+-    else
+-        write_nok "$2 after vacuum logged ${bytes:-0} bytes per row, expected less than $limit"
+-    fi
+-}
+-check_log_size "update t set f3 = $(val 100 u1)" "an update of one column"
+-check_log_size "update t set f9 = substr(f9, 1, 84)" "a column cut by 16 characters"
+-check_log_size "update t set f5 = $(val 150 u11)" "a middle column grown by 50 characters"
+-check_log_size "update t set f0 = substr(f0, 1, length(f0) - 16), f9 = substr(f9, 1, length(f9) - 16)" \
+-    "two columns cut by 16 characters"
+-# the column declared last is the first in the body: a (20 characters), then b, c and d
+-csql -u dba $dbname > /dev/null 2>&1 << EOF
+-create table y1 (k int primary key, d varchar(300), c varchar(300), b varchar(300), a varchar(300));
+-insert into y1
+-  select k, $(val 150 y0)||$(val 50 y1), $(val 30 y2), $(val 60 y3), $(val 20 y4)
+-    from (select rownum k from db_class a, db_class b limit $rows) x;
+-EOF
+-# 575 lies between the measured sizes as before the fix (about 546) and XORed body to body (about 600)
+-check_log_size "update y1 set a = substr(a, 1, 4), c = $(val 30 y5)" "a short first column cut by 16 characters" 575
+-csql -u dba -c "drop table y1" $dbname > /dev/null 2>&1
+-csql -u dba $dbname > /dev/null 2>&1 << EOF
+-create table w1 (k int primary key, $(for i in $(seq 0 39); do printf "b$i bigint, "; done) z varchar(400), a varchar(40));
+-insert into w1
+-  select k, $(for i in $(seq 0 39); do printf "k * 1000 + 7 * $i, "; done) $(val 150 w0)||$(val 100 w1), $(val 20 w2)
+-    from (select rownum k from db_class a, db_class b limit $rows) x;
+-EOF
+-# 700 lies between the measured sizes with the fix (about 620) and before it (772 and more)
+-check_log_size "update w1 set a = substr(a, 1, 4)" "a short first column cut by 16 characters before BIGINT columns" 700
+-csql -u dba -c "drop table w1" $dbname > /dev/null 2>&1
+-csql -u dba $dbname > /dev/null 2>&1 << EOF
+-create table z1 (k int primary key, c varchar(300), b varchar(300), a varchar(300));
+-insert into z1
+-  select k, $(val 30 z0), $(val 150 z1)||$(val 50 z2), $(val 20 z3)
+-    from (select rownum k from db_class a, db_class b limit $rows) x;
+-EOF
+-# 560 lies between the measured sizes with the fix (about 471) and XORed body to body (about 660)
+-check_log_size "update z1 set a = substr(a, 1, 4), c = $(val 37 z4)" \
+-    "a short first column cut by 16 characters and a last column grown by 7 characters" 560
+-csql -u dba -c "drop table z1" $dbname > /dev/null 2>&1
++# page layout. 1800 lies between the measured sizes with the fix (about 1,320) and without it (about 2,270).
++if [ "${bytes:-0}" -gt 0 ] && [ "${bytes:-0}" -lt 1800 ]; then
++    write_ok
++else
++    write_nok "an update after vacuum logged ${bytes:-0} bytes per row, expected less than 1800"
++fi
+ 
+ # 2. rollback of updates after vacuum
+ vacuum_all || fail_and_exit "vacuumdb failed"

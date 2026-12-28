@@ -1,0 +1,67 @@
+
+XASL cache
+Stats: 
+Current entry count:        1
+Lookups:                    3
+Hits:                       1
+Miss:                       2
+Inserts:                    1
+Found at insert:            0
+Recompiles:                 0
+Failed recompiles:          0
+Deletes:                    0
+Fix:                        1
+Unfix:                      2
+Cache cleanups:             0
+Deletes at cleanup:	    0
+
+XASL Cache Memory Info:
+  Memory Hard Limit:           125.00 MB
+  Current Memory (cache):      1.93 KB
+  Current Memory (clone):      8.70 KB
+  Total Memory:                10.64 KB
+  Max Plan Size:               8.33 MB
+  Usage Percent:               0.01%
+
+
+Entries:
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { 2ea324fa e31b8f9f a487d6e5 9416a045 d65f26e5 }, 
+	          time_stored = 1796704982 sec, 70283 usec 
+            } 
+  Memory Usage: 1979.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 8912.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704982 
+  clone count = 1 
+  sql info: 
+    SQL_ID = b62e8364b4e58 
+    sql user text = insert into t values ('', 1), ('a', 2), ('3', 3) 
+    sql hash text = insert into [dba.t] [dba.t] ([dba.t].[c0], [dba.t].[c1]) values ( ?:0:4.5.1 ,  ?:1:3 ), ( ?:2:4.5.1 ,  ?:3:3 ), ( ?:4:4.5.1 ,  ?:5:3 )user=0|833|1;bind_var_cnt=6 
+    sql plan text = (NONE) 
+  OID_LIST (count = 1): 
+    OID = 0|209|2, LOCK =    IX_LOCK, TCARD =       -1 
+------------------------------------------------------------
+
+Filter predicate cache
+Stats: 
+Max size:                   1000
+Current entry count:        0
+Current clone count:        0
+Lookups:                    0
+Entry Hits:                 0
+Entry Miss:                 0
+Entry discards:             0
+Clone Hits:                 0
+Clone Miss:                 0
+Clone discards:             0
+Adds:                       0
+Clone adds:                 0
+Cleanups:                   0
+Cleaned entries:            0
+
+Entries:

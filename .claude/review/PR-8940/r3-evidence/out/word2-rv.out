@@ -1,0 +1,46 @@
+RESULT: OK (cubrid server start wqrv). exit=0
+rows: 2000
+W1 40 bigint, z 250, a 20->4 (8->24): 609
+W2 30 bigint, z 200, a 20->4 (8->24): 513
+W3 40 bigint, z 200, a 20->4 (8->24): 571
+W4 20 bigint, z 120, a 20->4 (8->24): 393
+W5 40 bigint, z 250, a new 20 chars (8->24): 632
+W6 60 bigint, z 250, a 20->4 (8->24): 689
+
+In line 1, column 53,
+
+ERROR: before '  separator '')) from w1'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 53,
+
+ERROR: before '  separator '')) from w2'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 53,
+
+ERROR: before '  separator '')) from w3'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 53,
+
+ERROR: before '  separator '')) from w4'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 53,
+
+ERROR: before '  separator '')) from w5'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+
+In line 1, column 53,
+
+ERROR: before '  separator '')) from w6'
+CUBRID requires ORDER BY item to be the same expression as GROUP_CONCAT argument or an integer (argument position).
+
+RESULT: OK (cubrid server stop wqrv). exit=0
+MASTER: stopped 2974910 

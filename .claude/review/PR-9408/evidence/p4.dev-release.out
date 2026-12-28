@@ -1,0 +1,130 @@
+Execute OK. (0.000149 sec) Committed. (0.000061 sec) 
+Execute OK. (0.001123 sec) Committed. (0.000050 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)
+======================
+                 84800
+
+1 row selected. (0.235279 sec) Committed. (0.000150 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select  trace_stats() from dual dual
+
+Trace Statistics:
+  SELECT (time: 228, fetch: 9199, fetch_time: 418, ioread: 9195)
+    SCAN (table: dba.big), (heap time: 228, fetch: 9194, ioread: 9194, readrows: 1600000, rows: 84800)
+         (parallel workers: 7, heap time: 72..224, readrows: 219004..233937, rows: 11664..12504, gather: buildvalue) (batch pages: 1026..1100 (row path: 233..251, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.001623 sec) Committed. (0.000060 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+              count(*)
+======================
+                 84800
+
+1 row selected. (0.135230 sec) Committed. (0.000085 sec) 
+
+=== <Result of SELECT Command in Line 3> ===
+
+  trace               
+======================
+  '
+Trace Statistics:
+  SELECT (time: 134, fetch: 9195, fetch_time: 6, ioread: 0)
+    SCAN (table: dba.big), (heap time: 131, fetch: 9194, ioread: 0, readrows: 1600000, rows: 84800)
+         (parallel workers: 7, heap time: 43..131, readrows: 219004..233937, rows: 11664..12504, gather: buildvalue) (batch pages: 1026..1100 (row path: 233..251, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.000525 sec) Committed. (0.000062 sec) 
+Execute OK. (0.000732 sec) Committed. (0.000043 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+              count(*)
+======================
+                 86400
+
+1 row selected. (0.217036 sec) Committed. (0.000573 sec) 
+
+=== <Result of SELECT Command in Line 5> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.big)
+
+  rewritten query: select count(*) from [dba.big] [dba.big] where ([dba.big].k< ?:1 ) and ([dba.big].n> ?:0 -1.0/ cast(3 as numeric))
+
+Trace Statistics:
+  SELECT (time: 215, fetch: 9195, fetch_time: 14, ioread: 0)
+    SCAN (table: dba.big), (heap time: 215, fetch: 9194, ioread: 0, readrows: 1600000, rows: 86400)
+         (parallel workers: 7, heap time: 89..212, readrows: 219004..233937, rows: 11880..12744, gather: buildvalue) (batch pages: 1025..1099 (row path: 234..253, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.001277 sec) Committed. (0.000071 sec) 
+Execute OK. (0.001600 sec) Committed. (0.000068 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+              count(*)
+======================
+                 84800
+
+1 row selected. (0.133341 sec) Committed. (0.000101 sec) 
+
+=== <Result of SELECT Command in Line 7> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.big)
+
+  rewritten query: select count(*) from [dba.big] [dba.big] where ([dba.big].k< ?:1 ) and ([dba.big].n> ?:0 /3.0)
+
+Trace Statistics:
+  SELECT (time: 130, fetch: 9195, fetch_time: 11, ioread: 0)
+    SCAN (table: dba.big), (heap time: 130, fetch: 9194, ioread: 0, readrows: 1600000, rows: 84800)
+         (parallel workers: 7, heap time: 51..129, readrows: 219004..233937, rows: 11664..12504, gather: buildvalue) (batch pages: 1026..1100 (row path: 233..251, last: shared NUMERIC too wide))
+'
+
+1 row selected. (0.000461 sec) Committed. (0.000054 sec) 
+Execute OK. (0.000856 sec) Committed. (0.000052 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+              count(*)
+======================
+                 56000
+
+1 row selected. (0.077924 sec) Committed. (0.000093 sec) 
+
+=== <Result of SELECT Command in Line 9> ===
+
+  trace               
+======================
+  '
+Query Plan:
+  TABLE SCAN (dba.big)
+
+  rewritten query: select count(*) from [dba.big] [dba.big] where ([dba.big].k< ?:1 ) and ([dba.big].n> ?:0 *1.5)
+
+Trace Statistics:
+  SELECT (time: 76, fetch: 9195, fetch_time: 8, ioread: 0)
+    SCAN (table: dba.big), (heap time: 76, fetch: 9194, ioread: 0, readrows: 1600000, rows: 56000)
+         (parallel workers: 7, heap time: 23..73, readrows: 219004..233937, rows: 7776..8184, gather: buildvalue) (batch pages: 1259..1344 (row path: 0..0))
+'
+
+1 row selected. (0.000381 sec) Committed. (0.000046 sec) 

@@ -1,0 +1,16 @@
+set trace on;
+prepare q from 'select /*+ parallel(4) */ count(*), sum(id) from big where k = ? and i > 1000 / ?';
+execute q using 5000, 0; show trace; execute q using 3, 20; show trace; execute q using 3, 0; execute q using 5000, 0; show trace; execute q using 3, 7; show trace;
+deallocate prepare q;
+prepare q from 'select /*+ parallel(4) */ count(*), sum(i - 1000 / ?) from big where (k = 5000 or n > 5) and (k >= ? or i > 1000 / ?)';
+execute q using 0, 0, 0; execute q using 20, 0, 0; show trace; execute q using 20, 50, 20; show trace; execute q using 20, 50, 0;
+deallocate prepare q;
+prepare q from 'select /*+ parallel(4) */ k, count(*), sum(id) from big where k < 200 and (k >= ? or i > 1000 / ?) group by k order by k limit 5';
+execute q using 0, 0; show trace; execute q using 2, 0; execute q using 2, 20; show trace;
+deallocate prepare q;
+prepare q from 'select /*+ parallel(4) */ count(*), sum(id) from bnull where i > 1000 / ?';
+execute q using 0; show trace; execute q using 20; show trace;
+deallocate prepare q;
+prepare q from 'select /*+ parallel(4) use_hash */ count(*), sum(x.id) from u, big x where x.k = u.a and (x.n > 5 or x.i > 1000 / ?) and x.k <> 5000';
+execute q using 0; execute q using 20; show trace;
+deallocate prepare q;

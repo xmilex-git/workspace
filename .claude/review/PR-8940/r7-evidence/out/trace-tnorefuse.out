@@ -1,0 +1,10 @@
+RESULT: OK (cubrid server start trr7tnorefuse). exit=0
+RESULT: OK (cubrid server start trr7tnorefuse). exit=0
+RESULT: OK (cubrid server start trr7tnorefuse). exit=0
+flashback updates: 10
+RESULT: OK (cubrid server start trr7tnorefuse). exit=0
+RESULT: OK (cubrid server start trr7tnorefuse). exit=0
+recovery rows: SAME
+RESULT: OK (cubrid server stop trr7tnorefuse). exit=0
+MASTER: stopped 605926 
+events: W=45 R.rcv=10 R.cdc=10 R.ha=0

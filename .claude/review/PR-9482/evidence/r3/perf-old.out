@@ -1,0 +1,8 @@
+RESULT: OK (cubrid server start rv9482old). exit=0
+++ cubrid broker start: success
+old instr/exec 76744
+old instr/exec 75916
+old instr/exec 75921
+old instr/exec 75883
+old instr/exec 75905
+RESULT: OK (cubrid server stop rv9482old). exit=0

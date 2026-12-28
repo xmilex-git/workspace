@@ -1,0 +1,10 @@
+RESULT: OK (cubrid server start trr8od). exit=0
+RESULT: OK (cubrid server start trr8od). exit=0
+RESULT: OK (cubrid server start trr8od). exit=0
+flashback updates: 10
+RESULT: OK (cubrid server start trr8od). exit=0
+RESULT: OK (cubrid server start trr8od). exit=0
+recovery rows: SAME
+RESULT: OK (cubrid server stop trr8od). exit=0
+MASTER: stopped 1667713 
+events: W=0 R.rcv=0 R.cdc=0 R.ha=0

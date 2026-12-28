@@ -1,0 +1,9 @@
+RESULT: OK (cubrid server start hmrh). exit=0
+rows: 2000
+B first update alone: 440
+N7 new value, 7 longer: 1212 second 772
+K8 last 8 kept, 6 longer: 1197 second 757
+K40 last 40 kept, 8 longer: 1173 second 733
+len:  286 286
+RESULT: OK (cubrid server stop hmrh). exit=0
+MASTER: stopped 3300463 

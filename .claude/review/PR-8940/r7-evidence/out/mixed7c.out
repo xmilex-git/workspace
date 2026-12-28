@@ -1,0 +1,25 @@
+RESULT: OK (cubrid server start mx8940). exit=0
+RESULT: OK (cubrid server start mx8940). exit=0
+1. base writes (log_diff only) and crashes
+MASTER: stopped 584933 
+2. head (disk level 11.52) starts on the log base wrote
+RESULT: FAILED. exit=1
+Time: 12/11/26 15:08:52.212 - ERROR *** file /home/cubrid/dev/cubrid-worktree/PR-8940-tla/src/transaction/log_page_buffer.c, line 2545 ERROR CODE = -86, Tran = 0
+Database is incompatible with current "CUBRID 11.5.0" release "11.5.0".
+--
+Time: 12/11/26 15:08:52.212 - ERROR *** file /home/cubrid/dev/cubrid-worktree/PR-8940-tla/src/transaction/boot_sr.c, line 2829 ERROR CODE = -113, Tran = 0
+MASTER: stopped 585924 
+3. base recovers its own log
+RESULT: OK (cubrid server start mx8940). exit=0
+base after head refused: rows SAME
+RESULT: OK (cubrid server stop mx8940). exit=0
+MASTER: stopped 586452 
+4. head (11.52) creates a database and runs on it
+createdb mx2 ok
+RESULT: OK (cubrid server start mx2). exit=0
+                     1
+RESULT: OK (cubrid server stop mx2). exit=0
+MASTER: stopped 587590 
+5. base on the 11.52 database
+RESULT: FAILED. exit=1
+MASTER: stopped 588696 

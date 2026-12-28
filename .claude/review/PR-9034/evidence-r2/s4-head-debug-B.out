@@ -1,0 +1,10 @@
+Statistics updated successfully: 1 table, 2 columns.
+Execute OK. (0.002747 sec) Committed. (0.005325 sec) 
+
+=== <Result of SELECT Command in Line 1> ===
+
+              count(*)
+======================
+                     2
+
+1 row selected. (0.011614 sec) Committed. (0.000269 sec) 

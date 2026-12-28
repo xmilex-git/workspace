@@ -1,0 +1,34 @@
+== correct-od
+flashback updates: 10
+recovery rows: SAME
+MASTER: stopped 2898850 
+events: W=0 R.rcv=0 R.cdc=0 R.ha=0
+== correct-rel
+flashback updates: 10
+recovery rows: SAME
+MASTER: stopped 2898608 
+events: W=0 R.rcv=0 R.cdc=0 R.ha=0
+== correct-mem
+flashback updates: 10
+recovery rows: SAME
+MASTER: stopped 2902010 
+events: W=0 R.rcv=0 R.cdc=0 R.ha=0
+== mixed
+1. base writes (log_diff only) and crashes
+MASTER: stopped 2905962 
+2. head recovers the log base wrote
+head after base crash: rows SAME
+3. head writes aligned records and crashes
+MASTER: stopped 2909270 
+4. base starts on the log head wrote
+RESULT: FAILED. exit=1
+Time: 12/08/26 22:44:19.551 - FATAL ERROR *** file /__w/cubrid/cubrid/cubrid/src/transaction/log_page_buffer.c, line 2172 ERROR CODE = -81, Tran = 0, CLIENT = :(0), EID = 5
+[12] 0x0000000000937325: log_rv_get_unzip_log_data(cubthread::entry*, int, log_reader&, log_zip*, bool&) at /__w/cubrid/cubrid/cubrid/src/transaction/log_reader.hpp:216
+[11] 0x0000000000937548: log_rv_get_unzip_and_diff_redo_log_data(cubthread::entry*, log_reader&, log_rcv*, int, char const*, log_zip&) at /__w/cubrid/cubrid/cubrid/src/transaction/log_recovery.c:734
+MASTER: stopped 2910823 
+5. head recovers again
+head after base refused: rows SAME
+MASTER: stopped 2914524 
+== error logs
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/runtime/head-od-mem/log/server/trr3mem_20261208_2243.err:0
+/home/cubrid/dev/workspace/.git_ignored_dir/scratch/pr8940/runtime/head-od-mem/log/server/trr3mem_latest.err:0

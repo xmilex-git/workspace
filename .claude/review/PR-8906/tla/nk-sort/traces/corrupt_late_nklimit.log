@@ -1,0 +1,20 @@
+TLATRACE seq=1 a=InitSort p=sorter nk_nkeys=2 nk_key_cnt=2
+TLATRACE seq=2 a=AcceptRec p=sorter numrecs=1 nk_slots=4 buf_ok=1
+TLATRACE seq=3 a=NkLimit p=sorter nk_nkeys=1 lim=1
+TLATRACE seq=4 a=AcceptRec p=sorter numrecs=2 nk_slots=4 buf_ok=1
+TLATRACE seq=5 a=AcceptRec p=sorter numrecs=3 nk_slots=4 buf_ok=1
+TLATRACE seq=6 a=AcceptRec p=sorter numrecs=4 nk_slots=4 buf_ok=1
+TLATRACE seq=7 a=AcceptRec p=sorter numrecs=5 nk_slots=4 buf_ok=1
+TLATRACE seq=8 a=CompareNk p=sorter mode=tail nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=9 a=CompareNk p=sorter mode=tail nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=10 a=CompareNk p=sorter mode=tail nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=11 a=CompareNk p=sorter mode=tail nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=12 a=RunSort p=sorter n=5 m=3 opt=dup path=sort ents_ok=1
+TLATRACE seq=13 a=EmitDirect p=sorter numrecs=3 runs=0
+TLATRACE seq=14 a=CompareNk p=sorter mode=tail nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=15 a=CompareNk p=sorter mode=diff nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=16 a=CompareNk p=sorter mode=partial_bypass nkeys=1 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=17 a=CompareNk p=sorter mode=tail nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=18 a=CompareNk p=sorter mode=diff nkeys=2 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=19 a=CompareNk p=sorter mode=partial_bypass nkeys=1 nk_nkeys=1 nk_key_cnt=2
+TLATRACE seq=20 a=DoneSort p=sorter err=0 runs=0

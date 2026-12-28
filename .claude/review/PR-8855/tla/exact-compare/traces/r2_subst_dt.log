@@ -1,0 +1,12 @@
+TLATRACE seq=0 a=DtSubst p=client attr=integer prec=0 vnode=value vtype=integer hostok=0 dom=none rulecast=0 exptype=none vval=exact exact=1 oftype=1 cansub=1
+TLATRACE seq=1 a=Form p=client form=copy dt=1
+TLATRACE seq=2 a=Subst p=client attr=float prec=0 vnode=value vtype=integer hostok=0 dom=none rulecast=0 exptype=none vval=rounds exact=1 oftype=0 cansub=1
+TLATRACE seq=4 a=Form p=client form=cast dt=0
+TLATRACE seq=5 a=DtSubst p=client attr=integer prec=0 vnode=value vtype=integer hostok=0 dom=none rulecast=0 exptype=none vval=exact exact=1 oftype=1 cansub=1
+TLATRACE seq=6 a=Form p=client form=copy dt=1
+TLATRACE seq=7 a=Subst p=client attr=float prec=0 vnode=value vtype=integer hostok=0 dom=none rulecast=0 exptype=none vval=rounds exact=1 oftype=0 cansub=1
+TLATRACE seq=9 a=Form p=client form=cast dt=0
+TLATRACE seq=10 a=DtSubst p=client attr=integer prec=0 vnode=value vtype=integer hostok=0 dom=none rulecast=0 exptype=none vval=exact exact=1 oftype=1 cansub=1
+TLATRACE seq=11 a=Form p=client form=copy dt=1
+TLATRACE seq=12 a=Subst p=client attr=float prec=0 vnode=value vtype=integer hostok=0 dom=none rulecast=0 exptype=none vval=rounds exact=1 oftype=0 cansub=1
+TLATRACE seq=14 a=Form p=client form=cast dt=0

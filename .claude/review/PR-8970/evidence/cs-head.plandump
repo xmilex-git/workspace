@@ -1,0 +1,279 @@
+
+XASL cache
+Stats: 
+Current entry count:        10
+Lookups:                    57
+Hits:                       24
+Miss:                       33
+Inserts:                    15
+Found at insert:            0
+Recompiles:                 0
+Failed recompiles:          0
+Deletes:                    5
+Fix:                        24
+Unfix:                      39
+Cache cleanups:             0
+Deletes at cleanup:	    0
+
+XASL Cache Memory Info:
+  Memory Hard Limit:           125.00 MB
+  Current Memory (cache):      34.79 KB
+  Current Memory (clone):      120.32 KB
+  Total Memory:                155.11 KB
+  Max Plan Size:               8.33 MB
+  Usage Percent:               0.12%
+
+
+Entries:
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { 24cb154f 9f14657f 46af7c2f 3c9f2c63 ed797ccd }, 
+	          time_stored = 1796704782 sec, 618568 usec 
+            } 
+  Memory Usage: 2290.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 9112.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 9260b09abc47d 
+    sql user text = select X'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' as p6b from db_root 
+    sql hash text = select X'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' '' from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=0 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { ca8d8474 f8382814 73fc2275 8dc4ac33 378db64a }, 
+	          time_stored = 1796704782 sec, 625917 usec 
+            } 
+  Memory Usage: 5624.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 19504.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 8170825c05639 
+    sql user text = DELETE FROM [_db_auth] [au] WHERE [au].[object_of] IN (SELECT [cl].[class_of] FROM _db_class[cl] WHERE [unique_name] = ?) 
+    sql hash text = delete [au] from [_db_auth] [au] where [au].[object_of] in (select distinct [cl].[class_of] from [_db_class] [cl] where [cl].[unique_name]= ?:0 )?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=1 
+    sql plan text = 
+ Nested loops
+    Sort(distinct)
+        Index scan(_db_class cl, i__db_class_unique_name, cl.unique_name= ?:0 )
+    Index scan(_db_auth au, i__db_auth_object_of, au.object_of=cl.class_of (covers)) 
+  OID_LIST (count = 2): 
+    OID = 0|193|16, LOCK =    IX_LOCK, TCARD =        1 
+    OID = 0|193|6, LOCK =    IS_LOCK, TCARD =        5 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { e527787c 9f3d22b0 98dc45df 77826074 f60f9726 }, 
+	          time_stored = 1796704782 sec, 628995 usec 
+            } 
+  Memory Usage: 4455.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 15760.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 9e1a76c5dbed6 
+    sql user text = DELETE FROM [_db_sensitivity_label] WHERE [class_of] IN (SELECT [class_of] FROM [_db_class] WHERE [unique_name] = ?) 
+    sql hash text = delete [_db_sensitivity_label] from [_db_sensitivity_label] [_db_sensitivity_label] where [_db_sensitivity_label].[class_of] in (select distinct [_db_class].[class_of] from [_db_class] [_db_class] where [_db_class].[unique_name]= ?:0 )?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=1 
+    sql plan text = 
+ Nested loops
+    Sequential scan(_db_sensitivity_label _db_sensitivity_label)
+    Index scan(_db_class _db_class, i__db_class_class_of, [_db_sensitivity_label].class_of=[_db_class].class_of) 
+  OID_LIST (count = 2): 
+    OID = 0|193|32, LOCK =    IX_LOCK, TCARD =        1 
+    OID = 0|193|6, LOCK =    IS_LOCK, TCARD =        5 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { 85db3f66 5061daf8 11a7abf9 937647c5 28bfead5 }, 
+	          time_stored = 1796704782 sec, 617585 usec 
+            } 
+  Memory Usage: 2495.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 9496.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = e8b00d5178c0e 
+    sql user text = -- P5 literal of 254 bytes in the select list (its text is 256 with the quotes)
+select 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' as p5 from db_root 
+    sql hash text = select 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' '' from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=0 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { bf8fec4a e397ef65 08e91b9d d6c663c9 a51dd997 }, 
+	          time_stored = 1796704782 sec, 620485 usec 
+            } 
+  Memory Usage: 3975.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 10840.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 3129c0c18e86d 
+    sql user text = select (case 'n' when 'k0' then 'v0' when 'k1' then 'v1' when 'k2' then 'v2' when 'k3' then 'v3' when 'k4' then 'v4' when 'k5' then 'v5' when 'k6' then 'v6' when 'k7' then 'v7' when 'k8' then 'v8' when 'k9' then 'v9' when 'k10' then 'v10' when 'k11' then 'v11' when 'k12' then 'v12' when 'k13' then 'v13' when 'k14' then 'v14' when 'k15' then 'v15' when 'k16' then 'v16' when 'k17' then 'v17' when 'k18' then 'v18' when 'k19' then 'v19' when 'k20' then 'v20' when 'k21' then 'v21' when 'k22' then 'v22' when 'k23' then 'v23' when 'k24' then 'v24' when 'k25' then 'v25' when 'k26' then 'v26' when 'k27' then 'v27' when 'k28' then 'v28' when 'k29' then 'v29' else 'nn' end) as p7 from db_root 
+    sql hash text = select (case 'n'='k0' when 'n'='k0' then 'v0' else  when 'n'='k1' then 'v1' else  when 'n'='k2' then 'v2' else  when 'n'='k3' then 'v3' else  when 'n'='k4' then 'v4' else  when 'n'='k5' then 'v5' else  when 'n'='k6' then 'v6' else  when 'n'='k7' then 'v7' else  when 'n'='k8' then 'v8' else  when 'n'='k9' then 'v9' else  when 'n'='k10' then 'v10' else  when 'n'='k11' then 'v11' else  when 'n'='k12' then 'v12' else  when 'n'='k13' then 'v13' else  when 'n'='k14' then 'v14' else  when 'n'='k15' then 'v15' else  when 'n'='k16' then 'v16' else  when 'n'='k17' then 'v17' else  when 'n'='k18' then 'v18' else  when 'n'='k19' then 'v19' else  when 'n'='k20' then 'v20' else  when 'n'='k21' then 'v21' else  when 'n'='k22' then 'v22' else  when 'n'='k23' then 'v23' else  when 'n'='k24' then 'v24' else  when 'n'='k25' then 'v25' else  when 'n'='k26' then 'v26' else  when 'n'='k27' then 'v27' else  when 'n'='k28' then 'v28' else  when 'n'='k29' then 'v29' else 'nn' end) from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=0 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { 30e8f8cd 9c264398 6edd8790 cd3462cf 61c21ddd }, 
+	          time_stored = 1796704782 sec, 611328 usec 
+            } 
+  Memory Usage: 2361.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 8848.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 4 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 25d807cde4bcc 
+    sql user text = -- P2 select-list folded value: long text, 3-byte result, two constants, then the first again
+select substr(concat('A', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'), 1, 3) as p2 from db_root 
+    sql hash text = select  substr( concat('A', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'xxxxxx'), 1, 3) from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=0 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { 7ee2eb4b b6d9eac8 4f9cd080 9185c6fd c0fef65f }, 
+	          time_stored = 1796704782 sec, 616681 usec 
+            } 
+  Memory Usage: 2245.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 10336.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 5 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 6becb557fe3ec 
+    sql user text = select substr(concat(?, 'xx'), 1, 3) as p4s from db_root 
+    sql hash text = select  substr( concat( ?:0 , 'xx'), 1, 3) from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=1 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { 4b27a9fd 677b4e12 bc1aa814 b4a84dd4 0f23f71d }, 
+	          time_stored = 1796704782 sec, 611992 usec 
+            } 
+  Memory Usage: 2267.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 8848.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = 42c75df821fbe 
+    sql user text = select substr(concat('B', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'), 1, 3) as p2 from db_root 
+    sql hash text = select  substr( concat('B', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'xxxxxx'), 1, 3) from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=0 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { e66f2532 32d5973e 6b255174 1fea245a b503f27c }, 
+	          time_stored = 1796704782 sec, 624767 usec 
+            } 
+  Memory Usage: 5848.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 19624.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = e0d3fb20c09cb 
+    sql user text = SELECT [au].grantee, [au].object_of, [au].auth_type FROM [_db_auth] [au] WHERE [au].[grantor].[name] = ? AND [au].[object_of] = (SELECT [cl].[class_of] FROM _db_class[cl] WHERE [unique_name] = ?) 
+    sql hash text = select [au].[grantee], [au].[object_of], [au].[auth_type] from [_db_auth] [au] where [au].[object_of]=(select [cl].[class_of] from [_db_class] [cl] where [cl].[unique_name]= ?:1 ) and [au].[grantor].[name]= ?:0 ?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=2 
+    sql plan text = 
+ Index scan(_db_class cl, i__db_class_unique_name, cl.unique_name= ?:1 )
+ Object fetch(au.grantor=[_db_user])
+    Index scan(_db_auth au, i__db_auth_object_of, au.object_of=(select cl.class_of from [_db_class] cl where cl.unique_name= ?:1 )) 
+  OID_LIST (count = 2): 
+    OID = 0|193|6, LOCK =    IS_LOCK, TCARD =        5 
+    OID = 0|193|16, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+------------------------------------------------------------
+  XASL_ID = { 
+              sha1 = { c3404423 898be5ef 015b23c1 1dd0405c 6d3b8c09 }, 
+	          time_stored = 1796704782 sec, 619516 usec 
+            } 
+  Memory Usage: 4065.00 Bytes (0.0% of total cache)
+  Clone Memory Usage: 10840.00 Bytes (0.0% of total cache)
+  fix_count = 0 
+  cache flags = 00000000 
+  reference count = 2 
+  time second last used = 1796704782 
+  clone count = 1 
+  sql info: 
+    SQL_ID = c5332e2ee58df 
+    sql user text = -- P7 CASE folded to a string with a long text in the select list, two different literals
+select (case 'm' when 'k0' then 'v0' when 'k1' then 'v1' when 'k2' then 'v2' when 'k3' then 'v3' when 'k4' then 'v4' when 'k5' then 'v5' when 'k6' then 'v6' when 'k7' then 'v7' when 'k8' then 'v8' when 'k9' then 'v9' when 'k10' then 'v10' when 'k11' then 'v11' when 'k12' then 'v12' when 'k13' then 'v13' when 'k14' then 'v14' when 'k15' then 'v15' when 'k16' then 'v16' when 'k17' then 'v17' when 'k18' then 'v18' when 'k19' then 'v19' when 'k20' then 'v20' when 'k21' then 'v21' when 'k22' then 'v22' when 'k23' then 'v23' when 'k24' then 'v24' when 'k25' then 'v25' when 'k26' then 'v26' when 'k27' then 'v27' when 'k28' then 'v28' when 'k29' then 'v29' else 'mm' end) as p7 from db_root 
+    sql hash text = select (case 'm'='k0' when 'm'='k0' then 'v0' else  when 'm'='k1' then 'v1' else  when 'm'='k2' then 'v2' else  when 'm'='k3' then 'v3' else  when 'm'='k4' then 'v4' else  when 'm'='k5' then 'v5' else  when 'm'='k6' then 'v6' else  when 'm'='k7' then 'v7' else  when 'm'='k8' then 'v8' else  when 'm'='k9' then 'v9' else  when 'm'='k10' then 'v10' else  when 'm'='k11' then 'v11' else  when 'm'='k12' then 'v12' else  when 'm'='k13' then 'v13' else  when 'm'='k14' then 'v14' else  when 'm'='k15' then 'v15' else  when 'm'='k16' then 'v16' else  when 'm'='k17' then 'v17' else  when 'm'='k18' then 'v18' else  when 'm'='k19' then 'v19' else  when 'm'='k20' then 'v20' else  when 'm'='k21' then 'v21' else  when 'm'='k22' then 'v22' else  when 'm'='k23' then 'v23' else  when 'm'='k24' then 'v24' else  when 'm'='k25' then 'v25' else  when 'm'='k26' then 'v26' else  when 'm'='k27' then 'v27' else  when 'm'='k28' then 'v28' else  when 'm'='k29' then 'v29' else 'mm' end) from [db_root] [db_root]?193="en_US";194="en_US";249="Asia/Seoul";user=0|833|1;bind_var_cnt=0 
+    sql plan text = 
+ Sequential scan(db_root db_root) 
+  OID_LIST (count = 1): 
+    OID = 0|193|2, LOCK =    IS_LOCK, TCARD =        1 
+------------------------------------------------------------
+
+Filter predicate cache
+Stats: 
+Max size:                   1000
+Current entry count:        0
+Current clone count:        0
+Lookups:                    0
+Entry Hits:                 0
+Entry Miss:                 0
+Entry discards:             0
+Clone Hits:                 0
+Clone Miss:                 0
+Clone discards:             0
+Adds:                       0
+Clone adds:                 0
+Cleanups:                   0
+Cleaned entries:            0
+
+Entries:

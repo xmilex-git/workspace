@@ -1,0 +1,7 @@
+full entries 1927 components start at [0, 1008]
+partial entries 5 nonempty 1
+head order (full then partial): ascending runs = 1 ; nonempty-only runs = 1
+develop order (sorted): runs = 1
+first 3 head: [(0, 91), (0, 92), (0, 93)] first 3 sorted: [(0, 91), (0, 92), (0, 93)]
+lowest/highest full comp1: (0, 91) (0, 1098)
+comp2 min/max (0, 1099) (0, 2017) sorted within comp2: True comp1 sorted: True

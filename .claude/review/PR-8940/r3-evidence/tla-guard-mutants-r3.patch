@@ -1,0 +1,41 @@
+diff --git a/src/transaction/log_compress.c b/src/transaction/log_compress.c
+index 2814f7459b..3d814dbbc9 100644
+--- a/src/transaction/log_compress.c
++++ b/src/transaction/log_compress.c
+@@ -316,7 +316,7 @@ log_diff_recdes_split_lengths (LOG_ZIP_SIZE_T undo_length, const void *undo_data
+       return false;
+     }
+ 
+-  if (undo_offset == redo_offset && undo_length == redo_length)
++  if (undo_offset == redo_offset && undo_length == redo_length && !log_tla_mut ("no_layout_check"))
+     {
+       return false;
+     }
+@@ -331,14 +331,15 @@ log_diff_recdes_split_lengths (LOG_ZIP_SIZE_T undo_length, const void *undo_data
+   if (undo_offset == redo_offset)
+     {
+       /* the same offsets are the same distances from the start of the body */
+-      return *suffix_length > 0;
++      return *suffix_length > 0 || log_tla_mut ("no_suffix_check");
+     }
+ 
+   /* the redo body before the tail ends at rest; the middle must lie in both bodies */
+   rest = redo_length - *suffix_length;
+   body_start = MAX (undo_offset, redo_offset);
+-  if (rest > undo_length || rest - body_start < LOG_DIFF_PROBE_MIN_LENGTH
+-      || rest - redo_offset > undo_length - undo_offset)
++  if (rest > undo_length
++      || rest - body_start < (log_tla_mut ("no_probe_min") ? (LOG_ZIP_SIZE_T) sizeof (UINT64) : LOG_DIFF_PROBE_MIN_LENGTH)
++      || rest - redo_offset > undo_length - undo_offset || log_tla_mut ("no_middle"))
+     {
+       return true;
+     }
+@@ -352,7 +353,7 @@ log_diff_recdes_split_lengths (LOG_ZIP_SIZE_T undo_length, const void *undo_data
+       same_offset += (memcmp (undo_p + pos, redo_p + pos, sizeof (UINT64)) == 0);
+       same_body += (memcmp (undo_p + undo_offset + (pos - redo_offset), redo_p + pos, sizeof (UINT64)) == 0);
+     }
+-  if (same_offset <= same_body)
++  if (same_offset < same_body || (same_offset == same_body && !log_tla_mut ("tie_middle")))
+     {
+       return true;
+     }

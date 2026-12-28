@@ -1,0 +1,10 @@
+RESULT: OK (cubrid server start trtcdcignores). exit=0
+RESULT: OK (cubrid server start trtcdcignores). exit=0
+RESULT: OK (cubrid server start trtcdcignores). exit=0
+flashback updates: 0
+RESULT: OK (cubrid server start trtcdcignores). exit=0
+RESULT: OK (cubrid server start trtcdcignores). exit=0
+recovery rows: SAME
+RESULT: OK (cubrid server stop trtcdcignores). exit=0
+MASTER: stopped 3210467 
+events: W=45 R.rcv=10 R.cdc=2 R.ha=0

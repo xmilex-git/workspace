@@ -1,0 +1,3 @@
+TLATRACE seq=0 a=Decide p=client expr=float prec=0 vnode=value vtype=integer hostok=0 dom=none res=1
+TLATRACE seq=1 a=Decide p=client expr=double prec=0 vnode=value vtype=bigint hostok=0 dom=none res=1
+TLATRACE seq=2 a=Decide p=client expr=float prec=0 vnode=value vtype=integer hostok=0 dom=none res=1

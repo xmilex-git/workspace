@@ -1,0 +1,22 @@
+[Task Id] is 0
+[TASK START] Current Time is Mon Dec 07 13:30:06 KST 2026, start MSG Id is null
+Test Category:shell
+The Number of Test Cases: 1 (macro skipped: 0, bug skipped: 0)
+[OK]:  cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_28349/cases/cbrd_28349.sh 60820 EnvId=local[local]
+cbrd_28349-1 : OK
+cbrd_28349-2 : OK
+cbrd_28349-3 : OK
+cbrd_28349-4 : OK
+cbrd_28349-5 : OK
+13:31:14----/home/cubrid-testcases-private-ex/shell/_06_issues/_26_2h/cbrd_28349/cases--- time=60
+
+
+============= PRINT SUMMARY ==================
+Test Category:shell
+Total Case:1
+Total Execution Case:1
+Total Success Case:1
+Total Fail Case:0
+Total Skip Case:0
+[TEST STOP] Current Time is Mon Dec 07 13:31:16 KST 2026
+Elapse Time:69736

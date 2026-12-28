@@ -1,0 +1,10 @@
+RESULT: OK (cubrid server start trmnorcvcheck). exit=0
+RESULT: OK (cubrid server start trmnorcvcheck). exit=0
+RESULT: OK (cubrid server start trmnorcvcheck). exit=0
+flashback updates: 10
+RESULT: OK (cubrid server start trmnorcvcheck). exit=0
+RESULT: OK (cubrid server start trmnorcvcheck). exit=0
+recovery rows: SAME
+RESULT: OK (cubrid server stop trmnorcvcheck). exit=0
+MASTER: stopped 2532273 
+events: W=45 R.rcv=20 R.cdc=10 R.ha=0

@@ -1,0 +1,46 @@
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+2 rows affected.  Committed.  
+
+In the command from line 5,
+
+ERROR: The constraint of the foreign key 'fksp' is invalid, due to value '1'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 8,
+
+ERROR: Update/Delete operations are restricted by the foreign key 'fksp'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+=== <Result of SELECT Command in Line 11> ===
+
+           id           up
+==========================
+            2         NULL
+            9            9
+           11            1
+
+3 rows selected.  Committed.  
+Execute OK.  Committed.  
+1 row affected.  Committed.  
+
+In the command from line 14,
+
+ERROR: Update/Delete operations are restricted by the foreign key 'fks3'.
+
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+1 row affected.  Committed.  
+
+=== <Result of SELECT Command in Line 19> ===
+
+           id           up            z
+=======================================
+            2            2            1
+
+1 row selected.  Committed.  

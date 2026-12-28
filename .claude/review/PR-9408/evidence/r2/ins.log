@@ -1,0 +1,14 @@
+dev-release | id > 380000 and n > ? * (10.0 / 110) | 550 | 459 ins/row | 11980
+dev-release | k < 9 and n > ? * (1.0 / 3) | 150 | 1357 ins/row | 21200
+dev-release | k < 9 and n > ? - 1.0 / 3 | 50 | 1369 ins/row | 21600
+dev-release | k < 9 and n > ? / 3.0 | 150 | 1370 ins/row | 21200
+dev-release | k < 9 and n > ? * 10 | 99999999999999999999999999999999999999 | 432 ins/row | 0
+dev-release | k < 9 and n > ? * 1.5 | 50 | 383 ins/row | 14000
+dev-release | n > ? * 1.5 | 50 | 2025 ins/row | 159600
+head-release | id > 380000 and n > ? * (10.0 / 110) | 550 | 204 ins/row | 11980
+head-release | k < 9 and n > ? * (1.0 / 3) | 150 | 260 ins/row | 21200
+head-release | k < 9 and n > ? - 1.0 / 3 | 50 | 252 ins/row | 21600
+head-release | k < 9 and n > ? / 3.0 | 150 | 275 ins/row | 21200
+head-release | k < 9 and n > ? * 10 | 99999999999999999999999999999999999999 | 263 ins/row | 0
+head-release | k < 9 and n > ? * 1.5 | 50 | 243 ins/row | 14000
+head-release | n > ? * 1.5 | 50 | 327 ins/row | 159600

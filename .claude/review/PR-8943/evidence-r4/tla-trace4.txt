@@ -1,0 +1,74 @@
+toolchain: /nix/store/mcnrlar201f0kiwhaz2d8pfxhbl6h3zb-tla-tools
+== /home/cubrid/dev/workspace/.claude/review/PR-8943/tla/archive-hold-r4 (run dir /home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297)
+PASS ArchiveHoldTrace.reject-nocopy-no36 expect=[pass] got=[pass] states=685/656 depth=631 21s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.reject-nocopy-no36.log
+PASS ArchiveHoldTrace.reject-rd-p13-early expect=[pass] got=[pass] states=288/279 depth=270 12s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.reject-rd-p13-early.log
+PASS ArchiveHoldTrace.reject-slot-early-wake expect=[pass] got=[pass] states=619/591 depth=565 30s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.reject-slot-early-wake.log
+PASS ArchiveHoldTrace.reject-slot-wake-kind expect=[pass] got=[pass] states=858/748 depth=649 54s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.reject-slot-wake-kind.log
+PASS ArchiveHoldTrace.reject-work-found0 expect=[pass] got=[pass] states=345/330 depth=319 14s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.reject-work-found0.log
+PASS ArchiveHoldTrace.reject-wr-p4-other expect=[pass] got=[pass] states=449/429 depth=410 25s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.reject-wr-p4-other.log
+PASS ArchiveHoldTrace.witness-trace-nocopy expect=[violation TraceNotDone] got=[violation TraceNotDone] states=1261/1198 depth=1147 224s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.witness-trace-nocopy.log
+PASS ArchiveHoldTrace.witness-trace-rd expect=[violation TraceNotDone] got=[violation TraceNotDone] states=2042/1575 depth=1136 380s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.witness-trace-rd.log
+PASS ArchiveHoldTrace.witness-trace-slot expect=[violation TraceNotDone] got=[violation TraceNotDone] states=8782/4560 depth=1540 1747s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.witness-trace-slot.log
+PASS ArchiveHoldTrace.witness-trace-work expect=[violation TraceNotDone] got=[violation TraceNotDone] states=634/505 depth=408 144s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.witness-trace-work.log
+PASS ArchiveHoldTrace.witness-trace-wr expect=[violation TraceNotDone] got=[violation TraceNotDone] states=2054/1500 depth=1039 845s log=/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/archive-hold-r4-20261209-115849-720297/ArchiveHoldTrace.witness-trace-wr.log
+  spec sha256:
+  4f14520cd492d551bb333267e77bb841fdce7e1dda02f456677c80955a71f83b  ArchiveHold.tla
+  f6910eb402315f2cfcf20553798db9007a9bb6c399167aaead5397de85a7dae8  ArchiveHoldInd.tla
+  1db68a95252a506971b83a4ed2b4cf67fd2d472336fdcd38f2b30e82fabe9c38  ArchiveHoldTrace.tla
+  ef962d79065a276360257d2cc7b66b3fb23c79c610e6bcfed0a0397f469d8cd1  ArchiveHoldTraceData.tla
+  8242324c9f85cc21cc8494805d9cb6a2d1c98cf5f91243037bd7e1deb78aaccb  ArchiveHold.cfg
+  a3aabcb3de6c5e91cae4239fe949845bf37f8fc821b4be636df93ebee7873dbe  ArchiveHold.fault-cut.cfg
+  a4aeff857ba9866ebed49889c3612b478f5af47904e9743fd3d1b0a88615b5e6  ArchiveHold.head-newcomer.cfg
+  09059eb360b11df45e888f275d50726da524e9ceb32f902fe199c4cf0d0e29a3  ArchiveHold.head-sess.cfg
+  909d02f69b764570009658f37837b6151f2ce000b67c522ed2ebd7df77f2e6d4  ArchiveHold.head-slot.cfg
+  f21d9dcbb1cc0942aee72be9ffa7578753daed326d22400ef930dd81f5f7d4a1  ArchiveHold.head-torn.cfg
+  34466d3845a21027558adce175f86f4af0910a1ee774fb1e0f5b01c00c5cfa4f  ArchiveHold.head-worker.cfg
+  97d914f85af9d532ed762ab369a0a96c453dd04d78d5ece2be0e3f031669c50c  ArchiveHold.interval.cfg
+  e19e74359d2c69538180b60cde7376e29a4b47d7fcf4ee0fd886bf9016abc0b0  ArchiveHold.kinds.cfg
+  6db94bb25f997c7e8157c0d65e5b2ce09feacf241727e04a8c5c512765931136  ArchiveHold.live-release.cfg
+  85a6e26d095da9c894bf999379082e47d603022a718d6783ef70413ce45ca77f  ArchiveHold.live.cfg
+  2d0b75fc9639058dc1f7618a9b0a7ccebdc6d4c1f4f9ef71f9d51a5a323d5513  ArchiveHold.mutant-always1435.cfg
+  0649739067286a4acb3772b5073fff2cd766d611ad67a5877c9500aefba4d728  ArchiveHold.mutant-base.cfg
+  757a620cef0694a4cb5e1b01aeb69de6a703d36da754a70d2b41ffcc75f082a2  ArchiveHold.mutant-nocid.cfg
+  16c0b6f2227489806b258fe9c32b4e80ca4e0692315dae4d71e5942bfef65967  ArchiveHold.mutant-nodedup.cfg
+  14c919b8c3f7c23bb771218dd57474dfa56064ec78d19bcbf30def5928a0d02c  ArchiveHold.mutant-noemit.cfg
+  75a835fb0b3b69b62e405e36939c6bfbbdd879d41d43695fda95b19b329d4e91  ArchiveHold.mutant-nogate.cfg
+  b33733367db5b9b6ce42651d9277907f9fe26aad0d37bd2493782f57e46e976c  ArchiveHold.mutant-nokeep.cfg
+  9149e5b4a05d9de66124b60b20806d1933b5c9340fa82687d8dec178be3987da  ArchiveHold.mutant-nolim.cfg
+  280146017c34a671eb42904fd2d6eeb20d94b5bd6596a72133d5ebc14e372b27  ArchiveHold.mutant-nomax.cfg
+  0ed922aac47b8a3adc46dc38c9034fa706537e728a5535ed16a3a14254945e59  ArchiveHold.mutant-noprec.cfg
+  723226c842826349572d6ec7fb174ead7aed720e3a53e1d654acd968dba22cdd  ArchiveHold.mutant-norecheck.cfg
+  21db08f168aaafd16feeaed381bbfc53bda4f04f8ed79972ba3c0b500632f539  ArchiveHold.mutant-nosesstrid.cfg
+  2357efa1bf12f68a067b9c500e69cf8da49ee49a412ac7c2c4c09ab4d58f46d8  ArchiveHold.mutant-noslot.cfg
+  119ae6735fc428ad07beb97db895b57680462db0f6edd97f4f324156d472d110  ArchiveHold.mutant-nostate.cfg
+  d7d94f03131e337a4c60a711d1cb29def9c660dbab4fdb0b7747a9ef42977d8e  ArchiveHold.mutant-notie-order.cfg
+  9e1a8e112041d291bd1d5ce045b77e35cfff3ac8c2126de69c52f944e8a2dbe8  ArchiveHold.mutant-notie.cfg
+  dcecda562f161623094d4d758994bad0803728d86e2edc9e65ebc7d92b7262f2  ArchiveHold.mutant-noworker.cfg
+  169ad834a26a083d75d778a7b9ba4bfc252432ce676fd79086cd93f26965c8e3  ArchiveHold.mutant-one.cfg
+  2796278974a21b510f5f64dd3c432546086051471e92e4b116b211642df17913  ArchiveHold.mutant-oneslot.cfg
+  85c1d3f408868d5b7e3d66335c9748afd20b56b1b29a83ab12e51fe145651edc  ArchiveHold.mutant-replonly.cfg
+  abada3c62809071b08e27985a30aa3a4d3e65c124238fb3e1f2d62d8fddbaa35  ArchiveHold.mutant-torn.cfg
+  3c669044b09708768c9ac4ee5d23ce1a85dbc2c1edd4dae39dffd8d16f6aa09f  ArchiveHold.mutant-unlocked34.cfg
+  2e4dd493796a9314ed2634f4225be7341687ebd888f7085a7febe365e9ecd932  ArchiveHold.nocopy.cfg
+  61cf660ecc8e4189746b17ed2816139ff4fe044cc87115f5b214a905c9350f48  ArchiveHold.nolimit.cfg
+  b96d3c260238190e22c6cb18248b7d5bbf6f4e6e58004aa606e5e8e95f2dbbc9  ArchiveHold.prep.cfg
+  fffb3a69410f0e611d04429def264fb90b3ce0337931ade21d0608fd581123be  ArchiveHold.scale-arv.cfg
+  21655002156a63955e1e659a9d138faefa79823cb10ee50e0e68b8c5c9e5a531  ArchiveHold.witness-abort-snap.cfg
+  a4fecf483c546040a16eeed6a879382f9d1888233845ecd7016ed37751211f1d  ArchiveHold.witness-abort-undo.cfg
+  ab1c81e23bc517b44dbae92cbebd07c62e0c03453e9a3c465a30e73324017c76  ArchiveHold.witness-lagskip.cfg
+  15d7f6ce544d3f046c1d37be32be1b586721a871438e1ca63207903f47749b0c  ArchiveHold.witness-precdrop.cfg
+  ebb93cfb61b99516911084c239235d3a8ed10bde38cb3155c530656455c959d4  ArchiveHold.witness-reader-later.cfg
+  501d6b607677a595cde51b1d07842ffd0a0b72a0df3d6d9661c01166130a2b98  ArchiveHoldInd.apalache-indinv.cfg
+  a032cd2d343c77c2eb1c510e340587aa1d91415d17af9fed24ff7891c1298244  ArchiveHoldTrace.reject-nocopy-no36.cfg
+  be27e153dfbc8941c7dd16f1c8bf7f7cb89db13cf9b7c4c4036d5e5e2443f4da  ArchiveHoldTrace.reject-rd-p13-early.cfg
+  d9fc789c3adc987043cee692f0a1e276588b0899b6eee595b55f7fbfa8c8dab7  ArchiveHoldTrace.reject-slot-early-wake.cfg
+  0ff72ade34c38108da9278d2869909c632bc5f8337484b027c8349cc99ffa2e4  ArchiveHoldTrace.reject-slot-wake-kind.cfg
+  6d92e76be8c2afc1eb45e01e2f1c0491864cb932d92691514314fb3670a5b5a3  ArchiveHoldTrace.reject-work-found0.cfg
+  4dd987efaf44100be4ad686b37d44cd828b3cabb85d2843c5c1a1dd189ab5c35  ArchiveHoldTrace.reject-wr-p4-other.cfg
+  d0335d865a06667952af82a0bec863ff6dd613a801b2e3b0d072a6ab6b3250d1  ArchiveHoldTrace.witness-trace-nocopy.cfg
+  b308808de76d410e2917777c443d9efb6612581f8f141276600d132d67c7a8cf  ArchiveHoldTrace.witness-trace-rd.cfg
+  662cac58d1b9d0b60e26f3e66d710c2004e074dd3d3d8450d2fa1f116969aebf  ArchiveHoldTrace.witness-trace-slot.cfg
+  53384fa06ee91f57228ce8285239b665b1efbdcb62b3ca80818af7e4b47f5acc  ArchiveHoldTrace.witness-trace-work.cfg
+  38424f79555bb1a970a3bf84d169e3b8fa6f020e38f2780b2ada0b97acd42765  ArchiveHoldTrace.witness-trace-wr.cfg
+  a0adacd5b9b0f8048e7dbafaccb9c2d5247978079acd7920af7e41cd6cfb9de0  MAP.md
+RESULT: PARTIAL (--only ArchiveHoldTrace*; 0 failed)

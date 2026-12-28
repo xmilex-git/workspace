@@ -1,0 +1,402 @@
+diff --git a/src/thread/thread_daemon.cpp b/src/thread/thread_daemon.cpp
+index 006e4d37d3..824f04062e 100644
+--- a/src/thread/thread_daemon.cpp
++++ b/src/thread/thread_daemon.cpp
+@@ -28,6 +28,7 @@
+ 
+ // cubrid headers
+ #include "perf.hpp"
++#include "tla_trace.hpp"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
+@@ -59,6 +60,10 @@ namespace cubthread
+     , m_stats (daemon::create_statset ())
+   {
+     // starts a thread to execute daemon::loop
++    if (m_name == "log-flush")
++      {
++	tla::g_waiter = &m_waiter;
++      }
+     m_thread = std::thread (daemon::loop_with_context, this, entry_manager_arg, exec, m_name.c_str ());
+   }
+ 
+@@ -91,6 +96,22 @@ namespace cubthread
+   {
+     // note: this must not be called concurrently
+ 
++    if (tla::mine (&m_waiter))
++      {
++	{
++	  TLA_STEP;
++	  if (m_looper.stop ())
++	    {
++	      return;
++	    }
++	  tla::emit ("a=S_stop");
++	}
++	wakeup ();
++	m_thread.join ();
++	TLA_STEP;
++	tla::emit ("a=S_join");
++	return;
++      }
+     if (m_looper.stop ())
+       {
+ 	// already stopped
+@@ -224,7 +245,18 @@ namespace cubthread
+ 
+     daemon_arg->register_stat_start ();
+ 
+-    while (!daemon_arg->m_looper.is_stopped ())
++    auto tla_stopped = [daemon_arg]
++    {
++      if (!tla::mine (&daemon_arg->m_waiter))
++	{
++	  return daemon_arg->m_looper.is_stopped ();
++	}
++      TLA_STEP;
++      bool stopped = daemon_arg->m_looper.is_stopped ();
++      tla::emit ("a=D_top stop=%d", stopped);
++      return stopped;
++    };
++    while (!tla_stopped ())
+       {
+ 	// execute task
+ 	exec_arg->execute (context);
+diff --git a/src/thread/thread_looper.cpp b/src/thread/thread_looper.cpp
+index 2d9ec7dba9..fa151c54fd 100644
+--- a/src/thread/thread_looper.cpp
++++ b/src/thread/thread_looper.cpp
+@@ -22,6 +22,7 @@
+ 
+ #include "thread_looper.hpp"
+ #include "thread_waiter.hpp"
++#include "tla_trace.hpp"
+ 
+ #include "perf.hpp"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+@@ -121,7 +122,20 @@ namespace cubthread
+   void
+   looper::put_to_sleep (waiter &waiter_arg)
+   {
+-    if (is_stopped ())
++    if (tla::mine (&waiter_arg))
++      {
++	bool stopped;
++	{
++	  TLA_STEP;
++	  stopped = m_stop;
++	  tla::emit ("a=D_pstop stop=%d", stopped);
++	}
++	if (stopped)
++	  {
++	    return;
++	  }
++      }
++    else if (is_stopped ())
+       {
+ 	// stopped; don't put to sleep
+ 	return;
+@@ -136,8 +150,35 @@ namespace cubthread
+ 
+     m_setup_period (is_timed_wait, period);
+ 
++    if (tla::mine (&waiter_arg))
++      {
++	static const int window_us = tla::env ("CUBRID_TLA_WINDOW_US");
++	usleep (window_us);
++      }
++
+     // stop () is followed by a wakeup, which is dropped unless the thread sleeps
+-    auto has_work = [this] { return is_stopped () || (m_has_work && m_has_work ()); };
++    bool tla_mine = tla::mine (&waiter_arg);
++    auto has_work = [this, tla_mine]
++    {
++      if (tla_mine)
++	{
++	  bool stopped;
++	  {
++	    TLA_STEP;
++	    stopped = m_stop;
++	    tla::emit ("a=D_hwstop stop=%d", stopped);
++	  }
++	  if (stopped && !tla::mutant ("no_stop_check"))
++	    {
++	      return true;
++	    }
++	  TLA_STEP;
++	  bool req = m_has_work && m_has_work ();
++	  tla::emit ("a=D_hwreq req=%d", req);
++	  return req && !tla::mutant ("no_recheck");
++	}
++      return is_stopped () || (m_has_work && m_has_work ());
++    };
+ 
+     if (is_timed_wait)
+       {
+diff --git a/src/thread/thread_waiter.cpp b/src/thread/thread_waiter.cpp
+index b57d4056f1..c78f4de437 100644
+--- a/src/thread/thread_waiter.cpp
++++ b/src/thread/thread_waiter.cpp
+@@ -24,11 +24,56 @@
+ #include "perf.hpp"
+ 
+ #include <cassert>
++#include <cstdarg>
++#include "tla_trace.hpp"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
+ // todo: fix time unit
+ 
++namespace tla
++{
++  std::mutex g_lock;
++  std::atomic<void *> g_waiter { nullptr };
++  thread_local bool t_commit = false;
++  static FILE *g_file = nullptr;
++  static bool g_opened = false;
++  static long g_seq = 0;
++  void emit (const char *fmt, ...)	/* under g_lock */
++  {
++    if (!g_opened)
++      {
++	const char *path = getenv ("CUBRID_TLA_TRACE");
++	g_opened = true;
++	g_file = path != nullptr ? fopen (path, "w") : nullptr;
++	if (g_file != nullptr)
++	  {
++	    setvbuf (g_file, nullptr, _IOLBF, 4096);
++	  }
++      }
++    if (g_file == nullptr)
++      {
++	return;
++      }
++    fprintf (g_file, "TLATRACE seq=%ld p=%s%ld ", ++g_seq, t_commit ? "c" : "x", (long) syscall (SYS_gettid));
++    va_list ap;
++    va_start (ap, fmt);
++    vfprintf (g_file, fmt, ap);
++    va_end (ap);
++    fputc ('\n', g_file);
++  }
++  int env (const char *name)
++  {
++    const char *v = getenv (name);
++    return v != nullptr ? atoi (v) : 0;
++  }
++  bool mutant (const char *name)
++  {
++    static const char *m = getenv ("CUBRID_TLA_MUTANT");
++    return m != nullptr && strcmp (m, name) == 0;
++  }
++}
++
+ namespace cubthread
+ {
+   //////////////////////////////////////////////////////////////////////////
+@@ -78,6 +123,35 @@ namespace cubthread
+   {
+     m_wakeup_calls.increment ();
+ 
++    if (tla::mine (this))
++      {
++	bool asleep;
++	{
++	  TLA_STEP;
++	  asleep = m_status == SLEEPING;
++	  tla::emit ("a=K_read asleep=%d", asleep);
++	}
++	if (asleep)
++	  {
++	    std::unique_lock<std::mutex> tla_lock (m_mutex);
++	    {
++	      TLA_STEP;
++	      asleep = m_status == SLEEPING;
++	      if (asleep)
++		{
++		  awake ();
++		}
++	      tla::emit ("a=K_awake woke=%d", asleep);
++	    }
++	    tla_lock.unlock ();
++	    if (asleep)
++	      {
++		m_condvar.notify_one ();
++	      }
++	  }
++	return;
++      }
++
+     // early out if not sleeping
+     if (m_status != SLEEPING)
+       {
+@@ -111,6 +185,16 @@ namespace cubthread
+   {
+     assert (m_status == RUNNING);
+ 
++    if (tla::mine (this))
++      {
++	{
++	  TLA_STEP;
++	  m_status = SLEEPING;
++	  tla::emit ("a=D_goto");
++	}
++	static const int hold_us = tla::env ("CUBRID_TLA_HOLD_US");
++	usleep (hold_us);
++      }
+     m_status = SLEEPING;
+ 
+     // for statistics
+@@ -135,6 +219,12 @@ namespace cubthread
+   {
+     assert (m_status == AWAKENING || m_status == SLEEPING);
+ 
++    if (tla::mine (this))
++      {
++	TLA_STEP;
++	tla::emit ("a=D_run awakened=%d", m_status == AWAKENING);
++	m_status = RUNNING;
++      }
+     m_status = RUNNING;
+ 
+     // for statistics
+diff --git a/src/transaction/log_manager.c b/src/transaction/log_manager.c
+index caea87df16..a3545dfa51 100644
+--- a/src/transaction/log_manager.c
++++ b/src/transaction/log_manager.c
+@@ -111,6 +111,7 @@
+ #include "dbtype.h"
+ #include "cnv.h"
+ #include "flashback.h"
++#include "tla_trace.hpp"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
+@@ -11230,7 +11231,13 @@ log_get_log_group_commit_interval (bool & is_timed_wait, cubthread::delta_time &
+   is_timed_wait = true;
+ 
+ #if defined (SERVER_MODE)
+-  if (log_Flush_has_been_requested)
++  bool tla_req;
++  {
++    TLA_STEP;
++    tla_req = log_Flush_has_been_requested;
++    tla::emit ("a=D_setup req=%d", tla_req);
++  }
++  if (tla_req)
+     {
+       period = std::chrono::milliseconds (0);
+       return;
+@@ -11318,7 +11325,11 @@ log_wakeup_log_flush_daemon ()
+   if (log_is_log_flush_daemon_available ())
+     {
+ #if defined (SERVER_MODE)
+-      log_Flush_has_been_requested = true;
++      {
++	TLA_STEP;
++	log_Flush_has_been_requested = true;
++	tla::emit ("a=K_req");
++      }
+       log_Flush_daemon->wakeup ();
+ #endif /* SERVER_MODE */
+     }
+@@ -11557,7 +11568,11 @@ log_release_commit_waiters (bool synced)
+   pthread_mutex_lock (&log_Gl.group_commit_info.gc_mutex);
+   cublog::commit_batch.on_broadcast (synced);
+   pthread_cond_broadcast (&log_Gl.group_commit_info.gc_cond);
+-  log_Flush_has_been_requested = false;
++  {
++    TLA_STEP;
++    log_Flush_has_been_requested = false;
++    tla::emit ("a=D_bc");
++  }
+   pthread_mutex_unlock (&log_Gl.group_commit_info.gc_mutex);
+ }
+ 
+@@ -11567,7 +11582,15 @@ log_flush_execute (cubthread::entry & thread_ref)
+   unsigned long sync_count;
+   bool synced;
+ 
+-  if (!BO_IS_SERVER_RESTARTED () || !log_Flush_has_been_requested)
++  bool tla_go;
++  {
++    TLA_STEP;
++    bool up = BO_IS_SERVER_RESTARTED ();
++    bool req = log_Flush_has_been_requested;
++    tla_go = up && req;
++    tla::emit ("a=D_exec up=%d req=%d", up, req);
++  }
++  if (!tla_go)
+     {
+       return;
+     }
+diff --git a/src/transaction/log_page_buffer.c b/src/transaction/log_page_buffer.c
+index 849bba3947..f119b6ce7c 100644
+--- a/src/transaction/log_page_buffer.c
++++ b/src/transaction/log_page_buffer.c
+@@ -113,6 +113,7 @@
+ #include "flashback.h"
+ #include "system_metadata_version.h"
+ #include "fault_injection.h"
++#include "tla_trace.hpp"
+ // XXX: SHOULD BE THE LAST INCLUDE HEADER
+ #include "memory_wrapper.hpp"
+ 
+@@ -4253,14 +4254,28 @@ logpb_flush_pages (THREAD_ENTRY * thread_p, LOG_LSA * flush_lsa)
+ 
+       tdes = logpb_note_commit_batch_wait (thread_p, flush_lsa);
+ 
+-      while (logpb_need_wal (flush_lsa))
++      tla::t_commit = true;
++      {
++	TLA_STEP;
++	tla::emit ("a=C_begin");
++      }
++      /* *INDENT-OFF* */
++      auto tla_need = [&] (const char *where)
++      {
++	TLA_STEP;
++	bool need = logpb_need_wal (flush_lsa);
++	tla::emit ("a=%s need=%d", where, need);
++	return need;
++      };
++      /* *INDENT-ON* */
++      while (tla_need ("C_while"))
+ 	{
+ 	  gettimeofday (&start_time, NULL);
+ 	  (void) timeval_add_msec (&tmp_timeval, &start_time, max_wait_time_in_msec);
+ 	  (void) timeval_to_timespec (&to, &tmp_timeval);
+ 
+ 	  rv = pthread_mutex_lock (&group_commit_info->gc_mutex);
+-	  if (!logpb_need_wal (flush_lsa))
++	  if (!tla_need ("C_check"))
+ 	    {
+ 	      pthread_mutex_unlock (&group_commit_info->gc_mutex);
+ 	      /* a flush ended the wait before a broadcast did */
+@@ -4273,7 +4288,15 @@ logpb_flush_pages (THREAD_ENTRY * thread_p, LOG_LSA * flush_lsa)
+ 	      log_wakeup_log_flush_daemon ();
+ 	    }
+ 	  slept_epoch = cublog::commit_batch.epoch ();
+-	  (void) pthread_cond_timedwait (&group_commit_info->gc_cond, &group_commit_info->gc_mutex, &to);
++	  {
++	    TLA_STEP;
++	    tla::emit ("a=C_wait");
++	  }
++	  rv = pthread_cond_timedwait (&group_commit_info->gc_cond, &group_commit_info->gc_mutex, &to);
++	  {
++	    TLA_STEP;
++	    tla::emit ("a=C_woke timeout=%d", rv != 0);
++	  }
+ 	  if (tdes != NULL)
+ 	    {
+ 	      /* only a broadcast moves the epoch, under gc_mutex: a timeout or a spurious wakeup leaves it as it was */
+@@ -4284,6 +4307,7 @@ logpb_flush_pages (THREAD_ENTRY * thread_p, LOG_LSA * flush_lsa)
+ 
+ 	  need_wakeup_LFT = true;
+ 	}
++      tla::t_commit = false;
+ 
+       if (tdes != NULL)
+ 	{

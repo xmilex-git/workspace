@@ -1,0 +1,7 @@
+base-release | select v from h16 where id = ? | instr/exec=70485 last=0 ms=371
+base-release | update h16 set v = v + 1 where id = ? | instr/exec=452470 last= ms=6649
+base-release | select /*+ no_subquery_cache */ sum((select v from h64 where h64.id = o.id)) from o | instr/exec=1421591299 last=0 ms=2509
+base-release | insert into tn9 (id, v) values (1, 1) on duplicate key update v = (select max(v) from h16 where id = 3) | instr/exec=340337 last= ms=4034
+base-release | select v from h16 where id = ? | instr/exec=70555 last=0 ms=365
+base-release | update h16 set v = v + 1 where id = ? | instr/exec=464304 last= ms=7047
+base-release | select /*+ no_subquery_cache */ sum((select v from h64 where h64.id = o.id)) from o | instr/exec=1422720405 last=0 ms=4517
