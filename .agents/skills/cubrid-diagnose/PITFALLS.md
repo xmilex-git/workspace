@@ -275,3 +275,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P51 — a cancel was lost at a place that the list of the clears did not have
 - Case (2026-12-27, PR 9574 / CBRD-29448): the list of the places that clear `tdes->interrupt` came from a search for `logtb_set_tran_index_interrupt`. Its wrapper `xlogtb_set_interrupt (thread_p, false)` in `qexec_execute_query ()` was not in it. The TLA+ model had the same gap and passed. After the correction of the two listed places, 3 of 5 cancels on release still did not end. A `watch -l` on the flag showed the third place in its first run.
 - Source: scripts watch.sh and cancel.sh of patches/px-cancel-scripts
+
+### P52 — a timing script waited 40 minutes for its own `cubrid statdump`
+- Case (2026-12-28, review of PR 9517): the script started `cubrid statdump -i 1 &`, and ended it with `kill -INT` and `wait`. The first row came after 2 s, then nothing. The job held a test lane and a bench-env until the orchestrator asked. The servers and csql were idle; the statdump slept in its interval with SIGINT ignored.
+- Source: the process tree (`do_wait` over `hrtimer_nanosleep`)

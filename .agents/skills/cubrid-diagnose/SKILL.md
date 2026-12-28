@@ -102,6 +102,8 @@ description: CUBRID companion to diagnosing-bugs — where to run a probe (SA vs
 - Start gdb by its plain name, never the binary of the distribution. The name is a link to `scripts/gdb-safe`, which limits memory (`GDB_MEM_GB`, 16) and time (`GDB_TIMEOUT`, 600 s). Set no breakpoint in `memoize.cpp`: gdb never finishes with its debug information. (P47)
 - **To time a cancel**, send `KILL QUERY <tran index>` from a second csql and measure until the first client has its error and the server uses no CPU. The end of a client that got `^C` proves nothing. Take the index from `cubrid tranlist -s` as a bare number. (P50)
 - **To list the places that change a flag**, first list every function and every assignment that writes the field. Then list the callers of each function. A search for one function name misses its wrappers. Confirm the list with a gdb `watch -l` on the field in a failing run. (P51)
+- **In a script, end a background job with `kill` (TERM), never with `kill -INT`.** The script starts it with SIGINT ignored, so the `wait`
+  after it does not end. Put `timeout` around each turn of a script. (P52)
 - **Match a core by the pid that you own**, never by time and name. (P13)
   - Start csql with `&` and keep `$!`. `$!` of a `timeout` command is not the pid of csql.
   - Take the `cub_server` pid from `/proc/<pid>/exe` before the probe.
