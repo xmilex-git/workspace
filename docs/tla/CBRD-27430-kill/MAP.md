@@ -31,6 +31,10 @@ statement that sleeps its whole time.
 | C4 | `NoRetrySlamAfterObservedReuse` | safety | Once `xlogtb_kill_tran_index` has signaled a transaction, if a `TR_TABLE_CS` snapshot observes a different occupant (different `client_id`, or different `trid` when `target_client_id < 0`), it never calls `logtb_slam_transaction` again and finishes with `killed`. | `b7ec9cc997` (`cbrd_27299`) |
 | C5 | `StopWhenSlotEmptyAfterSignal` | safety | Once `xlogtb_kill_tran_index` has signaled a transaction, if a snapshot observes an empty slot it finishes with `killed` rather than `not_found`. | `b7ec9cc997` `log_tran_table.c` |
 | C6 | `MismatchBeforeSignalErrors` | safety | Before signaling, a user/host/pid mismatch never calls `logtb_slam_transaction` and returns `ER_CSS_KILL_DOES_NOTMATCH`. | `b7ec9cc997` `log_tran_table.c` |
+| C7 | `LimitKilledIsShut` | safety | When the kill for `runtime_memory_limit` returns and it found the connection of the session open, the read side of the session's socket is shut. | CBRD-28848 `css_shutdown_conn_for_rtmem_limit` ("closes the connection"); workspace #754 |
+| C8 | `InnocentNotHit` | safety | The kill interrupts no transaction of another session, also when that session took the transaction index that the killed one gave back. | comment of `css_shutdown_conn_for_rtmem_limit` ("so a reused tran_index is never hit") |
+| C9 | `LimitKilledSeesInterrupt`, `LimitKilledNotAsleep` | safety | When the kill returns, the request it found has the interrupt before it, took it or ended; if it is suspended, it was woken. | as C1 and C2 |
+| C10 | `KilledSessionFreed` | liveness | A session chosen by the kill ends, and the session daemon frees it. Its account is at 0 then. | `session_remove_expired_sessions` with `force_destroy` |
 
 Not claimed:
 
@@ -86,6 +90,30 @@ The other sites of the predicate are written by one thread about itself and carr
 `lt:3035` (the PL session hook of the thread that raises an interrupt), `session.c:3005` (the expired-session
 error), `session.c:4175` (the PL session interrupt of a session's end).
 
+### `LimitKill`
+
+`se` is `src/session/session.c`, `ds` `src/connection/driver_session.cpp`; the other names are those of the table above. The
+places are those of the merge of develop into `cas-merge` (workspace #754).
+
+| Model step / variable | Code site | One step because |
+|---|---|---|
+| `anchor` | `cs` the exclusive access of `css_Active_conn_anchor` | the critical section itself |
+| `Choose`, `force` | `se` `session_kill_for_rtmem_limit`: `force_destroy = true` | under the mutex of the session |
+| `KLock` | `cs` `css_shutdown_conn_for_rtmem_limit`, `css_shutdown_conn_by_tran_index`: the search and `CONN_CLOSING` | under the anchor lock |
+| `KShut`, `shut` | `ad` `registry_shutdown_session` | one system call under `registry_mutex` |
+| `KRaise`, `intr` | `lt` `logtb_set_tran_index_interrupt` | the atomic store; it takes the index only, whoever has it |
+| `KUnlock`, `KWake`, `resumed` | `cs` `css_wake_session_of_tran` after the lock is released | it only wakes: the status check and the signal are under the entry lock |
+| `Read`, `Suspend`, `Woken`, `WaitOver`, `Take`, `Reply`, `Eof` | as in `KillWake` | as in `KillWake` |
+| `Leave` | the driver closes its socket | the environment |
+| `Mark`, `conn` | `ds` the end of `driver_session_run` and `tool_session_end`, before `boot_unregister_client`: `css_begin_session_conn_end` | under the anchor lock |
+| `Release`, `idx` | `bs` `xboot_unregister_client` → `logtb_release_tran_index` | under `TR_TABLE_CS`; it clears the interrupt |
+| `FreeConn` | `cs` `css_free_conn` | under the anchor lock |
+| `Reuse` | `lt` `logtb_assign_tran_index` for another client | under `TR_TABLE_CS` |
+| `Remove`, `freed` | `se` `session_remove_expired_sessions` → `session_state_uninit` | the daemon alone, with `ref_count = 0` |
+
+`CBRD-28848-session-lifecycle` starts at `session_state_uninit`, which `Remove` stands for. The kill adds no owner of session
+state and no way into that function, so its claims C1 to C4 hold as they are.
+
 ## Fault table
 
 | Fault | Verdict |
@@ -117,6 +145,12 @@ Environment assumptions: none. No liveness claim, so no fairness.
 | `KillRetry.mutant-pid-only` | pre-fix `b7ec9cc997`: retry checks only user/host/pid, ignoring `client_id`/`trid` | `NoRetrySlamAfterObservedReuse` (C4) |
 | `KillRetry.mutant-no-signal-empty-ok` | returns `not_found` when slot is empty even after `signaled` | `StopWhenSlotEmptyAfterSignal` (C5) |
 | `KillRetry.mutant-mismatch-slams` | slams on initial user/host/pid mismatch instead of returning error | `MismatchBeforeSignalErrors` (C6) |
+| `LimitKill.mutant-no-session-branch` | the function as develop has it: the shutdown goes to a connection worker, which a session does not have | `LimitKilledIsShut` (C7) |
+| `LimitKill.mutant-no-session-branch-live` | the same: an idle session stays with its memory | `KilledSessionFreed` (C10) |
+| `LimitKill.mutant-raise-after-unlock` | the interrupt after the anchor lock is released, as `css_wake_session_of_tran` did | `InnocentNotHit` (C8) |
+| `LimitKill.mutant-count-raise` | the same, only when a thread of the client was counted before (`net_server_wakeup_workers`) | `InnocentNotHit` (C8) |
+| `LimitKill.mutant-end-keeps-open` | the session gives its index back while its connection is still open in the list | `InnocentNotHit` (C8) |
+| `LimitKill.mutant-no-wake` | no wake after the interrupt | `LimitKilledNotAsleep` (C9) |
 
 ## Witnesses
 
@@ -128,10 +162,13 @@ Environment assumptions: none. No liveness claim, so no fairness.
 | `witness-eof` | the session read its end of file |
 | `witness-abort-waited` | the aborter counted the session thread and did not abort |
 | `witness-served-after-shut` | a request sent after the shutdown is served |
+| `LimitKill.witness-freed` | the killed session was freed |
+| `LimitKill.witness-reused` | another session had the index before the killer woke anybody |
+| `LimitKill.witness-woken` | the killed request was suspended and woken |
 
 ## Dead expressions
 
-None: `tla-check` lists no expression TLC left unevaluated over the cfgs of the directory.
+`KillWake`, `KillRetry`: none. `LimitKill`: the branches that only a mutant takes, explained at their lines.
 
 ## Path tests
 
@@ -169,7 +206,19 @@ Items: one per `witness-*` cfg (6), `mutant-*` cfg (6) and `witness-trace-*` cfg
 `MaxReq = 2` (the driver's requests), scale `MaxReq = 3`; one session, one killer, one aborter. Apalache checks
 `IndInv` for `MaxReq \in 1..4`, both values of `WithAbort`, `Mutant = "none"`.
 
+`LimitKill`: `MaxReq = 2`, scale 3, liveness 1; one killed session, one innocent, one killer. Apalache checks `IndInv` for `MaxReq
+\in 1..4`. The liveness claim needs weak fairness of the session's own steps, the killer and the daemon. The end of a wait by itself
+(`WaitOver`) has none.
+
+trace-exempt for `LimitKill`: the model came before the engine change. Workspace #754 has the runs of the change: a session over the limit
+that is idle, runs statements, or waits for a row lock, beside an innocent one.
+
 ## Result
+
+2026-12-29: `tools/tla/tla-check --final docs/tla/CBRD-27430-kill` → `RESULT: OK`, 47 cfgs, 0 failed, run dir
+`.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261229-190950-2127451`. `LimitKill` has 13 of them: 6 mutants rejected, 3 witnesses
+reached, `IndInv` inductive (Apalache, `MaxReq` 1..4). TLAPS 요청 없음. Engine: `cas-merge` `ada95fd52e`.
+
 
 2026-12-10: `tools/tla/tla-check docs/tla/CBRD-27430-kill` → `RESULT: OK`, 24 cfgs, 0 failed, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261210-100658-2880329` (the run after `KWake2` was given the wake
