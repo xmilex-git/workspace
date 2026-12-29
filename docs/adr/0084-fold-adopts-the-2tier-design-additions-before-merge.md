@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (일부는 PR 7837 머지 뒤 ADR 0109가 대체)
 date: 2026-12-07
 supersedes: 0060 (결정 3), 0064, 0075 (결정 3)
 ---

@@ -376,6 +376,14 @@ _Avoid_: 락 그룹(락 호환성 예외로 오해), 세션 레지스트리(트�
 
 ### CAS 통합 (지도: xmilex-git/workspace#112)
 
+**서버 공용 스키마 캐시 (shared schema cache)**:
+모든 세션이 함께 쓰는, 서버에 하나뿐인 테이블 정보다(CBRD-29537, ADR 0109). 세션 워크스페이스를 대신한다. 스키마 락이 보호하고, 행은 담지 않는다.
+_Avoid_: 공유 워크스페이스(행과 세션 상태까지 공유하는 것으로 읽힌다)
+
+**실행 영역 (execution memory)**:
+계획을 실행하는 동안에만 있는, 실행마다 따로인 메모리다(CBRD-29538, ADR 0109). 읽는 위치, 중간 결과, 집계 값처럼 바뀌는 것이 여기 있고, 계획에는 바뀌지 않는 것만 남는다.
+_Avoid_: 계획 사본(clone: 바뀌지 않는 부분까지 복사한 것)
+
 **커넥션 프런트 (connection front)**:
 CAS 통합 아키텍처(#112)에서 브로커 마스터의 축소된 새 역할 — accept·접속 선별·IP ACL·admission control(잡큐)을 수행한 뒤 클라이언트 fd를 CAS 대신 로컬 cub_server에 핸드오프하고 데이터 경로에서 빠지는 접속 시점 전용 계층(#116 D1). 브로커 호스트 = DB 호스트가 강제되며(핸드오프는 로컬만), 질의당 왕복은 jdbc→server 1-hop이다.
 _Avoid_: 브로커 제거(폐기된 초기 목적지 — 마스터는 존치한다), 프록시/중계(Linux에서 바이트를 중계하지 않는다), CAS(프로토콜 처리·SQL 실행 주체가 아니다)
@@ -409,7 +417,7 @@ _Avoid_: 2.17배를 폴드 효과로 서술, 독립 최적화를 폴드 필요�
 _Avoid_: ADR 0048을 현재 폴드 규칙으로 서술, 폴드 `REVOKE`가 `SCH_M_LOCK`을 잡는다는 서술
 
 **native METHOD 거절 (native method refusal)**:
-폴드 서버(SERVER_MODE)가 클래스의 사용자 정의 native C METHOD를 `sm_dynamic_link_class`에서 METHOD 파일을 적재하기 전에 `ER_SM_DYNAMIC_LINK_PROBLEMS`(-237)로 거절하는 규칙(ADR 0049). 내장(static) 메서드와 Java·PL/CSQL 루틴은 해당 없다. CS/SA는 바뀌지 않는다.
+(바뀜: ADR 0109 — CBRD-29540이 C 메서드를 되살린다. 아래는 PR 7837의 상태다.) 폴드 서버(SERVER_MODE)가 클래스의 사용자 정의 native C METHOD를 `sm_dynamic_link_class`에서 METHOD 파일을 적재하기 전에 `ER_SM_DYNAMIC_LINK_PROBLEMS`(-237)로 거절하는 규칙(ADR 0049). 내장(static) 메서드와 Java·PL/CSQL 루틴은 해당 없다. CS/SA는 바뀌지 않는다.
 _Avoid_: "METHOD 미지원"(내장 메서드와 PL 루틴은 지원된다)
 
 **client 절반 AREA abort (client-half AREA abort)**:
@@ -453,7 +461,7 @@ CAS 통합 뒤 `copylogdb`·`applylogdb` 프로세스가 하던 일을 그 노�
 _Avoid_: HA 데몬(옮긴 뒤의 것을 가리킬 때), HA 프로세스
 
 **로그 수신기 (log receiver)**:
-peer 서버에서 로그 페이지를 받아 이 호스트의 사본 로그에 쓰는 HA 스레드 묶음이다. `copylogdb`가 하던 일이며 사본 로그의 위치와 형식은 그대로다. peer 서버에는 폴드 세션 하나로 붙는다. 이 노드의 서버가 떠 있지 않으면 수신기도 없다.
+(바뀜: ADR 0109 — CBRD-29535가 끝나면 서버 밖의 프로세스가 되고, 이 노드의 서버가 꺼져 있어도 로그를 받는다. 아래는 PR 7837의 상태다.) peer 서버에서 로그 페이지를 받아 이 호스트의 사본 로그에 쓰는 HA 스레드 묶음이다. `copylogdb`가 하던 일이며 사본 로그의 위치와 형식은 그대로다. peer 서버에는 폴드 세션 하나로 붙는다. 이 노드의 서버가 떠 있지 않으면 수신기도 없다.
 _Avoid_: 로그 복사기, copylogdb 스레드
 
 **로그 적용기 (log applier)**:

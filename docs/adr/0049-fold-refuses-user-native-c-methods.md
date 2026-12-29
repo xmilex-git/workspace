@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0109 (CBRD-29540이 끝나면 C 메서드가 다시 동작한다; PR 7837에는 그대로 적용)
 date: 2026-11-08
 ---
 
