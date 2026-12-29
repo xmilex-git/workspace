@@ -82,7 +82,7 @@ Do all steps at each invocation. A step does not change a part that is already a
    decisions mode that is `reopen-with-channel.sh`.
 4. Ask for the one read of GitHub and JIRA: `$M catch-up`. It finds what no mail brings:
    승인 대기, a TC PR without a mail, and what came while the mailbox was out of reach. What it finds comes as `[notify]` lines.
-5. Send to each live session of `hc ls --label orch=session` except `notifier`:
+5. Send to each live session of `hc ls --label orch=session` except `notifier` and the routes in the file `paused` (the user talks to some of them):
    `오케스트레이터 재시작: 상태 한 줄과 미해결 확인 요청을 이번 턴의 마지막 보고로 다시 쓰고 SendMessage로도 보내라.`
 6. Start the watcher (P42).
 7. Read auto-memory `orchestrate-pending.md`. Before you call an item open, read its tracker. Correct a stale line first. (P21)
