@@ -1,6 +1,6 @@
 ---
 name: grill-with-tla
-description: A relentless interview to sharpen a CUBRID design, in which every decision is written into a TLA+ model that TLC and Apalache check before the next round (TLAPS proves it only on an explicit request), the glossary and ADRs are written as we go, and the CBRD issue is re-drafted from the verified spec. For a design that touches concurrency (ADR 0082; other designs go to grill-with-docs). Use when the user wants a CUBRID design, ticket or fix direction grilled against a TLA+ model ("TLA+로 grill", "설계를 TLA로 따져보자", "grill-with-tla").
+description: A relentless interview to sharpen a CUBRID design, in which every decision is written into a TLA+ model that TLC and Apalache check one time at the end (TLAPS proves it only on an explicit request), the glossary and ADRs are written as we go, and the CBRD issue is re-drafted from the verified spec. For a design that touches concurrency (ADR 0082; other designs go to grill-with-docs). Use when the user wants a CUBRID design, ticket or fix direction grilled against a TLA+ model ("TLA+로 grill", "설계를 TLA로 따져보자", "grill-with-tla").
 ---
 
 Call the Skill tool for "grilling", "domain-modeling" and "cubrid-tla". Run them as one loop over one spec directory, `docs/tla/<CBRD-key or slug>/`. `(P<n>)` points to the run in `PITFALLS.md`.
@@ -8,8 +8,8 @@ Call the Skill tool for "grilling", "domain-modeling" and "cubrid-tla". Run them
 ## The loop
 
 - **The model holds the decisions.** Write a settled decision into the spec in the same round: an action, a guard, a claim row in MAP.md. An open decision is a constant or a nondeterministic choice, so TLC explores each option.
-- **Facts come from TLC, not from the user.** Before each round, run `tools/tla/tla-check` on the directory (without `--final`). Strike an option that violates a locked claim, and cite its counterexample. A recommended answer names the cfg that supports it.
-- **A counterexample becomes a question.** When the correct variant fails, ask in the next round for the decision that the trace shows. Give the trace in Korean as numbered steps with `file:function` or SQL. Correct an error of the model without a question.
+- **No checker runs between the rounds** (`cubrid-engine-dev`, ADR 0111). Before each round, walk each option through the model by hand: name the step order that would violate a locked claim, and strike the option when you find one. Write what you assume into MAP.md with its check (the cfg). Say in the round that TLC did not run.
+- **The end runs the checker.** When no question is open, run `tools/tla/tla-check --final` one time and correct errors of the model without a question. When the correct variant fails, one more round asks for the decision that the trace shows. Give the trace in Korean as numbered steps with `file:function` or SQL.
 - **Claims belong to the user.** Ask before you add, drop or weaken a claim, or add a fairness or environment assumption (cubrid-tla P7). Never change one to get a pass.
 - **Terms** of actions and variables are those of GLOSSARY.md. Write a term that the model makes precise into GLOSSARY.md at once.
 - **An ADR** cites the spec directory, the claim that it settles, and the `RESULT: OK` run.

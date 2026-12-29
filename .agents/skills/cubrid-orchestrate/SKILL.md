@@ -172,7 +172,7 @@ tell the user. If the action is a slash command, send only the command. (P5)
 - **Look at each live session** when a report or a notification arrives: is the step that runs the one that the result needs now? If it
   has no progress or repeats a run, send the shortest way to the answer, not only a warning. (P58)
 - If a live session already works on the PR, give the new session one of two roles in the block. The verifying session
-  builds, tests, measures and pushes. A code-only session reads, designs, and writes code with `-fsyntax-only`; it hands over
+  builds, tests, measures and pushes. A code-only session reads, designs and writes code; it hands over
   its commits and a `verify.md`, and closes. (P56)
 - Heavy work of all sessions goes through `tools/heavy/heavy`. Read `heavy status` at each report. If a lane is idle while
   work waits, start the next job. If our own CPU use is too high, stop work that no decision waits for. The load average
@@ -186,6 +186,8 @@ tell the user. If the action is a slash command, send only the command. (P5)
 
 ## Answering a work session
 
+- **`최종 검토 준비`** (`cubrid-engine-dev`): read the whole diff and the assumptions of the commits. Look for the case that breaks the change. Send
+  what is wrong, or the go for the final check with the lanes and the order of the runs. Without your go, a session compiles and runs nothing.
 - Read `principles.md` first. If the rules, the ticket, the ADRs or an earlier decision of the user give the answer, answer.
 - If they do not and the question is technical, decide it yourself. Report the decision with its reason.
 - Ask the user only for an owner decision: a merge, an assignment or a request to other persons, the product direction. Give

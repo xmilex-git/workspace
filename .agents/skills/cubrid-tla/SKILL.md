@@ -44,7 +44,9 @@ This file is the full route. `(P<n>)` points to the run in `PITFALLS.md`. Read a
 - Never raise `TLA_JVM_SLOTS` and never go around `tools/tla/jvm-slot`: the memory is shared with other containers. (P104)
 - Change `tla-check` by a new file and a rename. (P18) After a change of `tools/tla/` or this skill, run `just tla-selftest`.
 
-**While you iterate**, run only the cfgs that the change touches. (P76)
+**When it runs**: one time, in the final check of the work that the model serves (`cubrid-engine-dev`, ADR 0111). Before that, write and correct the spec, its cfgs and MAP.md, and walk the mutants by hand. Steps 5 to 8 run in the final check.
+
+**While you correct the model in the final check**, run only the cfgs that the change touches. (P76)
 - The record is the last `RESULT: OK` of the whole directory, plus a `--only '<Module>*'` run with 0 failed for each module that you edited after it. Start that run after the last edit. Name both run dirs in `## Result` of MAP.md.
 - Run the whole directory again only when another module EXTENDS or INSTANCEs the edited one, or when `tools/tla/` changed.
 - A comparison cfg (an option that the user did not pick) lists only the invariants of the claims, never IndInv.
@@ -146,7 +148,7 @@ Answer each row in the fault table of MAP.md: modeled, or not applicable with th
 
 ### 5. Check, then hunt
 
-Run `tools/tla/tla-check <dir>` while you iterate, and `--final` one time before landing. A pass is suspect until the model fails on demand. Each attack adds a cfg that passes, or gives a finding:
+In the final check, run `tools/tla/tla-check <dir>` until it passes, then `--final` one time. A pass is suspect until the model fails on demand. Each attack adds a cfg that passes, or gives a finding:
 
 1. **Mutation.** Add a mutant for each guard, ordering, latch hold and check of the mapped code. When a removal violates nothing, add the missing property, or report that the guard is not necessary. When a second code site restores the property, the mutant removes both, and MAP.md names the second site at `file:line`. (P74)
 2. **Dead expressions.** Explain each one in `<Module>.tla` with `\* dead-ok: <reason>` on that line or directly above it, never by line numbers in MAP.md. The reason is the code fact that makes it unreachable (`file:line`). "Not reached at these bounds" counts only when the coverage in the log of a scale simulation also leaves it dead. (P12)

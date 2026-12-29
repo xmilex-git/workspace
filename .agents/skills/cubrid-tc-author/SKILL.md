@@ -11,6 +11,7 @@ description: >-
 
 - Do all steps without a question to the user. Stop only at a line with **STOP**.
 - Do not start a step before the `Done when` of the step before it holds.
+- **Steps 0 to 3 run nothing** (`cubrid-engine-dev`, ADR 0111). A probe or a measurement that they ask for is an assumption: write it with its check into `<rundir>/assumptions.md`. Step 4 is the final check. It starts with these probes and corrects the case. Write no answer file before step 4.
 - `<N>` is the CBRD number, `<PR>` the engine PR number.
 - `<rundir>` is `/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tc-author/CBRD-<N>/`. Everything that is not the TC goes there.
 - `(P<n>)` points to the incident in `PITFALLS.md`.

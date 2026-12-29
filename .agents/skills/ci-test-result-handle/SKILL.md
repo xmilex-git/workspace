@@ -63,6 +63,8 @@ At each start, read it and `gh pr view <N> -R CUBRID/cubrid --json state,headRef
 
 ## Triage
 
+First give each case a verdict from the logs, the code and the other runs, and write the report and the correction (`cubrid-engine-dev`, ADR 0111). A local run comes one time, immediately before the push, the rerun or the comment, and only for a verdict that the logs do not prove.
+
 Give each failed case exactly one verdict. Prove it in this order:
 
 | Verdict | Evidence | Action |

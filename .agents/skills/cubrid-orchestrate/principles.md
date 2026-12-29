@@ -185,7 +185,7 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 ## Merge and CI
 
-- **When the build lane has a queue, a PR takes the builds of the CI.** Check the change with `-fsyntax-only`, push, post `/run all`. The
+- **When the build lane has a queue, a PR that is open takes the builds of the CI.** In its final check, build one time, push, post `/run all`. The
   run merges develop by itself; use its debug and release tarballs for the local checks. The merge waits for the CI and for these checks.
   A PR that has no text conflict needs no push for this. [user 12-28 for PR 9330, extended by the orchestrator 12-28]
 - **The approval of the assignee on the PR is not the confirmation of the issue.** The merge waits until the issue comes back to the user

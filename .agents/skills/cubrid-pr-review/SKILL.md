@@ -102,6 +102,8 @@ The reader is the PR author, short of time and possibly a new hire. A junior C/C
 
 ## Execution Steps
 
+**Runs come last** (`cubrid-engine-dev`, ADR 0111). Do Steps 1 to 5, the self-grill and the comments of Step 6 by reading and thought experiments. Build, run and check nothing in them; evidence that exists (CI, attachments) is permitted. Write each thing that a run must show into the report section `전제와 확인 방법`. Immediately before the post, do the runs of Step 2b, 3c and 3d in one final check. Correct the report, the verdicts and the comments by their results, delete that section, and post.
+
 ### Step 1: Setup
 
 ```bash
@@ -343,7 +345,7 @@ Settle in numbered rounds, each decision with the SQL or code that it depends on
 - each claim of the TLA+ model and each fairness or environment assumption. Never drop or weaken a claim to get a pass; P41 allows the one narrowing.
 - the review event of each PR, and what gets posted.
 
-Look up or run every fact. When a round settles a term, write it to `GLOSSARY.md` at once.
+Look up every fact; one that needs a run goes into `전제와 확인 방법`. When a round settles a term, write it to `GLOSSARY.md` at once.
 
 Check in every round:
 
@@ -400,7 +402,7 @@ gh api -X POST repos/<OWNER>/<REPO>/pulls/<N>/reviews --input <payload.json>
 
 Use this when a reviewer comments on the user's PR, or the user pastes a review.
 
-- Do not turn a review straight into fixes. Before any edit, check every finding statically at the reviewed SHA and at runtime. Report its verdict, the measurement, the intent behind the code (which decision, which ticket) and what was missed then. (P23)
+- Do not turn a review straight into fixes. Before any edit, check every finding statically at the reviewed SHA. Check it at runtime in the final check, before the push and the reply. Report its verdict, the measurement, the intent behind the code (which decision, which ticket) and what was missed then. (P23)
 - What to change is your decision; report it with the evidence. Post the replies yourself, one review for each PR (Step 6).
 - Put a suggested assert in its own commit and gate it by optdebug CTP. When it fires, remove it and quote the SQL case in the reply. Do not add an assert to develop-origin behavior that the PR only moved (reply "develop 에서도 나는 동작, 별도 이슈"). Every accepted change keeps develop's error code and message. (P24)
 - Write replies in the voice of `voice-guide.md` §1b, results with build and row counts (`debug 빌드: … / release 빌드: …`), ending on a fact or a question. When the user finds an explanation hard to follow, go one decision at a time with the actual SQL. (P22)

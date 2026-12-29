@@ -5,7 +5,7 @@ description: CUBRID build and install workflow using the portable justfile (optd
 
 # CUBRID build and install
 
-The `justfile` of this repository builds a target checkout through its `CMakePresets.json` and installs each mode into its own directory. `(P<n>)` points to the build in `PITFALLS.md`.
+The `justfile` of this repository builds a target checkout through its `CMakePresets.json` and installs each mode into its own directory. `(P<n>)` points to the build in `PITFALLS.md`. Engine work builds only in its final check (`cubrid-engine-dev`).
 
 ## Terms
 

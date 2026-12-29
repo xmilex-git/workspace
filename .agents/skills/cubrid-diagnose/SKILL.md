@@ -7,6 +7,8 @@ description: CUBRID companion to diagnosing-bugs — where to run a probe (SA vs
 
 `diagnosing-bugs` gives the loop: reproduce, minimise, hypothesise, instrument, fix. This skill adds what that loop needs to know about CUBRID and this host. `(P<n>)` points to the incident in `PITFALLS.md`.
 
+**When a probe runs**: in the final check only (`cubrid-engine-dev`, ADR 0111). Before that, follow the defect through the code, the logs and the cores that exist. Write the cause as an assumption, with the probe that would refute it. A performance question measures when it needs to.
+
 **`RECIPES.md` has the special setups. Read its section before you do one of these:**
 
 | Situation | Section |

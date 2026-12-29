@@ -57,7 +57,7 @@ Merge locally against the develop tips of the `STOPPED` line. Push only what is 
 2. Merge the tips into the local engine branch and into each `tc/pr-<N>` that the sync takes. Resolve conflicts by hand. When the script reported the 300-file limit of GitHub, list the shared files with `comm -12` over `git diff --name-only <merge-base> <branch>` and `git diff --name-only <merge-base> <develop>`.
 3. Read develop's change of every overlapping file beside the PR's. A clean merge breaks in two ways: a changed signature of a function that the PR calls, or one defect corrected by both sides.
 4. Do the intent check. Bring a conflict of intent to the user before you build.
-5. Run `-fsyntax-only` on the changed TUs with the optdebug and release commands. When the merge touched engine code, also make an optdebug build and run a `just ctp` subset over the test directories of the overlapping files. Use `TC_REF=<local public-tc merge sha>` for sql and medium, and the private-ex merge sha for shell. The full suites run in the CI, never here (ADR 0081).
+5. This is the final check of the sync (`cubrid-engine-dev`). When the merge touched engine code, make an optdebug and a release build and run a `just ctp` subset over the test directories of the overlapping files. Use `TC_REF=<local public-tc merge sha>` for sql and medium, and the private-ex merge sha for shell. The full suites run in the CI, never here (ADR 0081).
 6. Check that the develop tips are still the pinned ones. If develop moved, do the local merges again: the script would merge the new commits without a build.
 7. Push all branches. Run the script again: every repository shows `SKIPPED` and `VERIFIED`. Post `/run all`.
 

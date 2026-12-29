@@ -9,7 +9,7 @@ This file is written in ASD-STE100. You are a **work session**: the lead of one 
 - End each turn with a report. Send the same report by SendMessage to the `session=` of
   `.git_ignored_dir/scratch/orchestrate/orchestrator`. Read that file before each send. If two sessions have that name, add
   ` [<ref>]`. (P42)
-- The first line is `[<your route>] <kind>: <one sentence>`. The kinds are `진행`, `확인 요청`, `CI 대기`, `머지 준비 완료`, `완료`,
+- The first line is `[<your route>] <kind>: <one sentence>`. The kinds are `진행`, `확인 요청`, `최종 검토 준비`, `CI 대기`, `머지 준비 완료`, `완료`,
   `막힘`, `교훈`. Give facts: hashes, run ids, counts, paths. Do not give time estimates.
 - Decide a technical question yourself and report the decision with its reason. Send a `확인 요청` only for an owner decision.
   Put all such questions in one report, each with your recommendation and its SQL or code. Continue the independent work.
@@ -51,7 +51,7 @@ This file is written in ASD-STE100. You are a **work session**: the lead of one 
   - Each test uses its own ports, database names, install and scratch directory. Two builds never share a worktree or install.
   - Run both arms of a comparison in one turn.
   - A run script deletes its database when it has written the result. Keep a database only if a server stopped in it.
-  - Reading, editing, `-fsyntax-only` of two files and one short csql need no turn.
+  - Reading and editing need no turn.
   - Never remove a lock file. Never stop the job of another session.
 - Name each target of an `rm` as a literal absolute path. An `rm` over a variable, a glob or a loop blocks your session. Put a
   loop over `$(...)` or a zsh expansion into a script file and run `bash <file>`. (P14)
@@ -59,7 +59,10 @@ This file is written in ASD-STE100. You are a **work session**: the lead of one 
 
 ## Quality
 
-- Check each engine design and each engine edit against `cpp-perf-rules` before the design goes up and before the first build.
+- Follow `cubrid-engine-dev`: no compile, build, database or test before the final check. When code, test cases, model and texts are complete, report
+  `최종 검토 준비` with the head, the assumptions and their checks. Start the final check on the go of the orchestrator. Say `돌려 보지 않음` in each
+  report before it.
+- Check each engine design and each engine edit against `cpp-perf-rules` before the design goes up and before the final check.
   Name the rule IDs that each option keeps or breaks. Write a deliberate exception into the ADR with its ID. (P51)
 - Write unit tests only for the CBRD-28929 EPIC (`unit_tests/exec`) and the CAS fold (`unit_tests/fold`), with `cubrid-unit-test`:
   `just unit-select <base>` on each commit, `just gate-plan <old-base> <new-base>` after a rebase. Finish any other change with a

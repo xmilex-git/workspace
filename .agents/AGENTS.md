@@ -14,19 +14,22 @@
 ## Principles
 
 1. **Mechanize.** If a script, a timer or a configuration can prevent a failure, use it instead of a rule in prose.
-2. **The lead verifies.** You read, edit, build, test and review yourself. Reading is not execution evidence.
+2. **The lead verifies.** You read, edit, build, test and review yourself. Reading is not execution evidence, and a thought experiment is not.
 3. **One source of truth.** This file holds only rules in force. History belongs in `docs/adr/` and in `PITFALLS.md`.
 4. **Smallest complete change.** State the scope of each exception one time.
 5. **Subtract when you add.** When a rule changes, correct or delete each rule that conflicts with it in the same commit.
 
 ## Work
 
-- **After a code change**, review it and run the checks without a request: release and optdebug builds, the applicable CTP tests in
-  containers, and runtime checks of the task. On an open PR the full suites run with `/run all`. If a check is blocked, say so; do not
-  claim completion. A change of documents only needs no build and no CTP.
+- **No run before the final check** (`cubrid-engine-dev`, ADR 0111). Until then, read code, write code and do thought experiments: no compile,
+  no build, no database, no test, no TLC. Write each assumption that can be wrong, with its check, into the commit message.
+- **The final check** comes one time, immediately before the result goes out (a push, a posted review, a CI action, a filed issue): release and
+  optdebug builds, the applicable CTP tests in containers, and runtime checks of the task. On an open PR the full suites run with `/run all`. If a
+  check is blocked, say so; do not claim completion. A task that asks for a performance number measures when it needs to. A change of
+  documents only needs no build and no CTP.
 - **Heavy work** (each engine build, CTP, load, timing) runs as `tools/heavy/heavy build|test|all <command>` with `run_in_background`.
   Wait for the notification; do not poll. The limits of this host change with the time of day: `docs/agents/dev-host.md`.
-- **Smoke** gives feedback in the loop; it is not gate evidence. Start a server only with `cubrid-server-control` on a claimed port. Write output
+- **Smoke** opens the final check; it is not gate evidence. Start a server only with `cubrid-server-control` on a claimed port. Write output
   to scratch, stop the server and release the port. Repeat the smoke on the gated build.
 - **CTP** runs only with `just ctp <sql|medium|shell|ha_shell> [DIRS...]` or `just ctp-rerun <CI URL>`. Never run `ctp.sh` on the host: it
   kills every `cub_*` process of this user (ADR 0017). Give `PR=`, `TC_REF=` or `WORKSPACE`. Never shard `medium` or `ha_shell`.
@@ -63,10 +66,11 @@
 
 ## Verification
 
-- Do not put a commit on top of one that did not pass its checks. The exception is the verifying session of a shared PR, which merges and
-  tests commits one by one (`cubrid-orchestrate` P56). After two failed fixes of one regression, stop and plan again (`cubrid-diagnose` P10).
-- Test a claim about develop on a develop build, with a row that tells the two behaviors apart. Verify each finding of an external review
-  before you edit.
+These rules are for the final check. Before it, what they ask for is an assumption with its check.
+
+- After two failed fixes of one regression, stop and plan again (`cubrid-diagnose` P10).
+- Test a claim about develop on a develop build, with a row that tells the two behaviors apart. Verify each finding of an external review:
+  in the code before you edit, by a run in the final check.
 - Correct means: the query results are equal. `cubrid checkdb` proves nothing about results. Prove an index path with a sargable
   predicate and `;plan simple` (`INDEX SCAN`). Count the lines of a diff or show all of it.
 - A new path needs: optdebug and release green, a failure before the fix, a CS run on optdebug without an assert, a core or a leak, no
@@ -85,7 +89,7 @@
 - `git fetch --all` and rebase before you start and before you commit. The worktree of another session is read-only.
 - A comment has no internal tag (`D-70`, `workspace #NNN`) and does not say "develop". JIRA keys and PR numbers are permitted. A change of
   comments only needs no build.
-- Before you delete shared code, list its callers and inputs (`code-index callers`, a gdb probe) and guard it with an optdebug assert.
+- Before you delete shared code, list its callers and inputs (`code-index callers`) and guard it with an optdebug assert.
 - Memory from `db_private_alloc` in a worker is never freed in the leader. Never free or realloc a PEEK pointer. Never write overlapping
   union members. Keep errors of close, flush, freeze and allocation; never cut data silently.
 - Put code into the existing files in their style. Register a new file in the server and the SA CMakeLists. A new engine path is off by
@@ -137,7 +141,7 @@ Review like the developer who is called when it breaks. The order is: correct, s
    limit, a query for each item); risky logic without execution evidence; slowness; code that can go or already exists.
 3. **Check before you report.** Each finding needs a case: this input gives this wrong result. Read the lines again. A `shortcut:` comment
    is a decision, not a finding. Propose the smallest fix. No style opinions, no "consider".
-4. **Run the evidence yourself**: reproduction, builds, CTP. Look at logs and exit codes, not only at a summary.
+4. **Run the evidence yourself**, in the final check: reproduction, builds, CTP. Look at logs and exit codes, not only at a summary.
 
 Output: `What this change does:` in two or three sentences. Then **Must fix**, **Should fix**, **Nice to have**, with one number sequence.
 Each finding has a title with `file:Lx-y` and four short parts: **What this is**, **Problem**, **Fix**, **If we skip it**. End with `Verdict:

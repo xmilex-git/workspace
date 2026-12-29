@@ -64,7 +64,7 @@ Unit tests add to the builds, CTP, runtime checks and the memory check of the sm
 
 ## Build and run
 
-The unit build has its own tree and install, because `UNIT_TEST*` compiles hooks into every engine library. Unit builds and runs are heavy work (`tools/heavy/heavy`).
+The unit build has its own tree and install, because `UNIT_TEST*` compiles hooks into every engine library. Unit builds and runs are heavy work (`tools/heavy/heavy`) and belong to the final check (`cubrid-engine-dev`).
 
 | Recipe | Does |
 |---|---|
