@@ -690,6 +690,22 @@ fn modes() {
     { use std::os::unix::fs::PermissionsExt; assert_eq!(fs::metadata(d.join("config.json")).unwrap().permissions().mode() & 0o777, 0o600); }
     assert!(c.stop());
 }
+/// The start of the orchestrator: what Claude Code gets, and hooks that never stop the user.
+#[test]
+fn orchestrator_start() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("orchestrator_start"); let _ = fs::remove_dir_all(&dir); fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("config.json"), json!({"mailbox": {"host": "h", "user": "u"}, "oauth": {"authority": "a", "client_id": "c"}, "github": {"login": "l", "name": "n"}, "jira": {"url": "u", "from": "f", "user": "u", "name": "n"}}).to_string()).unwrap();
+    fs::write(dir.join("state.json"), "{}").unwrap(); fs::write(dir.join("teamclaude"), "#!/bin/bash\nprintf '%s\\n' \"$@\"\n").unwrap();
+    { use std::os::unix::fs::PermissionsExt; fs::set_permissions(dir.join("teamclaude"), fs::Permissions::from_mode(0o755)).unwrap(); }
+    let (code, t) = run(&dir, &["orchestrator", dir.to_str().unwrap(), "--resume", "ID", "-n", "이름"], ""); let a: Vec<&str> = t.lines().collect();
+    let after = |k: &str| a[a.iter().position(|x| *x == k).unwrap_or_else(|| panic!("no {k}: {t}")) + 1];
+    assert!(code == 0 && a[..3] == ["run", "--", "--dangerously-skip-permissions"] && after("--dangerously-load-development-channels") == "server:mail" && after("--resume") == "ID" && after("-n") == "이름");
+    assert!(!a.contains(&"--strict-mcp-config") && !a.contains(&"--tools"), "the servers and the tools of the user stay: {t}");
+    let m: Value = serde_json::from_str(after("--mcp-config")).unwrap(); assert_eq!(m["mcpServers"]["mail"]["args"], json!(["serve", "orchestrator"]));
+    let h: Value = serde_json::from_str(after("--settings")).unwrap(); assert_eq!(h["hooks"].as_object().unwrap().keys().collect::<Vec<_>>(), ["Stop", "UserPromptSubmit"]);
+    fs::write(dir.join("config.json"), "{ broken").unwrap();
+    for k in ["Stop", "UserPromptSubmit"] { let c = h["hooks"][k][0]["hooks"][0]["command"].as_str().unwrap(); assert_eq!(Command::new("sh").args(["-c", c]).env("MAIL_CHANNEL_DIR", &dir).stdin(Stdio::null()).stderr(Stdio::null()).status().unwrap().code(), Some(0), "{c}"); }
+}
 /// A request for a review is told one time until I have reviewed; also a review that only comments makes the next one new.
 #[test]
 fn requests() {

@@ -84,7 +84,8 @@ pub fn orchestrator(dir: &Path, root: &str, args: &[String]) -> String {
     let exe = exe.display().to_string();
     if exe.contains('\'') { return "a path with a quote".into(); }
     if let Err(e) = first_state(dir) { return e; }
-    let hook = |what: &str| json!([{"hooks": [{"type": "command", "command": format!("'{exe}' hook {what} -")}]}]);
+    // exit code 2 of these hooks would stop a prompt of the user, or the end of a turn: a broken config.json must not do that
+    let hook = |what: &str| json!([{"hooks": [{"type": "command", "command": format!("'{exe}' hook {what} - || true")}]}]);
     let settings = json!({"hooks": {"UserPromptSubmit": hook("got"), "Stop": hook("ended")}});
     let mcp = json!({"mcpServers": {"mail": {"command": exe, "args": ["serve", "orchestrator"]}}});
     let e = Command::new("teamclaude").args(["run", "--", "--dangerously-skip-permissions", "--mcp-config", &mcp.to_string(), "--dangerously-load-development-channels", "server:mail", "--settings", &settings.to_string()]).args(args)
