@@ -1,6 +1,6 @@
 # SharedHeap: Option 5B named shared heap with THREAD_ENTRY tcache (CBRD-28848)
 
-trace-exempt: model checks the Option 5B refill/free/reclaim/side-table protocol before migrating callers; trace validation is owed once callers migrate (before leaving Draft), together with runtime checks and `MALLOC_CHECK_=3` smoke.
+Trace validation is active against `d90002d9b94881eb83d6b3a78d91ec6f01938c43` (instrumented `optdebug` build `/home/cubrid/optdebug/CUBRID-cbrd-28848-tla`, `libcubrid.so.11.5` sha256 `04263f733cff156bf2cb1473b102521c20e86942d787a3dfe6fbb14205207949`, append-only `TLATRACE` `+486/-0` in `src/base/runtime_memory.c`).
 
 ## Claim and sources
 | Claim | Kind | Sentence | Source |
@@ -70,37 +70,51 @@ Why `MaxOps = 3` already covers every transition and interleaving class:
 - `scale-ops` (`MaxOps = 5`) exercises repeated cache -> reuse -> flush -> retain -> drain -> re-mmap cycles.
 - Inductive check: Apalache over `CInit` (`MaxOps \in Nat`, `MaxOps >= 1`, fixed `Threads`/`Exts`/`Slots`) covers all `MaxOps >= 1` symbolically.
 
+## Trace validation (`SharedHeapTrace.tla`)
+- Instrumented build: `d90002d9b9` + append-only `TLATRACE` (`src/base/runtime_memory.c` `+486/-0`, `server_alloc_symbols: OK (342 objects checked)`), `CUBRID_TLA_SH_TRACE` env-gated (`RTMEM_SHARED_ID_LIST_CACHE` single target shard bound on first `AllocMiss`).
+- `FullCycleTrace` (`SharedHeapTrace.witness-trace-full.cfg`, 28 events, `Threads={"t1","t2"}`, `Exts={1}`, `Slots={1,2,3}`, `MaxOps=7`): recorded via `tla_sh_driver` linked against the instrumented `libcubrid.so.11.5`; covers all 15 non-OOM actions (`AllocMiss`, `RefillMmapOk`, `RefillPublishOk`, `RefillLinkAndAlloc`, `AllocTryHit`, `FreeToCache`, `AllocCacheHit`, hidden cross-thread `Transfer` `t1->t2->t1->t2`, `TcacheFlushStart`, `TcacheFlushRelease` `empty=0` and `empty=1 retain=1`, `BumpReclaimEpoch` via real `rtmem_set_limit_bytes` + `rtmem_check_growth`, `TcacheSyncEpoch`, `FreeLookup`, `FreeRelease` `empty=0` and `empty=1 retain=0 unmap=1`, `FreeUnmap`). Checked with all safety invariants (`SideTableSafe`, `NoDoubleOrNonEmptyUnmap`, `AccountingExact`, `NoLockInSysOrLeak`, `HandleConservation`, `CacheSafe`) alongside `TraceNotDone`.
+- `ServerTrace` (`SharedHeapTrace.witness-trace-server.cfg`, 4 events, `Threads={"t1"}`, `Exts={1}`, `Slots={1}`, `MaxOps=1`): verbatim `seq=1..4` prefix (`AllocMiss`, `RefillMmapOk`, `RefillPublishOk`, `RefillLinkAndAlloc`) from real `cub_server` (`tlashdb`, port `1718`, 2 concurrent `csql` sessions). The full 4,013-event `server_raw.log` also exercised `AllocTryHit` (1000), `FreeToCache` (1000), `TcacheFlushStart`/`TcacheFlushRelease` (1000, including `empty=1 retain=0 unmap=1`), `FreeLookup`/`FreeRelease` (2, including `empty=1 retain=1` on `e=2` before `e=1` unmapped), and `FreeUnmap` (1); later events are omitted from `ServerTrace` because real mixed-size fragmentation triggered `AllocMiss` for `e=2` while `e=1` still had free room (fixed-`Cap` abstraction) and `TLA_SH_MAX_SLOTS=128` wrapped to `s=0` on 1,000 concurrent chunks.
+- `RejectUnmapWhileCached` (`SharedHeapTrace.reject-unmap-while-cached.cfg`, 26 events, re-numbered `seq=`): drops `t1`'s epoch flush (`seq=21,22`) before `t2` unmaps `e=1`; rejected by TLC.
+- `RejectDoubleFree` (`SharedHeapTrace.reject-double-free.cfg`, 30 events, re-numbered `seq=`): duplicates `FreeLookup`+`FreeRelease` (`seq=23,24`) on already-freed `e=1 s=2`; rejected by TLC.
+- Unreached fault branches: `RefillMmapOom` and `RefillPublishOom` (require OOM injection into `mmap`/`rtmem_boot_calloc`/`rtmem_side_table_set_range`).
+
 ## Result
-- Date: `2026-12-28`
+- Date: `2026-12-29`
 - Verdict: `RESULT: OK`
-- Run dir: `/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/CBRD-28848-shared-heap-20261228-221846-1977538`
-- Engine SHA (target code of the refinement map): `284a63d808` (on top of `64ba374a81`, base `origin/develop` `45db690359`)
-- Trace validation: `trace-exempt` until callers migrate (owed before leaving Draft; see top of this file)
+- Run dir: `/home/cubrid/dev/workspace/.git_ignored_dir/scratch/tla/CBRD-28848-shared-heap-20261229-104255-840457`
+- Engine SHA (target code and trace validation): `d90002d9b94881eb83d6b3a78d91ec6f01938c43` (instrumented `optdebug` build `/home/cubrid/optdebug/CUBRID-cbrd-28848-tla`, `libcubrid.so.11.5` sha256 `04263f733cff156bf2cb1473b102521c20e86942d787a3dfe6fbb14205207949`)
+- Trace validation: accepted `2` (`FullCycleTrace` 28 events covering all 15 non-OOM actions + `ServerTrace` 4-event `cub_server` prefix), rejected `2` (`RejectUnmapWhileCached` 26 events, `RejectDoubleFree` 30 events); unreached OOM-only branches: `RefillMmapOom`, `RefillPublishOom`.
 - Proofs: TLAPS 요청 없음
 
 | cfg | expect | got | states (gen/dist) | depth | time |
 | --- | --- | --- | --- | --- | --- |
-| `SharedHeap` | pass | pass | 505,177 / 136,036 | 24 | 16s |
-| `SharedHeap.scale-1` | pass | pass | 36,940,882 / 7,200,369 | 26 | 931s |
-| `SharedHeap.scale-ops` | pass | pass | 13,507,429 / 3,190,252 | 29 | 345s |
-| `SharedHeap.mutant-block-in-two-caches` | violation `CacheSafe` | violation `CacheSafe` | 133 / 57 | 6 | 1s |
-| `SharedHeap.mutant-dup-handle` | violation `HandleConservation` | violation `HandleConservation` | 140 / 64 | 6 | 1s |
-| `SharedHeap.mutant-flush-without-lock` | violation `CacheSafe` | violation `CacheSafe` | 858 / 376 | 8 | 1s |
-| `SharedHeap.mutant-forget-unlock-oom` | violation `NoLockInSysOrLeak` | violation `NoLockInSysOrLeak` | 54 / 28 | 5 | 2s |
-| `SharedHeap.mutant-mmap-under-lock` | violation `NoLockInSysOrLeak` | violation `NoLockInSysOrLeak` | 34 / 15 | 4 | 1s |
-| `SharedHeap.mutant-skip-held-dec` | violation `AccountingExact` | violation `AccountingExact` | 491 / 198 | 7 | 1s |
-| `SharedHeap.mutant-unlock-before-unlink` | violation `SideTableSafe` | violation `SideTableSafe` | 514 / 238 | 7 | 1s |
-| `SharedHeap.mutant-unmap-before-clear` | violation `SideTableSafe` | violation `SideTableSafe` | 507 / 229 | 7 | 1s |
-| `SharedHeap.mutant-unmap-nonempty` | violation `NoDoubleOrNonEmptyUnmap` | violation `NoDoubleOrNonEmptyUnmap` | 780 / 340 | 8 | 1s |
-| `SharedHeap.mutant-unmap-with-cached` | violation `NoDoubleOrNonEmptyUnmap` | violation `NoDoubleOrNonEmptyUnmap` | 2,070 / 909 | 9 | 2s |
-| `SharedHeap.witness-cache-reuse-flush` | violation `NotCacheReuse` | violation `NotCacheReuse` | 415 / 177 | 7 | 1s |
-| `SharedHeap.witness-cross-thread-free` | violation `NotCrossThreadFree` | violation `NotCrossThreadFree` | 486 / 222 | 7 | 1s |
-| `SharedHeap.witness-parallel-sys` | violation `NotParallelSys` | violation `NotParallelSys` | 2,921 / 1,296 | 9 | 2s |
-| `SharedHeap.apalache-indinv` | pass | pass | Apalache (`--cinit=CInit --length=1 --no-deadlock`) | 1 | 24s |
+| `SharedHeap` | pass | pass | 505,177 / 136,036 | 24 | 22s |
+| `SharedHeap.scale-1` | pass | pass | 36,940,882 / 7,200,369 | 26 | 1364s |
+| `SharedHeap.scale-ops` | pass | pass | 13,507,429 / 3,190,252 | 29 | 393s |
+| `SharedHeap.mutant-block-in-two-caches` | violation `CacheSafe` | violation `CacheSafe` | 180 / 63 | 6 | 1s |
+| `SharedHeap.mutant-dup-handle` | violation `HandleConservation` | violation `HandleConservation` | 179 / 67 | 6 | 2s |
+| `SharedHeap.mutant-flush-without-lock` | violation `CacheSafe` | violation `CacheSafe` | 964 / 401 | 8 | 1s |
+| `SharedHeap.mutant-forget-unlock-oom` | violation `NoLockInSysOrLeak` | violation `NoLockInSysOrLeak` | 34 / 17 | 4 | 1s |
+| `SharedHeap.mutant-mmap-under-lock` | violation `NoLockInSysOrLeak` | violation `NoLockInSysOrLeak` | 12 / 6 | 3 | 1s |
+| `SharedHeap.mutant-skip-held-dec` | violation `AccountingExact` | violation `AccountingExact` | 546 / 210 | 7 | 1s |
+| `SharedHeap.mutant-unlock-before-unlink` | violation `SideTableSafe` | violation `SideTableSafe` | 563 / 216 | 7 | 2s |
+| `SharedHeap.mutant-unmap-before-clear` | violation `SideTableSafe` | violation `SideTableSafe` | 592 / 233 | 7 | 1s |
+| `SharedHeap.mutant-unmap-nonempty` | violation `NoDoubleOrNonEmptyUnmap` | violation `NoDoubleOrNonEmptyUnmap` | 929 / 378 | 8 | 1s |
+| `SharedHeap.mutant-unmap-with-cached` | violation `NoDoubleOrNonEmptyUnmap` | violation `NoDoubleOrNonEmptyUnmap` | 2,407 / 1,007 | 9 | 1s |
+| `SharedHeap.witness-cache-reuse-flush` | violation `NotCacheReuse` | violation `NotCacheReuse` | 454 / 165 | 7 | 1s |
+| `SharedHeap.witness-cross-thread-free` | violation `NotCrossThreadFree` | violation `NotCrossThreadFree` | 497 / 185 | 7 | 1s |
+| `SharedHeap.witness-parallel-sys` | violation `NotParallelSys` | violation `NotParallelSys` | 2,743 / 1,185 | 9 | 2s |
+| `SharedHeapTrace.witness-trace-full` | violation `TraceNotDone` | violation `TraceNotDone` | 33 / 32 | 32 | 1s |
+| `SharedHeapTrace.witness-trace-server` | violation `TraceNotDone` | violation `TraceNotDone` | 6 / 5 | 5 | 1s |
+| `SharedHeapTrace.reject-double-free` | pass | pass | 28 / 27 | 27 | 1s |
+| `SharedHeapTrace.reject-unmap-while-cached` | pass | pass | 29 / 28 | 28 | 1s |
+| `SharedHeap.apalache-indinv` | pass | pass | Apalache (`--cinit=CInit --length=1 --no-deadlock`) | 1 | 27s |
 
 `summary.txt` sha256 (at check time):
 ```text
 524a48ddad442f32f31c91157684f6c36b9abeccaa5ed721c6ec136e35fc30a6  SharedHeap.tla
+5bda043792ca6e69a073b7e36cdaefbe675a8e881f0a6287d1dab800641f3a0f  SharedHeapTrace.tla
+14679b9e2c61f837dd478268fed65de4310c0157990212eaedf5bfebfe49bd38  SharedHeapTraceData.tla
 426a3e5d61b349b55f5d7f40fbff285c06a08daf0cd59ac40d53a78713174db0  SharedHeap.apalache-indinv.cfg
 49d29da0e7ffa1d6520e1e60e0a1a35ae9557b07ccebc3fbef44f5de9eee6525  SharedHeap.cfg
 3e9ca4108dde4cf3862e5d0e3ea096049c06c0225e9b483ac00199270fb0f7df  SharedHeap.mutant-block-in-two-caches.cfg
@@ -118,5 +132,9 @@ cb05b46ed993605907fb53ea023ba184db9e3a81fb280a87cb0414f4418b7fea  SharedHeap.mut
 4f33b1e2f3eb3c04020ec2f7348f5620a0f25b3a964fd9281974bfb7df56adbe  SharedHeap.witness-cache-reuse-flush.cfg
 891e6a048a3c04f08d095ec8eb8a972080b8ba1eaeb0ba2c19745b7120487c77  SharedHeap.witness-cross-thread-free.cfg
 468d901cc6fe6656d3f58a4534e2959e494872b8df176c2a801e14ea239ddaf7  SharedHeap.witness-parallel-sys.cfg
-f583209086f72267d43edeeb0ea67c0f95e497668d0d38db45aa1386bb07f793  MAP.md
+563f3c15cbed3f121a6ee0f00e1a3145e9524894334668fda71b5ee42695bafa  SharedHeapTrace.reject-double-free.cfg
+94c4aacb1593f5ff36ca7426ff90180bfaa717891e5ff1e23f37d4eaec3408c6  SharedHeapTrace.reject-unmap-while-cached.cfg
+670b39b9677e3e0da43fc5e56ce0f719620ee43b9dd9d50fc54ceebb5293b9b7  SharedHeapTrace.witness-trace-full.cfg
+7afa9ad85cbf7b61fd5e9da744ea1f54368690aa31e50b0a906e35a7048da119  SharedHeapTrace.witness-trace-server.cfg
+f37b0b4b6965f21dd06db2d4b010be24812e6d0ab43ae8dfe9943dc274a2e2a2  MAP.md
 ```
