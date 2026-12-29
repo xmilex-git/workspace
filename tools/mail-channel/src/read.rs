@@ -301,10 +301,11 @@ fn jira(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<Eve
     let ago = ((now() - since) / 60 + 6).max(6); // relative, so the time zone of the server does not matter
     for i in jql(app, &format!("(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()) AND updated >= \"-{ago}m\""), "summary,comment,assignee,reporter")? {
         let key = s(&i, "/key").to_string();
+        let known = max.get(&key).and_then(Value::as_i64); // before this read: of an issue that is new here, only the time tells what is new
         for c in list(&i, "/fields/comment/comments") {
             let (id, body, shown) = (s(c, "/id").parse::<i64>().unwrap_or(0), s(c, "/body"), s(c, "/author/displayName"));
             let at = time(&format!("{}+09:00", cut(s(c, "/created"), 19)));
-            let new = max.get(&key).and_then(Value::as_i64).map_or(at >= since - 300, |m| id > m);
+            let new = known.map_or(at >= since - 300, |m| id > m);
             // the mentions of the whole text: a long comment names its addressee at its end (P16)
             let names: BTreeSet<&str> = body.split("[~").skip(1).filter_map(|x| x.split(']').next()).collect();
             let to_other = !status.contains_key(&key) && !names.is_empty() && !names.contains(me);
