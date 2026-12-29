@@ -1,0 +1,6 @@
+{
+  "name": "Folio Engineering Pulse — Live GitHub & Jira Dashboard",
+  "description": "Live GitHub and Jira engineering analytics dashboard with real OAuth 2.0 integration, Server-Sent Events real-time updates, webhooks, 10 interactive SVG visualizations, and 7 WCAG AA themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
