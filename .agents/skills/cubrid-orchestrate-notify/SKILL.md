@@ -23,7 +23,8 @@ issues, no other tools (a hook refuses them). `(P<n>)` points to the incident in
 The program filters before you, so look for none of these. The list is for the session that changes `tools/mail-channel`: pushes to a PR
 that I review (P7), issues that I filed for myself (P8), full fields only for a changed PR (P10), no JIRA read without a login (P13), the
 author's answers to another reviewer (P14), JIRA comments that mention only others (P16), what another event has reported (P18), and on a PR that I
-review the words of another reviewer that do not name me, answer in my thread or quote me, and an answer that only says "확인했습니다" (P20).
+review the words of another reviewer that do not name me, answer in my thread or quote me, and an answer that only says "확인했습니다" (P20), and the words of the assignee on an issue that I only
+reported, without my name (P21).
 Failures of the TC Merge Gate within a minute come together, because one push to TC develop causes them: send one message. (P20)
 
 ## 2. Judge it
@@ -81,6 +82,8 @@ If you are not sure between 확인 필요 and skip, send it.
 **On a JIRA issue**
 
 - Skip the review result of a QA reviewer ('추가 확인 필요' with findings), also on my issues. It is for the QA assignee. (P4)
+- **I am only the reporter, another person is the assignee**: skip a report (a new issue was filed, a result, one more reproduction), also when it
+  says that my fix is wrong. Send 확인 필요 only when the comment names me, or asks a question that names nobody. (P21)
 - Send 확인 필요 for a comment that names me (`[~<my Jira login>]`). On my issue, also send a QA benchmark report (`JOB 결과입니다`) that names a slowdown of my change past the noise gate and asks for a check. (P4)
 
 ## 3. Send it

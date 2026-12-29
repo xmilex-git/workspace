@@ -173,6 +173,7 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **After my approval** I look again only when the author asks. The exception is a change of behavior that I approved: then report only
   critical defects. [user 12-18]
 - **A review that has nothing to answer** wakes no session. [12-21]
+- **An event that asks nothing of the user and changes nothing for the user** gets no message, or one line in the next report. [user 12-29]
 - **A review that the user orders**: add `xmilex-git` as a reviewer and post it. If a research report already has the findings, the same
   session posts it as it is. [user 12-15]
 - **A missing regression TC in the PR of another team** is requested only when it guards a wrong result in my own program. [user 12-10]

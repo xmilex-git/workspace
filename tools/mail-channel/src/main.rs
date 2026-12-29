@@ -97,7 +97,7 @@ struct State {
     folders: Vec<Folder>, /** a mail from before this time stays out */ read_from: i64, seq: u64, mine: BTreeSet<String>, watch: BTreeMap<String, bool>, pending: Vec<Event>, seen: Vec<Seen>, firsts: serde_json::Map<String, Value>, since_clear: u64,
     // of this process
     ready: bool, last_mail: i64, counts: BTreeMap<String, u64>, left_out: Vec<Value>,
-    jira: HashMap<String, (String, String, String, i64)>, jira_refused: i64, jira_note: String, last_read: String, cleared_day: i64, cleared_at: i64, clear_typed: i64,
+    jira: HashMap<String, (Issue, i64)>, jira_refused: i64, jira_note: String, last_read: String, cleared_day: i64, cleared_at: i64, clear_typed: i64,
 }
 
 impl State {
@@ -193,14 +193,14 @@ impl App {
         let (env, at) = self.env();
         {
             let mut s = self.st();
-            if !fresh && let Some((a, r, st, until)) = s.jira.get(key) && *until > now() { return Some(Issue { assignee: a.clone(), reporter: r.clone(), status: st.clone() }); }
+            if !fresh && let Some((i, until)) = s.jira.get(key) && *until > now() { return Some(i.clone()); }
             if s.jira_refused == at { return None; }
             if env.get("JIRA_USER").is_none_or(String::is_empty) || env.get("JIRA_PASS").is_none_or(String::is_empty) { s.jira_note = "JIRA_USER / JIRA_PASS are empty in .env".into(); return None; }
         }
         let r = mail::jira_read(&self.cfg.jira_url, key, &env["JIRA_USER"], &env["JIRA_PASS"]);
         let mut s = self.st();
         match r {
-            Ok((200, Some(i))) => { s.jira_note = "ok".into(); s.jira.insert(key.into(), (i.assignee.clone(), i.reporter.clone(), i.status.clone(), now() + 600)); return Some(i); }
+            Ok((200, Some(i))) => { s.jira_note = "ok".into(); s.jira.insert(key.into(), (i.clone(), now() + 600)); return Some(i); }
             Ok((c @ (401 | 403), _)) => { s.jira_refused = at; s.jira_note = format!("login refused (HTTP {c}); not sent again before .env changes or a restart"); }
             Ok((c, _)) => s.jira_note = format!("HTTP {c}"),
             Err(e) => s.jira_note = format!("no answer: {e}"),

@@ -166,7 +166,7 @@ fn jira() -> Arc<Jira> {
             let _ = write!(c, "HTTP/1.0 {} x\r\n\r\n{b}", if login { 200 } else { 401 }); continue;
         }
         let i = match key.as_str() { "CBRD-1" => Some(("me-jira", "x", "Open")), "CBRD-2" => Some(("a", "b", "Open")), "CBRD-3" => Some(("me-jira", "x", "Confirmed")), "CBRD-4" => Some(("me-jira", "me-jira", "Open")), "CBRD-500" => Some(("lee", "me-jira", "Open")), "SEC-7" => Some(("me-jira", "x", "Open")), _ => None };
-        let (code, b) = if !login { (401, json!({})) } else if let Some((a, r, s)) = i { (200, json!({"fields": {"assignee": {"name": a}, "reporter": {"name": r}, "status": {"name": s}}})) } else { (404, json!({})) };
+        let (code, b) = if !login { (401, json!({})) } else if let Some((a, r, s)) = i { (200, json!({"fields": {"assignee": {"name": a, "displayName": format!("{a} shown")}, "reporter": {"name": r}, "status": {"name": s}}})) } else { (404, json!({})) };
         let _ = write!(c, "HTTP/1.0 {code} x\r\nContent-Type: application/json\r\n\r\n{b}");
     });
     j
@@ -349,6 +349,9 @@ fn filter() {
         ("the same Jira mail again", jc.clone().with(|m| m.id = "twin@tracker.example".into()).raw(), None),
         ("Jira issue of another", jm("Lee", "Commented", "CBRD-2", "x").raw(), None),
         ("a comment that names me on the issue of another", jm("Lee", "Commented", "CBRD-2", "[~me-jira] please look").raw(), Some(|_, m| has(m, "mine", "no") && has(m, "names_me", "yes"))),
+        ("the assignee on an issue that I only reported", jm("lee shown", "Commented", "CBRD-500", "I correct it").raw(), None),
+        ("the assignee there, with my name", jm("lee shown", "Commented", "CBRD-500", "[~me-jira] please look").raw(), Some(|_, m| has(m, "names_me", "yes"))),
+        ("a third person there", jm("Kim", "Commented", "CBRD-500", "is this intended?").raw(), Some(|_, m| has(m, "mine", "yes"))),
         ("my own Jira comment", jm("Me, Octo", "Commented", "CBRD-1", "x").raw(), None),
         ("a changed comment on my Jira issue", jm("Lee", "Comment Edited", "CBRD-1", "a new text").raw(), Some(|t, m| t.contains("a new text") && has(m, "action", "Comment Edited"))),
         ("a mail of the Jira address without [JIRA]", jm("Lee", "Commented", "CBRD-1", "other").with(|m| m.subject = "Build report".into()).raw(), None),

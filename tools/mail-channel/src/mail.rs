@@ -220,7 +220,8 @@ fn github_mail(app: &App, m: &Mail) -> Verdict {
         check: review, next: if review { now() + c.review_wait } else { 0 }, ids, ..Default::default() }))
 }
 
-pub struct Issue { pub assignee: String, pub reporter: String, pub status: String }
+#[derive(Clone)]
+pub struct Issue { pub assignee: String, pub assignee_shown: String, pub reporter: String, pub status: String }
 
 /// The changed fields of a Jira mail: name, old value, new value. Each is a row; the parts of a value are marked by their class.
 fn changes(html: &str) -> Vec<(String, String, String)> {
@@ -258,6 +259,8 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
         (None, _) => None,
     };
     if mine == Some(false) && !(names_me && watched.is_none()) { return out("jira: issue of another"); }
+    // the words of the assignee on an issue that I only reported: that person has the work (P21)
+    if comment && !names_me && watched.is_none() && issue.as_ref().is_some_and(|i| i.assignee != c.jira_user && i.assignee_shown == name) { return out("jira: the assignee on an issue that I only reported"); }
     let status = issue.as_ref().map_or("", |i| i.status.as_str());
     if !comment && !turn && issue.as_ref().is_some_and(|i| i.reporter == c.jira_user) && status != "Confirmed" { return out("jira: my own issue before its triage"); }
     let private = c.private.iter().any(|p| key.starts_with(p.as_str()));
@@ -292,5 +295,5 @@ pub fn jira_read(url: &str, key: &str, user: &str, pass: &str) -> Result<(u16, O
     let v: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
     let f = &v["fields"];
     let s = |v: &serde_json::Value| v["name"].as_str().unwrap_or("").to_string();
-    Ok((code, (code == 200 && f.is_object()).then(|| Issue { assignee: s(&f["assignee"]), reporter: s(&f["reporter"]), status: s(&f["status"]) })))
+    Ok((code, (code == 200 && f.is_object()).then(|| Issue { assignee: s(&f["assignee"]), assignee_shown: f["assignee"]["displayName"].as_str().unwrap_or("").into(), reporter: s(&f["reporter"]), status: s(&f["status"]) })))
 }
