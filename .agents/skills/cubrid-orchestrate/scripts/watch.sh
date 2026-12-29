@@ -6,7 +6,8 @@
 # P44) while no background shell of its own runs — a session waiting on its own build or test is left alone until
 # that shell ends (P46). A session named in the file `paused` is reported only when it blocks, fails or exits (P60).
 # The notifier is not a work session: it is reported when its terminal is gone or blocked, when the mail channel has
-# no connection for 5 minutes, or when its daily /clear did not run (P59). A process of this user above 40 GB is
+# no connection for 5 minutes, or when its daily /clear did not run (P59). In the decisions mode there is no notifier: the mail
+# channel of the orchestrator itself is reported. A process of this user above 40 GB is
 # reported one time (cubrid-diagnose P47).
 set -uo pipefail
 test -n "${HC_TERMINAL_ID:-}" || { echo "watch: not inside hc" >&2; exit 2; }
@@ -14,12 +15,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 state="${ORCH_STATE_DIR:-$here/../../../../.git_ignored_dir/scratch/orchestrate}"; seen="$state/watch-seen"
 touch "$seen" "$state/notifier-seen" "$state/mem-seen"
 notifier() {  # one line when something is wrong that was not wrong at the last look
-  local st why="" mail
+  local st why="" mail name=notifier bin="${MAIL_CHANNEL_BIN:-$HOME/mail-channel/target/release/mail-channel}"
   st=$(hc get notifier 2>/dev/null | jq -r 'if .state == "live" then (.status.state // "starting") else "gone" end'); [ -n "$st" ] || st=gone
-  mail=$("${MAIL_CHANNEL_BIN:-$HOME/mail-channel/target/release/mail-channel}" status 2>&1 | sed -n '1{/^ok$/!p}')
+  mail=$("$bin" status 2>&1 | sed -n '1{/^ok$/!p}')
+  [ "$("$bin" mode 2>/dev/null)" != decisions ] || { name=mail-channel; st=decisions; }
   case "$st" in gone|blocked|error) why="terminal $st" ;; *) why="$mail" ;; esac
   [ "$why" = "$(cat "$state/notifier-seen")" ] && return
-  printf '%s' "$why" > "$state/notifier-seen"; [ -z "$why" ] || echo "notifier - $why"
+  printf '%s' "$why" > "$state/notifier-seen"; [ -z "$why" ] || echo "$name - $why"
 }
 memory() {
   ps -u "$(id -u)" -o pid=,rss=,comm= | awk '$2 > 40 * 1048576' | while read -r pid rss comm; do

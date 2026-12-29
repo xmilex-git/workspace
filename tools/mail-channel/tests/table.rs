@@ -957,15 +957,16 @@ fn folders() {
 }
 
 /// Servers for a session that a person starts: MAIL_CHANNEL_DIR=<target/tmp/by-hand>. Each line of `trigger` there is the text of a mail on my PR; `stop` ends it.
+/// The mode is decisions, with the service of this file (the marks OPEN, ASK, DONE, MAYBE).
 #[test]
 #[ignore = "for a real session"]
 fn by_hand() {
-    let (im, ji) = (Imap::start(), jira());
-    let mut s = setup("by-hand", &im, &ji.url); s.state = Some(json!({"mine": []}));
+    let (im, ji, a) = (Imap::start(), jira(), api());
+    let s = decisions("by-hand", &im, &ji.url, &a, json!({"gather_seconds": 3}));
     let c = Channel::start(s); let dir = c.dir.clone(); c.stop(); let _ = fs::remove_file(dir.join("state.json"));
     let mut v: Value = serde_json::from_str(&fs::read_to_string(dir.join("config.json")).unwrap()).unwrap();
     v["settle_ms"] = json!(3000); v["redeliver_seconds"] = json!(25);
     fs::write(dir.join("config.json"), v.to_string()).unwrap(); fs::write(dir.join("state.json"), "{\"mine\":[]}").unwrap(); fs::write(dir.join("trigger"), "").unwrap();
     let mut n = 0;
-    until(900_000, || { for l in fs::read_to_string(dir.join("trigger")).unwrap_or_default().lines().skip(n) { n += 1; im.put(gh(9500, "kim", AUTHOR, l).raw()); } dir.join("stop").exists() });
+    until(3_600_000, || { for l in fs::read_to_string(dir.join("trigger")).unwrap_or_default().lines().skip(n) { n += 1; im.put(mine(&format!("kim{n}"), l, false)); } fs::write(dir.join("said"), im.said.lock().unwrap().join("\n")).unwrap(); dir.join("stop").exists() });
 }
