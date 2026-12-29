@@ -147,7 +147,8 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
     }
     if kind == "review" && requested && prev["requested"] != true { 
         let mut e = json!({"type": "review_request", "incremental": decided.is_some()});
-        if app.cfg.decisions() { e["decided_at"] = json!(decided.map_or("", |r| s(r, "/submittedAt"))); }
+        // after a review of mine, also a comment, a request is a new one
+        if app.cfg.decisions() { e["reviewed_at"] = json!(list(pr, "/reviews/nodes").iter().rfind(|r| s(r, "/author/login") == me).map_or("", |r| s(r, "/submittedAt"))); }
         give(author, vec![], e);
     }
     if fresh { return rec; } // a PR that is new in view brings its whole history; only what comes after is news
@@ -192,7 +193,7 @@ pub fn one_request(events: Vec<Event>) -> Vec<Event> {
         let Some((v, (first, mut f))) = v.zip(out.iter_mut().filter(|o| o.route == e.route).find_map(|o| { let f = read(o)?; Some((o, f)) })) else { out.push(e); continue };
         let mut also = list(&f, "/also").to_vec();
         also.push(json!({"pr": v["pr"], "url": v["url"], "title": v["title"], "incremental": v["incremental"]}));
-        if let Some(d) = v.get("decided_at") && let Some(a) = also.last_mut() { a["decided_at"] = d.clone(); }
+        if let Some(d) = v.get("reviewed_at") && let Some(a) = also.last_mut() { a["reviewed_at"] = d.clone(); }
         f["also"] = json!(also);
         first.content = f.to_string(); first.ids.extend(e.ids);
     }

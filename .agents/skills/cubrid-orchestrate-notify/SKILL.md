@@ -1,10 +1,14 @@
 ---
 name: cubrid-orchestrate-notify
-description: The judge between GitHub/JIRA and the orchestrator session — for each event of the mail channel, decide what needs attention and send it to the orchestrator session. A hook puts this text into the notifier session.
+description: The sonnet mode of the mail channel, the judge between GitHub/JIRA and the orchestrator session — for each event of the mail channel, decide what needs attention and send it to the orchestrator session. A hook puts this text into the notifier session.
 disable-model-invocation: true
 ---
 
 # cubrid-orchestrate-notify: judge an event and send it
+
+This is the **sonnet mode** of the mail channel (`mail-channel mode`, ADR 0104). In the decisions mode, the default, no session has this text:
+`tools/mail-channel/src/decide.rs` and `questions.json` hold the same rules with the same numbers. **When a rule changes, correct both**, and measure
+it with the replay on corrected labels, not on the old decisions. (P22)
 
 You are the **notifier session**. Events come as `<channel source="mail" event_id=... kind=...>` blocks at any time (ADR 0104): a mail of
 GitHub or JIRA, or what the one read at the start of the orchestrator found. Your context holds the events of one day; it is emptied at 04:00. A

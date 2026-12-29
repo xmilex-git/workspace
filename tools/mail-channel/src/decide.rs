@@ -12,6 +12,21 @@ const QUOTE_MAX: usize = 300;
 pub const CANCELLED: &str = "CI 취소";
 const GATE: &str = "TC Merge Gate 막힘";
 
+/// One line of dropped.jsonl: what was not sent, or waits, and why. Its reader compares it with what should have come.
+/// Of an unpublished security matter it holds no text.
+pub fn record(app: &App, e: &Event, when: &str, why: &str) -> Value {
+    let v: Value = if e.kind == "read" { serde_json::from_str(&e.content).unwrap_or_default() } else { Value::Null };
+    json!({"at": now(), "when": when, "route": e.route, "by": e.author, "label": e.label, "value": e.fact("judged"), "why": why, "text": if private(app, e) { "[private]".into() } else { cut(&plain(&words(e, &v)), 150) }, "url": url(&e.url)})
+}
+/// The lines of `mail-channel dropped`.
+pub fn shown(v: &Value) -> String {
+    let s = |k: &str| v[k].as_str().unwrap_or("");
+    let at = mail_parser::DateTime::from_timestamp(v["at"].as_i64().unwrap_or(0) + 9 * 3600); // the time of Korea
+    format!("{:02}-{:02} {:02}:{:02} {} [{}] {}, {}{}{}: \"{}\" {}", at.month, at.day, at.hour, at.minute, s("when"), s("route"), s("by"), if s("label").is_empty() { "-" } else { s("label") },
+        if s("value").is_empty() { String::new() } else { format!(", needs {}", s("value")) }, if s("why").is_empty() { String::new() } else { format!(", {}", s("why")) }, s("text"), s("url"))
+}
+fn private(app: &App, e: &Event) -> bool { e.meta("private") == "yes" || app.cfg.private.iter().any(|p| e.content.contains(p.as_str()) || e.key.contains(p.as_str())) }
+
 /// What went to the orchestrator in the last day: the service has no memory of its own.
 #[derive(Clone)]
 pub struct Told { pub matter: String, pub route: String, pub by: String, pub text: String, pub at: i64 }
@@ -51,7 +66,7 @@ fn quote(words: &str) -> String {
 fn matter(e: &Event, v: &Value, url: &str) -> String {
     let run = mail::re!(r"/actions/runs/(\d+)").captures(v["run"].as_str().unwrap_or(url)).map_or(String::new(), |r| r[1].into());
     match v["type"].as_str().unwrap_or("") {
-        "review_request" => format!("request|{}|{}", e.key, v["decided_at"].as_str().unwrap_or("")),
+        "review_request" => format!("request|{}|{}", e.key, v["reviewed_at"].as_str().unwrap_or("")),
         t @ ("jira_assigned" | "jira_assigned_unconfirmed") => format!("{t}|{}", e.key),
         "tc_gate_blocked" => format!("gate|{run}|{}", e.route), // a mail of the gate often does not know the PR
         _ if e.kind == "jira" && !commented(e) => format!("{}|{}", match (e.meta("mine"), e.meta("status")) { ("no", _) => "not mine", (_, "Confirmed") => "jira_assigned", _ => "jira_assigned_unconfirmed" }, e.key),
@@ -179,7 +194,7 @@ fn weigh(place: Place, a: &Value) -> f64 {
 pub fn judge(app: &App, e: &mut Event) -> Option<String> {
     let v: Value = if e.kind == "read" { serde_json::from_str(&e.content).unwrap_or_default() } else { Value::Null };
     let words = words(e, &v);
-    let private = e.meta("private") == "yes" || app.cfg.private.iter().any(|p| e.content.contains(p.as_str()) || e.key.contains(p.as_str()));
+    let private = private(app, e);
     let mut l = match e.kind.as_str() {
         "status" => look(Send, "수집 실패", plain(&e.content)),
         "ci" => ci(e),
@@ -188,29 +203,34 @@ pub fn judge(app: &App, e: &mut Event) -> Option<String> {
     };
     e.matter = matter(e, &v, &e.url);
     let mut note = String::new();
+    e.label = l.label.into();
     if let Ask(place, floor) = l.when {
         l.when = if private { note = "private, not judged".into(); Send } else {
             match call(app, &input(app, e, &v, place, &words), &ASK["questions"]) {
-                Err(why) => { app.api_away(Some(why)); note = "판정 없이 전달".into(); Send }
+                Err(why) => { app.api_away(Some(why)); l.gist += " (판정 없이 전달)"; note = "no answer".into(); Send }
                 Ok(a) => {
                     app.api_away(None);
                     let (p, w) = (|k: &str| a[k]["noul"].as_f64().unwrap_or(0.0), weigh(place, &a));
-                    note = format!("{w:.2}");
+                    note = format!("{w:.2}"); e.facts.push(("judged".into(), note.clone()));
                     if place == Place::Own && p("request") > p("open_point") { l.label = "확인 필요"; }
                     if !floor && matches!(place, Place::Assignee | Place::Watcher) && p("qa_review") >= 0.5 { return Some("P4: a QA review of test cases".into()); }
                     if w >= ASK["send"].as_f64().unwrap_or(0.6) && place != Place::Watcher { if repeats(app, e, &words) { Wait } else { Send } }
-                    else if floor || w >= ASK["wait"].as_f64().unwrap_or(0.3) { Wait } else { return Some(format!("the text asks nothing ({w:.2})")); }
+                    else if floor || w >= ASK["wait"].as_f64().unwrap_or(0.3) { Wait } else { return Some("the text asks nothing".into()); }
                 }
             }
         };
     }
     let same = !e.matter.is_empty() && app.told_of(&e.matter, e.at - if e.kind == "ci" { 3600 } else { DAY });
+    // the requests of one issue are one event: a PR in it that was not told yet keeps the event
+    let also: Vec<String> = v["also"].as_array().map_or(vec![], |a| a.iter().map(|p| format!("request|{}|{}", p["pr"].as_str().unwrap_or(""), p["reviewed_at"].as_str().unwrap_or(""))).collect());
+    let more = also.iter().any(|m| !app.told_of(m, e.at - DAY));
     match l.when {
         Drop => return Some(l.gist),
+        _ if same && more => e.when = "wait".into(),
         // a run or a result of CI is new each time: only a cancelled run is old news beside another run
         _ if same && (e.kind != "ci" || l.label == CANCELLED || e.meta("workflow") == mail::GATE) => return Some("the same matter was told today".into()),
-        // the TC PR of an engine PR whose request was told goes along; a new request after my review does not wait
-        Send if v["type"] == "review_request" && v["incremental"] != true && app.requested(&e.route, e.at - DAY) => e.when = "wait".into(),
+        // the TC PR of an engine PR whose request was told goes along; a second request for the same PR does not wait
+        Send if v["type"] == "review_request" && v["incremental"] != true && app.requested(&e.route, &e.key, e.at - DAY) => e.when = "wait".into(),
         Send => e.when = "send".into(),
         _ => e.when = "wait".into(),
     }
@@ -219,9 +239,9 @@ pub fn judge(app: &App, e: &mut Event) -> Option<String> {
     let space = if by.is_empty() || l.gist.is_empty() || l.gist.starts_with(':') { "" } else { ", " };
     e.label = l.label.into();
     e.line = format!("{}[{route}] {}: {by}{space}{} {}", if private { "[비공개] " } else { "" }, l.label, if by.is_empty() { l.gist.trim_start_matches(": ") } else { &l.gist }, url(&e.url));
-    if !note.is_empty() { e.facts.push(("judged".into(), note)); }
+    if !note.is_empty() && e.fact("judged").is_empty() { e.facts.push(("judged".into(), note)); }
     app.remember_told(Told { matter: e.matter.clone(), route: e.route.clone(), by: e.author.clone(), text: cut(&plain(&words), QUOTE_MAX), at: e.at });
-    if let Some(also) = v["also"].as_array() { for p in also { app.remember_told(Told { matter: format!("request|{}|{}", p["pr"].as_str().unwrap_or(""), p["decided_at"].as_str().unwrap_or("")), route: e.route.clone(), by: String::new(), text: String::new(), at: e.at }); } }
+    for m in also { app.remember_told(Told { matter: m, route: e.route.clone(), by: String::new(), text: String::new(), at: e.at }); }
     None
 }
 /// The writer was sent before today on the same route: does the new text bring anything? Not sure is no.

@@ -566,6 +566,13 @@ fn decisions_lines() {
     next(mine("lee", "PRIVATEWORD see SEC-7, OPEN", false), 1);
     assert!(a.seen.lock().unwrap().iter().all(|s| !s.contains("PRIVATEWORD")), "the service saw a private text");
     assert_eq!(asked(), n);
+    // what did not come, and what waited, is on a list; of a private matter without its text
+    next(jm("Kwon", "Assigned", "SEC-7", "PRIVATEWORD").raw(), 1); next(jm("Park", "Assigned", "SEC-7", "PRIVATEWORD 2").raw(), 0);
+    let (_, t) = c.run(&["dropped"], ""); let l = |w: &str| t.lines().find(|l| l.contains(w)).unwrap_or_else(|| panic!("no {w} in {t}")).to_string();
+    assert!(l("\"thanks\"").contains(" drop [cbrd-500] lee, 리뷰, needs 0.02, the text asks nothing: \"thanks\" https://github.com/CUBRID/cubrid/pull/9500#discussion_r"), "{t}");
+    assert!(l("\"MAYBE\"").contains(" wait [cbrd-500] park, 리뷰, needs 0.45: ") && l("other shown").contains("P16") && l("OPEN QA").contains("P4") && l("[sec-7]").contains("the same matter was told today: \"[private]\""), "{t}");
+    assert!(!t.contains("PRIVATEWORD") && !fs::read_to_string(c.dir.join("dropped.jsonl")).unwrap().contains("PRIVATEWORD"));
+    assert_eq!(c.run(&["dropped", "--since", "0"], "").1, "");
     assert!(c.stop());
 }
 /// Lines wait for each other: the texts of one writer on one PR are one line, and a verdict keeps its own.
@@ -606,7 +613,7 @@ fn api_away() {
     let lines = |w: &str| c.text().matches(w).count();
     for (n, code) in [(1, 401), (2, 429)] {
         a.code.store(code, SeqCst); im.put(mine("kim", &format!("words {n}"), false));
-        assert!(until(6000, || lines(&format!("\"words {n}\"")) == 1 && c.text().contains(&format!("(HTTP {code}"))) , "{}", c.text());
+        assert!(until(6000, || lines(&format!("\"words {n}\" (판정 없이 전달) https://")) == 1 && c.text().contains(&format!("(HTTP {code}"))) , "{}", c.text());
         im.put(mine("lee", &format!("more {n}"), false)); assert!(until(6000, || lines(&format!("\"more {n}\"")) == 1));
         assert_eq!(lines("수집 실패: mail-channel: the Decisions API"), n, "one line for each time that it is away: {}", c.text());
         assert!(c.run(&["status"], "").1.contains("gives no answer: HTTP"));
@@ -683,6 +690,22 @@ fn modes() {
     { use std::os::unix::fs::PermissionsExt; assert_eq!(fs::metadata(d.join("config.json")).unwrap().permissions().mode() & 0o777, 0o600); }
     assert!(c.stop());
 }
+/// A request for a review is told one time until I have reviewed; also a review that only comments makes the next one new.
+#[test]
+fn requests() {
+    let (im, j, a) = (Imap::start(), jira(), api());
+    let c = Channel::start(decisions("requests", &im, &j.url, &a, json!({})));
+    let dir = c.dir.clone();
+    let pr = |repo: &str, n: u64, reviews: Value| { let mut p = full(repo, n, "hong"); p["title"] = json!("[CBRD-9800] t"); p["headRefName"] = json!("b"); p["reviewRequests"]["nodes"] = json!([{"requestedReviewer": {"login": "octo-me"}}]); p["reviews"]["nodes"] = reviews; fs::write(dir.join(format!("pr-{n}.json")), p.to_string()).unwrap(); };
+    pr("cubrid", 9800, json!([])); pr("cubrid-testcases", 801, json!([]));
+    let c = c.on();
+    let ask = |repo: &str, n: u64| im.put(gh(n, "hong", "Review requested <review_requested@noreply.github.com>", "x").with(|m| { m.subject = m.subject.replace("CUBRID/cubrid]", &format!("CUBRID/{repo}]")); m.id = format!("CUBRID/{repo}/pull/{n}/review_request/{}@github.com", SEQ.fetch_add(1, SeqCst)); m.text = format!("@hong requested your review on: CUBRID/{repo}#{n}\r\n"); }).raw());
+    ask("cubrid", 9800); assert!(until(8000, || c.len() == 1), "{}", c.text());
+    ask("cubrid", 9800); ask("cubrid-testcases", 801); sleep(ms(5000)); assert_eq!(c.len(), 1, "the same request, and a TC PR that waits for a line: {}", c.text());
+    pr("cubrid", 9800, json!([verdict(1, "octo-me", "COMMENTED", "head", "two points")]));
+    ask("cubrid", 9800); assert!(until(8000, || c.len() == 2) && c.event(1).0.contains("알림 2건: 첫 리뷰 요청 2"), "{}", c.text());
+    assert!(c.stop());
+}
 /// The bot TC PR of an engine PR has the author of that PR: mine is mine (P1), and an answer to another reviewer is not for me (P14).
 #[test]
 fn real_author() {
@@ -699,6 +722,7 @@ fn real_author() {
     for id in [3, 5, 7] { im.put(mail(700, id)); }
     assert!(until(8000, || c.len() == 2)); sleep(ms(2500));
     assert!(c.len() == 2 && c.event(1).0.contains("알림 1건: 증분 리뷰 요청 1\n") && c.event(1).0.contains("hong: \"DONE, for me\""), "{}", c.text());
+    assert_eq!(c.run(&["dropped", "--since", "1"], "").1.matches("the read of the PR found nothing for me").count(), 2, "what the read drops is on the list");
     assert!(c.stop());
 }
 #[test]

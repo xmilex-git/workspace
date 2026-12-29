@@ -270,7 +270,9 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
         meta: vec![("action".into(), action.into()), ("status".into(), status.into()), ("mine".into(), match mine { Some(true) => "yes", Some(false) => "no", None => "unknown" }.into()),
             ("names_me".into(), if names_me { "yes" } else { "no" }.into()), ("private".into(), if private { "yes" } else { "no" }.into())],
         facts: jira_facts(c, issue.as_ref(), name, &m.m.body_html(0).unwrap_or_default()),
-        // in the decisions mode also the comment that came with another change: the read would bring it again
+        // in the decisions mode also the comment that came with another change: the read would bring it again. The change itself is
+        // always news, also when the same person wrote a comment a moment before
+        rerun: !comment,
         ids: if comment || (c.decisions() && text.lines().skip(1).take_while(|l| !l.contains(&format!(" / {key}"))).any(|l| !l.trim().is_empty())) { vec![format!("jira|{key}|{name}|{when}")] } else { vec![] }, ..Default::default() }))
 }
 

@@ -6,6 +6,7 @@
 //!   mail-channel serve [orchestrator]       the MCP server of the session; stdout carries only JSON-RPC, logs go to stderr
 //!   mail-channel orchestrator <root> [args...]  start the orchestrator session in this terminal, with the server (quiet) and its hooks
 //!   mail-channel on                         decisions: the server of the session that calls this begins to receive
+//!   mail-channel dropped [--since <hours>]  decisions: what was not sent, and what waited, of the last 24 hours (kept for 14 days)
 //!   mail-channel judge                      decisions: decide the events of stdin and send nothing
 //!   mail-channel notifier <root> [args...]  sonnet: start the notifier session in this terminal, with the server and the hooks
 //!   mail-channel hook pre|sent|start|got|ended <root>   the hooks of the two sessions
@@ -82,7 +83,7 @@ impl Cfg {
 #[derive(Default, Clone)]
 pub struct Event {
     pub id: String, pub kind: String, pub route: String, pub key: String, pub author: String, pub url: String, pub content: String,
-    pub meta: Vec<(String, String)>, pub ids: Vec<String>, /** a second attempt of a CI run has the number of the first */ pub rerun: bool,
+    pub meta: Vec<(String, String)>, pub ids: Vec<String>, /** news although its ids were reported: a second attempt of a CI run has the number of the first */ pub rerun: bool,
     /** a PR that I review: its state is read before the event goes out */ pub check: bool,
     pub attempt: u32, pub at: i64, pub next: i64,
     // of the decisions mode: what the event does not say to a session, and what was decided: "send" or "wait"
@@ -210,9 +211,20 @@ impl App {
         if new { self.tell(text); }
     }
     pub fn told_of(&self, matter: &str, since: i64) -> bool { self.st().lines.iter().any(|l| l.matter == matter && l.at >= since) }
-    pub fn requested(&self, route: &str, since: i64) -> bool { self.st().lines.iter().any(|l| l.route == route && l.at >= since && l.matter.starts_with("request|")) }
+    /// Was a review of another PR of this issue asked for, and of this one not yet?
+    pub fn requested(&self, route: &str, key: &str, since: i64) -> bool {
+        let s = self.st(); let mut of = s.lines.iter().filter(|l| l.route == route && l.at >= since && l.matter.starts_with("request|")).map(|l| l.matter.starts_with(&format!("request|{key}|"))).peekable();
+        of.peek().is_some() && !of.any(|same| same)
+    }
     pub fn last_told(&self, route: &str, by: &str, since: i64) -> Option<String> { self.st().lines.iter().rfind(|l| l.route == route && l.by == by && l.at >= since && !l.text.is_empty()).map(|l| l.text.clone()) }
     pub fn remember_told(&self, t: decide::Told) { let mut s = self.st(); s.lines.retain(|l| t.at - l.at < 2 * DAY); s.lines.push(t); }
+    /// dropped.jsonl, for 14 days: what the orchestrator does not get, or not at once.
+    fn not_sent(&self, e: &Event, when: &str, why: &str) {
+        let f = self.dir.join("dropped.jsonl");
+        let old = fs::read_to_string(&f).unwrap_or_default();
+        let kept: String = old.lines().filter(|l| serde_json::from_str::<Value>(l).is_ok_and(|v| v["at"].as_i64().unwrap_or(0) > now() - 14 * DAY)).map(|l| format!("{l}\n")).collect();
+        write_file(&f, &format!("{kept}{}\n", decide::record(self, e, when, why)), false);
+    }
     /// Each new event is decided one time; then its line waits a moment for others.
     fn decide(&self) {
         loop {
@@ -220,9 +232,10 @@ impl App {
             let why = decide::judge(self, &mut e);
             log(format!("event {} {} {}: {} {}", e.id, e.kind, e.key, why.as_deref().unwrap_or(&e.when), e.fact("judged")));
             match why {
-                Some(w) => { self.count(&format!("not sent: {}", w.split(" (").next().unwrap_or(""))); self.handled(&[e.id]); }
+                Some(w) => { self.count(&format!("not sent: {w}")); self.not_sent(&e, "drop", &w); self.handled(&[e.id]); }
                 None => {
                     self.count(&format!("{}: {}", e.when, e.label));
+                    if e.when == "wait" { self.not_sent(&e, "wait", ""); }
                     let mut s = self.st();
                     // a cancelled run is no news beside the run that took its place
                     let old: Vec<String> = s.pending.iter().filter(|p| e.kind == "ci" && p.id != e.id && p.label == decide::CANCELLED && p.key == e.key && p.attempt == 0).map(|p| p.id.clone()).collect();
@@ -371,6 +384,8 @@ impl App {
                     Ok((e, known)) => {
                         // the read holds only the last comments of a PR: a mail about another one goes out itself
                         let lost: Vec<Event> = group.iter().filter(|g| !g.ids.is_empty() && !g.ids.iter().any(|i| known.contains(i))).cloned().collect();
+                        // with the real author of a bot TC PR the read drops more than in the sonnet mode: that must be visible too
+                        if self.cfg.decisions() { for g in group.iter().filter(|g| !g.ids.is_empty() && !lost.iter().any(|l| l.id == g.id) && !e.iter().any(|e| e.ids.iter().any(|i| g.ids.contains(i)))) { self.not_sent(g, "drop", "the read of the PR found nothing for me"); } }
                         if e.is_empty() && lost.is_empty() { self.count(&format!("review: the read of the PR found nothing for me [{reasons}]")); }
                         found.extend(e);
                         if !lost.is_empty() { unread.push(raw(&lost)); }
@@ -684,6 +699,10 @@ fn main() {
         ["on"] => end(session::on(&dir), String::new()),
         ["mode"] => println!("{}", cfg.judge),
         ["mode", to] => end(session::set_mode(&dir, to), String::new()),
+        ["dropped", ref more @ ..] => {
+            let hours = match more { [] => 24, ["--since", h] => h.parse::<i64>().unwrap_or_else(|_| end(2, "--since takes hours".into())), _ => end(2, "usage: dropped [--since <hours>]".into()) };
+            for v in fs::read_to_string(dir.join("dropped.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|v| v["at"].as_i64().unwrap_or(0) > now() - hours * 3600) { println!("{}", decide::shown(&v)); }
+        }
         ["judge"] => { cfg.judge = DECISIONS.into(); decide::replay(&App::new(dir, false, cfg)) }
         ["login"] => end(oauth::login(&App::new(dir, false, cfg)), String::new()),
         ["find"] => { let r = App::new(dir, false, cfg).find(); end(i32::from(r.is_err()), r.err().map_or(String::new(), |e| e.to_string())) }
@@ -699,6 +718,6 @@ fn main() {
             end(i32::from(!up), if up { "asked; what it finds comes as events" } else { "the read waits until the server runs" }.into())
         }
         ["status"] => end(session::status(&dir), String::new()),
-        _ => end(2, "usage: mode [decisions|sonnet] | on | catch-up | status | login | find | judge | orchestrator <root> [args...] | notifier <root> [args...] | serve [orchestrator] | hook <what> <root>".into()),
+        _ => end(2, "usage: mode [decisions|sonnet] | on | catch-up | status | dropped [--since <hours>] | login | find | judge | orchestrator <root> [args...] | notifier <root> [args...] | serve [orchestrator] | hook <what> <root>".into()),
     }
 }
