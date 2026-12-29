@@ -1,4 +1,8 @@
 {
+  "judge": "decisions",
+  "decisions": {
+    "env": "~/gemini-decisions/.env"
+  },
   "mailbox": {
     "host": "outlook.office365.com",
     "user": "me@corp.example",

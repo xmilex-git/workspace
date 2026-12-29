@@ -161,7 +161,7 @@ impl Imap {
         self.answer(&tag)
     }
     /// Waits in IDLE until a mail comes or `most` is over. An EXISTS on the way out of IDLE also sets `news`: nothing is lost between two IDLEs.
-    pub fn idle(&mut self, most: Duration) -> Res<()> {
+    pub fn idle(&mut self, most: Duration, stop: &std::sync::atomic::AtomicBool) -> Res<()> {
         self.tag += 1;
         let (tag, end) = (format!("a{}", self.tag), Instant::now() + ANSWER);
         self.write(&format!("{tag} IDLE\r\n"))?;
@@ -172,8 +172,8 @@ impl Imap {
         }
         let end = Instant::now() + most;
         while !self.news {
-            match self.response(end)? {
-                None => break,
+            match self.response(end.min(Instant::now() + Duration::from_secs(1)))? {
+                None => if Instant::now() >= end || stop.load(std::sync::atomic::Ordering::Relaxed) { break },
                 Some(r) if r.text.starts_with("* BYE") => return other(r.text),
                 Some(r) if r.text.starts_with(&tag) => return Ok(()),
                 Some(_) => {}
@@ -192,17 +192,21 @@ fn base64(b: &[u8]) -> String {
     }).collect()
 }
 
-/// GET with a login, or POST of a form; HTTP/1.0, so that the body comes in one piece. Follows no redirection.
+/// GET with a login, or POST of a form.
 pub fn http(url: &str, login: Option<(&str, &str)>, form: Option<&str>) -> Res<(u16, Vec<u8>)> {
+    let login = login.map_or(String::new(), |(u, p)| format!("Authorization: Basic {}\r\n", base64(format!("{u}:{p}").as_bytes())));
+    match form { Some(f) => post(url, &login, "application/x-www-form-urlencoded", f), None => ask(url, "GET", &login, "") }
+}
+/// `headers`: whole lines.
+pub fn post(url: &str, headers: &str, kind: &str, body: &str) -> Res<(u16, Vec<u8>)> { ask(url, "POST", &format!("{headers}Content-Type: {kind}\r\nContent-Length: {}\r\n", body.len()), body) }
+/// HTTP/1.0, so that the body comes in one piece. Follows no redirection.
+fn ask(url: &str, verb: &str, headers: &str, body: &str) -> Res<(u16, Vec<u8>)> {
     let (scheme, rest) = url.split_once("://").ok_or(Error::Other("not a URL".into()))?;
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
     let secure = scheme == "https";
     let (name, port) = host.split_once(':').map_or((host, if secure { 443 } else { 80 }), |(h, p)| (h, p.parse().unwrap_or(0)));
     let mut io = connect(name, port, secure)?;
-    let login = login.map_or(String::new(), |(u, p)| format!("Authorization: Basic {}\r\n", base64(format!("{u}:{p}").as_bytes())));
-    let kind = form.map_or(String::new(), |f| format!("Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n", f.len()));
-    let verb = if form.is_some() { "POST" } else { "GET" };
-    io.write_all(format!("{verb} /{path} HTTP/1.0\r\nHost: {host}\r\n{login}{kind}Accept: application/json\r\nConnection: close\r\n\r\n{}", form.unwrap_or("")).as_bytes())?;
+    io.write_all(format!("{verb} /{path} HTTP/1.0\r\nHost: {host}\r\n{headers}Accept: application/json\r\nConnection: close\r\n\r\n{body}").as_bytes())?;
     io.flush()?;
     let (end, mut all, mut chunk) = (Instant::now() + Duration::from_secs(10), vec![], [0; 16384]);
     loop {

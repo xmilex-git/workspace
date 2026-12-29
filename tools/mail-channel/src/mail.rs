@@ -1,12 +1,12 @@
 //! What a mail is: the check of its origin, the filter of GitHub and Jira mails, and the text of the event.
 use crate::{App, Cfg, Event, imap, now};
 use mail_parser::{Message, MessageParser};
-use regex_lite::Regex;
 use std::hash::{Hash, Hasher};
 
 macro_rules! re {
-    ($s:expr) => {{ static R: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new($s).unwrap()); &*R }};
+    ($s:expr) => {{ static R: std::sync::LazyLock<regex_lite::Regex> = std::sync::LazyLock::new(|| regex_lite::Regex::new($s).unwrap()); &*R }};
 }
+pub(crate) use re;
 pub const GITHUB_FROM: &str = "notifications@github.com";
 pub const NO_DKIM: &str = "github: no dkim=pass of github.com by the mail server";
 const BODY_MAX: usize = 6000;
@@ -114,7 +114,7 @@ pub fn route(title: &str, repo: &str, n: &str) -> String {
     format!("pr-{r}-{n}").chars().take(32).collect()
 }
 
-const GATE: &str = "TC Merge Gate";
+pub const GATE: &str = "TC Merge Gate";
 fn ci_mail(app: &App, m: &Mail) -> Verdict {
     let Some(s) = re!(r"(?i)^(?:Re: )?\[([\w.-]+/[\w.-]+)\] (?:PR )?Run ([^:]+): (.+)$").captures(&m.subject) else { return unknown(m, "github", "ci", &m.name) };
     let (repo, result) = (&s[1], s[2].to_ascii_lowercase());
@@ -269,7 +269,20 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
     Give(Box::new(Event { kind: "jira".into(), route: key.to_ascii_lowercase(), key: key.into(), author: name.into(), url: format!("{}/browse/{key}", c.jira_url), content,
         meta: vec![("action".into(), action.into()), ("status".into(), status.into()), ("mine".into(), match mine { Some(true) => "yes", Some(false) => "no", None => "unknown" }.into()),
             ("names_me".into(), if names_me { "yes" } else { "no" }.into()), ("private".into(), if private { "yes" } else { "no" }.into())],
-        ids: if comment { vec![format!("jira|{key}|{name}|{when}")] } else { vec![] }, ..Default::default() }))
+        facts: jira_facts(c, issue.as_ref(), name, &m.m.body_html(0).unwrap_or_default()),
+        // in the decisions mode also the comment that came with another change: the read would bring it again
+        ids: if comment || (c.decisions() && text.lines().skip(1).take_while(|l| !l.contains(&format!(" / {key}"))).any(|l| !l.trim().is_empty())) { vec![format!("jira|{key}|{name}|{when}")] } else { vec![] }, ..Default::default() }))
+}
+
+/// Who has the issue, and to whom the comment speaks: a mention in the text has another form than the name of the writer in the head of the mail.
+fn jira_facts(c: &Cfg, issue: Option<&Issue>, name: &str, html: &str) -> Vec<(String, String)> {
+    let Some(i) = issue else { return vec![] };
+    let to: Vec<String> = re!(r#"<a href="[^"]*ViewProfile\.jspa\?name=([^"&]+)" class="user-hover""#).captures_iter(html).map(|m| m[1].to_string()).collect();
+    facts(if i.assignee == c.jira_user { "assignee" } else if i.reporter == c.jira_user { "reporter" } else { "" }, !name.is_empty() && i.assignee_shown == name, !to.is_empty() && !to.contains(&c.jira_user))
+}
+pub fn facts(role: &str, by_assignee: bool, to_other: bool) -> Vec<(String, String)> {
+    let yes = |b| if b { "yes" } else { "no" }.to_string();
+    vec![("role".into(), role.into()), ("by_assignee".into(), yes(by_assignee)), ("to_other".into(), yes(to_other))]
 }
 
 pub fn hash(key: &str, text: &str) -> u64 {

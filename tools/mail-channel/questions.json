@@ -1,0 +1,54 @@
+{
+  "about": [
+    "The questions of the decisions mode to the Decisions API, one call for each text that the fields of an event do not decide (src/decide.rs).",
+    "Each answer is the probability of yes. src/decide.rs says which answers count for which event; its rules are those of the skill cubrid-orchestrate-notify (P1 to P21): when a rule changes, correct both.",
+    "The names of the reader stand in the text as @READER. 'repeat' is asked alone, with the earlier line about the same matter, when a text would be sent and its writer was sent before.",
+    "After a change: run `mail-channel judge` over saved events and compare (head of src/decide.rs)."
+  ],
+  "model": "gemini-decision-2",
+  "send": 0.6,
+  "wait": 0.3,
+  "repeat_from": 0.8,
+  "questions": {
+    "open_point": {
+      "type": "noul",
+      "instructions": "The input is one message in a software project. '@READER' in its text is the reader. Does the writer point out a problem, a missing part or a wanted change that is still open after this message?",
+      "criteria": {
+        "true_description": "The text names a defect, a wrong result, a risk, a missing test or a wording that should still be changed, or announces that more remarks will follow.",
+        "false_description": "The text confirms that something was corrected or works, agrees, thanks, withdraws an earlier remark, or only describes a problem that is already solved."
+      }
+    },
+    "request": {
+      "type": "noul",
+      "instructions": "The input is one message in a software project. '@READER' in its text is the reader. Does the writer ask the reader to do, check, answer or decide something?",
+      "criteria": {
+        "true_description": "A question or a request that is directed to the reader, or to nobody by name: please check, please change, is this intended, please approve.",
+        "false_description": "Nothing is asked, or the request goes to another person who is named, or the writer only tells what they did, found, registered or decided."
+      }
+    },
+    "answered": {
+      "type": "noul",
+      "instructions": "The input is one message in a software project. '@READER' in its text is the reader. Does the writer tell that they changed or corrected something because of a review, so that the reviewer can look at it again?",
+      "criteria": {
+        "true_description": "The author of a change says that a finding was right and is corrected, names the commit with the correction, or asks for a new look or an approval.",
+        "false_description": "The writer checked the work of somebody else, thanks, refers to another place for the answer, or says that nothing will be changed."
+      }
+    },
+    "qa_review": {
+      "type": "noul",
+      "instructions": "The input is one message in a software project. '@READER' in its text is the reader. Is this the result of a QA review of test cases?",
+      "criteria": {
+        "true_description": "A QA reviewer lists what the test cases of an issue cover or miss, which writing rules they break, or whether they must be extended, for the QA person of the issue.",
+        "false_description": "A question about the behavior of the product, a defect that was found, a benchmark that became slower, or a code review of a pull request."
+      }
+    }
+  },
+  "repeat": {
+    "type": "noul",
+    "instructions": "The input holds two messages of the same person about the same change: 'earlier' was read before, 'later' is new. Does 'later' tell nothing that a reader of 'earlier' still has to learn or do?",
+    "criteria": {
+      "true_description": "The later message only repeats, details or confirms the matter of the earlier one, or takes it back.",
+      "false_description": "The later message has another finding, another question, a newer correction or a new request."
+    }
+  }
+}

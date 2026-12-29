@@ -45,11 +45,22 @@ fn full_alias(i: usize, key: &str) -> Option<String> {
     let ok = !repo.is_empty() && repo.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)) && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
     ok.then(|| format!("f{i}: repository(owner: \"CUBRID\", name: \"{repo}\") {{ pullRequest(number: {n}) {{ ...P }} }}"))
 }
-fn read_full(keys: &[String]) -> Res<Vec<(String, Value)>> {
+fn read_full(app: &App, keys: &[String]) -> Res<Vec<(String, Value)>> {
     if keys.is_empty() { return Ok(vec![]); }
     let q: Vec<String> = keys.iter().enumerate().filter_map(|(i, k)| full_alias(i, k)).collect();
     let mut d = graphql(&format!("query {{ {} }}\n{PR}", q.join("\n")))?;
-    Ok(keys.iter().enumerate().map(|(i, k)| (k.clone(), d[format!("f{i}")]["pullRequest"].take())).filter(|x| x.1.is_object()).collect())
+    let mut prs: Vec<(String, Value)> = keys.iter().enumerate().map(|(i, k)| (k.clone(), d[format!("f{i}")]["pullRequest"].take())).filter(|x| x.1.is_object()).collect();
+    if app.cfg.decisions() { real_authors(&mut prs); }
+    Ok(prs)
+}
+/// The author of a TC PR of the sync bot is the author of its engine PR: with that name the rules of who writes to whom hold there too.
+/// Without an answer the bot stays, and the text decides.
+fn real_authors(prs: &mut [(String, Value)]) {
+    let of = |p: &Value| Some(s(p, "/headRefName")).filter(|_| s(p, "/author/__typename") == "Bot").and_then(crate::decide::engine_of).map(String::from);
+    let q: BTreeSet<String> = prs.iter().filter_map(|p| of(&p.1)).map(|n| format!("e{n}: repository(owner: \"CUBRID\", name: \"cubrid\") {{ pullRequest(number: {n}) {{ author {{ __typename login }} }} }}")).collect();
+    if q.is_empty() { return; }
+    let Ok(d) = graphql(&format!("query {{ {} }}", q.into_iter().collect::<Vec<_>>().join("\n"))) else { return };
+    for (_, p) in prs { if let Some(a) = of(p).map(|n| &d[format!("e{n}")]["pullRequest"]["author"]).filter(|a| a.is_object()) { p["author"] = a.clone(); } }
 }
 
 struct Item<'a> { id: &'a str, kind: &'static str, author: &'a Value, created: &'a str, body: &'a str, reply_to: Option<&'a str>, extra: Value, ids: Vec<String> }
@@ -134,7 +145,11 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
             rec["wait_sent"] = json!(ready);
         }
     }
-    if kind == "review" && requested && prev["requested"] != true { give(author, vec![], json!({"type": "review_request", "incremental": decided.is_some()})); }
+    if kind == "review" && requested && prev["requested"] != true { 
+        let mut e = json!({"type": "review_request", "incremental": decided.is_some()});
+        if app.cfg.decisions() { e["decided_at"] = json!(decided.map_or("", |r| s(r, "/submittedAt"))); }
+        give(author, vec![], e);
+    }
     if fresh { return rec; } // a PR that is new in view brings its whole history; only what comes after is news
     let seen: BTreeSet<&str> = list(prev, "/seen").iter().filter_map(Value::as_str).collect();
     for i in all.iter().filter(|i| !seen.contains(i.id)) {
@@ -162,6 +177,7 @@ fn pr_events(app: &App, pr: &Value, kind: &str, prev: &Value, told: &BTreeSet<St
         let mut e = json!({"type": i.kind, "author": by, "created": i.created, "by_pr_author": if by_bot { Value::Null } else { json!(by == author) }, "body": cut(i.body, 700)});
         if let (Some(e), Some(x)) = (e.as_object_mut(), i.extra.as_object()) { e.extend(x.clone()); }
         if kind == "review" { e["approved_at_head"] = json!(approved == Some(head)); } // P9
+        if app.cfg.decisions() { e["reply_to"] = json!(i.reply_to); } // none: a new thread
         give(by, i.ids.clone(), e);
     }
     rec
@@ -176,6 +192,7 @@ pub fn one_request(events: Vec<Event>) -> Vec<Event> {
         let Some((v, (first, mut f))) = v.zip(out.iter_mut().filter(|o| o.route == e.route).find_map(|o| { let f = read(o)?; Some((o, f)) })) else { out.push(e); continue };
         let mut also = list(&f, "/also").to_vec();
         also.push(json!({"pr": v["pr"], "url": v["url"], "title": v["title"], "incremental": v["incremental"]}));
+        if let Some(d) = v.get("decided_at") && let Some(a) = also.last_mut() { a["decided_at"] = d.clone(); }
         f["also"] = json!(also);
         first.content = f.to_string(); first.ids.extend(e.ids);
     }
@@ -187,14 +204,16 @@ fn store(app: &App, v: &Value) { crate::write_file(&app.dir.join("read.json"), &
 
 /// The events of one PR for the comments with these ids, and all ids that the read has seen.
 pub fn one_pr(app: &App, key: &str, ids: &[String]) -> Res<(Vec<Event>, BTreeSet<String>)> {
-    let (_, pr) = read_full(&[key.to_string()])?.pop().ok_or("the PR is not readable")?;
+    let (_, pr) = read_full(app, &[key.to_string()])?.pop().ok_or("the PR is not readable")?;
     let mut state = load(app);
     let mut prev = state["prs"][key].clone();
     if !prev.is_object() { prev = json!({}); }
     prev["seen"] = items(&pr).iter().filter(|i| !i.ids.iter().any(|x| ids.contains(x))).map(|i| i.id).collect();
     prev["requested"] = json!(!ids.is_empty()); // a mail about a comment is not the request
     let mut out = vec![];
-    let rec = pr_events(app, &pr, "review", &prev, &BTreeSet::new(), &mut out);
+    // the bot TC PR of my engine PR is my own (P1); its author is known only in the decisions mode
+    let kind = if app.cfg.decisions() && s(&pr, "/author/login") == app.cfg.github_login { "tc" } else { "review" };
+    let rec = pr_events(app, &pr, kind, &prev, &BTreeSet::new(), &mut out);
     if rec["approved_change_sent"] != prev["approved_change_sent"] {
         if !state["prs"][key].is_object() { state["prs"][key] = rec.clone(); }
         state["prs"][key]["approved_change_sent"] = rec["approved_change_sent"].clone(); store(app, &state);
@@ -212,7 +231,7 @@ fn github(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<E
     // a merged engine PR of mine stays in view while its bot TC PR is open: the bot merges that one after it (P12)
     let open: BTreeSet<String> = mine.iter().map(key_of).collect();
     let gone: Vec<String> = old.iter().filter(|(k, v)| k.starts_with("CUBRID/cubrid#") && ["mine", "landed"].contains(&s(v, "/kind")) && !open.contains(*k)).map(|x| x.0.clone()).collect();
-    let landed: Vec<(String, Value)> = read_full(&gone)?.into_iter().filter(|p| s(&p.1, "/state") == "MERGED").collect();
+    let landed: Vec<(String, Value)> = read_full(app, &gone)?.into_iter().filter(|p| s(&p.1, "/state") == "MERGED").collect();
     let engine: Vec<String> = mine.iter().map(key_of).chain(landed.iter().map(|l| l.0.clone())).filter_map(|k| k.strip_prefix("CUBRID/cubrid#").map(String::from)).collect();
     let q: Vec<String> = engine.iter().flat_map(|n| TC.iter().enumerate().map(move |(i, r)| format!("t{n}_{i}: repository(owner: \"CUBRID\", name: \"{r}\") {{ pullRequests(headRefName: \"tc/pr-{n}\", states: OPEN, first: 1) {{ nodes {{ {LIGHT} }} }} }}"))).collect();
     let t = if q.is_empty() { json!({}) } else { graphql(&format!("query {{ {} }}", q.join("\n")))? };
@@ -233,7 +252,7 @@ fn github(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<E
     // my own PRs always in full: their CI changes without a move of updatedAt
     let need: Vec<String> = kinds.iter().filter(|(k, kind, p)| *kind == "mine" || old.get(k).is_none_or(|o| s(o, "/kind") != *kind || o["updated"] != p["updatedAt"])).map(|k| k.0.clone()).collect();
     let mut full: std::collections::BTreeMap<String, Value> = Default::default();
-    for some in need.chunks(20) { full.extend(read_full(some)?); }
+    for some in need.chunks(20) { full.extend(read_full(app, some)?); }
     let mut prs = Map::new();
     for (k, kind, _) in &kinds {
         let prev = old.get(k).cloned().unwrap_or(Value::Null);
@@ -260,12 +279,12 @@ fn jira(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<Eve
     let (me, old) = (app.cfg.jira_user.as_str(), state["jira"].clone());
     let fresh = !old["assigned_status"].is_object();
     let mut status = Map::new();
-    let mut give = |i: &Value, author: &str, ids: Vec<String>, url: String, mut more: Value| {
+    let mut give = |i: &Value, author: &str, ids: Vec<String>, url: String, facts: Vec<(String, String)>, mut more: Value| {
         let key = s(i, "/key");
         more["issue"] = json!(key); more["summary"] = i["fields"]["summary"].clone(); more["url"] = json!(url);
         let private = app.cfg.private.iter().any(|p| key.starts_with(p.as_str()));
         out.push(Event { kind: "read".into(), route: key.to_ascii_lowercase(), key: key.into(), author: author.into(), url, content: more.to_string().replace('<', "‹"),
-            meta: vec![("private".into(), if private { "yes" } else { "no" }.into())], ids, ..Default::default() });
+            meta: vec![("private".into(), if private { "yes" } else { "no" }.into())], ids, facts, ..Default::default() });
     };
     for i in jql(app, "assignee = currentUser() AND resolution = Unresolved", "summary,status,reporter")? {
         let (key, st) = (s(&i, "/key").to_string(), s(&i, "/fields/status/name").to_string());
@@ -273,13 +292,13 @@ fn jira(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<Eve
         let confirmed = st == "Confirmed";
         // work starts only when triage confirmed the issue (P5); one that I filed for myself is no news before that (P8)
         let news = match before { None => confirmed || s(&i, "/fields/reporter/name") != me, Some(b) => confirmed && b != "Confirmed" };
-        if news && !fresh { give(&i, "", vec![], format!("{}/browse/{key}", app.cfg.jira_url), json!({"type": if confirmed { "jira_assigned" } else { "jira_assigned_unconfirmed" }, "status": st})); }
+        if news && !fresh { give(&i, "", vec![], format!("{}/browse/{key}", app.cfg.jira_url), vec![], json!({"type": if confirmed { "jira_assigned" } else { "jira_assigned_unconfirmed" }, "status": st})); }
         status.insert(key, json!(st));
     }
     let since = old["since_ts"].as_i64().unwrap_or(now());
     let mut max = old["comment_max"].as_object().cloned().unwrap_or_default();
     let ago = ((now() - since) / 60 + 6).max(6); // relative, so the time zone of the server does not matter
-    for i in jql(app, &format!("(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()) AND updated >= \"-{ago}m\""), "summary,comment")? {
+    for i in jql(app, &format!("(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()) AND updated >= \"-{ago}m\""), "summary,comment,assignee,reporter")? {
         let key = s(&i, "/key").to_string();
         for c in list(&i, "/fields/comment/comments") {
             let (id, body, shown) = (s(c, "/id").parse::<i64>().unwrap_or(0), s(c, "/body"), s(c, "/author/displayName"));
@@ -289,8 +308,10 @@ fn jira(app: &App, state: &mut Value, told: &BTreeSet<String>, out: &mut Vec<Eve
             let names: BTreeSet<&str> = body.split("[~").skip(1).filter_map(|x| x.split(']').next()).collect();
             let to_other = !status.contains_key(&key) && !names.is_empty() && !names.contains(me);
             let this = format!("jira|{key}|{shown}|{at}");
+            let (to, from) = (s(&i, "/fields/assignee/name"), s(&i, "/fields/reporter/name"));
+            let facts = crate::mail::facts(if to == me { "assignee" } else if from == me { "reporter" } else { "" }, !to.is_empty() && to == s(c, "/author/name"), !names.is_empty() && !names.contains(me));
             if new && !fresh && s(c, "/author/name") != me && !to_other && !told.iter().any(|t| crate::same_id(t, &this)) {
-                give(&i, shown, vec![this], format!("{}/browse/{key}?focusedCommentId={id}", app.cfg.jira_url), json!({"type": "jira_comment", "author": shown, "created": c["created"], "mentions": names, "body": cut(body, 1400)}));
+                give(&i, shown, vec![this], format!("{}/browse/{key}?focusedCommentId={id}", app.cfg.jira_url), facts, json!({"type": "jira_comment", "author": shown, "created": c["created"], "mentions": names, "body": cut(body, 1400)}));
             }
             if max.get(&key).and_then(Value::as_i64).is_none_or(|m| id > m) { max.insert(key.clone(), json!(id)); }
         }
