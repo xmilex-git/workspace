@@ -362,3 +362,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P76 — a clear that was correct at a normal end met a job that still ran
 - Case (2026-12-28, CUBRID/cubrid#9584 / CBRD-29397, work session cbrd-29397): the PR made a worker clear a block that has a px_executor but ran inline. The query of the ticket and the TC passed on debug and release. A failing sibling subquery killed the server 3 of 3 times (develop: only the error), and a cancel 5 of 12 times (develop 0 of 12): the clear went into a job that another thread ran. The first cancel script reported 0 deaths, because the master had started the server again.
 - Source: review session judgment
+
+### P77 — a merge without a conflict did not compile, and a wait changed the error
+- Case (2026-12-29, CUBRID/cubrid#9584 / CBRD-29397, work session cbrd-29397): the PR added `end_jobs_on_error ()`. Its call of `execute_job_internal ()` had the argument list of the merge-base. CUBRID/cubrid#9330 had added an argument on develop, so the merged head did not compile, while git merged it without a conflict. The same call set `ER_INTERRUPTED` over the conversion error when a job was still in the queue (5 of 5 runs, debug and release; develop gave the conversion error). The new TC cases passed, because no job was in the queue in them.
+- Source: review session judgment

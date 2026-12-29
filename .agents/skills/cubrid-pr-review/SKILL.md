@@ -130,7 +130,7 @@ Put downloads and scratch files under `.git_ignored_dir/scratch/pr<NUMBER>/`.
    With no PR, compare the branch: `gh api repos/<TC_REPO>/compare/develop...tc/pr-<NUMBER> --jq '{ahead_by, files: [.files[].filename]}'`. The "TC Merge Gate" bot comment on the engine PR also gives the state of each branch.
 5. **CI evidence:** `gh pr checks <NUMBER> -R <OWNER>/<REPO>`. `runtime.md` tells where the per-case results are.
 6. **Review knowledge:** read `reference.md`, `voice-guide.md`, and each CLAUDE.md / AGENTS.md in the directories above the changed files. When `reference.md` is missing, warn once and use only the categories of Step 3. When `voice-guide.md` is missing, use the Plain Language style for the comments and say so once.
-7. **Develop drift.** Run `git log --oneline <merge-base>..origin/develop -- <changed dirs>` early in every review. When a commit there touches the same subsystem, also run the PR's TC dirs on the latest develop CI tarball. Do not comment on a NOK that comes from a TC branch older than the engine's develop base. (P1)
+7. **Develop drift.** Run `git log --oneline <merge-base>..origin/develop -- <changed dirs>` early in every review. When a commit there touches the same subsystem, also run the PR's TC dirs on the latest develop CI tarball. Do not comment on a NOK that comes from a TC branch older than the engine's develop base. When the drift touches a function that the PR calls, build the head merged into develop: a merge without a text conflict can fail to compile, and the CI of the PR does not see it. (P1, P77)
 8. **TC-only PR.** Review it on local containerized CTP: `just ctp` against a develop CI tarball, optdebug and release as needed. Do not open a draft engine PR for CI and do not trigger gha-ci. Fetch the TC PR head again right before posting. (P2)
 
 ### Step 2b: Problem Verdict (문제 판정)
@@ -201,6 +201,8 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
   still runs, on develop and on the head: an error in a sibling subquery that runs inline after `add_job ()`, and a cancel (SIGINT to csql).
   `exit_on_error` does not wait for the jobs of a `px_executor`; only `run_jobs ()` does. Count deaths by the pid of the server, because
   the master starts it again. (P76)
+- A PR can add a wait or a stop to an error path. Then compare the error text that the client gets, on develop and on the head, not only the
+  life of the server. Leave a job in the queue when the error comes: a thread that takes it can set `ER_INTERRUPTED` over the first error. (P77)
 - A change that relies on a lock of the plan (a cache entry, a borrowed object, "the class is locked"): run each statement kind through JDBC
   with autocommit, one PreparedStatement, two times or more. Include a subquery in ON DUPLICATE KEY UPDATE and in the INSERT of a MERGE,
   and an object path (`SELECT h.r.x`): their classes are not in the lock list of the plan. Run the head without the guard too, to list
