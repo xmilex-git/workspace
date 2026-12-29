@@ -1,6 +1,6 @@
-//! The sessions around the server: the mode, the one lock, the start of the orchestrator (decisions) and of the notifier (sonnet),
-//! their hooks, and the state for watch.sh.
-use crate::DECISIONS;
+//! Around the program: the mode, the one lock, the terminal `mail` (decisions), the notifier session (sonnet) with its hooks, and the
+//! state for watch.sh.
+use crate::{DECISIONS, deliver::hc};
 use serde_json::{Value, json};
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
@@ -26,11 +26,11 @@ pub fn set_mode(dir: &Path, to: &str) -> i32 {
     if !serde_json::from_str(&new).is_ok_and(|v: Value| v["judge"] == value && mode_of(&v).is_ok()) { eprintln!("mail-channel: the mode is decisions or sonnet, and config.json must be readable; nothing changed"); return 2; }
     if new != text && !crate::write_file(&f, &new, true) { return 1; }
     println!("mode: {to}");
-    println!("{}", if to == SONNET { "The server of the orchestrator stops to receive within seconds and keeps the open events.\nNext: bash .agents/skills/cubrid-orchestrate/scripts/open-session.sh notifier (only from the terminal of the orchestrator)." }
-        else { "The server of the notifier stops to receive within seconds and keeps the open events.\nNext: hc kill notifier; hc rm notifier; then `mail-channel on` in the orchestrator session. If that says that the session has no channel: bash .agents/skills/cubrid-orchestrate/scripts/reopen-with-channel.sh." });
+    println!("{}", if to == SONNET { "The program ends within seconds, and its terminal mail with it; the open events stay.\nNext: bash .agents/skills/cubrid-orchestrate/scripts/open-session.sh notifier (only from the terminal of the orchestrator)." }
+        else { "The server of the notifier stops to receive within seconds and keeps the open events.\nNext: hc kill notifier; hc rm notifier; then `mail-channel on`." });
     0
 }
-fn served_by(pid: u64) -> bool { fs::read(format!("/proc/{pid}/cmdline")).is_ok_and(|c| c.split(|b| *b == 0).any(|a| a == b"serve")) }
+fn served_by(pid: u64) -> bool { fs::read(format!("/proc/{pid}/cmdline")).is_ok_and(|c| c.split(|b| *b == 0).any(|a| a == b"serve" || a == b"receive")) }
 /// Only one server reads the mailbox and changes the state. The lock ends with its process.
 pub fn lock(dir: &Path, judge: &str) -> Result<fs::File, String> {
     let f = dir.join("serve.lock");
@@ -42,27 +42,25 @@ pub fn lock(dir: &Path, judge: &str) -> Result<fs::File, String> {
     let _ = file.set_len(0).and_then(|_| writeln!(file, "{judge}, pid {}, terminal {}", std::process::id(), std::env::var("HC_TERMINAL_ID").unwrap_or("none".into())));
     Ok(file)
 }
-pub fn on_file(dir: &Path, pid: u32) -> PathBuf { dir.join(format!("on.{pid}")) }
-fn parent(pid: u64) -> Option<u64> { fs::read_to_string(format!("/proc/{pid}/stat")).ok()?.rsplit_once(") ")?.1.split(' ').nth(1)?.parse().ok() }
-/// The server that is a child of the session which runs this command, with the same directory.
-fn my_server() -> Option<u64> {
-    let own = std::env::var("MAIL_CHANNEL_DIR").map(|d| format!("MAIL_CHANNEL_DIR={d}")).unwrap_or_default();
-    let same = |p: &u64| fs::read(format!("/proc/{p}/environ")).is_ok_and(|e| e.split(|b| *b == 0).find(|v| v.starts_with(b"MAIL_CHANNEL_DIR=")).unwrap_or(b"") == own.as_bytes());
-    let mut mine = vec![];
-    let mut p = std::process::id() as u64;
-    while let Some(q) = parent(p).filter(|q| *q > 1) { mine.push(q); p = q; }
-    let all = fs::read_dir("/proc").ok()?.flatten().filter_map(|e| e.file_name().to_str()?.parse::<u64>().ok());
-    all.into_iter().find(|p| parent(*p).is_some_and(|q| mine.contains(&q)) && fs::read(format!("/proc/{p}/cmdline")).is_ok_and(|c| c.ends_with(b"\0serve\0orchestrator\0")) && same(p))
-}
-/// 0: this session receives. 3: it has no channel. 4: the mode is sonnet. 1: another server receives.
-pub fn on(dir: &Path) -> i32 {
-    match mode(dir) { Ok(m) if m == SONNET => { println!("mode: sonnet. The notifier session receives: bash .agents/skills/cubrid-orchestrate/scripts/open-session.sh notifier"); return 4; } Err(e) => { eprintln!("mail-channel: {e}"); return 2; } _ => {} }
-    let Some(p) = my_server() else { println!("this session has no mail channel: bash .agents/skills/cubrid-orchestrate/scripts/reopen-with-channel.sh"); return 3 };
-    let mine = || json_file(&dir.join("status.json")).is_some_and(|s| s["pid"] == p);
-    if mine() { println!("on: this session receives"); return 0; }
-    if let Err(e) = fs::write(on_file(dir, p as u32), "") { eprintln!("mail-channel: {e}"); return 1; }
-    for _ in 0..50 { if mine() { println!("on: this session receives"); return 0; } std::thread::sleep(std::time::Duration::from_millis(200)); }
-    println!("still quiet; this session begins when it can. The lock says: {}", fs::read_to_string(dir.join("serve.lock")).unwrap_or_default().trim());
+/// Opens the terminal of the program below that of the orchestrator, or (`new`) opens it again with a new build. It lives longer than its
+/// parent, and state.json holds the open events. 0: it runs. 1: it does not, with the reason. 4: the mode is sonnet.
+pub fn on(app: &crate::App, new: bool) -> i32 {
+    let (dir, name) = (&app.dir, std::env::var("MAIL_TERMINAL").unwrap_or("mail".into())); // a test takes another name
+    let pause = || std::thread::sleep(std::time::Duration::from_millis(200));
+    if !app.cfg.decisions() { println!("mode: sonnet. The notifier session receives: bash .agents/skills/cubrid-orchestrate/scripts/open-session.sh notifier"); return 4; }
+    let parent = match crate::deliver::orchestrator(app) { Ok((_, t)) => t, Err(e) => { println!("{e}: {} (claim.sh writes it)", app.cfg.orchestrator.display()); return 1; } };
+    let there = hc(&["get", &name]);
+    // the program of that terminal, and not another one that has the lock
+    let runs = |t: Option<Value>| alive(dir) && t.is_some_and(|t| t["state"] == "live" && json_file(&dir.join("status.json")).is_some_and(|s| s["pid"] == t["pid"]));
+    // one that stands below another terminal moves: the conversation was opened again there
+    if !new && runs(there.clone()) && there.as_ref().is_some_and(|t| t["parent"] == parent.as_str()) { println!("on: the terminal {name} runs"); return 0; }
+    if there.is_some() { let _ = hc(&["kill", &name]); for _ in 0..25 { if hc(&["rm", &name]).is_some() || hc(&["get", &name]).is_none() { break; } pause(); } }
+    if let Err(e) = first_state(dir) { println!("{e}"); return 1; }
+    let (d, env, exe) = (dir.display().to_string(), format!("MAIL_CHANNEL_DIR={}", dir.display()), std::env::current_exe().unwrap_or_default().display().to_string());
+    let run = hc(&["run", "--bg", "--outlive-parent", "--no-notify", "--name", &name, "--parent", &parent, "--cwd", &d, "env", &env, &exe, "receive"]);
+    for _ in 0..50 { if run.is_none() || runs(hc(&["get", &name])) || hc(&["get", &name]).is_some_and(|t| t["state"] == "finished") { break; } pause(); }
+    if runs(hc(&["get", &name])) { println!("on: the terminal {name} runs"); return 0; }
+    println!("the terminal {name} does not run (hc read {name}). The lock says: {}", fs::read_to_string(dir.join("serve.lock")).unwrap_or_default().trim());
     1
 }
 
@@ -74,52 +72,6 @@ fn first_state(dir: &Path) -> Result<(), String> {
     let mine: Vec<String> = prs.iter().map(|p| format!("{}#{}", p["repository"]["nameWithOwner"].as_str().unwrap_or(""), p["number"])).collect();
     crate::write_file(&dir.join("state.json"), &json!({"mine": mine}).to_string(), false);
     Ok(())
-}
-
-// ---- the orchestrator session
-/// Starts the orchestrator session in this terminal with the channel; the settings and the other servers of the user stay. Returns only an error.
-/// In the sonnet mode the server stays quiet, so a change of the mode needs no new start.
-pub fn orchestrator(dir: &Path, root: &str, args: &[String]) -> String {
-    let (Ok(root), Ok(exe)) = (fs::canonicalize(root), std::env::current_exe()) else { return format!("no directory {root}") };
-    let exe = exe.display().to_string();
-    if exe.contains('\'') { return "a path with a quote".into(); }
-    if let Err(e) = first_state(dir) { return e; }
-    // exit code 2 of these hooks would stop a prompt of the user, or the end of a turn: a broken config.json must not do that
-    let hook = |what: &str| json!([{"hooks": [{"type": "command", "command": format!("'{exe}' hook {what} - || true")}]}]);
-    let settings = json!({"hooks": {"UserPromptSubmit": hook("got"), "Stop": hook("ended")}});
-    let mcp = json!({"mcpServers": {"mail": {"command": exe, "args": ["serve", "orchestrator"]}}});
-    let e = Command::new("teamclaude").args(["run", "--", "--dangerously-skip-permissions", "--mcp-config", &mcp.to_string(), "--dangerously-load-development-channels", "server:mail", "--settings", &settings.to_string()]).args(args)
-        .current_dir(&root).env("MAIL_CHANNEL_DIR", dir).exec();
-    format!("teamclaude: {e}")
-}
-/// The two hooks of that session. An event is done when the turn that got it has ended: `got` notes the turn of the events that a
-/// prompt brings, also of one that comes in the middle of a turn, and `ended` marks them. A turn that is interrupted or fails has no
-/// `ended`, so its events stay open.
-pub fn turn_hook(dir: &Path, what: &str) -> i32 {
-    let mut text = String::new();
-    let _ = std::io::stdin().read_to_string(&mut text);
-    let v: Value = serde_json::from_str(&text).unwrap_or_default();
-    let (turn, f) = (v["prompt_id"].as_str().unwrap_or(""), dir.join("turns"));
-    if turn.is_empty() || turn.contains(char::is_whitespace) { return 0; }
-    if what == "got" {
-        let p = v["prompt"].as_str().unwrap_or("");
-        let ids = event_ids(p);
-        if p.starts_with("<channel source=\"mail\"") && !ids.is_empty() { mark(&f, &format!("{turn} {}\n", ids.join(" "))); }
-        return 0;
-    }
-    let all = fs::read_to_string(&f).unwrap_or_default();
-    let (mine, others): (Vec<&str>, Vec<&str>) = all.lines().partition(|l| l.split(' ').next() == Some(turn));
-    if mine.is_empty() { return 0; }
-    mark(&dir.join("marks"), &mine.iter().flat_map(|l| l.split(' ').skip(1)).map(|i| format!("{i}\n")).collect::<String>());
-    // the turns that never ended: some are kept, so that the file does not grow
-    crate::write_file(&f, &others.iter().skip(others.len().saturating_sub(20)).map(|l| format!("{l}\n")).collect::<String>(), false);
-    0
-}
-/// Does the session of this terminal wait for a prompt? A shell that runs in the background does not count. Without hc: yes.
-pub fn at_rest() -> bool {
-    let Some(v) = std::env::var("HC_TERMINAL_ID").ok().and_then(|t| Command::new("hc").args(["get", &t]).output().ok()).and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok()) else { return true };
-    let s = |p: &str| v.pointer(p).and_then(Value::as_str).unwrap_or("");
-    !["working", "blocked"].contains(&s("/status/state")) || s("/status/msg").contains(" still running")
 }
 
 // ---- the notifier session
@@ -224,11 +176,13 @@ pub fn status(dir: &Path) -> i32 {
     let s = json_file(&dir.join("status.json")).unwrap_or_default();
     let cleared = (crate::now() - s["cleared_at"].as_i64().unwrap_or(0)) / 3600;
     let (c, away) = (s["connection"].as_str().unwrap_or("no status"), crate::now() - s["since"].as_i64().unwrap_or(0));
+    let decisions = s["judge"] == DECISIONS;
+    let (no_way, lost) = (s["away"].as_str().unwrap_or(""), crate::now() - s["away_since"].as_i64().unwrap_or(0));
     // what waits for the user is told at once
-    let why = if !alive(dir) { "the server does not run".into() } else if c != "connected" && (away > 300 || c.contains("login")) { format!("mailbox: {c}") } else if s["judge"] != DECISIONS && cleared > 26 { format!("no /clear for {cleared} hours") } else { String::new() };
+    let why = if !alive(dir) { if mode(dir).is_ok_and(|m| m == DECISIONS) { "the terminal mail does not run (mail-channel on)".into() } else { "the server does not run".into() } } else if c != "connected" && (away > 300 || c.contains("login")) { format!("mailbox: {c}") } else if decisions && !no_way.is_empty() && lost > 300 && s["open"] != 0 { format!("{} events wait: {no_way}", s["open"]) } else if !decisions && cleared > 26 { format!("no /clear for {cleared} hours") } else { String::new() };
     println!("{}\nconnection: {c} for {away} s", if why.is_empty() { "ok".into() } else { format!("stuck: {why}") });
     println!("open events: {}", s["open"]);
-    if s["judge"] == DECISIONS { println!("judge: decisions, the API {}", s["api"].as_str().filter(|a| !a.is_empty()).map_or("answers".into(), |a| format!("gives no answer: {a}"))); } else { println!("last /clear: {cleared} hours ago"); }
+    if decisions { println!("orchestrator: {}", if no_way.is_empty() { "reached".into() } else { format!("{no_way}, for {lost} s") }); println!("judge: decisions, the API {}", s["api"].as_str().filter(|a| !a.is_empty()).map_or("answers".into(), |a| format!("gives no answer: {a}"))); } else { println!("last /clear: {cleared} hours ago"); }
     for (what, n) in s["counts"].as_object().into_iter().flatten() { println!("{n:>6} {what}"); }
     i32::from(!why.is_empty())
 }

@@ -1,7 +1,8 @@
 {
   "judge": "decisions",
   "decisions": {
-    "env": "~/gemini-decisions/.env"
+    "env": "~/gemini-decisions/.env",
+    "orchestrator": "~/dev/workspace/.git_ignored_dir/scratch/orchestrate/orchestrator"
   },
   "mailbox": {
     "host": "outlook.office365.com",

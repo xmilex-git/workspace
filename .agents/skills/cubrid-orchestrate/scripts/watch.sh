@@ -39,7 +39,7 @@ bg_shells() {
 while true; do
   out=$(notifier; memory); out=${out:+$out$'\n'}
   for t in $(hc ls --all --json | jq -r --arg p "$HC_TERMINAL_ID" \
-      '.terminals[] | select(type == "object" and .parent == $p and .name != "notifier") | .address'); do
+      '.terminals[] | select(type == "object" and .parent == $p and .name != "notifier" and .name != "mail") | .address'); do
     g=$(hc get "$t" 2>/dev/null) || continue
     kind=$(jq -r 'if .state != "live" then "exit"
         elif ((.status.state // "") | test("^(blocked|error)$")) then "alert"

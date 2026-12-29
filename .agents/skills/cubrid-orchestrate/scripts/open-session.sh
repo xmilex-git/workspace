@@ -19,7 +19,7 @@ channel=""
 if [ "$name" = "${NOTIFIER_NAME:-notifier}" ]; then
   channel="${MAIL_CHANNEL_BIN:-$HOME/mail-channel/target/release/mail-channel}"
   [ -x "$channel" ] || { echo "open-session: no mail channel at $channel: build it first (head of tools/mail-channel/src/main.rs)" >&2; exit 1; }
-  [ "$("$channel" mode 2>/dev/null || echo sonnet)" != decisions ] || { echo "open-session: the mode is decisions: no notifier runs, the orchestrator session receives (mail-channel on)" >&2; exit 2; }
+  [ "$("$channel" mode 2>/dev/null || echo sonnet)" != decisions ] || { echo "open-session: the mode is decisions: no notifier runs, the terminal mail receives (mail-channel on)" >&2; exit 2; }
   cmd=("$channel" notifier "$root")
 fi
 t=$(hc run --bg --outlive-parent --label orch=session --name "$name" --cwd "$root" "${cmd[@]}" -n "$name" "$@" | jq -er .address)

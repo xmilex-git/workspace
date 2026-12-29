@@ -16,7 +16,7 @@ const GATE: &str = "TC Merge Gate 막힘";
 /// Of an unpublished security matter it holds no text.
 pub fn record(app: &App, e: &Event, when: &str, why: &str) -> Value {
     let v: Value = if e.kind == "read" { serde_json::from_str(&e.content).unwrap_or_default() } else { Value::Null };
-    json!({"at": now(), "when": when, "route": e.route, "by": e.author, "label": e.label, "value": e.fact("judged"), "why": why, "text": if private(app, e) { "[private]".into() } else { cut(&plain(&words(e, &v)), 150) }, "url": url(&e.url)})
+    json!({"at": now(), "when": when, "route": plain(&e.route), "by": name(&e.author), "label": e.label, "value": e.fact("judged"), "why": why, "text": if private(app, e) { "[private]".into() } else { cut(&plain(&words(e, &v)), 150) }, "url": url(&e.url)})
 }
 /// The lines of `mail-channel dropped`.
 pub fn shown(v: &Value) -> String {
@@ -24,6 +24,12 @@ pub fn shown(v: &Value) -> String {
     let at = mail_parser::DateTime::from_timestamp(v["at"].as_i64().unwrap_or(0) + 9 * 3600); // the time of Korea
     format!("{:02}-{:02} {:02}:{:02} {} [{}] {}, {}{}{}: \"{}\" {}", at.month, at.day, at.hour, at.minute, s("when"), s("route"), s("by"), if s("label").is_empty() { "-" } else { s("label") },
         if s("value").is_empty() { String::new() } else { format!(", needs {}", s("value")) }, if s("why").is_empty() { String::new() } else { format!(", {}", s("why")) }, s("text"), s("url"))
+}
+/// The same on the screen of the terminal `mail`, which cuts it at its width.
+pub fn screen(v: &Value) -> String {
+    let s = |k: &str| v[k].as_str().unwrap_or("");
+    let what = match s("when") { "sent" => "보냄", "again" => "다시", "wait" => "보류", _ => "버림" };
+    [what, &format!("[{}]", s("route")), s("by"), s("label"), s("value"), &format!("\"{}\"", s("text"))].iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join(" ")
 }
 fn private(app: &App, e: &Event) -> bool { e.meta("private") == "yes" || app.cfg.private.iter().any(|p| e.content.contains(p.as_str()) || e.key.contains(p.as_str())) }
 
@@ -40,14 +46,16 @@ struct Look { when: When, label: &'static str, /** the gist of the line, or why 
 fn look(when: When, label: &'static str, gist: impl Into<String>) -> Look { Look { when, label, gist: gist.into() } }
 fn drop(why: &str) -> Look { look(Drop, "", why) }
 
-/// One line without anything that could end it, close its quotation marks or look like a line or an event of this program.
-fn plain(s: &str) -> String {
+/// One line without anything that could end it, close its quotation marks, or look like a tag, a line or an event. The message is typed into
+/// a terminal: between double quotes nothing of it can act in a shell either.
+pub fn plain(s: &str) -> String {
     let hidden = |c: char| matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{fe00}'..='\u{fe0f}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e0fff}');
-    let s: String = s.chars().filter(|c| !hidden(*c)).map(|c| match c { '<' => '‹', '>' => '›', '[' => '［', ']' => '］', '"' | '“' | '”' => '\'', c if c.is_control() => ' ', c => c }).collect();
+    let s: String = s.chars().filter(|c| !hidden(*c)).map(|c| match c { '<' => '‹', '>' => '›', '[' => '［', ']' => '］', '"' | '“' | '”' | '`' => '\'', '$' => '＄', '\\' => '＼', '!' => '！', c if c.is_control() => ' ', c => c }).collect();
     mail::one(&s)
 }
 fn cut(s: &str, n: usize) -> String { if s.chars().count() <= n { s.into() } else { s.chars().take(n - 1).collect::<String>() + "…" } }
-fn url(s: &str) -> String { s.chars().filter(|c| c.is_ascii_graphic() && !"<>[]\"'`".contains(*c)).take(200).collect() }
+/// Up to the first character that a shell could read.
+fn url(s: &str) -> String { s.chars().take_while(|c| c.is_ascii_alphanumeric() || ":/#?=._~%+-".contains(*c)).take(200).collect() }
 
 /// The words of the writer: without the quoted lines, the first line of GitHub, the header of Jira, and tags.
 fn words(e: &Event, v: &Value) -> String {
@@ -61,6 +69,8 @@ fn quote(words: &str) -> String {
     let t = cut(&plain(&t), QUOTE_MAX);
     if t.is_empty() { String::new() } else { format!(": \"{t}\"") }
 }
+/// A name stands outside of the quotation marks: only letters, digits and a few marks of it.
+fn name(s: &str) -> String { cut(&mail::one(&plain(s).chars().map(|c| if c.is_alphanumeric() || " -_.,［］".contains(c) { c } else { ' ' }).collect::<String>()), 40) }
 
 /// The same matter gets the same word, whichever way it came.
 fn matter(e: &Event, v: &Value, url: &str) -> String {
@@ -79,19 +89,19 @@ fn commented(e: &Event) -> bool { ["Commented", "Comment Edited"].contains(&e.me
 
 fn ci(e: &Event) -> Look {
     let failed: Vec<&str> = e.content.lines().filter_map(|l| l.strip_prefix("- ")).collect();
-    let gist = plain(&format!("{} {}, attempt {}{}", e.meta("workflow"), e.meta("result"), e.meta("attempt"), if failed.is_empty() { String::new() } else { format!(", {}", failed.join(", ")) }));
+    let gist = quote(&format!("{} {}, attempt {}{}", e.meta("workflow"), e.meta("result"), e.meta("attempt"), if failed.is_empty() { String::new() } else { format!(", {}", failed.join(", ")) }));
     let result = e.meta("result");
     if e.meta("mine") == "no" { return drop("P6: the CI of another"); }
     if result.starts_with("cancel") { return look(Wait, CANCELLED, gist); } // a newer run of the same PR takes it away
     if result.starts_with("succe") { return look(Send, "CI green", gist); }
     if e.meta("merge_conflict") == "yes" { return look(Send, "CI 충돌", gist); }
-    if e.meta("workflow") == mail::GATE { return look(Send, "확인 필요", format!("{GATE}, {gist}")); }
+    if e.meta("workflow") == mail::GATE { return look(Send, "확인 필요", format!("{GATE}{gist}")); }
     look(Send, "CI 실패", gist)
 }
 /// A change of a Jira issue. `Confirmed` starts work, another early status only an analysis (P5); a later one is for a look.
 fn issue(e: &Event) -> Look {
     let status = e.meta("status");
-    let title = format!("status {}{}", plain(status), quote(e.content.lines().find(|l| !l.is_empty() && !l.starts_with("내 이슈인지") && !l.starts_with("PRIVATE")).unwrap_or("")));
+    let title = format!("status {}{}", name(status), quote(e.content.lines().find(|l| !l.is_empty() && !l.starts_with("내 이슈인지") && !l.starts_with("PRIVATE")).unwrap_or("")));
     match (e.meta("mine"), status) {
         ("yes", "Confirmed") => look(Send, "새 배정", title),
         ("yes", "Open" | "Reopened" | "Analysis" | "Develop") => look(Send, "미확정 배정", title),
@@ -106,24 +116,24 @@ fn known(e: &Event, v: &Value) -> Option<Look> {
     let list = |k: &str| v[k].as_array().map_or(String::new(), |a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "));
     let (label, gist) = match v["type"].as_str()? {
         "ci_finished" => match v["result"].as_str()? {
-            "conflict" => ("CI 충돌", list("conflict")),
-            "green" => ("CI green", s("run")),
-            _ => ("CI 실패", format!("{} {}", list("failed_checks"), s("run"))),
+            "conflict" => ("CI 충돌", quote(&list("conflict"))),
+            "green" => ("CI green", url(&s("run"))),
+            _ => ("CI 실패", format!("{} {}", quote(&list("failed_checks")), url(&s("run")))),
         },
-        "tc_gate_blocked" => ("확인 필요", format!("{GATE} {}", s("run"))),
+        "tc_gate_blocked" => ("확인 필요", format!("{GATE} {}", url(&s("run")))),
         "tc_bot_merge_stopped" => return Some(look(Send, "확인 필요", format!("봇 TC 머지 실패{}", quote(&words(e, v))))),
-        "approval_wait" => ("승인 대기", format!("{} weekdays, reviewers {}", s("weekdays"), list("reviewers"))),
-        "approved_changed" => return Some(look(Send, "승인 뒤 변경", format!("{} -> {}{}", plain(&s("approved_commit")), plain(&s("head")), quote(&words(e, v))))),
+        "approval_wait" => ("승인 대기", format!("{} weekdays, reviewers {}", name(&s("weekdays")), name(&list("reviewers")))),
+        "approved_changed" => return Some(look(Send, "승인 뒤 변경", format!("{} to {}{}", name(&s("approved_commit")), name(&s("head")), quote(&words(e, v))))),
         "review_request" => {
             let also: Vec<&str> = v["also"].as_array().map_or(vec![], |a| a.iter().filter_map(|p| p["url"].as_str()).collect());
             let more = also.iter().map(|u| format!(" {}", url(u))).collect::<String>();
             return Some(look(Send, if v["incremental"] == true { "증분 리뷰 요청" } else { "첫 리뷰 요청" }, format!("{}{more}", quote(&s("title")))));
         }
-        "jira_assigned" => return Some(look(Send, "새 배정", format!("status {}{}", plain(&s("status")), quote(&s("summary"))))),
-        "jira_assigned_unconfirmed" => return Some(look(Send, "미확정 배정", format!("status {}{}", plain(&s("status")), quote(&s("summary"))))),
+        "jira_assigned" => return Some(look(Send, "새 배정", format!("status {}{}", name(&s("status")), quote(&s("summary"))))),
+        "jira_assigned_unconfirmed" => return Some(look(Send, "미확정 배정", format!("status {}{}", name(&s("status")), quote(&s("summary"))))),
         _ => return None,
     };
-    Some(look(Send, label, plain(&gist)))
+    Some(look(Send, label, gist))
 }
 /// A review, a comment, a thread: who writes to whom is in the fields.
 fn text(app: &App, e: &Event, v: &Value, words: &str) -> Look {
@@ -196,7 +206,7 @@ pub fn judge(app: &App, e: &mut Event) -> Option<String> {
     let words = words(e, &v);
     let private = private(app, e);
     let mut l = match e.kind.as_str() {
-        "status" => look(Send, "수집 실패", plain(&e.content)),
+        "status" => look(Send, "수집 실패", quote(&e.content)),
         "ci" => ci(e),
         "jira" if !commented(e) && !e.meta("action").is_empty() => issue(e),
         _ => known(e, &v).unwrap_or_else(|| text(app, e, &v, &words)),
@@ -235,8 +245,10 @@ pub fn judge(app: &App, e: &mut Event) -> Option<String> {
         _ => e.when = "wait".into(),
     }
     let route: String = e.route.chars().filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
-    let by = if ["ci", "status"].contains(&e.kind.as_str()) { String::new() } else { cut(&plain(&e.author), 40) };
+    let by = if ["ci", "status"].contains(&e.kind.as_str()) { String::new() } else { name(&e.author) };
     let space = if by.is_empty() || l.gist.is_empty() || l.gist.starts_with(':') { "" } else { ", " };
+    // the command line of hc can be seen by every user of this host: an unpublished matter goes without its text
+    if private { l.gist = String::new(); }
     e.label = l.label.into();
     e.line = format!("{}[{route}] {}: {by}{space}{} {}", if private { "[비공개] " } else { "" }, l.label, if by.is_empty() { l.gist.trim_start_matches(": ") } else { &l.gist }, url(&e.url));
     if !note.is_empty() && e.fact("judged").is_empty() { e.facts.push(("judged".into(), note)); }
