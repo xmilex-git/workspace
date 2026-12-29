@@ -446,6 +446,7 @@ fn filter() {
         ("an issue that I reported ends as Won't Do", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Confirmed -> Resolved\nResolution: Won't Do").raw(), Some(|t, m| has(m, "mine", "yes") && t.contains("Won't Do"))),
         ("an issue that I reported goes back from Test to Develop", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Test -> Develop").raw(), Some(|_, m| has(m, "mine", "yes"))),
         ("my issue goes back to Open", jm("Lee", "Updated", "CBRD-1", "Change By: Lee\nStatus: Develop -> Open").raw(), Some(|_, m| has(m, "mine", "yes"))),
+        ("the assignee changes the description of an issue that I only reported", jm("lee shown", "Updated", "CBRD-500", "a new text of the issue").raw(), None),
         ("a change without a row on an issue that I reported", jm("Lee", "Updated", "CBRD-500", "a new description").raw(), Some(|t, _| t.contains("a new description"))),
         ("an end without a fix of an issue of another", jm("Lee", "Updated", "CBRD-2", "Change By: Lee\nResolution: Duplicate").raw(), None),
         ("an issue that I reported goes on: Test to Tested", jm("Lee", "Updated", "CBRD-500", "Change By: Lee\nStatus: Test -> Tested").raw(), None),

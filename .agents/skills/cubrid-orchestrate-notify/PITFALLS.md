@@ -100,6 +100,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 
 ### P21 — the plan of the assignee on an issue that the user only reported came up as 확인 필요
 - Case (2026-12-29): CBRD-24890 (reporter the user, assignee sohee jung). QA reported a wrong result and filed CBRD-29523 (m283); three hours later the assignee wrote that the defect is real and that this person corrects it (m298). Both were sent as `확인 필요`, the orchestrator told both to the user, and the user asked "이거 왜 noti되는겨?". The same day brought CBRD-27773 and CBRD-28620 of the same kind. The program counts a reported issue as mine, so each comment passed, and the prose rule had no case for the reporter. The program now drops a comment of the assignee there when it does not name me; a report of a third person is a rule of the prose. A question that names nobody still comes: CBRD-27505 of that morning led to an answer of the user. Test: `filter` in `tools/mail-channel/tests/table.rs`, three rows on CBRD-500.
+- Case (2026-12-29, m364): the assignee of CBRD-28620 changed the description after the merge of the fix. The mail has no field row, so it counted as a turn of a reported issue, and the label for a change of "my" issue called it `미확정 배정`. The program now drops such a change by the assignee, and a turn of an issue that I only reported is `확인 필요`, never an assignment. Test: the row beside "a change without a row".
 - Source: the user, to the orchestrator session
 
 ### P22 — the decisions of Sonnet were no measure for the classifier

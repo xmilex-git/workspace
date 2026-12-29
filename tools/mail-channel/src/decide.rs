@@ -79,7 +79,7 @@ fn matter(e: &Event, v: &Value, url: &str) -> String {
         "review_request" => format!("request|{}|{}", e.key, v["reviewed_at"].as_str().unwrap_or("")),
         t @ ("jira_assigned" | "jira_assigned_unconfirmed") => format!("{t}|{}", e.key),
         "tc_gate_blocked" => format!("gate|{run}|{}", e.route), // a mail of the gate often does not know the PR
-        _ if e.kind == "jira" && !commented(e) => format!("{}|{}", match (e.meta("mine"), e.meta("status")) { ("no", _) => "not mine", (_, "Confirmed") => "jira_assigned", _ => "jira_assigned_unconfirmed" }, e.key),
+        _ if e.kind == "jira" && !commented(e) => format!("{}|{}", match (e.meta("mine"), e.meta("status")) { ("no", _) => "not mine", _ if e.fact("role") == "reporter" => "reported", (_, "Confirmed") => "jira_assigned", _ => "jira_assigned_unconfirmed" }, e.key),
         _ if e.kind == "ci" && e.meta("workflow") == mail::GATE => format!("gate|{run}|{}", e.route),
         _ if e.kind == "ci" => format!("ci|{}", e.key),
         _ => String::new(),
@@ -103,6 +103,7 @@ fn issue(e: &Event) -> Look {
     let status = e.meta("status");
     let title = format!("status {}{}", name(status), quote(e.content.lines().find(|l| !l.is_empty() && !l.starts_with("내 이슈인지") && !l.starts_with("PRIVATE")).unwrap_or("")));
     match (e.meta("mine"), status) {
+        ("yes", _) if e.fact("role") == "reporter" => look(Send, "확인 필요", format!("내가 등록한 이슈, {title}")), // no assignment (P21)
         ("yes", "Confirmed") => look(Send, "새 배정", title),
         ("yes", "Open" | "Reopened" | "Analysis" | "Develop") => look(Send, "미확정 배정", title),
         ("yes", _) => look(Send, "확인 필요", format!("{title}{}", quote(&words(e, &Value::Null)))),

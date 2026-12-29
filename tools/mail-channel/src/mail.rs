@@ -248,7 +248,8 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
     // of the updates: a new assignee, Confirmed, my name; and for an issue that I have or reported, an end without a fix, a way back, a change that has no row
     let (fields, plain) = (changes(&m.m.body_html(0).unwrap_or_default()), ["Assigned", "Created"].contains(&action));
     let field = |f: &str| fields.iter().find(|c| c.0 == f);
-    let turn = !comment && (field("Status").is_some_and(|s| went_back(&s.1, &s.2)) || field("Resolution").is_some_and(|r| !["", "Fixed", "Unresolved"].contains(&r.2.as_str())) || (!plain && fields.is_empty()));
+    let no_row = !comment && !plain && fields.is_empty();
+    let turn = no_row || !comment && (field("Status").is_some_and(|s| went_back(&s.1, &s.2)) || field("Resolution").is_some_and(|r| !["", "Fixed", "Unresolved"].contains(&r.2.as_str())));
     if !comment && !plain && !turn && !names_me && field("Assignee").is_none() && field("Status").is_none_or(|s| s.2 != "Confirmed") { return out("jira: an update that asks nothing"); }
     let issue = app.jira_issue(key, !comment);
     let watched = app.watched(key);
@@ -259,8 +260,8 @@ fn jira_mail(app: &App, m: &Mail) -> Verdict {
         (None, _) => None,
     };
     if mine == Some(false) && !(names_me && watched.is_none()) { return out("jira: issue of another"); }
-    // the words of the assignee on an issue that I only reported: that person has the work (P21)
-    if comment && !names_me && watched.is_none() && issue.as_ref().is_some_and(|i| i.assignee != c.jira_user && i.assignee_shown == name) { return out("jira: the assignee on an issue that I only reported"); }
+    // the words of the assignee on an issue that I only reported, also a new description: that person has the work (P21)
+    if (comment || no_row) && !names_me && watched.is_none() && issue.as_ref().is_some_and(|i| i.assignee != c.jira_user && i.assignee_shown == name) { return out("jira: the assignee on an issue that I only reported"); }
     let status = issue.as_ref().map_or("", |i| i.status.as_str());
     if !comment && !turn && issue.as_ref().is_some_and(|i| i.reporter == c.jira_user) && status != "Confirmed" { return out("jira: my own issue before its triage"); }
     let private = c.private.iter().any(|p| key.starts_with(p.as_str()));

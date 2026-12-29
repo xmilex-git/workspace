@@ -27,8 +27,8 @@ issues, no other tools (a hook refuses them). `(P<n>)` points to the incident in
 The program filters before you, so look for none of these. The list is for the session that changes `tools/mail-channel`: pushes to a PR
 that I review (P7), issues that I filed for myself (P8), full fields only for a changed PR (P10), no JIRA read without a login (P13), the
 author's answers to another reviewer (P14), JIRA comments that mention only others (P16), what another event has reported (P18), and on a PR that I
-review the words of another reviewer that do not name me, answer in my thread or quote me, and an answer that only says "확인했습니다" (P20), and the words of the assignee on an issue that I only
-reported, without my name (P21).
+review the words of another reviewer that do not name me, answer in my thread or quote me, and an answer that only says "확인했습니다" (P20), and the words or a new description of the assignee
+on an issue that I only reported, without my name (P21).
 Failures of the TC Merge Gate within a minute come together, because one push to TC develop causes them: send one message. (P20)
 
 ## 2. Judge it
