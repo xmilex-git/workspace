@@ -144,6 +144,10 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **A structure that each query needs** is always made, from a list of freed ones, without a new initialization. The abort flag is read
   at the interrupt poll, not at the allocation. [user 12-18]
 - **What each item of a group repeats** moves up into the group. The limit is: not slower than develop. [user 12-22]
+- **Shared memory and work memory are two spaces** with one limit each (`shared_memory_limit`, `work_memory_limit`); there is no limit for the
+  whole server, and the buffers keep their own parameters. What a session or a query owns goes to its owner, in the PR that finds it. [user 12-29]
+- **Nothing goes over the shared limit.** Caches are emptied first, then the request that asks gets the error. Critical work (commit, rollback,
+  recovery, checkpoint, vacuum) has its memory reserved before, or another way to go on. [user 12-29]
 
 ## Measurement
 
