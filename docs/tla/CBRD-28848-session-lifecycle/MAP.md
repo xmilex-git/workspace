@@ -81,7 +81,7 @@ None expected; `tla-check --final` verifies coverage.
   - `SessionLifecycle.witness-1`: PASS (`violation NotFullCycle`, `states=807/409 depth=21 1s`)
   - `SessionLifecycle.apalache-1`: PASS (`apalache 7s`)
 - Trace validation: skipped (`trace-exempt` above)
-- Engine sha: `b5f4d1aeb5`
+- Engine sha: `0c66b45569`
 - TLAPS: TLAPS 요청 없음
 - Spec sha256 (`summary.txt`):
   - `54dbc8836dd921e7b1989f376cc8ad9d7a6639b12e49f9c41db42fd7a6bd2b95  SessionLifecycle.tla`
