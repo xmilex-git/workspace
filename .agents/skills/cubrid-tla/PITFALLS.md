@@ -407,3 +407,10 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P107 — a model passed twice while the build had a defect in the state it modeled
 - Case (reason): a step that joins two actions cannot show their wrong order, and a variable without a property about its reader can stay wrong.
 - Case (2026-12-27, CBRD-29448, PR #9574): the model had `kept` (`lock_group::m_interrupted`), but no property said that it refuses locks. After an error that a function handled, it stayed set and later rows got wrong values (0823fcacd9). The step `O_close` also took the worker's error and closed the section in one step. `parallel_scan_merge_multi ()` closed first, and the next statement was cancelled in 23 of 23 runs (07d9927c44). A reviewer found both. `NoRefusalWithoutInterrupt` and the step `O_take`, with a mutant for each, reject both heads.
+
+### P108 — a scale cfg is a simulation of five minutes, a trace is recorded one time
+- Case (2026-12-29): in 52 run directories the scale cfgs took 57 % of the tool time, main 23 %, Apalache 6 %, trace about 1 %. A text search of the records found no violation that only a scale cfg had shown. The user: "5분만 돌려. 밤에한번 돌게하지도 마." ADR 0110.
+- Case (2026-12-29): the simulation got the 50 mutants of `docs/tla` whose cached counterexample has 25 steps or more, at their own size. It found 38 in 30 s. Of the 12 others it found 10 in 5 min and missed 2: `SharedBound.mutant-compares-first` and `SharedBound.mutant-number-only` (576,094 and 638,502 traces), which fail over all states in 36 s and 32 s. A pass of a few seconds says little: `PlanReclaim.mutant-id-before-unlink` fails over all states in 3 s and needed 3 min 24 s of simulation.
+
+### P109 — a simulation takes a cut walk for a deadlock
+- Case (2026-12-29): `AutoSessionPaths.mutant-no-recheck` has `ACTION_CONSTRAINT Followable` and ended as `deadlock` in the simulation, not as its violation. A spec of one counter with `CONSTRAINT x < 3` passes over all states and reports a deadlock in the simulation. With the check off, the simulation found the violation. `Handoff.scale-nt2` is the one scale cfg with a constraint.

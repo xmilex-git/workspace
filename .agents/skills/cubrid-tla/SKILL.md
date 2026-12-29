@@ -28,9 +28,11 @@ This file is the full route. `(P<n>)` points to the run in `PITFALLS.md`. Read a
 ## Toolchain
 
 - Install one time for each host: `just tla-install` (TLC + PlusCal 1.8.0, Apalache 0.62.4, tlapm 1.6.0-pre, pinned in `tools/tla/tools.nix`).
-- `tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] DIR...`
+- `tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--scale-seconds N] DIR...`
   - It translates PlusCal, runs each cfg against its `\* expect:` line, and checks that the directory is complete.
   - The default run skips `*.scale-*`, `*.apalache-*` and `*.inductive-*`. `--final` runs everything. Unchanged cfgs come from a cache; `--fresh` runs them again.
+  - A scale cfg is a random simulation, also with `--final`. All scale cfgs of one directory share 5 minutes in equal parts. No run covers all their states. (P108)
+  - The deadlock check is off in the simulation of a cfg with a `CONSTRAINT` or `ACTION_CONSTRAINT`. Check a deadlock claim in a cfg over all states. (P109)
   - Evidence is in `.git_ignored_dir/scratch/tla/<dir>-<stamp>/`. Read the `PASS`/`FAIL` lines and the last line.
 - `tools/tla/apalache-split` checks a group of IndInv conjuncts. `tools/tla/trace2tla` makes a data module from `TLATRACE` lines.
 - Run TLC, Apalache and tlapm only through these tools. Read the verdict for each cfg and each obligation, never the exit status of a tool. (P1)
@@ -59,7 +61,7 @@ This file is the full route. `(P<n>)` points to the run in `PITFALLS.md`. Read a
 |---|---|
 | `<Module>.tla` | PlusCal for logic with the shape of code (one label = one step), TLA+ for logic on states |
 | `<Module>.cfg` | main check, `\* expect: pass`. INVARIANTS name every safety property and `IndInv` |
-| `<Module>.scale-<n>.cfg` | the same check with constants one size up |
+| `<Module>.scale-<n>.cfg` | the same check with constants one size up, as a random simulation |
 | `<Module>.mutant-<n>.cfg` | a `Mutant` value that the properties must reject; one for each claim at least |
 | `<Module>.witness-<n>.cfg` | an outcome that must be reachable: invariant `Not<Outcome>`, expected violated |
 | `<Module>.apalache-<n>.cfg` | the inductive check by Apalache |
@@ -147,10 +149,10 @@ Answer each row in the fault table of MAP.md: modeled, or not applicable with th
 Run `tools/tla/tla-check <dir>` while you iterate, and `--final` one time before landing. A pass is suspect until the model fails on demand. Each attack adds a cfg that passes, or gives a finding:
 
 1. **Mutation.** Add a mutant for each guard, ordering, latch hold and check of the mapped code. When a removal violates nothing, add the missing property, or report that the guard is not necessary. When a second code site restores the property, the mutant removes both, and MAP.md names the second site at `file:line`. (P74)
-2. **Dead expressions.** Explain each one in `<Module>.tla` with `\* dead-ok: <reason>` on that line or directly above it, never by line numbers in MAP.md. The reason is the code fact that makes it unreachable (`file:line`). "Not reached at these bounds" counts only when a larger bound also leaves it dead. (P12)
+2. **Dead expressions.** Explain each one in `<Module>.tla` with `\* dead-ok: <reason>` on that line or directly above it, never by line numbers in MAP.md. The reason is the code fact that makes it unreachable (`file:line`). "Not reached at these bounds" counts only when the coverage in the log of a scale simulation also leaves it dead. (P12)
 3. **Atomicity.** Split each step beside shared state once more. If the pass needs the coarser step, the map must name the protection.
 4. **Faults.** Enable each fault at every point where the code can raise it.
-5. **Scale.** A property that fails only at N+1 is a finding.
+5. **Scale.** Run `--only '<Module>.scale-*'` after a change of the design. A property that fails only at N+1 is a finding. A pass is a sample: when a claim depends on N+1, put that interleaving into a small cfg over all states. (P108)
 6. **Liveness.** A counterexample that loops through an unfair lock retake is a fairness assumption for MAP.md. It is never a reason to weaken the property. (P7)
 
 - A model that extends another also takes its environment assumptions. When you add a writer that an assumption does not cover, state the assumption again for that writer. A mutant that passes in fewer than a thousand distinct states is vacuous. (P67)
@@ -174,6 +176,8 @@ Every model of existing code needs it: an instrumented build of the exact sha re
 
 Follow `TRACE.md`. Cover every action of the map, fault branches included. Classify a refused run like a counterexample.
 
+Record one time, on the final code: the last commit before the push. A later commit that does not touch a function of the map needs no new recording. (P108)
+
 ### 9. Refinement
 
 When an abstract spec exists (`docs/tla/<key>/`), the implementation spec names it as a PROPERTY through a refinement mapping (`MODELING.md`). Record a design spec without an implementation spec as such.
@@ -188,6 +192,7 @@ When an abstract spec exists (`docs/tla/<key>/`), the implementation spec names 
 
 - the date, the `RESULT: OK` line and the run dir,
 - states and depth of each cfg, and the Apalache cfgs that passed,
+- `scale: simulated 5 min, <n> traces` from the last line, never "all states",
 - proved obligations, or TLAPS 요청 없음,
 - the sha256 lines of `summary.txt`,
 - the engine sha and the build of the trace.
@@ -199,7 +204,7 @@ TLA+ 검증: <통과 | 실패 | 미완> — <spec dir>
 - 속성: C1 <safety|liveness> <TLC 통과|실패> <IndInv 귀납성: Apalache | TLC | TLAPS 요청 없음> ... (claim별 한 줄, 출처)
 - 결함: <없음 | H<n> 코드 cfg 실패, 런타임 재현(빌드 fingerprint, 결과), 후보 수정 cfg 통과>
 - mutant: <n>개 모두 위반 검출 / 살아남은 mutant: <없음 | 목록>
-- 경계: <상수>, scale <상수>; IndInv 귀납성은 Apalache로 정수 상수 전 범위(역할 집합 크기는 고정); liveness는 TLC 경계 안에서만
+- 경계: <상수>(전 상태); scale <상수>: 5분 무작위 시뮬레이션, 실행 <n>개(전 상태 아님); IndInv 귀납성은 Apalache로 정수 상수 전 범위(역할 집합 크기는 고정); liveness는 TLC 경계 안에서만
 - trace validation: <수용 n건, 거부 n건 | trace-exempt(구현 전 설계 또는 패턴 예제)>
 - 반례: <없음 | 분류와 재현 여부>
 ```

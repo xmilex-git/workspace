@@ -788,7 +788,7 @@ tla-check +DIRS:
 # Run the cubrid-tla skill's examples: the toolchain and the wrapper's verdict logic must both hold, tlapm included.
 [doc("Self-test the TLA+ toolchain on the cubrid-tla examples")]
 tla-selftest:
-    "{{justfile_directory()}}/tools/tla/tla-check" --final --fresh --prove "{{justfile_directory()}}"/.agents/skills/cubrid-tla/examples/*/
+    "{{justfile_directory()}}/tools/tla/tla-check" --final --fresh --prove --scale-seconds 20 "{{justfile_directory()}}"/.agents/skills/cubrid-tla/examples/*/
 
 # Link tools/hooks/cubrid-code-style-pre-push.sh as pre-push of the engine repo's common git dir, so every
 # worktree of it runs the CI code-style check before a push (bypass: CUBRID_SKIP_STYLE=1).

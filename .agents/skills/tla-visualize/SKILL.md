@@ -91,7 +91,7 @@ Complete when it printed BUILT and every check passes at both sizes. The report 
 - The text follows `cubrid-jira-issue-write/tone_guide.md`. Identifiers stay in English.
 - Use the term of GLOSSARY.md for each concept that it names, never an `_Avoid_` word. Gloss another identifier one time.
 - `effect` has only what a build measured, with the build. Write a consequence that only the model shows in terms of the code, with `reproduced: false`. Never write an SQL example that nobody ran.
-- "검증" gives its bounds as limits of the input ("worker 2개, 페이지 2개로 제한한 모든 실행 순서"). "증명" is only for proved TLAPS obligations; else `bounds.proof` is `TLAPS 요청 없음`.
+- "검증" gives its bounds as limits of the input ("worker 2개, 페이지 2개로 제한한 모든 실행 순서"). A `scale-*` cfg run as a simulation is "무작위 실행 <n>개", never "모든 실행 순서". "증명" is only for proved TLAPS obligations; else `bounds.proof` is `TLAPS 요청 없음`.
 - Draw a model whose RESULT is not OK too, with its badge. "검증된 모델" is only for `RESULT: OK`.
 
 ## Only when you change the template or the tools

@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# usage: tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR...
+# usage: tools/tla/tla-check [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] [--scale-seconds N] DIR...
 #
 # Checks every spec directory given against the cubrid-tla skill's definition of a verified model:
 #   1. PlusCal: every .tla holding an algorithm is translated in place (its .old backup moves into the run dir).
-#   2. TLC: every <Module>.cfg / <Module>.<variant>.cfg runs exhaustive BFS with the deadlock check on.
+#   2. TLC: every <Module>.cfg / <Module>.<variant>.cfg runs exhaustive BFS with the deadlock check on,
+#      but a *.scale-*.cfg is a random simulation (ADR 0110): the scale cfgs of one directory share
+#      --scale-seconds (default and maximum 300) in equal parts and ignore `\* timeout:`. The walks are twice
+#      as deep as the last pass of <Module>.cfg, at least 100 steps. The verdict says "simulated, <n> traces":
+#      it is no proof over all states. Coverage is in the log and is not judged. The deadlock check is off for a
+#      cfg with a CONSTRAINT or ACTION_CONSTRAINT, because a simulation takes a cut walk for a deadlock.
 #      Its first line states what it expects:
 #        \* expect: pass                  no error, and every action of Next fires at least once
 #        \* expect: violation <Name>      invariant or action property <Name> fails
@@ -29,10 +34,10 @@
 #   3. Intermediate vs final mode & per-cfg cache (#739/#740):
 #      - Default (intermediate) mode runs main pass, mutant, witness, trace, and reject cfgs; it skips
 #        *.scale-*, *.apalache-*, and *.inductive-* cfgs (completeness checks still require them to exist).
-#      - --final runs everything (including scale and Apalache/inductive cfgs) — required once before landing.
+#      - --final runs everything (scale simulated, Apalache/inductive cfgs) — required once before landing.
 #      - Per-cfg PASS results are cached under .git_ignored_dir/tla/cache/ keyed by (dependent .tla specs,
 #        cfg, verification-relevant MAP.md sections, toolchain path). A cache hit cites the previous run
-#        without launching TLC/Apalache; --fresh bypasses the cache.
+#        without launching TLC/Apalache; --fresh bypasses the cache. A simulation has a key of its own.
 #   4. TLAPS, only with --prove (the user asked for a proof, cubrid-tla P48): every .tla holding a THEOREM is proved by tlapm (Z3, Zenon, Isabelle, LS4) on a copy in the run dir;
 #      every obligation must come back proved — none failed, none OMITTED. A proof module's
 #      `\* timeout: <seconds>` line (default 1800) bounds its tlapm run, as a cfg's does TLC's.
@@ -49,7 +54,8 @@
 # With --prove, proof logs that carry different TLAPM versions fail the run (cubrid-tla P41).
 # A cfg with both SYMMETRY and PROPERTY is refused: TLC's liveness check is unsound under symmetry.
 # Evidence (logs, summary.txt with the spec sha256) goes to .git_ignored_dir/scratch/tla/<dir>-<stamp>/;
-# the last line printed is RESULT: OK (with intermediate note when scale/inductive were skipped) or RESULT: FAILED (<n>).
+# the last line printed is RESULT: OK (with the traces of the simulated scale cfgs, or an intermediate note when
+# scale/inductive were skipped) or RESULT: FAILED (<n>).
 set -u
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -66,6 +72,7 @@ final_mode=0
 fresh=0
 only=""
 stretch="${TLA_STRETCH:-1}"
+scale_seconds=300
 dirs=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -76,17 +83,21 @@ while [ $# -gt 0 ]; do
     --workers) workers="$2"; shift 2 ;;
     --heap) heap="$2"; shift 2 ;;
     --stretch) stretch="$2"; shift 2 ;;
+    --scale-seconds) scale_seconds="$2"; shift 2 ;;
     -*) echo "ERROR: unknown option $1" >&2; exit 2 ;;
     *) dirs+=("$1"); shift ;;
   esac
 done
-[ ${#dirs[@]} -gt 0 ] || { echo "usage: $0 [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] DIR..." >&2; exit 2; }
+[ ${#dirs[@]} -gt 0 ] || { echo "usage: $0 [--final] [--fresh] [--prove] [--only GLOB] [--workers N] [--heap SIZE] [--stretch F] [--scale-seconds N] DIR..." >&2; exit 2; }
+[[ "$scale_seconds" =~ ^[1-9][0-9]{0,2}$ ]] && [ "$scale_seconds" -le 300 ] || { echo "ERROR: --scale-seconds takes 1 to 300 (ADR 0110)" >&2; exit 2; }
 [ $prove -eq 0 ] || [ -x "$tools/bin/tlapm" ] || { echo "ERROR: --prove needs tlapm, which this toolchain was installed without; renew tools/tla/tlapm-next.nix and run 'just tla-install'" >&2; exit 2; }
 
 toolchain_path="$(readlink -f "$tools")"
 helper="$root/tools/tla/tla-helper"
 cache_root="$root/.git_ignored_dir/tla/cache"
 skipped_final=0
+sim_cfgs=0
+sim_traces=0
 
 cache_hit() { # cfile key -> prints cached line and returns 0 on hit
   local cfile="$1" key="$2" k v
@@ -101,6 +112,11 @@ cache_put() { # cfile key line
   local cfile="$1" key="$2" line="$3" tmp="$1.$$.tmp"
   mkdir -p "$(dirname "$cfile")"
   printf '%s\n%s\n' "$key" "$line" > "$tmp" && mv -f "$tmp" "$cfile"
+}
+
+count_sim() { # verdict line of a simulated cfg: its traces go into the last line
+  sim_cfgs=$((sim_cfgs + 1))
+  sim_traces=$((sim_traces + $(sed -n 's/.* simulated, \([0-9]*\) traces.*/\1/p' <<< "$1")))
 }
 
 failures=0
@@ -151,6 +167,8 @@ for arg in "${dirs[@]}"; do
   tlas=("$dir"/*.tla)
   shopt -u nullglob
   [ ${#tlas[@]} -gt 0 ] || { fail "$dir: no .tla file"; continue; }
+  nsim=0
+  for c in "${cfgs[@]}"; do [[ "${c##*/}" != *.scale-*.cfg ]] || nsim=$((nsim + 1)); done
 
   # 4. Completeness of the verification set.
   [ -f "$dir/MAP.md" ] || fail "$dir: MAP.md missing (refinement map, property sources, result record)"
@@ -269,14 +287,40 @@ for arg in "${dirs[@]}"; do
     fi
     ckey="$("$helper" cache-key "$dir" "$c" "$module" "$toolchain_path" "$root/tools/tla/apalache-types")"
     cfile="$dir_cache/$name.cache"
+    sim=0
+    if [[ "$name" == *.scale-* ]]; then
+      # The share depends on the directory only, so that a --only pass and a --final pass have one key.
+      sim=$((scale_seconds / nsim)); [ $sim -gt 0 ] || sim=1
+      ckey="simulated ${sim}s $ckey"
+    fi
     if cached="$(cache_hit "$cfile" "$ckey")"; then
+      [ $sim -eq 0 ] || count_sim "$cached"
       echo "PASS $cached [cached]"
       continue
     fi
     start=$(date +%s)
-    (cd "$dir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
-      -noGenerateSpecTE -coverage 60 -workers "$workers" "${topts[@]}" "$module.tla") > "$log" 2>&1
-    rc=$?
+    if [ $sim -gt 0 ]; then
+      # TLC has no time limit for a simulation, and a killed one prints no totals: a CONSTRAINT that is
+      # always TRUE ends it. The timeout is only for a spec whose initial states never end.
+      simdir="$run/sim-$name"
+      mkdir -p "$simdir"
+      printf -- '---- MODULE %sSimStop ----\nEXTENDS %s\nLOCAL INSTANCE TLC\nSimStop == TLCGet("duration") < %d \\/ TLCSet("exit", TRUE)\n====\n' \
+        "$module" "$module" "$sim" > "$simdir/${module}SimStop.tla"
+      { cat "$c"; printf '\nCONSTRAINT SimStop\n'; } > "$simdir/$name.cfg"
+      simdepth="$(sed -n '2s/.* depth=\([0-9]*\) .*/\1/p' "$dir_cache/$module.cache" 2>/dev/null)"
+      simdepth=$((2 * ${simdepth:-0})); [ $simdepth -ge 100 ] || simdepth=100
+      # A simulation reports a deadlock where a constraint only cuts every successor; the full search does not.
+      nodead=(); ! /usr/bin/grep -qE '^ *(ACTION_)?CONSTRAINTS?( |$)' "$c" || nodead=(-deadlock)
+      (cd "$simdir" && "$root/tools/tla/jvm-slot" timeout $((sim + 60)) "${jrun[@]}" "-DTLA-Library=$dir" tlc2.TLC -config "$name.cfg" \
+        -metadir "$run/meta-$name" -cleanup -noGenerateSpecTE -coverage 60 -workers "$workers" -simulate -depth "$simdepth" \
+        "${nodead[@]}" "${topts[@]}" "${module}SimStop.tla") > "$log" 2>&1
+      rc=$?
+      tmo=$((sim + 60))
+    else
+      (cd "$dir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
+        -noGenerateSpecTE -coverage 60 -workers "$workers" "${topts[@]}" "$module.tla") > "$log" 2>&1
+      rc=$?
+    fi
     secs=$(( $(date +%s) - start ))
     states="$(sed -n 's/^\([0-9,]*\) states generated, \([0-9,]*\) distinct states found.*/\1\/\2/p' "$log" | tail -1)"
     depth="$(sed -n 's/^The depth of the complete state graph search is \([0-9]*\).*/\1/p' "$log" | tail -1)"
@@ -292,7 +336,10 @@ for arg in "${dirs[@]}"; do
       *) got="error rc=$rc ($(/usr/bin/grep -m1 -E '^Error|Exception' "$log"))" ;;
     esac
     uncovered=""; dead=""; unexplained=""
-    if [ "$expect" = "pass" ] && [ "$got" = "pass" ] && [[ "$name" != *.reject-* ]]; then
+    if [ $sim -gt 0 ]; then
+      read -r simstates traces <<< "$(sed -n 's/^Progress: \([0-9]*\) states checked, \([0-9]*\) traces generated.*/\1 \2/p' "$log" | tail -1)"
+      [ "$got" != "pass" ] || [ "${traces:-0}" -gt 0 ] || got="no trace in ${sim}s"
+    elif [ "$expect" = "pass" ] && [ "$got" = "pass" ] && [[ "$name" != *.reject-* ]]; then
       # Last coverage block only: "<Action line .. of module M>: distinct:total"; total 0 = never fired.
       cov="$(awk '/^The coverage statistics/{blk=""} {blk=blk"\n"$0} END{print blk}' "$log")"
       for a in $(sed -n 's/^<\([A-Za-z0-9_]*\) line .*>: [0-9]*:0$/\1/p' <<< "$cov" | sort -u); do
@@ -316,10 +363,15 @@ for arg in "${dirs[@]}"; do
       fi
     fi
     line="$name expect=[$expect] got=[$got] states=${states:-?} depth=${depth:-?} ${secs}s${dead:+ dead-expr-lines=${dead#,}} log=$log"
+    if [ $sim -gt 0 ]; then
+      [ "$got" = "pass" ] && ran="${sim}s" || ran="stopped after $(sed -n 's/^Finished in \(.*\) at .*/\1/p' "$log")"
+      line="$name expect=[$expect] got=[$got] simulated, ${traces:-0} traces, $ran (${simstates:-0} states, walks of $simdepth steps${nodead:+, deadlock check off: constraint}) log=$log"
+    fi
     if [ -n "$uncovered" ]; then fail "$line vacuous: never fired:$uncovered"
     elif [ -n "$unexplained" ]; then fail "$line dead expressions without '\\* dead-ok: <reason>' in $module.tla:$unexplained"
     elif [ "$got" = "$expect" ]; then
       cache_put "$cfile" "$ckey" "$line"
+      [ $sim -eq 0 ] || count_sim "$line"
       echo "PASS $line"
     else fail "$line"; fi
   done
@@ -371,12 +423,16 @@ for arg in "${dirs[@]}"; do
   sed 's/^/  /' "$run/summary.txt"
 done
 
-if [ -n "$only" ]; then echo "RESULT: PARTIAL (--only $only; $failures failed)"; [ $failures -eq 0 ]; exit; fi
+sim_time="$scale_seconds s"; [ $((scale_seconds % 60)) -ne 0 ] || sim_time="$((scale_seconds / 60)) min"
+if [ -n "$only" ]; then
+  [ $sim_cfgs -eq 0 ] || only="$only; scale: simulated, $sim_traces traces"
+  echo "RESULT: PARTIAL (--only $only; $failures failed)"; [ $failures -eq 0 ]; exit
+fi
 if [ $failures -eq 0 ]; then
   if [ $final_mode -eq 0 ] && [ $skipped_final -gt 0 ]; then
     echo "RESULT: OK (intermediate; skipped $skipped_final scale/inductive cfg(s), pass --final before landing)"
   else
-    echo "RESULT: OK"
+    echo "RESULT: OK (scale: simulated $sim_time, $sim_traces traces)"
   fi
   exit 0
 fi

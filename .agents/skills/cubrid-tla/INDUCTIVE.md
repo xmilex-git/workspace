@@ -48,7 +48,7 @@ Do not wait for the slowest group, and do not run again what passed (P62):
 1. Start every group at the same time, each as its own background job: K = 1..N, with N ≈ conjuncts / 6. Classify a group when its line appears: `PASS`, `CTI` with its State0 → State1 diff, or `ERROR ... timeout`.
 2. Split a group that timed out by transition. Together, the parts must cover every transition. A timeout of a part means a smaller part, never a pass. (P63)
 3. After a fix, run only the conjuncts that the fix added or changed. A stronger IndInv keeps the pass of the other groups; a weaker conjunct runs them all again.
-4. Run `tools/tla/tla-check --final <dir>` one time at the end. That run is the record.
+4. Run `tools/tla/tla-check --final <dir>` one time at the end. That run is the record. Its scale cfgs are simulated; the Apalache cfgs are complete.
 
 ```bash
 TMO=1200 tools/tla/apalache-split <dir> <Cfg> K/N

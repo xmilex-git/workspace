@@ -4,6 +4,7 @@ Steps 7 and 8 of `SKILL.md` lead here. Example: `examples/px-error-handoff/` (`t
 
 ## 1. Instrument a scratch worktree
 
+- Record on the final code, one time (step 8 of `SKILL.md`). Until then, the model and its mutants give the feedback.
 - Use a worktree of the exact engine sha, never the worktree of another session. Never commit the instrumentation or the recording scripts.
 - Emit one event for each action of the map, **inside the step** (under the same latch, lock or mutex, or directly after the atomic). `seq=` comes from one global `std::atomic<uint64_t>` fetch-add inside the step.
 - Emit the event of a step that starts another thread (`push_task`, `pthread_create`, a signal) before that start. (P32)

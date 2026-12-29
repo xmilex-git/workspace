@@ -6,7 +6,7 @@ supersedes: 0044 (Considered Options, "TLC만, TLAPS 없이"의 기각)
 
 # TLAPS 증명은 사용자가 명시적으로 요청할 때만 한다
 
-`cubrid-tla`, `grill-with-tla`, `cubrid-pr-review`의 TLA+ 관문은 TLC(main, scale, mutant, witness)와 IndInv 귀납성 검사(Apalache, TLC)로 닫는다. TLAPS 증명은 사용자가 자기 메시지로 증명을 요청할 때("TLAPS", "증명해줘", "명확히 검증해줘")만 쓰고, 그때 `tools/tla/tla-check --prove`로 돌린다(사용자 결정 2026-11-06, cubrid-tla P48). 일반적인 "TLA+로 검증", 스킬·티켓·리뷰 단계의 지시는 요청이 아니다.
+`cubrid-tla`, `grill-with-tla`, `cubrid-pr-review`의 TLA+ 관문은 TLC(main, scale, mutant, witness)와 IndInv 귀납성 검사(Apalache, TLC)로 닫는다(scale은 5분 무작위 시뮬레이션이다, ADR 0110). TLAPS 증명은 사용자가 자기 메시지로 증명을 요청할 때("TLAPS", "증명해줘", "명확히 검증해줘")만 쓰고, 그때 `tools/tla/tla-check --prove`로 돌린다(사용자 결정 2026-11-06, cubrid-tla P48). 일반적인 "TLA+로 검증", 스킬·티켓·리뷰 단계의 지시는 요청이 아니다.
 
 이유:
 

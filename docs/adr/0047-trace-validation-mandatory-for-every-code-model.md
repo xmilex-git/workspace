@@ -20,6 +20,7 @@ supersedes: 0044 (trace validation이 lock·latch·PX 변경에만 붙던 조건
 
 ## Consequences
 
+- 기록은 최종 코드에서 한 번만 한다(ADR 0110).
 - 계측 빌드 한 번(optdebug)과 시나리오 실행이 리뷰마다 더해진다. 계측은 scratch worktree에서만 하고 커밋하지 않는다.
 - trace가 없는 기존 `docs/tla` 디렉터리(CBRD-26425-atomic-latch, CBRD-27215-expr-prog-exec, CBRD-27361-page-batch-walk, CBRD-27361-runtime-filter, CBRD-27819, parallel-hash-join, parallel-scan)는 다시 돌리면 실패한다. 그 디렉터리를 다시 손대는 작업이 trace를 붙이거나, 코드가 없는 설계면 `trace-exempt`를 단다. 기록된 결과는 바꾸지 않는다.
 - `examples/condvar-handoff`는 `trace-exempt: pattern example with no CUBRID code under it`을 단다.
