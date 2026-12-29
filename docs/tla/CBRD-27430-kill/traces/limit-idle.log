@@ -1,0 +1,70 @@
+TLATRACE seq=1 a=Read p=v
+TLATRACE seq=2 a=Reply p=v up=0
+TLATRACE seq=3 a=Read p=v
+TLATRACE seq=4 a=Reply p=v up=0
+TLATRACE seq=5 a=Read p=v
+TLATRACE seq=6 a=Reply p=v up=0
+TLATRACE seq=7 a=Read p=v
+TLATRACE seq=8 a=Reply p=v up=0
+TLATRACE seq=9 a=Read p=v
+TLATRACE seq=10 a=Reply p=v up=0
+TLATRACE seq=11 a=Read p=v
+TLATRACE seq=12 a=Reply p=v up=0
+TLATRACE seq=13 a=Read p=v
+TLATRACE seq=14 a=Reply p=v up=0
+TLATRACE seq=15 a=Read p=v
+TLATRACE seq=16 a=Reply p=v up=0
+TLATRACE seq=17 a=Read p=v
+TLATRACE seq=18 a=Reply p=v up=0
+TLATRACE seq=19 a=Read p=v
+TLATRACE seq=20 a=Reply p=v up=0
+TLATRACE seq=21 a=Read p=v
+TLATRACE seq=22 a=Reply p=v up=0
+TLATRACE seq=23 a=Read p=v
+TLATRACE seq=24 a=Reply p=v up=0
+TLATRACE seq=25 a=Read p=v
+TLATRACE seq=26 a=Reply p=v up=0
+TLATRACE seq=27 a=Read p=v
+TLATRACE seq=28 a=Reply p=v up=0
+TLATRACE seq=29 a=Read p=v
+TLATRACE seq=30 a=Reply p=v up=0
+TLATRACE seq=31 a=Read p=v
+TLATRACE seq=32 a=Reply p=v up=0
+TLATRACE seq=33 a=Read p=v
+TLATRACE seq=34 a=Reply p=v up=0
+TLATRACE seq=35 a=Read p=v
+TLATRACE seq=36 a=Reply p=v up=0
+TLATRACE seq=37 a=Read p=v
+TLATRACE seq=38 a=Reply p=v up=0
+TLATRACE seq=39 a=Read p=v
+TLATRACE seq=40 a=Reply p=v up=0
+TLATRACE seq=41 a=Read p=v
+TLATRACE seq=42 a=Reply p=v up=0
+TLATRACE seq=43 a=Read p=v
+TLATRACE seq=44 a=Reply p=v up=0
+TLATRACE seq=45 a=Read p=v
+TLATRACE seq=46 a=Reply p=v up=0
+TLATRACE seq=47 a=Read p=v
+TLATRACE seq=48 a=Reply p=v up=0
+TLATRACE seq=49 a=Read p=v
+TLATRACE seq=50 a=Reply p=v up=0
+TLATRACE seq=51 a=Read p=v
+TLATRACE seq=52 a=Reply p=v up=0
+TLATRACE seq=53 a=Read p=v
+TLATRACE seq=54 a=Reply p=v up=0
+TLATRACE seq=55 a=Read p=v
+TLATRACE seq=56 a=Reply p=v up=0
+TLATRACE seq=57 a=Read p=v
+TLATRACE seq=58 a=Reply p=v up=0
+TLATRACE seq=59 a=Choose p=k
+TLATRACE seq=60 a=KLock p=k
+TLATRACE seq=61 a=KShut p=k
+TLATRACE seq=62 a=KRaise p=k
+TLATRACE seq=63 a=Eof p=v
+TLATRACE seq=64 a=KUnlock p=k
+TLATRACE seq=65 a=KWake p=k w=0
+TLATRACE seq=66 a=Remove p=d
+TLATRACE seq=67 a=Mark p=v
+TLATRACE seq=68 a=Release p=v
+TLATRACE seq=69 a=FreeConn p=v
+TLATRACE seq=70 a=Reuse p=i

@@ -101,15 +101,16 @@ places are those of the merge of develop into `cas-merge` (workspace #754).
 | `Choose`, `force` | `se` `session_kill_for_rtmem_limit`: `force_destroy = true` | under the mutex of the session |
 | `KLock` | `cs` `css_shutdown_conn_for_rtmem_limit`, `css_shutdown_conn_by_tran_index`: the search and `CONN_CLOSING` | under the anchor lock |
 | `KShut`, `shut` | `ad` `registry_shutdown_session` | one system call under `registry_mutex` |
-| `KRaise`, `intr` | `lt` `logtb_set_tran_index_interrupt` | the atomic store; it takes the index only, whoever has it |
+| `KRaise`, `intr` | `lt` `logtb_set_tran_index_interrupt` | the atomic store; it takes the index only, whoever has it. The same function wakes a thread in SLEEP (`resumed`) before the anchor lock is released; no other wait, so the wake is a choice of the step |
 | `KUnlock`, `KWake`, `resumed` | `cs` `css_wake_session_of_tran` after the lock is released | it only wakes: the status check and the signal are under the entry lock |
 | `Read`, `Suspend`, `Woken`, `WaitOver`, `Take`, `Reply`, `Eof` | as in `KillWake` | as in `KillWake` |
 | `Leave` | the driver closes its socket | the environment |
+| `Detach` | `ds` the end of the session: it lets go of its session state, before `Mark` | under the mutex of the session; from here the memory limit does not find the connection by its session, KILL TRANSACTION still finds it by its index |
 | `Mark`, `conn` | `ds` the end of `driver_session_run` and `tool_session_end`, before `boot_unregister_client`: `css_begin_session_conn_end` | under the anchor lock |
 | `Release`, `idx` | `bs` `xboot_unregister_client` → `logtb_release_tran_index` | under `TR_TABLE_CS`; it clears the interrupt |
 | `FreeConn` | `cs` `css_free_conn` | under the anchor lock |
 | `Reuse` | `lt` `logtb_assign_tran_index` for another client | under `TR_TABLE_CS` |
-| `Remove`, `freed` | `se` `session_remove_expired_sessions` → `session_state_uninit` | the daemon alone, with `ref_count = 0` |
+| `Remove`, `freed` | `se` `session_state_uninit`, from the session's own detach or from `session_remove_expired_sessions` | one caller, with `ref_count = 0`; possible from `Detach` on, before the index is given back |
 
 `CBRD-28848-session-lifecycle` starts at `session_state_uninit`, which `Remove` stands for. The kill adds no owner of session
 state and no way into that function, so its claims C1 to C4 hold as they are.
@@ -210,15 +211,20 @@ Items: one per `witness-*` cfg (6), `mutant-*` cfg (6) and `witness-trace-*` cfg
 \in 1..4`. The liveness claim needs weak fairness of the session's own steps, the killer and the daemon. The end of a wait by itself
 (`WaitOver`) has none.
 
-trace-exempt for `LimitKill`: the model came before the engine change. Workspace #754 has the runs of the change: a session over the limit
-that is idle, runs statements, or waits for a row lock, beside an innocent one.
+`LimitKillTrace` reads the events of the killed session, of the killer and of the next login on the index. Not logged: `Leave`, and
+`Detach`, which the trace spec takes as a hidden step.
 
 ## Result
 
-2026-12-29: `tools/tla/tla-check --final docs/tla/CBRD-27430-kill` → `RESULT: OK`, 47 cfgs, 0 failed, run dir
-`.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261229-190950-2127451`. `LimitKill` has 13 of them: 6 mutants rejected, 3 witnesses
-reached, `IndInv` inductive (Apalache, `MaxReq` 1..4). TLAPS 요청 없음. Engine: `cas-merge` `ada95fd52e`.
+2026-12-29: `tools/tla/tla-check --final docs/tla/CBRD-27430-kill` → `RESULT: OK (scale: simulated 5 min, 298037 traces)`, 53 cfgs, 0
+failed, run dir `.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261229-224251-4039206`. `LimitKill` has 19 of them: 6 mutants rejected,
+3 witnesses reached, 3 recorded runs accepted, 3 corrupted runs refused, `IndInv` inductive (Apalache, `MaxReq` 1..4). TLAPS 요청 없음.
 
+The recorded runs of `LimitKill` come from an instrumented optdebug build of `cas-merge` `a517a40e8b` (75 added lines, libcubrid
+`a08165b87939`): `runtime_memory_limit` kills a session that is idle (70 events), waits in SLEEP (81) and runs statements (494), beside an
+innocent session with 475 statements and no error. The first record refused the model: the build frees the session state at the
+session's own detach, before the index is given back, and `logtb_set_tran_index_interrupt` itself wakes a SLEEP. `Detach`, `Remove` and
+`KRaise` were corrected; no claim and no engine line changed.
 
 2026-12-10: `tools/tla/tla-check docs/tla/CBRD-27430-kill` → `RESULT: OK`, 24 cfgs, 0 failed, run dir
 `.git_ignored_dir/scratch/tla/CBRD-27430-kill-20261210-100658-2880329` (the run after `KWake2` was given the wake

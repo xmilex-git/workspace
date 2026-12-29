@@ -3,9 +3,10 @@
    fold session, beside an innocent session that takes the transaction index the killed one gives back.
 
    The session thread V reads its driver's socket itself, so no connection worker closes its connection: the killer K
-   shuts the read side of the socket, raises the interrupt and wakes a suspended thread. V gives its transaction index
-   back before its connection leaves the active list. The innocent session I takes a free index. The daemon D frees a
-   session marked force_destroy when no connection holds it: its account is back at 0 then.
+   shuts the read side of the socket, raises the interrupt and wakes a suspended thread. At its end V first lets go of
+   its session, then gives its transaction index back, and then its connection leaves the active list. The innocent
+   session I takes a free index. D frees a session marked force_destroy when no connection holds it: its account is
+   back at 0 then.
 
    KILL TRANSACTION (css_shutdown_conn_by_tran_index) takes the same steps from KLock on, without the mark. *)
 EXTENDS Naturals
@@ -34,8 +35,8 @@ ASSUME Assm == MaxReq \in Nat /\ Mutant \in Mutants
 
 (* idx: who holds the transaction index; intr: tdes->interrupt of that index
    vpc: V "wire" reads the socket, "run" inside a request, "susp" suspended in it, "end" its statement took the
-        interrupt, "close" the request loop ended, "marked" the connection is out of the killers' reach, "released" the
-        index is given back, "gone" the connection is out of the active list and the session unreferenced
+        interrupt, "close" the request loop ended, "detached" the session is unreferenced, "marked" the connection is out of the killers' reach, "released" the
+        index is given back, "gone" the connection is out of the active list
    conn: status of V's connection entry; shut: the read side of the socket is shut
    anchor: the lock of the active connection list; kpc, cnt: K
    saw (ghost): K found the connection open; victim (ghost): the request V served when K found it, or 0
@@ -48,6 +49,7 @@ Init == /\ idx = "v" /\ intr = FALSE /\ vpc = "wire" /\ reqs = 0 /\ took = FALSE
         /\ cnt = FALSE /\ force = FALSE /\ freed = FALSE /\ hit = FALSE
 
 InReq == vpc \in {"run", "susp"}
+Unreferenced == {"detached", "marked", "released", "gone"}
 
 (* --- V --- *)
 \* the kernel gives a request that was sent, also after the shutdown of the read side
@@ -68,8 +70,9 @@ WaitOver == /\ vpc = "susp" /\ ~resumed
 Take == /\ vpc = "run" /\ intr
         /\ vpc' = "end" /\ intr' = FALSE /\ took' = TRUE
         /\ UNCHANGED <<idx, reqs, resumed, conn, shut, anchor, kpc, saw, victim, cnt, force, freed, hit>>
+\* the end of a request clears the session's own cancel only: the interrupt of a kill can stay for the next request
 Reply == /\ vpc \in {"run", "end"}
-         /\ vpc' = "wire" /\ intr' = FALSE
+         /\ vpc' = "wire" /\ intr' \in {FALSE, intr}
          /\ UNCHANGED <<idx, reqs, took, resumed, conn, shut, anchor, kpc, saw, victim, cnt, force, freed, hit>>
 Eof == /\ vpc = "wire" /\ shut
        /\ vpc' = "close"
@@ -78,7 +81,10 @@ Eof == /\ vpc = "wire" /\ shut
 Leave == /\ vpc = "wire"
          /\ vpc' = "close"
          /\ UNCHANGED <<idx, intr, reqs, took, resumed, conn, shut, anchor, kpc, saw, victim, cnt, force, freed, hit>>
-Mark == /\ vpc = "close" /\ anchor = "none"
+Detach == /\ vpc = "close"
+          /\ vpc' = "detached"
+          /\ UNCHANGED <<idx, intr, reqs, took, resumed, conn, shut, anchor, kpc, saw, victim, cnt, force, freed, hit>>
+Mark == /\ vpc = "detached" /\ anchor = "none"
         /\ vpc' = "marked"
         /\ conn' = IF Mutant = "end_keeps_open" THEN conn ELSE "closing"
         /\ UNCHANGED <<idx, intr, reqs, took, resumed, shut, anchor, kpc, saw, victim, cnt, force, freed, hit>>
@@ -97,26 +103,29 @@ Reuse == /\ idx = "free"
 (* --- K --- *)
 Choose == /\ kpc = "idle"
           /\ force' = TRUE
-          /\ kpc' = IF vpc = "gone" THEN "done" ELSE "chosen"
+          /\ kpc' = IF vpc \in Unreferenced THEN "done" ELSE "chosen"
           /\ UNCHANGED <<idx, intr, vpc, reqs, took, resumed, conn, shut, anchor, saw, victim, cnt, freed, hit>>
+\* the memory limit finds a connection by its session, which a detached one has no more; KILL TRANSACTION by its index
 KLock == /\ kpc = "chosen" /\ anchor = "none"
          /\ anchor' = "k"
-         /\ IF conn = "open"
-            THEN /\ conn' = "closing" /\ saw' = TRUE /\ victim' = IF InReq THEN reqs ELSE 0
-                 /\ kpc' = IF Mutant = "no_session_branch" THEN "raise" ELSE "shut"
-            ELSE /\ kpc' = "unlock" /\ UNCHANGED <<conn, saw, victim>>
+         /\ \/ /\ conn = "open"
+               /\ conn' = "closing" /\ saw' = TRUE /\ victim' = IF InReq THEN reqs ELSE 0
+               /\ kpc' = IF Mutant = "no_session_branch" THEN "raise" ELSE "shut"
+            \/ /\ conn # "open" \/ vpc = "detached"
+               /\ kpc' = "unlock" /\ UNCHANGED <<conn, saw, victim>>
          /\ UNCHANGED <<idx, intr, vpc, reqs, took, resumed, shut, cnt, force, freed, hit>>
 KShut == /\ kpc = "shut"
          /\ shut' = TRUE
          /\ kpc' = IF Mutant = "raise_after_unlock" THEN "unlock" ELSE "raise"
          /\ UNCHANGED <<idx, intr, vpc, reqs, took, resumed, conn, anchor, saw, victim, cnt, force, freed, hit>>
-\* logtb_set_tran_index_interrupt: on whoever holds the index
+\* logtb_set_tran_index_interrupt: on whoever holds the index; it wakes a thread in SLEEP itself, no other wait
 KRaise == /\ kpc = "raise"
           /\ intr' = (intr \/ (idx # "free" /\ (anchor = "k" \/ cnt))) \* dead-ok: cnt is read without the lock only
           /\ hit' = (hit \/ (idx = "i" /\ (anchor = "k" \/ cnt))) \* dead-ok: the index is never I's under the lock
           /\ kpc' = IF anchor = "k" THEN "unlock"
                     ELSE "wake" \* dead-ok: only the mutant raise_after_unlock raises without the lock
-          /\ UNCHANGED <<idx, vpc, reqs, took, resumed, conn, shut, anchor, saw, victim, cnt, force, freed>>
+          /\ resumed' \in {resumed, resumed \/ (idx = "v" /\ vpc = "susp")}
+          /\ UNCHANGED <<idx, vpc, reqs, took, conn, shut, anchor, saw, victim, cnt, force, freed>>
 \* the wrong orders raise after the lock is gone: whatever the index is then, or only when a thread of the client was
 \* counted before (the order of net_server_wakeup_workers)
 KUnlock == /\ kpc = "unlock"
@@ -134,7 +143,7 @@ KWake == /\ kpc = "wake"
          /\ UNCHANGED <<idx, intr, vpc, reqs, took, conn, shut, anchor, saw, victim, cnt, force, freed, hit>>
 
 (* --- D --- *)
-Remove == /\ force /\ vpc = "gone" /\ ~freed
+Remove == /\ force /\ vpc \in Unreferenced /\ ~freed
           /\ freed' = TRUE
           /\ UNCHANGED <<idx, intr, vpc, reqs, took, resumed, conn, shut, anchor, kpc, saw, victim, cnt, force, hit>>
 
@@ -142,16 +151,16 @@ Remove == /\ force /\ vpc = "gone" /\ ~freed
 Idle == vpc = "wire" /\ kpc \in {"idle", "done"} /\ UNCHANGED vars
 Term == vpc = "gone" /\ kpc \in {"idle", "done"} /\ (force => freed) /\ idx = "i" /\ UNCHANGED vars
 
-VStep == Suspend \/ Woken \/ Take \/ Reply \/ Eof \/ Mark \/ Release \/ FreeConn
+VStep == Suspend \/ Woken \/ Take \/ Reply \/ Eof \/ Detach \/ Mark \/ Release \/ FreeConn
 KStep == KLock \/ KShut \/ KRaise \/ KUnlock \/ KWake
 Next == Read \/ WaitOver \/ Leave \/ VStep \/ Reuse \/ Choose \/ KStep \/ Remove \/ Idle \/ Term
 Spec == Init /\ [][Next]_vars
 \* a suspended thread is only sure to run again when it is woken: WaitOver has no fairness
-LiveSpec == /\ Spec /\ WF_vars(Woken) /\ WF_vars(Take \/ Reply) /\ WF_vars(Eof) /\ WF_vars(Mark) /\ WF_vars(Release)
+LiveSpec == /\ Spec /\ WF_vars(Woken) /\ WF_vars(Take \/ Reply) /\ WF_vars(Eof) /\ WF_vars(Detach) /\ WF_vars(Mark) /\ WF_vars(Release)
             /\ WF_vars(FreeConn) /\ WF_vars(KStep) /\ WF_vars(Remove)
 
 TypeOK == /\ idx \in {"v", "free", "i"} /\ intr \in BOOLEAN
-          /\ vpc \in {"wire", "run", "susp", "end", "close", "marked", "released", "gone"}
+          /\ vpc \in {"wire", "run", "susp", "end", "close", "detached", "marked", "released", "gone"}
           /\ reqs \in 0..MaxReq /\ took \in BOOLEAN /\ resumed \in BOOLEAN
           /\ conn \in {"open", "closing", "gone"} /\ shut \in BOOLEAN /\ anchor \in {"none", "k"}
           /\ kpc \in {"idle", "chosen", "shut", "raise", "unlock", "wake", "done"}
@@ -184,7 +193,7 @@ SawFirst == /\ (kpc \in {"shut", "raise", "wake"} => saw)
             /\ (kpc \in {"idle", "chosen"} => ~saw)
             /\ (~saw => victim = 0)
 \* while K holds the lock after it found the connection open, V cannot reach Release
-Reach == kpc \in {"shut", "raise"} => idx = "v" /\ vpc \in {"wire", "run", "susp", "end", "close"}
+Reach == kpc \in {"shut", "raise"} => idx = "v" /\ vpc \in {"wire", "run", "susp", "end", "close", "detached"}
 ShutKept == saw /\ kpc \in {"raise", "unlock", "wake", "done"} => shut
 RaisedKept == kpc \in {"unlock", "wake", "done"} /\ VictimOn => intr
 
