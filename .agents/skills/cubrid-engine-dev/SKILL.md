@@ -98,6 +98,8 @@ Start it when code, test cases, model and texts are complete, and the lead has r
 6. CTP: the new cases and the areas that the change touches. For a concurrency change, `tools/tla/tla-check --final` and the trace, one time.
 7. For a performance claim, the measurement.
 
+**Every run has an end that you know.** Before a long run, write down the number of its units. After the first five, compute the rest. If it takes more than 40 minutes, stop it and run less. Never repeat a run on a head that you will change anyway. (P4)
+
 **When something fails**
 
 - Correct it and run again, as many times as necessary. The stage ends when all is green.

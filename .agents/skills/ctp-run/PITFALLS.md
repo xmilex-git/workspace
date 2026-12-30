@@ -141,3 +141,6 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P26 — the host CTP checkout fell behind the CI's
 - Case (2026-12-11, cubrid-testcases#4979 review): both host checkouts sat at 8af4f3b, 14 commits behind origin/develop (before CUBRIDQA-1704's consolidated answers, #820); a local sql/medium run on a TC branch after bfe6a0dcd printed NUMERIC and FLOAT text the answers no longer hold. The daily pull timer covers only the engine and TC checkouts. The user: "ctp 테스트 전에 항상 받아오게 레시피 해둬. just로."
 - Source: the user, to the orchestrator session
+
+### P29 — the whole HA suite does not end here
+- Case (2026-12-30, PR 9605): `just ctp ha_shell` without a directory held the test lane of the host. After 32 minutes 4 of 394 cases were done (734, 59, 224 and 168 seconds), on a build that was already out of date. Nobody had looked at the speed. The user saw that the work was slow.

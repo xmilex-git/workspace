@@ -45,6 +45,7 @@ Check the host one time: `podman run --rm --cgroupns=private docker.io/library/a
 ## Choose the run
 
 - **Open PR**: the whole suite runs in its CI (`/run all`), never here. Run only subsets here: the touched dirs, or `just ctp-rerun`. Work without a PR can run a whole suite here. (P27)
+- **ha_shell**: never run the whole suite here. It has 394 cases in one shard, one after the other, and does not end in a day. Name the directories, 10 cases at most. (P29)
 - **shell**: never run the whole shell suite here. Run a shell subset one time, directly after a crash fix, with the dirs that crashed. Take every other shell verdict from CI. (P2)
 - **Local gate**: whole sql, which brings medium, plus the sql dirs of the change.
 - **Small check**: run candidate and control at the same time. If you need the `.result`, set `CTP_KEEP_COPIES=1` in the first command. If the case is in `dirsplit_exclusions.txt`, set `EXCLUDE=''`. (P17)

@@ -10,3 +10,6 @@
 
 ### P3 — debug-only code runs on the path too
 - Case (2026-12-30, PR 9605): an assert forbade allocations on the rollback path. The resource tracker of the debug build allocates there. Three cores in one shell case, only on optdebug.
+
+### P4 — a run without an end, and runs on a head that changes
+- Case (2026-12-30, PR 9605): the whole HA suite ran on a head whose 14 cores already asked for a correction (`ctp-run` P29). In the same night, each small correction got its own two builds and two smokes: 49 build logs in nine hours.
