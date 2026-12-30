@@ -58,6 +58,8 @@ Follow these cases, and leave out one only with its reason:
 - **Two threads**: leader and worker, killer and victim, a session that ends in the middle, the next owner of a reused index.
 - **Rollback, recovery, shutdown**: the same function on these paths.
 - **Debug build**: asserts, trackers and debug-only allocations that run on the path. (P3)
+- **The forms in which a term arrives**: a condition is not always one comparison in a list. Follow a list below an `AND`, a `PT_RANGE`, a chain of `or_next`, and a pointer node whose `next` leads to other terms. (P5)
+- **The same rows, but slower**: name the stop, the key limit, the sort and the parallel mode that the statement has now. The check compares the plan and the rows read; pairs of results do not show a loss. (P5)
 - **Without the change**: remove the new line in your mind. Which case then fails? If none does, the line or the test is not necessary.
 
 Look for the case that breaks the change, not for the case that confirms it. A passed test does not make a wrong design right. (P2)

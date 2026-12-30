@@ -13,3 +13,7 @@
 
 ### P4 — a run without an end, and runs on a head that changes
 - Case (2026-12-30, PR 9605): the whole HA suite ran on a head whose 14 cores already asked for a correction (`ctp-run` P29). In the same night, each small correction got its own two builds and two smokes: 49 build logs in nine hours.
+
+### P5 — a term arrives in another form
+- Case (2026-12-30, PR 9659): 18 of 20 assumptions were right, but four defects had no assumption that showed them. A MERGE puts a CNF list below an `AND`, and the new code kept only its first term: wrong rows. `rownum <= 1` was a `PT_RANGE` already, so a needless sort stayed. In `rownum <= 3 or a = 5` the code read the first comparison and not `or_next`. The planner passes pointers to terms, and a walk followed `next` into the other terms: a parallel scan lost its merged lists.
+- 277 pairs of results were equal while the sort and the parallel mode were lost. CTP cases that print a plan or a trace showed both.
