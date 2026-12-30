@@ -4,13 +4,8 @@
 # (.github/workflows/check.yml + codestyle.sh: GNU indent 2.2.11, astyle 3.1, google-java-format 1.7).
 # Like CI it checks the whole content of every file changed since the merge-base with origin/develop,
 # at the pushed commit (not only the branch's hunks: CI fails on any unformatted line of a changed file); it reads blobs from git and pipes them through the formatter, so neither the
-# work tree nor any temp file is touched. Bypass: CUBRID_SKIP_STYLE=1 git push ...
+# work tree nor any temp file is touched. There is no bypass: a red code-style on GitHub costs a second push and a second CI run.
 set -u
-
-if [ "${CUBRID_SKIP_STYLE:-}" = 1 ]; then
-  echo "cubrid-code-style: skipped (CUBRID_SKIP_STYLE=1)" >&2
-  exit 0
-fi
 
 base_ref=${CUBRID_STYLE_BASE:-refs/remotes/origin/develop}
 indent=${CUBRID_STYLE_INDENT:-/etc/dev4_skeleton/install/bin/indent}
@@ -42,7 +37,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue                          # branch deletion
   case "$remote_ref" in refs/heads/develop) continue ;; refs/heads/*) ;; *) continue ;; esac
   if ! base=$(git merge-base "$base_ref" "$local_sha" 2>/dev/null); then
-    echo "cubrid-code-style: no merge-base of $local_ref with $base_ref (fetch origin develop, or CUBRID_SKIP_STYLE=1)" >&2
+    echo "cubrid-code-style: no merge-base of $local_ref with $base_ref (fetch origin develop)" >&2
     exit 1
   fi
   while IFS= read -r -d '' f; do
@@ -65,7 +60,7 @@ done
 if [ $bad = 1 ]; then
   echo >&2
   echo "Fix: run '.github/workflows/codestyle.sh <file>' (indent at $indent) on each file, commit, push again." >&2
-  echo "Bypass (only when CI's verdict is known to differ): CUBRID_SKIP_STYLE=1 git push ..." >&2
+  echo "Format these files with the same options, commit, and push again. Do not go around this check." >&2
   exit 1
 fi
 exit 0

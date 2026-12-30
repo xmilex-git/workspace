@@ -39,7 +39,7 @@ branch bad-c;      mkdir -p src; printf '%s\n' "$bad_c" > src/a.c; commit bad
 push 1 "badly styled .c is rejected" bad-c
 /usr/bin/grep -q 'src/a.c' "$T/out" && echo "ok   rejection names the file and shows its diff" || { echo "FAIL rejection output lacks src/a.c"; fails=$((fails+1)); }
 git ls-remote --exit-code origin refs/heads/bad-c >/dev/null && { echo "FAIL rejected branch reached origin"; fails=$((fails+1)); }
-push 0 "CUBRID_SKIP_STYLE=1 bypasses" bad-c CUBRID_SKIP_STYLE=1
+push 1 "CUBRID_SKIP_STYLE=1 does not bypass" bad-c CUBRID_SKIP_STYLE=1
 
 branch good-c;     mkdir -p src; fmt_c > src/a.c; commit good
 push 0 "formatted .c passes" good-c

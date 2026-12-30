@@ -37,7 +37,7 @@ This file is written in ASD-STE100. You are a **work session**: the lead of one 
   that leaves draft. With an APPROVED review, report `머지 준비 완료` and wait for `/cubrid-pr-merge <N>`. Without one, finish as
   `완료` and write into your state file what the merge still needs (TEMP reverts, TC PRs). (P6)
 - The pre-push hook of the engine checks the style. If it blocks, run `.github/workflows/codestyle.sh` on the files, commit and
-  push again. Use `CUBRID_SKIP_STYLE=1` only when the verdict of CI is known to differ.
+  push again. Never go around the check (`--no-verify`), also not in a hurry.
 
 ## Work on this host
 
