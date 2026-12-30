@@ -15,7 +15,7 @@
 #        \* expect: deadlock              TLC reaches a deadlock
 #        \* expect: liveness              a temporal property fails
 #        \* expect: refinement            the PROPERTY naming an abstract spec (Abs!Spec) fails a step
-#      Optional lines:  \* timeout: <seconds> (default 1800)
+#      Optional lines:  \* timeout: <seconds> (default 300)
 #                       \* uncovered-ok: <Action> <reason>   (an action a pass cfg may leave unfired)
 #                       \* deadlock-off: <reason>            (required next to CHECK_DEADLOCK FALSE)
 #      A pass cfg also lists sub-expressions TLC never evaluated (dead-expr-lines); outside
@@ -131,14 +131,14 @@ apalache_cfg() {  # c name module log expect tmo cfile ckey
   for f in "$adir"/*.tla; do "$root/tools/tla/apalache-types" "$f"; done
   read -r -a aargs <<< "$(sed -n 's/^\\\* apalache: *//p' "$c" | head -1)"
   start=$(date +%s)
-  (cd "$adir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${clean_env[@]}" TMPDIR="$adir/tmp" JVM_ARGS="-Xmx$heap" \
+  (cd "$adir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-300}" "${clean_env[@]}" TMPDIR="$adir/tmp" JVM_ARGS="-Xmx$heap" \
     "$tools/bin/apalache-mc" check --out-dir="$adir/out" --config="$c" "${aargs[@]}" "$module.tla") > "$log" 2>&1
   rc=$?
   secs=$(( $(date +%s) - start ))
   case $rc in
     0) got="pass" ;;
     12) got="violation $(sed -n 's/^ *INVARIANTS\{0,1\} *//p' "$c" | xargs)" ;;
-    124) got="timeout after ${tmo:-1800}s" ;;
+    124) got="timeout after ${tmo:-300}s" ;;
     *) got="error rc=$rc ($(/usr/bin/grep -m1 'E@' "$log" | sed 's/ *E@.*//'))" ;;
   esac
   line="$name expect=[$expect] got=[$got] apalache ${secs}s log=$log"
@@ -317,7 +317,7 @@ for arg in "${dirs[@]}"; do
       rc=$?
       tmo=$((sim + 60))
     else
-      (cd "$dir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-1800}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
+      (cd "$dir" && "$root/tools/tla/jvm-slot" timeout "${tmo:-300}" "${jrun[@]}" tlc2.TLC -config "$c" -metadir "$run/meta-$name" -cleanup \
         -noGenerateSpecTE -coverage 60 -workers "$workers" "${topts[@]}" "$module.tla") > "$log" 2>&1
       rc=$?
     fi
@@ -332,7 +332,7 @@ for arg in "${dirs[@]}"; do
           elif /usr/bin/grep -qE '^Error: Action property line [0-9]+, col [0-9]+ to line [0-9]+, col [0-9]+ of module [A-Za-z0-9_]+ is violated' "$log"; then
             got="refinement"   # an INSTANCE'd spec's [][Next]_vars reported by location
           else got="violation $(sed -n 's/^Error: Action property \(.*\) is violated.*/\1/p' "$log" | head -1)"; fi ;;
-      124) got="timeout after ${tmo:-1800}s" ;;
+      124) got="timeout after ${tmo:-300}s" ;;
       *) got="error rc=$rc ($(/usr/bin/grep -m1 -E '^Error|Exception' "$log"))" ;;
     esac
     uncovered=""; dead=""; unexplained=""
