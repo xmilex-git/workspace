@@ -153,6 +153,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 
 - **This host decides.** A repeated measurement here is final: alternate the builds, do three rounds or more, give the median, the
   spread and the load. Do not wait for the perf servers. [user 12-08, 12-17, 12-22]
+- sysbench (oltp_read_write) and TPC-C are the first measure of an engine change in performance: throughput, not only a counter. A counter
+  finds the cause; it does not prove the gain. [user 12-30]
 - **A measurement that cannot show its effect** (the effect is inside the noise) is removed from the ticket with the reason. [12-07]
 - **Keep tests short.** Take a few combinations that decide, not a full matrix. A 10-minute fuzzy test replaces a run of hours.
   [user 12-22]
