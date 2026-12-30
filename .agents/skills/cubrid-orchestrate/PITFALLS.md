@@ -308,7 +308,7 @@ The incidents behind the rules of this skill (ADR 0033). The rule itself is in S
 - Case (2026-12-29, measured): `turn` of `hc get` goes up when a turn ends, and the state is then `done`; after Esc it is `idle`. A text for a session at work is read in the middle of its turn. With a draft in the input line hc waited 11 s, until the draft was gone. hc shows a session at rest as `working` while a shell of it runs in the background ("1 shell still running"). After the end of a session its terminal is a shell: `hc get` then has no `status.app`, and the program sends nothing.
 - Source: the work session mail-gemini
 
-### P63: A session without a parent does not show in the app of the user
+### P63 — a session without a parent does not show in the app of the user
 - Applies at: Channels, Terminals
 - Case (2026-12-30): the orchestrator opened `cbrd-28848-tps` with `HC_TERMINAL_ID= hc run ...`. The empty variable is right for `hc send` (P37), but in `hc run` it leaves `parent` null. The user: "28848-tps는 왜 herdr core 에 안잡힐까 어딨는거임?". `hc label` sets no parent; the way in was `hc attach cbrd-28848-tps`.
 - Source: the orchestrator session
