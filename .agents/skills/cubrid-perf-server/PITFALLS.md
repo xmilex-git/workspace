@@ -89,3 +89,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P20 — a query edit that turns a feature off also turns off others
 - Case (2026-12-14, ws perf-q2-batch, CBRD-28887): the batched join has no parameter or hint, so the first control added `and random() >= 0` to TPC-H Q2 (a reuse-unsafe expression sets XASL_NO_ROW_BATCH). The trace showed it also turned off the subquery cache (hit 23,562 / miss 7,854 became 31,416 executions) and an outer MEMOIZE, so the control did four times the work. A scratch build with `CUBRID_NL_BATCH_OFF` at the start of qexec_nl_batch_arm gave equal fetch counts, cache and MEMOIZE lines, and a profile without qexec_execute_scan_batch / qexec_nl_batch_copy_lists; the develop install measured beside it (109.3 vs 108.0 ms) showed the switch cost nothing.
 - Source: this session
+
+### P21 — one copy of a build is one placement of its code
+- Case (2026-12-30, PR 9605, runs `20261230-122235-248` and `-249`): SELECT n=1 -2.3 %, INSERT n=1 -4.1 %, UPDATE n=64 -3.9 % against develop, in 8 alternating rounds, with 0.8 % fewer instructions. The extra L2 misses were code lines, 1,658 against 239 for one statement, also in libc. Two `cp -a` copies of the same install had 16 to 49 times fewer of them and were 0.4 to 1.2 % faster than both copies of develop. More rounds do not show it: each round reads the same pages. Two corrections of the allocator were already ordered.
+- Source: this session

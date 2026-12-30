@@ -75,6 +75,7 @@ Both are podman containers on one Xeon Silver 4110 host and share one disk. They
 - A and B read the same DB files. When a build cannot open the shared DB, load a DB in the run and compare only builds on that one. (P8)
 - When two DBs must stand for one (a disk format change), load both with a one-thread `loaddb -S`. Compare `;info stats` of every table before you measure. (P11)
 - Build A and B with one compiler. Compare a local build only with local builds, not with a CI archive. Put the `GCC: ` lines of both into the report (`strings -a lib/libcubrid.so.11.5 | grep '^GCC: '`). (P13, `cubrid-build` P15)
+- **Before you call a difference below 5 % real, measure a second copy of each install** (`cp -a` to a new path, the same bytes). The page cache places the code of each copy in other physical pages, and one bad place costs 2 to 4 % at one session. Compare the copies of one build first: a difference inside their range is no result. Do not change code for it. (P21)
 - **A control run turns off only the feature.** Before you time, compare its trace with the measured run (result, fetches, SUBQUERY_CACHE and MEMOIZE lines, ioread), and see in its profile that the functions are gone. Without a parameter or hint, use an environment switch in a scratch build, never an edit of the query. (P20)
 
 **Time**
