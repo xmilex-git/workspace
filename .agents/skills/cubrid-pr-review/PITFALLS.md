@@ -366,3 +366,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P77 — a merge without a conflict did not compile, and a wait changed the error
 - Case (2026-12-29, CUBRID/cubrid#9584 / CBRD-29397, work session cbrd-29397): the PR added `end_jobs_on_error ()`. Its call of `execute_job_internal ()` had the argument list of the merge-base. CUBRID/cubrid#9330 had added an argument on develop, so the merged head did not compile, while git merged it without a conflict. The same call set `ER_INTERRUPTED` over the conversion error when a job was still in the queue (5 of 5 runs, debug and release; develop gave the conversion error). The new TC cases passed, because no job was in the queue in them.
 - Source: review session judgment
+
+### P78 — our own proposal made a session compile a plan again at each execution
+- Case (2026-12-31, CUBRID/cubrid#9580 / CBRD-29453, work session CBRD-29453): round 1 proposed to restore the LIMIT marks of a plan at each switch. It ran only for new connections. The `EXECUTE` path reads the marks before it chooses the plan, so (B500 A500) x 50 in one csql session compiled 50 times (develop 1). Another reviewer had compared the sum over 256 sequences of length 4, which was nearly equal (486 and 478). The first sequence that the review named from reading alone, (A10 B500), was the same on develop.
+- Source: review session judgment

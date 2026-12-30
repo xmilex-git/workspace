@@ -89,6 +89,8 @@ Use this for BASE-vs-HEAD queries (representative and random shapes) on two CS o
   2. Preload it over the CI tarball's library: `LD_PRELOAD=<fix.so>:<install>/lib/libcubridsa.so.11.5 csql -S`. Set it for csql alone, never for `perf` or `bash`.
   3. Build the unmodified files the same way as the control.
   4. Say in the comment that it ran serial only.
+- Before you propose a fix that saves and restores state, find each reader of that state (`code-index references`). Run a long repetition
+  that goes through each reader, against develop. Compare each sequence, never only the sum over many short ones. (P78)
 - When you propose to move a check, list what the code between the two places adds or removes (a hidden column, a derived table). Run one
   statement for each on the trial build, against develop. A matrix that has the construct in one clause only does not show the loss. (P74)
 
