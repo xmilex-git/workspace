@@ -1840,8 +1840,12 @@ CORE_STORE="${CTP_CORE_STORE:-/bench/hdd/core/ctp}"
 #     every shard can reuse the conf's fixed ports without colliding.
 #   --ipc=private  : private SysV SHM space, same reason for the fixed SHM ids.
 #   --ulimit core=-1 : never truncate a real cub_server core.
+#   --sysctl net.ipv4.ping_group_range=1 65536 : match the rootless subgid range so
+#     qa (gid 1000) can open ICMP sockets for ha_ping_hosts (0 ... fails or clamps to
+#     65534 65534 because gid 0 maps outside the subgid range; ctp-run P30).
 shard_common_args() {
-  printf '%s\n' --ipc=private --cgroupns="$CGROUPNS" --shm-size="$SHM_SIZE" --ulimit core=-1
+  printf '%s\n' --ipc=private --cgroupns="$CGROUPNS" --shm-size="$SHM_SIZE" --ulimit core=-1 \
+    --sysctl 'net.ipv4.ping_group_range=1 65536'
 }
 
 # Mounts for one container of one shard. $1 = shard dir, $2 = node role

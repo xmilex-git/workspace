@@ -144,3 +144,6 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 
 ### P29 — the whole HA suite does not end here
 - Case (2026-12-30, PR 9605): `just ctp ha_shell` without a directory held the test lane of the host. After 32 minutes 4 of 394 cases were done (734, 59, 224 and 168 seconds), on a build that was already out of date. Nobody had looked at the speed. The user saw that the work was slow.
+
+### P30 — rootless containers refuse ICMP sockets when ping_group_range includes gid 0
+- Case (2026-12-30, CBRD-28848, `ha_shell` `cbrd_25651_2`): the host has `ping_group_range = 0 0`, so `ping` as `qa` (gid 1000) returned `Operation not permitted`, and `master_hb.err` looped on `PING failed for host 10.89.3.1` / `Datagram socket error` without restarting `cub_server`. Passing `--sysctl net.ipv4.ping_group_range='0 2147483647'` failed with `crun: Invalid argument`; `0 65535` and `0 1000` clamped to `65534 65534` because `gid_map` maps `0 -> 350000` and `1..65536 -> 100000..165535`. `--sysctl net.ipv4.ping_group_range='1 65536'` maps contiguously inside the subgid range and lets `qa` ping (`1 received, 0% packet loss`).

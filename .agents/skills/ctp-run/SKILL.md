@@ -102,6 +102,7 @@ A gate is evidence only when everything except the change equals the baseline ru
 - The campaign conf turns the double write buffer off. When a crash-recovery fault appears on such an install, reproduce it with a conf that has only `cubrid_port_id`. (P5)
 - When another session can rebuild the install, set `CTP_KEEP_COPIES=1`. Report `sha256sum shard_*/CUBRID/lib/libcubrid.so shard_*/CUBRID/lib/libcubridsa.so` for every shard. Before you rebuild an install, warn the sessions that run CTP on it. (P6)
 - Set `NO_ABORT_ON_CORE=1`, so that one assert does not end the run.
+- Containers set `net.ipv4.ping_group_range=1 65536`, so `qa` can open ICMP sockets for `ha_ping_hosts` (P30).
 - It is not a gate when `provenance.txt` shows `fallback` in `ref-src=` (`tc/pr-N` was missing), or when the runner printed `capping to N shards`. Run it again.
 - The medium run beside sql has its own run dir and `failed.list`. Report both and clean both.
 - A smoke that replaces CTP for strings, collations, names or client/server values runs on an `en_US.utf8` database through a CS client (csql -C or JDBC). The CTP databases are utf8, although the conf says `db_charset=en_US`. (P12)
