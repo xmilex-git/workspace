@@ -62,7 +62,8 @@ work session, 첫 리뷰 요청, 증분 리뷰 요청, 확인이 필요한 댓�
 - A `blocked` session waits on a prompt. Read its screen. Refuse an `rm` that uses a variable, a glob or a loop
   (`hc keys <route> 2`) and tell the session to use literal paths. Never use `hc send --force`. (P14)
 - If the user asks for agy: `hc run --bg --outlive-parent --label orch=session --name <route> --cwd <repo> agy
-  --dangerously-skip-permissions`, `hc wait <route>`, then send the handoff. Do not watch it with a job of your own. (P27)
+  --dangerously-skip-permissions`, `hc wait <route>`, then send the handoff. Do not empty `HC_TERMINAL_ID` for `hc run`:
+  without it the session has no parent, the app of the user does not show it, and nobody can set the parent later. (P63) Do not watch it with a job of your own. (P27)
 
 ## Start and resume
 
