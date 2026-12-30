@@ -209,6 +209,9 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
   with autocommit, one PreparedStatement, two times or more. Include a subquery in ON DUPLICATE KEY UPDATE and in the INSERT of a MERGE,
   and an object path (`SELECT h.r.x`): their classes are not in the lock list of the plan. Run the head without the guard too, to list
   the statements that need it. csql PREPARE/EXECUTE compiles again and takes the lock, so it hides the case. (P72)
+- A PR can add a client step that walks the XASL tree after `parser_generate_xasl ()`. Then run it on a CTE with an always-false WHERE, whose
+  `non_recursive_part` is NULL. Run it in both callers: with the plan cache, and without it (`do_select_internal ()`: a SELECT with
+  `last_insert_id()` or `row_count()`, or `max_plan_cache_entries=-1`). The cached path ends such a query before the step. (P79)
 - A change can keep an object under a lock while the statement calls a PL function (a cache entry, a borrowed expression). The function can
   abort the transaction: the server refuses its update (`read_only=yes`, an HA standby), and the locks go in the middle of the statement. (P73)
   - Run a nested loop that calls the function for each row, and hold the object over the call.

@@ -370,3 +370,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P78 — our own proposal made a session compile a plan again at each execution
 - Case (2026-12-31, CUBRID/cubrid#9580 / CBRD-29453, work session CBRD-29453): round 1 proposed to restore the LIMIT marks of a plan at each switch. It ran only for new connections. The `EXECUTE` path reads the marks before it chooses the plan, so (B500 A500) x 50 in one csql session compiled 50 times (develop 1). Another reviewer had compared the sum over 256 sequences of length 4, which was nearly equal (486 and 478). The first sequence that the review named from reading alone, (A10 B500), was the same on develop.
 - Source: review session judgment
+
+### P79 — a walk over the XASL tree read the NULL body of an always-false CTE
+- Case (2026-12-31, CUBRID/cubrid#9506 / CBRD-28710, work session cbrd-28710): `is_unordered_list_source ()` read `proc.cte.non_recursive_part` without a NULL check. `with c as (select id, a from t where 1=0) select c.a from c` passed, because `do_prepare_select ()` ends an always-false query first. With `last_insert_id()` in the select list the csql process died on the default settings (develop: 0 rows). The sql, medium and sql_by_cci suites of the CI were green.
+- Source: review session judgment
