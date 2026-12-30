@@ -42,7 +42,7 @@ open)
   sudo -n mkdir "$G"; sudo -n chown -R "$(id -un)" "$G"; echo "$cpus" > "$G/cpuset.cpus"; echo "$best" > "$G/cpuset.mems"
   mkdir -p "$S"; : > "$S/holders"; [ $# = 0 ] && : > "$S/installs" || printf '%s\n' "$@" > "$S/installs"; flock -u 9
   for i in "$@"; do
-    log=$S/$(basename "$i").hold
+    log=$S/$(tr / _ <<< "$i").hold    # the full path: installs of CI archives are all named CUBRID
     bash -c 'echo $$ > "$1/cgroup.procs"; exec setsid python3 -I "$2" "$3" "$4"' _ "$G" "$HOLD" "$i" "$best" > "$log" 2>&1 9>&- < /dev/null &
     echo $! >> "$S/holders"
     for t in $(seq 60); do [ -s "$log" ] && break; sleep 1; done
