@@ -36,6 +36,9 @@ accounts and private data are not here (this repository is public); they are in 
   `/bench/ssd/core` (`find /data/core/` needs the last slash). A reboot of the host can reset it.
 - `/data/core` is no place to keep a core: every container uses it, and all files in it were deleted from outside on 2026-12-24 14:27.
   Keep a core with `mkdir -p /bench/ssd/core-keep/<task>` and `ln <core> <that directory>/` (same disk, no copy). Delete it with the task.
+- ccache shares objects between all worktrees below `~/dev`: `~/.ccache/ccache.conf` has `base_dir = /home/cubrid/dev`, `hash_dir = false` and
+  150G (since 2026-12-30; before, the absolute paths made each new worktree compile everything, 28 % hits). The price: the
+  compile directory in the debug information can name another worktree with the same source. In gdb use `set substitute-path`.
 - The container cannot reach the address of its own host (ipvlan), only its neighbours. A service that the others must reach
   gets an address of its own.
 - The shell carries an `http_proxy`; local addresses take `curl --noproxy '*'`.
