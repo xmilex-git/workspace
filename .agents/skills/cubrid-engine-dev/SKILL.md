@@ -53,7 +53,7 @@ Follow these cases, and leave out one only with its reason:
 
 - **Normal**: the statement of the issue, before and after the change.
 - **Each early exit**: a `return`, `break` or `goto` that the change adds or passes. Name each lock, latch, page, buffer and error state that is held there, and the line that releases it. Do not trust a destructor that you did not read. (P1)
-- **Failure**: each allocation and each call that can fail. Who frees, what the client sees, what stays in the transaction.
+- **Failure**: each allocation and each call that can fail. Who frees, what the client sees, what stays in the transaction. Check that an error path does not allocate from the space whose limit it reports, and that a `noexcept` function or constructor cannot allocate. (P6)
 - **A server that ran for a long time**: caches full, a limit reached, a wrapped counter, a reused slot. A full cache is a normal state, not an error. (P2)
 - **Two threads**: leader and worker, killer and victim, a session that ends in the middle, the next owner of a reused index.
 - **Rollback, recovery, shutdown**: the same function on these paths.
