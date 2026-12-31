@@ -149,8 +149,9 @@ When a decision changes, rewrite the principle. Do not add a second one.
   whole server, and the buffers keep their own parameters. What a session or a query owns goes to its owner, in the PR that finds it. [user 12-29]
 - **Shared memory has a limit only when the user gives one** (`shared_memory_limit` default -1: no refusal; the computed value only starts the
   eviction of the caches). A statement that works on develop works with the defaults. [user 12-31]
-- **Nothing goes over a shared limit that is set.** Caches are emptied first, then the request that asks gets the error. Critical work (commit, rollback,
-  recovery, checkpoint, vacuum) has its memory reserved before, or another way to go on. [user 12-29]
+- **A shared limit that is set refuses only at named places**: the start of new work (session, statement, loaddb, backup), what can grow without an
+  end (row locks, caches), and one block of 1 MiB or more. All else is counted and may go some MB over it; commit and rollback are never refused. The
+  name of the function says which kind a place is (`_limited`, `_unlimited`). A refusal at every place gave new crashes in each review. [user 12-31]
 
 ## Measurement
 
