@@ -23,3 +23,7 @@
 
 ### P7 — an error path that nothing ran
 - Case (2026-12-31, PR 9605): the CI was green, and four reviewers found 22 places where a refused allocation stopped the server, hung the client or lost a lock list. They held a server in gdb and returned NULL one time. Our sweep needed a private build and one server start for each place, and its scripts failed by themselves: a race counted as passed although no breakpoint was hit. The user: stop it with gdb, make the error, look if it is handled.
+
+### P8 — a green CI and equal sysbench numbers, and JSON 40 times slower
+- Case (2027-01-01, PR 9605): `malloc` had become a shared heap with one mutex for each owner. The CI was green, and sysbench, TPC-C and YCSB were equal to develop. A review session without background asked one question about the JSON buffers and measured: `JSON_EXTRACT` from 16 sessions went from 618 to 14.5 statements per second. The same cause was in PL calls and LOB reads. The first list of similar places was made from the symptom and missed two; the list from the other end (each heap with one mutex, every allocation site of it) found the rest.
+- The first sweep killed its clients. The rollback of one run fell into the next one, and one-row INSERT varied 7 times inside one build. A fixed count of statements and a fresh table for each run gave a spread of 17 %.

@@ -103,6 +103,8 @@ Start it when code, test cases, model and texts are complete, and the lead has r
    counts as not run. (P7)
 6. CTP: the new cases and the areas that the change touches. For a concurrency change, `tools/tla/tla-check --final` and the trace, one time.
 7. For a performance claim, the measurement.
+8. For a change of an allocator, a lock or another thing that all statements share: one short statement for each family of functions and types (JSON,
+   regular expressions, LOB, PL, session variables, strings, writes) from 16 sessions, against the merge-base. sysbench and TPC-C do not reach them. (P8)
 
 **Every run has an end that you know.** Before a long run, write down the number of its units. After the first five, compute the rest. If it takes more than 40 minutes, stop it and run less. Never repeat a run on a head that you will change anyway. (P4)
 
