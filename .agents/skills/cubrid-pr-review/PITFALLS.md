@@ -336,6 +336,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 
 ### P70 — a trial fix did not need the engine build a loaded host could not give
 - Case (2026-12-23, CUBRID/cubrid#9408 / CBRD-29195, work session cbrd-29195): with the host at load 470 a release build of the trial fix was still configuring third-party libraries after ten minutes. The two changed files compiled in 12 s and, preloaded over the CI release tarball, showed 1226 -> 234 and 578 -> 233 instructions per row; the unmodified pair gave 1222 and 563 against the tarball's 1226 and 578. The first try preloaded into `perf` too, failed on `lang_Collations`, and the script printed the counts of the earlier run: a measuring script deletes its old output first. Two `csql -S` runs on one database at the same time also gave negative counts, since SA mode holds the database alone.
+- Case (2026-12-31, CUBRID/cubrid#9656 / CBRD-29556, work session cbrd-29556): a preloaded `LZ4_decompress_safe ()` that fails did nothing in `cub_server`, so the first control run passed and looked like proof that the PR stops the server. `object_primitive.c` of the head ran (its functions are called through the `tp_*` tables); `internal_lob_file.cpp` did not. The same three files with the merge-base header stopped the server at the same place.
 - Source: review session judgment
 
 ### P71 — a fallback was tested only on a table too small for a parallel scan
