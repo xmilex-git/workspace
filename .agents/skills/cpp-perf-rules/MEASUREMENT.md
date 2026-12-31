@@ -137,6 +137,7 @@ Check these before you trust a number (P6):
 
 - **A bare `cp -a` copy of an install** runs the libraries of the original prefix (`DT_RPATH`, cubrid-build P4). Two builds with different code for each row but equal exact counts (±0.05 %) are the same binary.
 - **`perf stat -p` on `cub_server`** never belongs in a timing run: the attach overlaps the first executions and misses later threads. Count in `csql -S` under `perf stat` from the start of the process. Run the variant 1× and N×; one execution is the delta / (N − 1). With six events and the NMI watchdog, multiplexing is about 66 %, so the values are estimates.
+- **A background job of a script ignores SIGINT**: `perf stat -p <pid> & ...; pkill -INT perf; wait` never ends and holds the test lane. Give perf the client as its command, `perf stat -p <pid> -o <file> -- csql ...`, under a `timeout`.
 - **Sampling is throttled** (`kernel.perf_event_max_sample_rate` 25000): `-c 100003` on a busy thread drops samples. Use `-c 1000003`, compare builds only inside one run, and take absolute counts from `perf stat`. At `-c 2000000`, ±20 samples are noise.
 - **The exact cost of a function** comes from callgrind: `valgrind --vgdb=no --tool=callgrind`, R=1 and R=N, `callgrind_annotate --auto=no`, ((bN − b1) − (dN − d1)) / (N − 1).
 - **SA runs on one database** go one after another, or each lane has its own database directory (cubrid-diagnose P26). A second `csql -S` ends at once, and its total (thousands of Ir) is the error path.
