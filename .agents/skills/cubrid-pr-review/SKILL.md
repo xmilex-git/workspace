@@ -333,6 +333,9 @@ Then apply these rules:
 
 - On a PR that undoes what an earlier change broke, compare each finding with develop's answer on the equivalent plan. The same answer on develop is "pre-existing, out of scope". Exceptions: the PR adds a new way into the defect, or the requested fix is not real without it. Then it is fixed in the PR at the root. (P12)
 - It is **Blocking** when a PR turns off a develop optimization to give a value that develop never had. Examples are the statistics or index aggregate, the count-only scan, the parallel scan and the page batch. Measure develop against the head on that shape: release build, wall time, and `perf stat -e instructions:u` only for a serial shape. Ask to keep develop's path and leave the value to its own issue. Only the exclusion that undoes the regression stays. (P29)
+- A correct fix can make a shape slower that works on develop. Try a smaller fix without that cost (`runtime.md` §6). If it passes the repros,
+  the event is Comment, not Approve: post the numbers of develop, the head and the proposal, its diff, the mode it ran in, and what you did
+  not check. Approve when the author takes it or gives a reason. (P83)
 - Before you call a changed row order a defect, cite what the SQL standard, vendor docs and the CUBRID manual guarantee. For CONNECT BY that is parent before children only. When the guaranteed part holds, only ask that the JIRA spec record the order change and that the TC answers follow. (P11)
 - CUBRID builds no Windows target from guava (11.5). A Windows limit is a finding only for a backport to a pre-11.5 branch; check the target branch first. (P7)
 

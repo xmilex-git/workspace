@@ -387,3 +387,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P82 — the floor that corrected one memoize decision broke the testcase of the PR
 - Case (2026-12-31, CUBRID/cubrid#9680 / CBRD-29500, work session cbrd-29500): the outer cardinality has a floor of 1 row, the rows of the key table have none. After an ANTI JOIN estimated at 1 row, a dimension join that passes half gave 0.5 rows against 1 call. Memoize came back (hit 1,450 / miss 47,050; 390-397 ms to 443-473 ms). `MAX (1.0, rows)` corrected it, but the fan-out query of the testcase lost its memoize (hit 11,679 / miss 8,721): it had passed through the same gap. The review approved and proposed no floor.
 - Source: review session judgment
+
+### P83 — a fix for a failed INSERT made index lookups heavier
+- Case (2026-12-31, CUBRID/cubrid#9689 / CBRD-29610, work session cbrd-29610): a leaf split took the whole compressed next key as the separator when the short prefix was longer than `max_key_len`. All repros passed. Each non-leaf search now decompressed keys: +17 % instructions and +10 % time on a three-level index, +9 % instructions on a two-level one (time within the spread). The PR text said that separators with enough room do not change. A trial that reserves 255 bytes for such a VARCHAR key kept the prefix, cost nothing, and also passed the debug assert on an index made by develop. The session planned Approve with a suggestion; the orchestrator changed the event to Comment.
+- Source: decision of the orchestrator
