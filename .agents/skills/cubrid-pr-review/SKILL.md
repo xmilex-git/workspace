@@ -191,6 +191,11 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
 - A new field in the `regu_variable` / arith / `pred_expr` / domain stream must answer disk compatibility. The catalog stores the filter-index `pred_stream` and function-index `expr_stream` with the same `stx_*` codec. Only the XASL header and access-spec layouts are memory-only. (P6)
 - A "should never happen" boundary must not reuse `ER_QPROC_INVALID_XASLNODE`: the client drops the xasl_id and recompiles silently. (P6)
 
+**Optimizer estimates**
+- A PR can make an estimate helper return "unknown" for more inputs. Then follow each caller up to the place that uses the value, also in the
+  cost functions. "Unknown" is safe for one caller and a wrong number for another. Run one query for each caller on both builds: compare the
+  plan, its cost, the real count and the time. Measure on two table sizes, because the new plan can be slower on one and faster on the other. (P80)
+
 **Parallel query (PX)**
 - When a PR turns parallel execution off or narrows it to fix a wrong result, check two things before the verdict (P57):
   1. Does the engine already record the property that the PR infers (`QFILE_LIST_ID.sort_list`, a flag of the producer)? Then the gate must read the record.

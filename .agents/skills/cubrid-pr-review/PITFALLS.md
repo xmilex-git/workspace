@@ -374,3 +374,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P79 — a walk over the XASL tree read the NULL body of an always-false CTE
 - Case (2026-12-31, CUBRID/cubrid#9506 / CBRD-28710, work session cbrd-28710): `is_unordered_list_source ()` read `proc.cte.non_recursive_part` without a NULL check. `with c as (select id, a from t where 1=0) select c.a from c` passed, because `do_prepare_select ()` ends an always-false query first. With `last_insert_id()` in the select list the csql process died on the default settings (develop: 0 rows). The sql, medium and sql_by_cci suites of the CI were green.
 - Source: review session judgment
+
+### P80 — "do not judge" for memoize was "one key for each outer row" for the cost
+- Case (2026-12-31, CUBRID/cubrid#9652 / CBRD-29498, work session cbrd-29498): `qo_term_seg_of_node ()` stopped to accept a term with an expression, and the PR text named two users. A third one, `qo_nl_outer_key_ndv ()`, prices a partitioned NL inner. It took the unknown count as the number of outer rows (100 real keys). The plan changed from NL to hash join, and the query went from 21.8 ms to 30.7 ms with 1M inner rows. With 5M inner rows the hash join was faster. The CI suites were green for it.
+- Source: review session judgment
