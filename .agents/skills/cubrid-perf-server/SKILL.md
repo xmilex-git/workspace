@@ -1,6 +1,6 @@
 ---
 name: cubrid-perf-server
-description: "Measure CUBRID performance on the team's two dedicated perf servers (perf-node0/1, 8 cores and 16 GiB each, 13:00-22:00 KST) through one script: reserve a free node in its schedule.txt, push a local install, run the benchmark, pull the results, and leave the node as it was. Use whenever a performance number decides something (A/B of a fix, a regression check, TPC-H timing), when the user says '성능 테스트', '성능 서버', '벤치 돌려', 'wall time 재', 'TPC-H 시간 재', or when this host is too loaded to time anything."
+description: "Measure CUBRID performance on the team's two dedicated perf servers (perf-node0/1, 8 cores and 16 GiB each, 10:00-22:00 KST) through one script: reserve a free node in its schedule.txt, push a local install, run the benchmark, pull the results, and leave the node as it was. Use whenever a performance number decides something (A/B of a fix, a regression check, TPC-H timing), when the user says '성능 테스트', '성능 서버', '벤치 돌려', 'wall time 재', 'TPC-H 시간 재', or when this host is too loaded to time anything."
 argument-hint: "<status|reserve|push|conf|exec|pull|release> ..."
 ---
 
@@ -17,7 +17,7 @@ Terms are in `GLOSSARY.md` "성능 서버": **성능 서버**, **예약**, **빈
 | `perf-node0` | `cubrid@192.168.1.248` | 0-7 (NUMA 0) | 16 GiB cgroup |
 | `perf-node1` | `cubrid@192.168.1.249` | 8-15 (NUMA 1) | 16 GiB cgroup |
 
-Both are podman containers on one Xeon Silver 4110 host and share one disk. They run 13:00-22:00 KST; `/home` survives the restart. The login is the SSH key of this host. Never write the password down.
+Both are podman containers on one Xeon Silver 4110 host and share one disk. They run 10:00-22:00 KST; `/home` survives the restart. The login is the SSH key of this host. Never write the password down.
 
 ## Steps
 
