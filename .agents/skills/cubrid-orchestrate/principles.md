@@ -41,7 +41,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **Work without the go-ahead of the assignee** (the EPIC CBRD-28929): JIRA comments only, results only on the fork, each commit
   names its sub-issue, one sub-issue at a time in the order of the dependencies. [user 12-21]
 - **A handover between other persons on my issue** needs nothing from me. [user 12-08]
-- **The manual is not ours.** Do not write it, promise it or track it. [user 12-09]
+- **The manual is not ours.** Do not write it, promise it or track it, and do not offer a PR for it. When a change makes a sentence of the
+  manual wrong, put the old and the new text into a comment on the JIRA issue after the merge, one time. [user 12-09, 12-31]
 
 ## Scope of a PR
 
