@@ -383,3 +383,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P81 — an ANTI JOIN share of 0 was read as "no statistics"
 - Case (2026-12-31, CUBRID/cubrid#9680 / CBRD-29500, work session cbrd-29500): the PR took `1 - min (1, ndv ratio)` as the rows that an ANTI JOIN keeps. With a larger NDV on the other side the result was 0, and both callers test `<= 0.0` for "unknown". Two queries without memoize on develop got it back (hit 2,900 / miss 94,100; hit 1,450 / miss 48,550), and the cost of a partitioned NL inner went from 49199 to 179095. The new case of the author passed, because its ratio was 3 %.
 - Source: review session judgment
+
+### P82 — the floor that corrected one memoize decision broke the testcase of the PR
+- Case (2026-12-31, CUBRID/cubrid#9680 / CBRD-29500, work session cbrd-29500): the outer cardinality has a floor of 1 row, the rows of the key table have none. After an ANTI JOIN estimated at 1 row, a dimension join that passes half gave 0.5 rows against 1 call. Memoize came back (hit 1,450 / miss 47,050; 390-397 ms to 443-473 ms). `MAX (1.0, rows)` corrected it, but the fan-out query of the testcase lost its memoize (hit 11,679 / miss 8,721): it had passed through the same gap. The review approved and proposed no floor.
+- Source: review session judgment

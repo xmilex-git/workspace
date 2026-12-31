@@ -197,6 +197,8 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
   plan, its cost, the real count and the time. Measure on two table sizes, because the new plan can be slower on one and faster on the other. (P80)
 - A PR can make an estimate reach 0. Then read how each caller tests it: `<= 0` often means "unknown", so a certain answer turns into no answer.
   Probe a share of 1 (the other side has the same or a larger NDV), a key with many NULLs, and two terms on one node. (P81)
+- A decision can compare two estimates, and only one has a floor of 1 row. Then probe a join estimated at 1 row with a reducing join after it.
+  Before you propose the missing floor, run it on the PR's own testcase: the other direction can depend on the gap. (P82)
 
 **Parallel query (PX)**
 - When a PR turns parallel execution off or narrows it to fix a wrong result, check two things before the verdict (P57):
