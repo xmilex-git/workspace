@@ -96,7 +96,7 @@ description: CUBRID companion to diagnosing-bugs — where to run a probe (SA vs
   - Client parser errors do not pass `er_set`: run `timeout N gdb -batch -x <script> --args csql -S …`.
   - `xasl_debug_dump=yes` shows SERVER_MODE paths (access-spec flags such as `no_parallel_scan`).
 - Put every csql and gdb under `timeout`. Never use `pgrep -f` with a string of your own command line, and never an unbounded `wait`. (P11)
-- **gdb is for diagnosis, not for evidence. Never attach it to a live `cub_server`.** Use it offline on a core, or on SA `csql -S` in a namespace job: `gdb -batch -x cmds.gdb --args csql -S … -i <sql>`. (P12)
+- **gdb is for diagnosis, not for evidence. Never attach it to a live `cub_server`**, except a server of your own that you started for this: to force one failure (`cubrid-engine-dev` section 4). Else use it offline on a core, or on SA `csql -S` in a namespace job: `gdb -batch -x cmds.gdb --args csql -S … -i <sql>`. (P12)
   - Set a pending breakpoint whose `commands` print `bt` and `continue`. `info breakpoints` at the end gives the hit count; read its sub-locations before you compare counts.
   - Break on a source line, not on an extern function: the `@plt` stub stops first and has no arguments.
   - A runner waits for a `printf "=== GDB READY\n"` that the command file prints before its first `continue`.

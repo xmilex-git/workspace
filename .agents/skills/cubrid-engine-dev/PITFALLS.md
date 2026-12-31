@@ -20,3 +20,6 @@
 
 ### P6 — an error path allocates from the full space, and noexcept allocates
 - Case (2026-12-31, PR 9605, Greptile review): `shmem_set_limit_error ()` called `er_set_with_reason ()`, which allocated the error argument buffer from `SHMEM_ID_ERROR_MGR` under the same `shared_memory_limit` and called `shmem_set_limit_error ()` again until the stack overflowed. In the same PR, `cubmem::deque (heap_id) noexcept` called `std::deque (const Alloc &)`, which allocates its map and first node in libstdc++ and calls `std::terminate ()` on `std::bad_alloc`. `context::clear_stack ()` also built a temporary `cubmem::stack` during `~context ()`. Review comments caught what the thought experiments and suites missed because the limit was rarely full during error formatting or empty queue creation.
+
+### P7 — an error path that nothing ran
+- Case (2026-12-31, PR 9605): the CI was green, and four reviewers found 22 places where a refused allocation stopped the server, hung the client or lost a lock list. They held a server in gdb and returned NULL one time. Our sweep needed a private build and one server start for each place, and its scripts failed by themselves: a race counted as passed although no breakpoint was hit. The user: stop it with gdb, make the error, look if it is handled.

@@ -97,6 +97,10 @@ Start it when code, test cases, model and texts are complete, and the lead has r
 3. Compile and build release and optdebug. Compile errors are expected here. Correct them all before you go on.
 4. Smoke, then the memory check (AGENTS.md "Verification").
 5. The checks of the assumptions, and the failure before the change on a build of the base.
+   For each error path that the change adds or relies on (a refused allocation, a failed call), force the failure with gdb on the final build, on a
+   server of your own: stop after the call, set the return value (`set $rax=0`), continue. The client gets an error, no hang, the next query of
+   another connection works, the pid is the same. Prove the procedure first on a build that has the defect. A place that was not reached
+   counts as not run. (P7)
 6. CTP: the new cases and the areas that the change touches. For a concurrency change, `tools/tla/tla-check --final` and the trace, one time.
 7. For a performance claim, the measurement.
 
