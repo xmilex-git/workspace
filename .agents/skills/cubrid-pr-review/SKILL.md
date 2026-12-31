@@ -195,6 +195,8 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
 - A PR can make an estimate helper return "unknown" for more inputs. Then follow each caller up to the place that uses the value, also in the
   cost functions. "Unknown" is safe for one caller and a wrong number for another. Run one query for each caller on both builds: compare the
   plan, its cost, the real count and the time. Measure on two table sizes, because the new plan can be slower on one and faster on the other. (P80)
+- A PR can make an estimate reach 0. Then read how each caller tests it: `<= 0` often means "unknown", so a certain answer turns into no answer.
+  Probe a share of 1 (the other side has the same or a larger NDV), a key with many NULLs, and two terms on one node. (P81)
 
 **Parallel query (PX)**
 - When a PR turns parallel execution off or narrows it to fix a wrong result, check two things before the verdict (P57):

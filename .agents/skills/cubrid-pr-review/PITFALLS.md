@@ -379,3 +379,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P80 — "do not judge" for memoize was "one key for each outer row" for the cost
 - Case (2026-12-31, CUBRID/cubrid#9652 / CBRD-29498, work session cbrd-29498): `qo_term_seg_of_node ()` stopped to accept a term with an expression, and the PR text named two users. A third one, `qo_nl_outer_key_ndv ()`, prices a partitioned NL inner. It took the unknown count as the number of outer rows (100 real keys). The plan changed from NL to hash join, and the query went from 21.8 ms to 30.7 ms with 1M inner rows. With 5M inner rows the hash join was faster. The CI suites were green for it.
 - Source: review session judgment
+
+### P81 — an ANTI JOIN share of 0 was read as "no statistics"
+- Case (2026-12-31, CUBRID/cubrid#9680 / CBRD-29500, work session cbrd-29500): the PR took `1 - min (1, ndv ratio)` as the rows that an ANTI JOIN keeps. With a larger NDV on the other side the result was 0, and both callers test `<= 0.0` for "unknown". Two queries without memoize on develop got it back (hit 2,900 / miss 94,100; hit 1,450 / miss 48,550), and the cost of a partitioned NL inner went from 49199 to 179095. The new case of the author passed, because its ratio was 3 %.
+- Source: review session judgment
