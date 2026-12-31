@@ -199,6 +199,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
 - **An open review request on a PR of ours holds the merge**, also when the PR is APPROVED by another reviewer and the user permitted the
   merge before. Name the reviewers who have not answered and ask the user. [user 12-28 for `youngjinj` on PR 9532, extended by the
   orchestrator 12-28]
+  When the PR changes the rows of a query, recommend to wait for them: on 9659 `Hamkua` had not answered, and found wrong rows two hours
+  after the merge (CBRD-29609, 12-31).
 - **A hold of the user on a merge** stays until a new word of the user. Report new approvals; do not ask again. [user 12-23]
 - **Before each `/run all` and each push after a failed run**, sync the engine branch with develop. A `tc/pr-<N>` branch takes develop
   only for a conflict or for a TC that the PR must change. A TEMP exclusion goes on after the sync and is reverted before the merge.
