@@ -139,11 +139,13 @@ install-locale dest=env_var_or_default("CUBRID", ""):
 install-copy src dst:
     #!/usr/bin/env bash
     set -eu
-    src="{{src}}"; dst="{{dst}}"
+    src="$(readlink -f "{{src}}")"; dst="{{dst}}"    # cp -a copies a link as a link, and patchelf would then write into the source
     [ -x "$src/bin/cub_server" ] || { echo "ERROR: $src is not an install." >&2; exit 1; }
-    [ ! -e "$dst" ] || { echo "ERROR: $dst exists." >&2; exit 1; }
+    [ ! -e "$dst" ] && [ ! -L "$dst" ] || { echo "ERROR: $dst exists." >&2; exit 1; }
+    case "$(readlink -m "$dst")/" in "$src"/*) echo "ERROR: $dst lies inside $src." >&2; exit 1;; esac
     command -v patchelf > /dev/null || { echo "ERROR: patchelf missing (nix-env -iA nixpkgs.patchelf)." >&2; exit 1; }
     cp -a "$src" "$dst"
+    chmod -R u+w "$dst"    # a source that is read-only gives a copy that patchelf cannot write
     n=0
     while IFS= read -r f; do
         readelf -d "$f" 2> /dev/null | grep -q '(RPATH)' || continue
