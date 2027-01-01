@@ -1699,7 +1699,8 @@ build_shard_workdir() {
     # -r is NOT redundant with -a here: --files-from turns recursion OFF, so
     # without it rsync creates the listed DIRECTORIES and copies none of their
     # contents — a shard that runs zero cases and reports a green empty pass.
-    ( cd "$SCN" && rsync -a -r --exclude='*.result' --exclude='*.log' \
+    # An answer can be named *.log (HA cbrd_23682: answer.log).
+    ( cd "$SCN" && rsync -a -r --include='answer*.log' --exclude='*.result' --exclude='*.log' \
         --files-from="$WORK/shard_${i}.dirs.txt" ./ "$scn_dst/" )
     # Helper dirs (common/, commonMethod/): shared libraries a case sources by a
     # relative path (`. ../../../common/lib_csql_io.sh`). They hold no cases/, so
