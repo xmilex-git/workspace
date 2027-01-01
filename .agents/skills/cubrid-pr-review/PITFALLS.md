@@ -391,3 +391,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P83 — a fix for a failed INSERT made index lookups heavier
 - Case (2026-12-31, CUBRID/cubrid#9689 / CBRD-29610, work session cbrd-29610): a leaf split took the whole compressed next key as the separator when the short prefix was longer than `max_key_len`. All repros passed. Each non-leaf search now decompressed keys: +17 % instructions and +10 % time on a three-level index, +9 % instructions on a two-level one (time within the spread). The PR text said that separators with enough room do not change. A trial that reserves 255 bytes for such a VARCHAR key kept the prefix, cost nothing, and also passed the debug assert on an index made by develop. The session planned Approve with a suggestion; the orchestrator changed the event to Comment.
 - Source: decision of the orchestrator
+
+### P84 — a comparison without a server printed "died 0" and no difference
+- Case (2027-01-01, CUBRID/cubrid#9704 / CBRD-29649, work session cbrd-29649): the first final check ended with "died 0 of 37" for five builds and no differing file. No server had started: the install was under `scratch/pr9704/run/inst/`, and its socket path had 115 bytes. The four CTP runs beside it ran 0 cases, because `ulimit -c 0` in the script lowered the hard limit that the container sets again. The base debug build should have died, so the result was visibly wrong. The corrected run gave 24 deaths of 37 on the base and 0 on the head.
+- Source: review session judgment

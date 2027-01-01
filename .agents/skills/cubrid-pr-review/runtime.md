@@ -50,6 +50,10 @@ Use this for BASE-vs-HEAD queries (representative and random shapes) on two CS o
 - **Prove the target path first** (P32). SHOW TRACE, a counter or a `perf record -p <pid>` symbol band must show the PR's path, for example `SCAN (bitmap heap lookup)`, `parallel workers: N>1` or the spill path. A silent `TABLE SCAN`, tiny compressed pages or a serial scan proves nothing.
 - **Compare `EXPLAIN` with `SHOW TRACE`** when a PR touches scan flags or plan selection. Equal rows can hide a plan mismatch, such as a key-order `iscan` in `EXPLAIN` and an iterative `SCAN (bitmap heap lookup)` in `SHOW TRACE`.
 - **Compare full client rows plus robust aggregates** (P13), and count all differing lines (P10).
+- **A comparison script must fail when no server runs** (P84). Before each statement file, read the pid of `cub_server` and stop if it is empty.
+  After the run, count the files that show the expected result or error. "0 deaths" and "0 differing lines" are also the output of no server.
+  - Put the install under a short path (`~/<name>/`): `<install>/var/CUBRID_SOCK/sp_<db>.sock` has 107 bytes at most.
+  - Turn cores off with `ulimit -S -c 0`. A hard limit (`ulimit -c 0`) ends each CTP container before its first case.
 - **Memory check**: for a C/C++ heap or buffer change, run the differential smoke again on an optdebug install copy. Set `use_system_malloc=yes` in `cubrid.conf`, and `MALLOC_CHECK_=3 MALLOC_PERTURB_=165` in the server and `csql` environment.
 
 ## 3b. Test-data and CLI traps (P34)
