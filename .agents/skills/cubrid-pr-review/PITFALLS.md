@@ -395,3 +395,7 @@ For a new case, add one `- Case (YYYY-MM-DD):` line under its rule. For a new ru
 ### P84 — a comparison without a server printed "died 0" and no difference
 - Case (2027-01-01, CUBRID/cubrid#9704 / CBRD-29649, work session cbrd-29649): the first final check ended with "died 0 of 37" for five builds and no differing file. No server had started: the install was under `scratch/pr9704/run/inst/`, and its socket path had 115 bytes. The four CTP runs beside it ran 0 cases, because `ulimit -c 0` in the script lowered the hard limit that the container sets again. The base debug build should have died, so the result was visibly wrong. The corrected run gave 24 deaths of 37 on the base and 0 on the head.
 - Source: review session judgment
+
+### P85 — an old index "that needs no REBUILD" failed checkdb with long keys
+- Case (2027-01-02, CUBRID/cubrid#9706 / CBRD-29656, work session cbrd-29656): a BIT key column had a wrong code set, so its length was read as 8 times the real one. The issue said that an index with this column last is correct as develop release stored it. Keys of about 190 bytes passed. Keys of about 290 bytes, 10 rows for each key, failed checkdb on develop and on the head (`Found not vacuumed OIDs`) until a REBUILD, although SELECT and DELETE were correct. Reading the comparison code alone had given the verdict "correct".
+- Source: review session judgment

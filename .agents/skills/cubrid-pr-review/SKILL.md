@@ -190,6 +190,9 @@ While you read, fill the Approval Criteria tables. When `compile_commands.json` 
 - A PR can let only the holder that made a shared registration release it. Then look for an API branch that returns the resource without a registration (an "in use by others" return). If its caller keeps a holder that releases, that holder removes the registration of the PR's holder. The later release then touches a freed resource. (P48)
 - A new field in the `regu_variable` / arith / `pred_expr` / domain stream must answer disk compatibility. The catalog stores the filter-index `pred_stream` and function-index `expr_stream` with the same `stx_*` codec. Only the XASL header and access-spec layouts are memory-only. (P6)
 - A "should never happen" boundary must not reuse `ER_QPROC_INVALID_XASLNODE`: the client drops the xasl_id and recompiles silently. (P6)
+- A PR can correct how a stored index key is read, and name the old indexes that need a REBUILD. Then make those indexes with a develop release
+  build, open them with the head, and run `checkdb`, DML and REBUILD. Include the group that "needs no REBUILD", with keys above 255 bytes and
+  many rows for each key: such a key has no offset table, so its length comes from the domains. (P85)
 
 **Optimizer estimates**
 - A PR can make an estimate helper return "unknown" for more inputs. Then follow each caller up to the place that uses the value, also in the
