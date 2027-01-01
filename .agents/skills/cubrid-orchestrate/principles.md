@@ -149,6 +149,8 @@ When a decision changes, rewrite the principle. Do not add a second one.
   whole server, and the buffers keep their own parameters. What a session or a query owns goes to its owner, in the PR that finds it. [user 12-29]
   Without a positive `shared_memory_limit`, the automatic `work_memory_limit` is the one of develop: the goal of the shared memory only
   steers the eviction. A smaller automatic limit refuses statements that work on develop (PR 9605, 2027-01-01).
+  `work_memory_limit` never ends an index build, as on develop: what others hold at that time decides the sum, so no reserve is
+  enough. Its work area is made smaller so that it fits below the limit (PR 9605, 2027-01-02).
 - **Shared memory has a limit only when the user gives one** (`shared_memory_limit` default -1: no refusal; the computed value only starts the
   eviction of the caches). A statement that works on develop works with the defaults. [user 12-31]
 - **A shared limit that is set refuses only at named places**: the start of new work (session, statement, loaddb, backup), what can grow without an
