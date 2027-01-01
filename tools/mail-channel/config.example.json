@@ -21,6 +21,7 @@
       "TC Branches Ready",
       "TC Merge Gate — Merge Allowed"
     ],
+    "ignored_repos": ["octo-me/hobby"],
     "review_wait_seconds": 60
   },
   "jira": {

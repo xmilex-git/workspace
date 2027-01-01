@@ -24,7 +24,8 @@ issues, no other tools (a hook refuses them). `(P<n>)` points to the incident in
   bot to a comment that you sent) goes into one message when both wait. If you sent the first one before, send only what is new in the
   second one, else `skip` it.
 
-The program filters before you, so look for none of these. The list is for the session that changes `tools/mail-channel`: pushes to a PR
+The program filters before you, so look for none of these. The list is for the session that changes `tools/mail-channel`: each mail of a
+repository in `github.ignored_repos` of `~/mail-channel/config.json`, pushes to a PR
 that I review (P7), issues that I filed for myself (P8), full fields only for a changed PR (P10), no JIRA read without a login (P13), the
 author's answers to another reviewer (P14), JIRA comments that mention only others (P16), what another event has reported (P18), and on a PR that I
 review the words of another reviewer that do not name me, answer in my thread or quote me, and an answer that only says "확인했습니다" (P20), and the words or a new description of the assignee

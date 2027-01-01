@@ -232,7 +232,7 @@ fn lay(s: Setup) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(s.name);
     if s.state.is_some() || !dir.join("keep").exists() { let _ = fs::remove_dir_all(&dir); fs::create_dir_all(&dir).unwrap(); fs::write(dir.join("keep"), "").unwrap(); }
     let mut c = json!({"mailbox": {"host": "127.0.0.1", "port": s.port, "secure": false, "user": "me@corp.example"}, "oauth": {"authority": "http://127.0.0.1:1/corp", "client_id": "client-1"},
-        "github": {"login": "octo-me", "name": "Octo Me", "routine_comments": ["TC Branches Ready", "TC Merge Gate — Merge Allowed"], "ci_workflow": "gha-ci", "review_wait_seconds": 1},
+        "github": {"login": "octo-me", "name": "Octo Me", "routine_comments": ["TC Branches Ready", "TC Merge Gate — Merge Allowed"], "ci_workflow": "gha-ci", "ignored_repos": ["octo-me/hobby"], "review_wait_seconds": 1},
         "jira": {"url": s.jira, "from": "jira@tracker.example", "user": "me-jira", "name": "Me, Octo", "private_projects": ["SEC-"]},
         "judge": "sonnet", "settle_ms": 50, "reconnect_seconds": [0, 1]});
     for (k, v) in s.extra.as_object().unwrap() { c[k] = v.clone(); }
@@ -424,6 +424,8 @@ fn filter() {
         ("success of another workflow", ci("Octo Me", "PR run succeeded: github-checks - [CBRD-500] A cancelled query (07d9927)", 0, &["license succeeded"]).raw(), None),
         ("failure of another workflow of my PR", ci("Octo Me", "PR run failed: github-checks - [CBRD-500] A cancelled query (07d9927)", 0, &["license failed"]).raw(), Some(|t, m| has(m, "workflow", "github-checks") && has(m, "route", "cbrd-500") && t.contains("license: failed"))),
         ("failure of the TC gate, no PR number", ci("Octo Me", "Run failed: TC Merge Gate - cbrd-500 (07d9927)", 0, &["Check TC PRs failed"]).raw(), Some(|_, m| has(m, "route", "cbrd-500") && has(m, "mine", "unknown"))),
+        ("failure in a repository that I ignore", ci("Octo Me", "Run failed: pack - main (07d9927)", 0, &["pack failed"]).with(|m| m.subject = m.subject.replace("CUBRID/cubrid", "Octo-Me/hobby")).raw(), None),
+        ("the same in a repository with a longer name", ci("Octo Me", "Run failed: pack - main (07d9927)", 0, &["pack failed"]).with(|m| m.subject = m.subject.replace("CUBRID/cubrid", "octo-me/hobby-2")).raw(), Some(|_, m| has(m, "key", "octo-me/hobby-2"))),
         ("scheduled run of another sender", ci("CUBRID", "Run failed: gha-ci - develop (60f8fbe)", 0, &jobs).raw(), None),
         ("CI of the PR of another", ci("CUBRID", "Run failed: gha-ci - develop (60f8fbe)", 9000, &jobs).raw(), None),
         ("CI that I started on a PR that is not in the list", ci("Octo Me", "Run failed: gha-ci - develop (60f8fbe)", 9001, &jobs).raw(), Some(|_, m| has(m, "key", "CUBRID/cubrid#9001") && has(m, "mine", "unknown"))),

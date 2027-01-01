@@ -177,6 +177,8 @@ fn unknown(m: &Mail, kind: &str, repo: &str, author: &str) -> Verdict {
 fn github_mail(app: &App, m: &Mail) -> Verdict {
     let c = &app.cfg;
     if !signed(m.first("authentication-results"), "github.com") { return out(NO_DKIM); }
+    let repo = re!(r"(?i)^(?:Re: )?\[([\w.-]+/[\w.-]+)\]").captures(&m.subject).map_or("", |r| r.get(1).unwrap().as_str());
+    if c.ignored.iter().any(|i| i.eq_ignore_ascii_case(repo)) { return out("github: a repository that the reader ignores"); }
     // why GitHub sent it: "Author <author@noreply.github.com>" in Cc, and the same words in X-GitHub-Reason
     let cc = m.all("cc").collect::<Vec<_>>().join(" ").to_ascii_lowercase();
     let reasons = m.first("x-github-reason").to_ascii_lowercase();

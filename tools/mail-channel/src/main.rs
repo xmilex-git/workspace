@@ -65,7 +65,7 @@ pub const DECISIONS: &str = "decisions";
 
 pub struct Cfg {
     host: String, port: u16, secure: bool, user: String, pub folders: Vec<String>, pub oauth: oauth::Conf,
-    pub github_login: String, pub github_name: String, pub routine: Vec<String>, pub ci_workflow: String, pub review_wait: i64,
+    pub github_login: String, pub github_name: String, pub routine: Vec<String>, /** "owner/name": nothing of these repositories is an event */ pub ignored: Vec<String>, pub ci_workflow: String, pub review_wait: i64,
     pub jira_url: String, pub jira_from: String, pub jira_user: String, pub jira_name: String,
     pub private: Vec<String>,
     judge: String, /** the file that names the terminal of the orchestrator */ pub orchestrator: PathBuf, pub api_url: String, api_env: PathBuf, /** seconds that a line waits for others */ gather: i64, /** and that a doubtful event waits for a line */ wait: i64,
@@ -87,7 +87,7 @@ impl Cfg {
             host: s("/mailbox/host"), port: n("/mailbox/port", 993) as u16, secure: v.pointer("/mailbox/secure") != Some(&json!(false)), user: s("/mailbox/user"),
             folders: Some(l("/mailbox/folders")).filter(|f| !f.is_empty()).unwrap_or(vec!["INBOX".into()]),
             oauth: oauth::Conf { authority: s("/oauth/authority"), client_id: s("/oauth/client_id") },
-            github_login: s("/github/login"), github_name: s("/github/name"), routine: l("/github/routine_comments"), ci_workflow: s("/github/ci_workflow"),
+            github_login: s("/github/login"), github_name: s("/github/name"), routine: l("/github/routine_comments"), ignored: l("/github/ignored_repos"), ci_workflow: s("/github/ci_workflow"),
             review_wait: n("/github/review_wait_seconds", 60) as i64,
             jira_url: s("/jira/url"), jira_from: s("/jira/from").to_ascii_lowercase(), jira_user: s("/jira/user"), jira_name: s("/jira/name"),
             private: l("/jira/private_projects"),
